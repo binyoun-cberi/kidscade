@@ -2,6 +2,33 @@
   "schemaVersion": 7,
   "games": [
     {
+      "id": "hell_departure",
+      "addedAt": "2026-12-02T00:00:00+09:00",
+      "title": "지옥출발",
+      "href": "games/hell-departure/index.html",
+      "category": "trivia",
+      "age": "high",
+      "ages": [
+        "high"
+      ],
+      "icon": "🔥",
+      "cover": "kidscade placeholder.png",
+      "description": "점프와 비행으로 바닥과 천장의 가시를 피해 탈출하는 액션 게임. 제작자 MJH",
+      "subject": "thinking",
+      "genre": "action",
+      "difficulty": "medium",
+      "sessionMinutes": 5,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": false
+    },
+    {
       "id": "picture_slide",
       "addedAt": "2026-11-28T18:00:00+09:00",
       "title": "그림 조각 탐험",
