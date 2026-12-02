@@ -693,10 +693,7 @@
         }
 
         // 입력 처리 (점프 / 비행 상승)
-        function handleInputDown(e) {
-            if (e && e.target && e.target.closest('button') && e.target.id !== 'btn-action') {
-                return;
-            }
+        function handleInputDown() {
             initAudio();
             isInputHeld = true;
             btnAction.classList.add('pressed');
@@ -1233,7 +1230,7 @@
             if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
                 e.preventDefault();
                 if (!e.repeat) {
-                    handleInputDown(e);
+                    handleInputDown();
                 }
             }
         });
@@ -1247,13 +1244,13 @@
         canvas.addEventListener('mousedown', handleInputDown);
         canvas.addEventListener('touchstart', (e) => {
             e.preventDefault();
-            handleInputDown(e);
+            handleInputDown();
         }, { passive: false });
 
         btnAction.addEventListener('mousedown', handleInputDown);
         btnAction.addEventListener('touchstart', (e) => {
             e.preventDefault();
-            handleInputDown(e);
+            handleInputDown();
         }, { passive: false });
 
         window.addEventListener('mouseup', handleInputUp);
