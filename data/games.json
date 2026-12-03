@@ -2,6 +2,33 @@
   "schemaVersion": 7,
   "games": [
     {
+      "id": "another_earth",
+      "addedAt": "2026-12-03T00:00:00+09:00",
+      "title": "또 다른 지구",
+      "href": "games/another-earth/index.html",
+      "category": "trivia",
+      "age": "high",
+      "ages": [
+        "high"
+      ],
+      "icon": "🌍",
+      "description": "실제 지중해 지형에서 가상의 나라들이 바꾸는 천 년의 국경을 관찰해요. 교역 협정 하나로 갈라진 두 역사를 비교해 보세요.",
+      "subject": "social",
+      "genre": "simulation",
+      "difficulty": "easy",
+      "sessionMinutes": 5,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": true
+    },
+    {
       "id": "hell_departure",
       "addedAt": "2026-12-02T00:00:00+09:00",
       "title": "지옥출발",
