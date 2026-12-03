@@ -9,13 +9,14 @@
 </head>
 <body>
 <header>
-  <div><p class="region">지중해 · 가상 역사</p><h1>또 다른 지구</h1></div>
+  <div><p class="region" id="region">지중해 · 가상 역사</p><h1>또 다른 지구</h1></div>
+  <label>지도 <select id="scenario" aria-label="지도"></select></label>
   <label>세계 번호 <input id="seed" type="number" min="1" max="4294967295" value="1482"></label>
   <button id="reset">새 역사</button>
 </header>
 <main>
   <section class="stage" aria-label="지도">
-    <figure><figcaption id="current-title">관찰 지도</figcaption><canvas id="map" width="1000" height="520" aria-label="지중해 가상 국가 지도"></canvas></figure>
+    <figure><figcaption id="current-title">관찰 지도</figcaption><canvas id="map" width="1000" height="520" aria-label="가상 국가 지도"></canvas></figure>
     <figure id="reference-panel" hidden><figcaption id="reference-title">개입 전 흐름</figcaption><canvas id="reference" width="1000" height="520" aria-label="개입 없는 비교 지도"></canvas></figure>
   </section>
   <section class="controls" aria-label="시간 조작">
@@ -32,7 +33,14 @@
       <h2>영토 규모</h2><ol id="ranking"></ol>
     </div>
     <div>
-      <h2>연대기</h2><ol id="events"></ol>
+      <h2>연대기</h2>
+      <label>표시할 사건 <select id="event-filter"><option value="milestones">건국 · 독립 · 병합</option><option value="recent">최근 사건 모두</option></select></label>
+      <form id="name-form" hidden>
+        <label for="name-input" id="name-label">나라 이름</label>
+        <div class="choices"><input id="name-input" type="text" maxlength="40" required><button type="submit">이름 저장</button></div>
+        <p id="name-status" role="status"></p>
+      </form>
+      <ol id="events"></ol>
     </div>
   </section>
 </main>
