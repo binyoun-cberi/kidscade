@@ -12,7 +12,10 @@ export function createWorld(map, seed) {
     const score = Math.hypot(capital.x-node.x,capital.y-node.y);
     return score < best[0] ? [score,k] : best;
   },[Infinity,0])[1]);
-  return {year:0, rng:seed >>> 0, owner, names, capitals, treaties:{}, pressure:names.map(()=>0), events:[]};
+  const world = {year:0, rng:seed >>> 0, owner, names, capitals, treaties:{},
+    pressure:names.map(()=>0), events:[], milestones:[], foundingCount:names.length};
+  capitals.forEach((to,nation)=>record(world,{kind:"founding",nation,to}));
+  return world;
 }
 
 function random(world) {
@@ -20,14 +23,16 @@ function random(world) {
   return world.rng / 4294967296;
 }
 
-export function record(world,text,from,to) {
-  world.events.unshift({year:world.year,text,from,to});
+function record(world,details) {
+  const event={year:world.year,...details};
+  world.events.unshift(event);
+  if (["founding","independence","annexation"].includes(event.kind)) world.milestones.unshift(event);
   world.events.length = Math.min(world.events.length,80);
 }
 
 export function ally(world,a,b,from,to) {
   world.treaties[pair(a,b)] = world.year + 80;
-  record(world,world.names[a]+"과(와) "+world.names[b]+"이(가) 80년 교역 협정을 맺었다.",from,to);
+  record(world,{kind:"treaty",nation:a,other:b,from,to});
 }
 
 export function step(map,world) {
@@ -52,14 +57,14 @@ export function step(map,world) {
     const distance = i=>Math.hypot(map.nodes[i].x-center.x,map.nodes[i].y-center.y);
     const outer = regions[unstable].filter(i=>i!==capitals[unstable]).sort((a,b)=>distance(b)-distance(a))[0];
     const next = names.length;
-    names.push("독립 연맹 "+(next-18));
+    names.push("독립 연맹 "+(next-world.foundingCount+1));
     capitals.push(outer);
     pressure.push(0);
     owner[outer]=next;
     const adjacent = map.edges.flatMap(([a,b,sea])=>sea?[]:a===outer?[b]:b===outer?[a]:[]);
     adjacent.filter(i=>owner[i]===unstable&&i!==capitals[unstable]).slice(0,4).forEach(i=>owner[i]=next);
     pressure[unstable]=10;
-    record(world,names[unstable]+"의 수도에서 멀리 떨어진 지역이 통치 부담이 커지자 독립했다.",capitals[unstable],outer);
+    record(world,{kind:"independence",nation:next,other:unstable,from:capitals[unstable],to:outer});
     return;
   }
   const frontier=map.edges.filter(([a,b])=>owner[a]!==owner[b]&&!(treaties[pair(owner[a],owner[b])]>world.year));
@@ -80,10 +85,44 @@ export function step(map,world) {
   if (random(world) >= Math.max(0.06,Math.min(0.84,chance))) return;
   owner[b]=attacker;
   const reason=sea?"항로를 통해":terrain==="산지"?"산지의 방어를 넘어":support>1?"여러 접경 지역에서":"국경을 넘어";
-  record(world,names[attacker]+"이(가) "+reason+" "+names[defender]+"의 "+terrain+" 지역을 "+(regions[defender].length===1?"병합했다.":"차지했다."),a,b);
+  record(world,{kind:regions[defender].length===1?"annexation":"border",
+    nation:attacker,other:defender,reason,terrain,from:a,to:b});
 }
 
 export function advance(map,world,year) {
   while(world.year < Math.min(MAX_YEAR,year)) step(map,world);
   return world;
+}
+
+export function nationName(state,nation,changes=[],year=state.year) {
+  return changes.findLast(change=>change.nation===nation&&change.year<=year)?.name ?? state.names[nation];
+}
+
+export function nameAtEvent(state,event,changes,input) {
+  if (!event || event.year!==state.year || !state.owner.includes(event.nation) ||
+      !state.milestones.some(item=>item.kind===event.kind&&item.year===event.year&&item.nation===event.nation)) {
+    return {error:"건국, 독립 또는 병합 사건에서 이름을 정할 수 있어요."};
+  }
+  const name=input.trim().replace(/\s+/g," ");
+  if (!name || Array.from(name).length>20 || /[\p{Cc}\p{Cf}]/u.test(name)) {
+    return {error:"나라 이름을 1~20자로 입력해 주세요."};
+  }
+  if ([...new Set(state.owner)].some(id=>id!==event.nation&&nationName(state,id,changes).normalize("NFKC").toLowerCase()===name.normalize("NFKC").toLowerCase())) {
+    return {error:"이미 다른 나라가 쓰는 이름이에요."};
+  }
+  const journal=changes.filter(c=>c.nation!==event.nation||c.year!==event.year);
+  journal.push({nation:event.nation,year:event.year,name});
+  return {journal:journal.sort((a,b)=>a.year-b.year)};
+}
+
+export function eventText(state,event,changes) {
+  const name=nationName(state,event.nation,changes,event.year);
+  const other=nationName(state,event.other,changes,event.year);
+  switch(event.kind){
+    case "founding": return name+" 건국";
+    case "independence": return name+" 독립 · "+other+"에서 분리";
+    case "annexation": return name+" · "+other+" 병합";
+    case "treaty": return name+" ↔ "+other+" · 80년 교역 협정";
+    default: return name+" · "+event.reason+" "+other+"의 "+event.terrain+" 지역을 차지";
+  }
 }
