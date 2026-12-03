@@ -2,6 +2,32 @@
   "schemaVersion": 7,
   "games": [
     {
+      "id": "another_earth",
+      "addedAt": "2026-12-03T00:00:00+09:00",
+      "title": "또 다른 지구",
+      "href": "games/another-earth/index.html",
+      "category": "trivia",
+      "age": "high",
+      "ages": [
+        "high"
+      ],
+      "icon": "🌍",
+      "description": "지중해와 동아시아 등 여섯 지도에서 가상 국가의 천 년을 관찰해요. 건국·독립·병합 때 나라 이름을 짓고, 교역 협정으로 갈라진 역사를 비교해 보세요.",
+      "subject": "social",
+      "genre": "simulation",
+      "difficulty": "easy",
+      "sessionMinutes": 5,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": true
+    },
+    {
       "id": "hell_departure",
       "addedAt": "2026-12-02T00:00:00+09:00",
       "title": "지옥출발",
