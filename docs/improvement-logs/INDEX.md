@@ -18,7 +18,7 @@
 | `high_bridge_builder` | 다리야 버텨줘! | [high_bridge_builder.md](./high_bridge_builder.md) | Chromium 실제 플레이 8개 대표 레벨 통과·점 찍기 버그 수정; 갤럭시탭/iPad 실기기 검증 |
 
 | `probability_dice_survival` | 운명의 주사위 | [probability_dice_survival.md](./probability_dice_survival.md) | CI 브라우저 검사 및 Chromium 프로필 정리 재검증 |
-| `another_earth` | 또 다른 지구 | [개선 이력](./another_earth.md) | PR #773 · 실제 브라우저 및 갤럭시탭 검수 |
+| `another_earth` | 또 다른 지구 | [개선 이력](./another_earth.md) | PR #773 · 수업용 사건 이동 추가, 실제 갤럭시탭 검수 남음 |
 
 작성법: [README](./README.md) · [템플릿](./TEMPLATE.md)
 

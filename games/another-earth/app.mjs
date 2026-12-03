@@ -142,6 +142,8 @@ function render() {
   $("play").textContent=playing?"Ⅱ 정지":"▶ 재생";
   $("play").disabled=world.year===MAX_YEAR&&chosenYear===world.year;
   $("step").disabled=world.year===MAX_YEAR&&chosenYear===world.year;
+  $("next-event").disabled=chosenYear===MAX_YEAR;
+  $("event-jump-status").textContent="";
 
   const rankings=territories(state);
   $("ranking").replaceChildren(...rankings.slice(0,6).map(([id,n])=>{
@@ -167,18 +169,7 @@ function render() {
     button.textContent=event.year+"년 · "+eventText(state,event,changes);
     const canName=["founding","independence","annexation"].includes(event.kind);
     if(canName)button.textContent+=" · 이름 정하기";
-    button.onclick=()=>{
-      playing=false;
-      chosenYear=event.year;
-      selectedEvent=canName?event:null;
-      if(canName){
-        $("name-label").textContent=event.year+"년 · "+eventText(history[event.year],event,changes);
-        $("name-input").value=nationName(history[event.year],event.nation,changes);
-        $("name-status").textContent="";
-      }
-      render();
-      if(canName){$("name-input").focus();$("name-input").select();}
-    };
+    button.onclick=()=>openEvent(event,canName);
     item.append(button);
     return item;
   });
@@ -197,20 +188,48 @@ function seek(year) {
   render();
 }
 
+function openEvent(event,canName=true) {
+  playing=false;
+  chosenYear=event.year;
+  selectedEvent=canName?event:null;
+  if(canName){
+    $("name-label").textContent=event.year+"년 · "+eventText(history[event.year],event,changes);
+    $("name-input").value=nationName(history[event.year],event.nation,changes);
+    $("name-status").textContent="";
+  }
+  render();
+  if(canName){$("name-input").focus();$("name-input").select();}
+}
+
+function extendHistory() {
+  advance(map,world,world.year+1);
+  remember(world,history);
+  if(reference){
+    advance(map,reference,world.year);
+    remember(reference,referenceHistory);
+  }
+}
+
 function forward(amount) {
   selectedEvent=null;
   const end=Math.min(MAX_YEAR,chosenYear+amount);
-  while(world.year<end){
-    advance(map,world,world.year+1);
-    remember(world,history);
-    if(reference){
-      advance(map,reference,world.year);
-      remember(reference,referenceHistory);
-    }
-  }
+  while(world.year<end)extendHistory();
   chosenYear=end;
   if(end===MAX_YEAR)playing=false;
   render();
+}
+
+function nextEvent() {
+  for(let year=chosenYear+1;year<=MAX_YEAR;year++){
+    if(year>world.year)extendHistory();
+    const event=history[year].milestones[0];
+    if(event?.year===year&&(event.kind==="independence"||event.kind==="annexation")){
+      openEvent(event);
+      return;
+    }
+  }
+  seek(MAX_YEAR);
+  $("event-jump-status").textContent="1,000년까지 남은 독립·병합 사건이 없어요. 다른 지도나 세계 번호로 새 역사를 시작해 보세요.";
 }
 
 function reset(){
@@ -228,7 +247,7 @@ function reset(){
 }
 
 $("scenario").replaceChildren(...Object.entries(maps).map(([id,data])=>new Option(data.label,id)));
-$("scenario").value="mediterranean";
+$("scenario").value="east-asia";
 $("scenario").onchange=reset;
 $("event-filter").onchange=render;
 $("name-form").onsubmit=event=>{
@@ -244,6 +263,7 @@ $("name-form").onsubmit=event=>{
 $("reset").onclick=reset;
 $("timeline").oninput=()=>seek(Number($("timeline").value));
 $("step").onclick=()=>forward(10);
+$("next-event").onclick=nextEvent;
 $("play").onclick=()=>{playing=!playing;elapsed=0;render();};
 $("fork").onclick=()=>{
   const a=Number($("first").value),b=Number($("second").value);

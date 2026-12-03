@@ -35,3 +35,6 @@ a{color:#c1e1db}
 #name-label{display:block;margin-bottom:8px}
 #name-status{margin:6px 0 0}
 #events{margin-top:10px}
+
+.jump-help{margin:6px 0 0;color:#a8c6c7;font-size:.9rem}
+.jump-help:empty{margin:0}

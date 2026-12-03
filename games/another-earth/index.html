@@ -9,7 +9,7 @@
 </head>
 <body>
 <header>
-  <div><p class="region" id="region">지중해 · 가상 역사</p><h1>또 다른 지구</h1></div>
+  <div><p class="region" id="region">동아시아 · 가상 역사</p><h1>또 다른 지구</h1></div>
   <label>지도 <select id="scenario" aria-label="지도"></select></label>
   <label>세계 번호 <input id="seed" type="number" min="1" max="4294967295" value="1482"></label>
   <button id="reset">새 역사</button>
@@ -21,9 +21,12 @@
   </section>
   <section class="controls" aria-label="시간 조작">
     <button id="play">▶ 재생</button><button id="step">10년 진행</button>
+    <button id="next-event" aria-describedby="event-jump-help">다음 독립·병합</button>
     <label>속도 <select id="speed"><option value="8">8년/초</option><option value="40" selected>40년/초</option><option value="120">120년/초</option></select></label>
     <output id="year"></output><input id="timeline" type="range" min="0" max="0" value="0" aria-label="지나온 연도">
   </section>
+  <p class="jump-help" id="event-jump-help">‘다음 독립·병합’을 누르면 해당 연도로 이동해 나라 이름을 지을 수 있어요.</p>
+  <p class="jump-help" id="event-jump-status" role="status"></p>
   <section class="details">
     <div>
       <h2>역사 갈라보기</h2>
