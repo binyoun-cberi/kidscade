@@ -169,7 +169,7 @@
       'high_ecopolis','high_micro_evolution','science_cosmic_growth','korean_farm'
     ]),
     sandbox:Object.freeze([
-      'high_little_world','high_factory_tycoon','gigacity_lite','cube3d'
+      'high_little_world','high_factory_tycoon','gigacity_lite','cube3d','another_earth'
     ]),
     creation:Object.freeze([
       'doodle_aquarium','high_story_builder','low_sand_art_studio','high_melody_workshop','toddler_photo_coloring',
