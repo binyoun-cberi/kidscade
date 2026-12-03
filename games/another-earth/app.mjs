@@ -1,18 +1,30 @@
-import map from "./map.mjs";
-import {createWorld,advance,ally,palette,MAX_YEAR} from "./engine.mjs";
+import {maps} from "./scenarios.mjs";
+import {createWorld,advance,ally,palette,MAX_YEAR,nationName,nameAtEvent,eventText} from "./engine.mjs";
 
 const $=id=>document.getElementById(id);
-const project=([x,y])=>[(x+12)*20,(50-y)*20];
-const sites=map.nodes.map(({x,y})=>project([x,y]));
-const land=new Path2D();
+let map, project, sites, land, rivers, cells, frameBounds;
+
+function loadScenario(id) {
+  map=maps[id];
+  const [west,south,east,north]=map.bounds;
+  const ratio=id==="mediterranean"?1:Math.cos((north+south)*Math.PI/360);
+  const scale=Math.min(1000/((east-west)*ratio),520/(north-south));
+  const width=(east-west)*ratio*scale,height=(north-south)*scale;
+  const left=(1000-width)/2,top=(520-height)/2;
+  frameBounds=[left,top,width,height];
+  project=([x,y])=>[left+(x-west)*ratio*scale,top+(north-y)*scale];
+  sites=map.nodes.map(({x,y})=>project([x,y]));
+  land=new Path2D();
+  map.land.forEach(points=>pathLine(land,points,true));
+  rivers=new Path2D();
+  map.river.forEach(points=>pathLine(rivers,points));
+  cells=sites.map(cell);
+  $("region").textContent=map.label+" · 가상 역사";
+}
 function pathLine(path,coordinates,close=false) {
   coordinates.forEach((point,i)=>path[i?"lineTo":"moveTo"](...project(point)));
   if(close)path.closePath();
 }
-map.land.forEach(points=>pathLine(land,points,true));
-const rivers=new Path2D();
-map.river.forEach(points=>pathLine(rivers,points));
-
 function cell(site) {
   let polygon=[[0,0],[1000,0],[1000,520],[0,520]];
   for (const other of sites) {
@@ -32,12 +44,12 @@ function cell(site) {
   path.closePath();
   return path;
 }
-const cells=sites.map(cell);
 
 let world,reference,history,referenceHistory,chosenYear,forkYear,playing=false,elapsed=0,lastTime=0;
+let changes=[],referenceChanges=[],selectedEvent=null;
 const color=id=>id<palette.length?palette[id]:"hsl("+Math.round(id*137.508%360)+" 43% 63%)";
 
-function draw(canvas,state,highlight) {
+function draw(canvas,state,journal,highlight) {
   const ctx=canvas.getContext("2d");
   ctx.fillStyle="#194953";
   ctx.fillRect(0,0,1000,520);
@@ -45,6 +57,8 @@ function draw(canvas,state,highlight) {
   ctx.lineWidth=0.5;
   for(let i=40;i<1000;i+=80){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,520);ctx.stroke();}
   for(let i=20;i<520;i+=80){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(1000,i);ctx.stroke();}
+  ctx.save();
+  ctx.beginPath();ctx.rect(...frameBounds);ctx.clip();
   ctx.save();
   ctx.clip(land);
   ctx.fillStyle="#d9bb86";
@@ -72,6 +86,7 @@ function draw(canvas,state,highlight) {
   ctx.strokeStyle="#eee2b4";
   ctx.lineWidth=1.3;
   ctx.stroke(land);
+  ctx.restore();
   const counts=territories(state);
   const labels=[];
   ctx.font="bold 14px system-ui";
@@ -81,21 +96,24 @@ function draw(canvas,state,highlight) {
     const [x,y]=sites[point];
     ctx.fillStyle="#222b27";
     ctx.beginPath();ctx.arc(x,y,3.1,0,Math.PI*2);ctx.fill();
-    const w=ctx.measureText(state.names[id]).width+10;
+    const name=nationName(state,id,journal);
+    const w=ctx.measureText(name).width+10;
     const label=[Math.max(w/2,Math.min(1000-w/2,x)),y-8,w];
     if(labels.some(([a,b,c])=>Math.abs(a-label[0])<(w+c)/2&&Math.abs(b-label[1])<18))return;
     labels.push(label);
     ctx.lineWidth=3.4;ctx.strokeStyle="#262e28";
-    ctx.strokeText(state.names[id],label[0],label[1]);
+    ctx.strokeText(name,label[0],label[1]);
     ctx.fillStyle="#fff0d1";
-    ctx.fillText(state.names[id],label[0],label[1]);
+    ctx.fillText(name,label[0],label[1]);
   });
-  if(highlight&&highlight.from!==undefined){
+  if(highlight){
     const a=sites[highlight.from],b=sites[highlight.to];
     ctx.strokeStyle="#fff1ab";ctx.lineWidth=3;
-    ctx.setLineDash([5,4]);
-    ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
-    ctx.setLineDash([]);
+    if(a){
+      ctx.setLineDash([5,4]);
+      ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.beginPath();ctx.arc(...b,9,0,Math.PI*2);ctx.stroke();
   }
 }
@@ -114,10 +132,10 @@ function render() {
   const state=history[chosenYear];
   const baseline=referenceHistory?.[chosenYear];
   const latest=state.events[0];
-  draw($("map"),state,latest&&state.year-latest.year<=6?latest:null);
+  draw($("map"),state,changes,selectedEvent??(latest&&state.year-latest.year<=6?latest:null));
   $("reference-panel").hidden=!baseline;
   $("current-title").textContent=baseline?"개입한 역사":"관찰 지도";
-  if(baseline)draw($("reference"),baseline);
+  if(baseline)draw($("reference"),baseline,referenceChanges);
   $("year").value=chosenYear+"년 / "+MAX_YEAR+"년";
   $("timeline").max=world.year;
   $("timeline").value=chosenYear;
@@ -128,22 +146,39 @@ function render() {
   const rankings=territories(state);
   $("ranking").replaceChildren(...rankings.slice(0,6).map(([id,n])=>{
     const item=document.createElement("li");
-    item.textContent=state.names[id]+" · "+n+"개 지역";
+    item.textContent=nationName(state,id,changes)+" · "+n+"개 지역";
     return item;
   }));
   for(const id of ["first","second"]){
     const list=$(id), previous=list.value;
     const ids=rankings.map(([nation])=>String(nation));
-    if(Array.from(list.options,o=>o.value).join()===ids.join())continue;
-    list.replaceChildren(...ids.map(n=>new Option(state.names[n],n)));
+    const labels=ids.map(n=>nationName(state,Number(n),changes));
+    if(list.options.length===ids.length&&Array.from(list.options).every((o,i)=>o.value===ids[i]&&o.text===labels[i]))continue;
+    list.replaceChildren(...ids.map((n,i)=>new Option(labels[i],n)));
     list.value=ids.includes(previous)?previous:ids[id==="first"?0:1]??"";
   }
   $("fork").disabled=rankings.length<2||chosenYear>=MAX_YEAR;
   $("status").textContent=baseline?forkYear+"년 협정에서 갈라진 두 역사입니다.":chosenYear<world.year?"과거를 보는 중입니다.":"";
-  const log=state.events.slice(0,20).map(event=>{
+  $("name-form").hidden=!selectedEvent;
+  const milestones=$("event-filter").value==="milestones";
+  const events=milestones?state.milestones:state.events.slice(0,20);
+  const log=events.map(event=>{
     const item=document.createElement("li"),button=document.createElement("button");
-    button.textContent=event.year+"년 · "+event.text;
-    button.onclick=()=>seek(event.year);
+    button.textContent=event.year+"년 · "+eventText(state,event,changes);
+    const canName=["founding","independence","annexation"].includes(event.kind);
+    if(canName)button.textContent+=" · 이름 정하기";
+    button.onclick=()=>{
+      playing=false;
+      chosenYear=event.year;
+      selectedEvent=canName?event:null;
+      if(canName){
+        $("name-label").textContent=event.year+"년 · "+eventText(history[event.year],event,changes);
+        $("name-input").value=nationName(history[event.year],event.nation,changes);
+        $("name-status").textContent="";
+      }
+      render();
+      if(canName){$("name-input").focus();$("name-input").select();}
+    };
     item.append(button);
     return item;
   });
@@ -156,12 +191,14 @@ function render() {
 }
 
 function seek(year) {
+  selectedEvent=null;
   playing=false;
   chosenYear=year;
   render();
 }
 
 function forward(amount) {
+  selectedEvent=null;
   const end=Math.min(MAX_YEAR,chosenYear+amount);
   while(world.year<end){
     advance(map,world,world.year+1);
@@ -177,6 +214,9 @@ function forward(amount) {
 }
 
 function reset(){
+  loadScenario($("scenario").value);
+  changes=[];
+  referenceChanges=[];
   const seed=Math.max(1,Math.min(4294967295,Math.trunc(Number($("seed").value)||1482)));
   $("seed").value=seed;
   world=createWorld(map,seed);
@@ -187,6 +227,20 @@ function reset(){
   seek(0);
 }
 
+$("scenario").replaceChildren(...Object.entries(maps).map(([id,data])=>new Option(data.label,id)));
+$("scenario").value="mediterranean";
+$("scenario").onchange=reset;
+$("event-filter").onchange=render;
+$("name-form").onsubmit=event=>{
+  event.preventDefault();
+  const state=history[chosenYear];
+  const result=nameAtEvent(state,selectedEvent,changes,$("name-input").value);
+  if(result.error){$("name-status").textContent=result.error;return;}
+  changes=result.journal;
+  $("name-label").textContent=chosenYear+"년 · "+eventText(state,selectedEvent,changes);
+  $("name-status").textContent="이 해부터 새 이름을 사용합니다.";
+  render();
+};
 $("reset").onclick=reset;
 $("timeline").oninput=()=>seek(Number($("timeline").value));
 $("step").onclick=()=>forward(10);
@@ -195,7 +249,10 @@ $("fork").onclick=()=>{
   const a=Number($("first").value),b=Number($("second").value);
   if(a===b){$("status").textContent="서로 다른 두 나라를 골라 주세요.";return;}
   playing=false;
+  selectedEvent=null;
   forkYear=chosenYear;
+  changes=changes.filter(change=>change.year<=chosenYear);
+  referenceChanges=changes.slice();
   world=structuredClone(history[chosenYear]);
   reference=structuredClone(world);
   referenceHistory=[];
