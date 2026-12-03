@@ -29,3 +29,9 @@ ol{margin:0;padding-left:24px}
 a{color:#c1e1db}
 [hidden]{display:none}
 @media(max-width:740px){.details{grid-template-columns:1fr}.stage{display:block}}
+
+#name-input{font:inherit;padding:8px 10px;min-height:44px;border:1px solid #668580;border-radius:7px;color:inherit;background:#24464b;min-width:0;max-width:100%}
+#name-form{margin:12px 0;background:#10292e;padding:12px;border-radius:8px}
+#name-label{display:block;margin-bottom:8px}
+#name-status{margin:6px 0 0}
+#events{margin-top:10px}
