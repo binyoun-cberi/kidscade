@@ -22,7 +22,6 @@
       ],
       "input": [
         "touch",
-        "mouse",
         "keyboard"
       ],
       "qualityStatus": "standard",
