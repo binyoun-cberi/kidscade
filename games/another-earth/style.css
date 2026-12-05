@@ -38,3 +38,42 @@ a{color:#c1e1db}
 
 .jump-help{margin:6px 0 0;color:#a8c6c7;font-size:.9rem}
 .jump-help:empty{margin:0}
+
+/* The event lives next to the map, rather than in the chronicle below it. */
+.current-map{flex:1;min-width:0;scroll-margin-top:12px}
+.current-map.event-open{display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,28%,320px);gap:14px;align-items:end}
+.stage:has(#reference-panel:not([hidden])) .current-map.event-open{grid-template-columns:minmax(0,1fr)}
+.map-picture{position:relative;min-width:0}
+.map-event-name{
+  position:absolute;z-index:1;pointer-events:none;
+  left:clamp(6px,var(--marker-x),calc(100% - 6px));top:var(--marker-y);
+  transform:translate(var(--marker-shift,-50%),calc(-100% - 10px));max-width:58%;width:max-content;
+  border:1px solid #ffda7c;border-radius:6px;background:#142d30;color:#fff0bb;
+  padding:4px 9px;box-shadow:0 2px 10px #07191f99;
+  font:700 clamp(.8rem,1.5vw,1rem) system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.map-event-name.marker-below{transform:translate(var(--marker-shift,-50%),10px)}
+.event-card{
+  background:#1b393c;border:1px solid #6f7251;border-top:3px solid #e8bd73;
+  border-radius:10px;padding:clamp(12px,2vw,19px);min-width:0;
+}
+.event-eyebrow{margin:0 0 4px;color:#ffdb8b;font-size:.84rem;font-weight:800}
+.event-card h2{font-size:clamp(1.2rem,3.6vw,1.65rem);line-height:1.2;overflow-wrap:anywhere}
+.event-description{color:#d4e0d2;font-size:.91rem;margin:0 0 8px}
+.event-swatch{display:flex;align-items:center;gap:7px;color:#fff0bc;font-size:.8rem;margin:0 0 12px}
+.event-card [hidden]{display:none}
+.event-swatch span{width:13px;height:13px;border:1px solid #ffe8a4;background:#eabb5e;border-radius:3px;flex:none}
+.event-card #name-form{background:transparent;padding:0;margin:10px 0 7px}
+.event-card #name-label{font-size:.86rem;margin-bottom:5px}
+.event-card .choices{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.event-card #name-input{width:100%}
+.event-card button[type=submit]{background:#ead0a0;color:#183339;font-weight:700;border-color:#ead0a0;white-space:nowrap}
+.event-card #name-status{color:#d7e9c6;font-size:.83rem;margin:6px 0 0}
+.event-card #name-status:empty{display:none}
+#event-view{font-size:.82rem}
+@media(max-width:740px){
+  .current-map.event-open{grid-template-columns:minmax(0,1fr);gap:8px}
+  .event-card{padding:12px}
+  .event-description,.event-swatch{margin-bottom:4px}
+  .event-card #name-form{margin-top:6px}
+}

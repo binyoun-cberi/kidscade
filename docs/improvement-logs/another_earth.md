@@ -4,9 +4,9 @@
 - 주요 코드 위치: `games/another-earth/`
 - 시작 기준 main: `c017ccc6aa9fb25d57cb728a4e428b86e96d7b56`
 - 최신 상태: **부분 검증**
-- 마지막 갱신일: 2026-12-03
+- 마지막 갱신일: 2026-12-05
 - 확정된 사용자 요구: 《또 다른 지구》라는 이름으로 실제 지구 지형 기반 세계사 시뮬레이션 제작.
-- 다음 시작점: Cloudflare 운영 배포 후 게임 입구와 이름 입력을 확인하고, 실제 갤럭시탭에서 동아시아 1482번의 첫 독립과 지도 글자 크기를 검수한다.
+- 다음 시작점: 실기기·수업에서 첫 독립 영토를 3초 안에 알아보는지 관찰한다. 필요하면 표현을 조정한 뒤 두 역사에서 실제로 달라진 땅을 표시한다.
 
 ## 2026-12-03 — 지중해 첫 시나리오
 
@@ -63,3 +63,12 @@
 - 변경: `app/features/achievements/game-outcome-profiles.js` 및 `achievement-catalog.js`에 등록. 게임 규칙, 업적 해금 동작, 학생 데이터, 계정 설정, 키 및 결제는 변경하지 않았다.
 - 검증: 기존 실패 3개를 Node에서 재현. 수정 후 두 변경 파일의 `node --check`와 `node --test tests/achievement-system.test.cjs tests/game-outcome-profiles.test.cjs` 통과(11개). 전체 회귀 검사 및 실기기 검수는 별도.
 - 작업 브랜치: `codex/another-earth-release-fix`. 기존 Cloudflare 운영 경로를 사용하며 Vercel과 원격 D1 마이그레이션은 사용하지 않는다.
+
+
+## 2026-12-05 — 독립·병합을 지도에서 바로 보여주기
+
+- 요청과 기준: 이전 운영판의 동아시아 1482번 64년 독립에서는 새 나라 이름이 지도 상단에서 잘리고 입력칸은 연대기 아래에 있었다. 새 영토가 즉시 구분되고 지도 가까이에서 이름을 바꿀 수 있도록 한다.
+- 작업 브랜치: `dot/another-earth-event-scene` · [브랜치 PR 확인](https://github.com/binyoun-cberi/kidscade/pulls?q=is%3Apr+head%3Adot%2Fanother-earth-event-scene)
+- 변경: 기존 지도와 연도별 소유권을 재사용해 독립·병합으로 실제 이전된 지역만 확대하고 금색으로 표시한다. 지도 옆(좁은 화면에서는 바로 아래)의 사건 카드에서 저장하면 국호가 지도 및 연대기에 즉시 반영된다. 전체 지도 보기와 모션 감소 설정을 지원한다. 비교 지도는 동일한 확대 범위를 유지한다.
+- 검증: `node --test tests/another-earth-event-focus.test.mjs` 4개 통과(64년의 4개 지역, 456년의 마지막 1개 지역, 가장자리 카메라, 공통 경계 제거). `node --check games/another-earth/app.mjs`, `git diff --check`, `node scripts/platform-health-report.cjs --strict` 통과. 브라우저 Chromium 데스크톱 1440px와 390px 터치 화면에서 보이는 영토, 이름 저장, 전체 지도 전환, 뒤로 탐색 및 비교 상태를 확인했다.
+- 한계: 학생 대상 3초 인지 기준과 휴대폰 실기기 검증은 하지 않았다. 지도 자산, 시뮬레이션 규칙, 학생 기록, 계정, 결제는 변경하지 않았다. 전체 CI는 PR에서 확인한다. main 병합 및 운영 배포를 하지 않았다.
