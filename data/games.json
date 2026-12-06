@@ -4170,6 +4170,29 @@
       ],
       "qualityStatus": "standard",
       "classroom": true
+    },
+    {
+      "id": "zombie_rescue",
+      "addedAt": "2026-12-06T10:08:00+09:00",
+      "title": "우리 동네 좀비 대소동",
+      "href": "games/zombie-rescue/index.html?v=1",
+      "category": "trivia",
+      "age": "high",
+      "icon": "🧟",
+      "description": "실제 도시의 도로·건물 지도에서 가상의 좀비 감염을 막고 시민을 구조하세요. 예산으로 대피소·구조팀·보호 장치를 배치하고 시민의 이동과 감염 확산을 관찰합니다. 지도 연결이 안 될 때는 가상 연습 맵을 사용할 수 있어요.",
+      "subject": "social",
+      "genre": "strategy",
+      "difficulty": "medium",
+      "sessionMinutes": 5,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch"
+      ],
+      "qualityStatus": "rework",
+      "classroom": true,
+      "cover": "assets/gate-image/zombie_rescue.svg"
     }
   ],
   "taxonomy": {
