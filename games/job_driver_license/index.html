@@ -2,121 +2,58 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>운전면허시험장</title>
-<link rel="stylesheet" href="driver-license.css?v=9">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>우리 동네 운전 연습 | 키즈케이드</title>
+<meta name="description" content="출발부터 후진 주차까지, 한 가지씩 운전 조작을 익히는 키즈케이드 게임">
+<link rel="stylesheet" href="./driver-license.css?v=school3">
 </head>
 <body>
-<canvas id="game" aria-label="운전면허시험장 3D 운전석 화면"></canvas>
-
-<div id="hud">
-  <div id="examMachine" class="glass">
-    <div class="exam-row"><span id="examMode">연습</span><b id="score">100</b></div>
-    <div id="instruction">차종과 모드를 고르고 시작하세요.</div>
-    <div id="subInstruction">운전석의 장치를 직접 조작합니다.</div>
-  </div>
-
-  <div id="examinerPanel" class="glass">
-    <div class="examiner-head"><span>시험관</span><b id="examinerState">대기</b></div>
-    <div id="examinerText">시험을 시작하면 주행 상태를 실시간으로 판정합니다.</div>
-  </div>
-
-  <div id="cluster" aria-label="계기판">
-    <div class="dial"><span>속도</span><b><i id="speed">0</i><small> km/h</small></b></div>
-    <div class="dial"><span>엔진</span><b><i id="rpm">0</i><small> rpm</small></b></div>
-    <div id="gearReadout">P</div>
-    <div class="lamps">
-      <span id="lampLeft">◀</span><span id="lampBrake">●</span><span id="lampRight">▶</span>
+<main class="school" aria-label="우리 동네 운전 연습">
+  <section class="board" aria-label="주행 화면">
+        <canvas id="scene" aria-label="3D 주행 화면. 하늘색 화살표를 따라 초록 칸에 멈추세요." hidden></canvas>
+        <canvas id="map" width="760" height="490" aria-label="위에서 내려다본 연습 코스. 하늘색 화살표를 따라 초록 칸에 멈추세요."></canvas>
+        <div class="map-label"><b id="map-number">01</b> <span id="map-name">출발과 정차</span></div>
+        <div class="map-speed" aria-label="주행 상태"><strong id="speed">0</strong><small>km/h</small><span id="map-gear">D</span></div>
+        <div id="signal" class="signal" aria-live="polite" hidden></div>
+        <div class="view-tools">
+          <button id="open-lessons" type="button" aria-haspopup="dialog" aria-controls="lesson-dialog">코스 선택</button>
+          <button class="camera" id="camera" type="button" hidden>코스 전체 보기</button>
+        </div>
+        <fieldset class="controls">
+          <legend class="sr">주행 조작</legend>
+          <div class="steering">
+            <button type="button" data-hold="left" aria-label="핸들 왼쪽"><strong>‹</strong><small>왼쪽</small></button>
+            <button type="button" data-hold="right" aria-label="핸들 오른쪽"><strong>›</strong><small>오른쪽</small></button>
+          </div>
+          <div class="gears" aria-label="기어"><button type="button" data-gear="D" aria-pressed="true">D <small>전진</small></button><button type="button" data-gear="R" aria-pressed="false">R <small>후진</small></button></div>
+          <div class="pedals">
+            <button type="button" data-hold="brake"><strong>■</strong><small>브레이크</small></button>
+            <button type="button" data-hold="go"><strong>▲</strong><small>가속</small></button>
+          </div>
+        </fieldset>
+        <div id="finish" class="finish" hidden>
+          <div><p class="eyebrow">LESSON COMPLETE</p><h2 id="finish-title">연습 완료!</h2><p id="finish-copy"></p><div class="finish-buttons"><button id="finish-lessons" type="button">코스 선택</button><button id="again" type="button">한 번 더</button><button id="next" class="primary" type="button">다음 연습 →</button></div></div>
+        </div>
+        <div class="coach"><span class="coach-badge" aria-hidden="true">i</span><p id="hint">초록 칸에 들어가면 가속에서 손을 떼고 브레이크를 눌러요.</p><button type="button" id="reset" title="현재 연습 다시 시작">다시 시작</button></div>
+  </section>
+  <dialog id="lesson-dialog" class="lessons" aria-labelledby="lesson-heading">
+    <div class="lesson-head">
+      <div><span class="eyebrow">KIDSCADE · 우리 동네 운전 연습</span><h1 id="lesson-heading">코스 선택</h1><p id="progress" class="progress">연습 0 / 5 완료</p></div>
+      <button id="close-lessons" type="button" autofocus aria-label="코스 선택 닫기">닫기</button>
     </div>
-  </div>
-
-  <div id="mirrorLeft" class="mirror"><span>좌측</span></div>
-  <div id="mirrorRight" class="mirror"><span>우측</span></div>
-  <div id="backupCamera" class="backup-camera"><span>후방카메라 · 예상 궤적</span></div>
-
-  <div id="cockpit">
-    <div id="dashTop"></div>
-
-    <div id="steeringPad" class="touch-control" aria-label="핸들 조작 영역">
-      <div id="steeringWheel">
-        <div class="wheel-spoke a"></div><div class="wheel-spoke b"></div><div class="wheel-spoke c"></div>
-        <div id="steerKnob"></div>
-      </div>
-      <div class="control-caption">핸들</div>
+    <nav id="lesson-list" aria-label="운전 연습 코스"></nav>
+    <div class="menu-footer">
+      <p class="keys">방향키 또는 WASD · 스페이스 브레이크 · R 전진/후진 · V 시점</p>
+      <button id="native-fullscreen" type="button" hidden>브라우저 전체 화면</button>
+      <p id="native-status" role="status" hidden></p>
+      <p class="note">게임으로 운전 감각을 익혀요. 실제 운전 교육이나 면허 시험을 대신하지 않아요.</p>
     </div>
-
-    <div id="leftControls">
-      <button id="signalLeft" class="stalk" type="button">◀</button>
-      <button id="signalRight" class="stalk" type="button">▶</button>
-      <button id="ignition" class="small-control" type="button">시동</button>
-      <button id="seatbelt" class="small-control" type="button">벨트</button>
-      <button id="parkingBrake" class="small-control" type="button">주차</button>
-      <button id="hazard" class="small-control hazard-control" type="button">비상등</button>
-      <button id="headlight" class="small-control" type="button">전조등</button>
-      <button id="wiper" class="small-control" type="button">와이퍼</button>
-    </div>
-
-    <div id="gearArea">
-      <div id="autoGate" class="gear-gate">
-        <span data-gear="P">P</span><span data-gear="R">R</span><span data-gear="N">N</span><span data-gear="D">D</span>
-        <div id="autoKnob" class="gear-knob"></div>
-      </div>
-      <div id="manualGate" class="gear-gate hidden">
-        <span class="g1">1</span><span class="g3">3</span><span class="g5">5</span>
-        <span class="g2">2</span><span class="g4">4</span><span class="gr">R</span>
-        <div class="hline h1"></div><div class="hline h2"></div><div class="hline h3"></div>
-        <div id="manualKnob" class="gear-knob"></div>
-      </div>
-      <div class="control-caption">기어</div>
-    </div>
-
-    <div id="pedals">
-      <div id="clutchPedal" class="pedal-wrap hidden"><div class="pedal" data-kind="clutch">클러치</div><div class="pedal-meter"><i></i></div></div>
-      <div id="brakePedal" class="pedal-wrap"><div class="pedal" data-kind="brake">브레이크</div><div class="pedal-meter"><i></i></div></div>
-      <div id="throttlePedal" class="pedal-wrap"><div class="pedal narrow" data-kind="throttle">가속</div><div class="pedal-meter"><i></i></div></div>
-    </div>
-  </div>
-
-  <div id="toast" role="status"></div>
-</div>
-
-<div id="start" class="overlay show">
-  <div class="menu-card">
-    <div class="badge">KIDSCADE 운전 체험</div>
-    <h1>운전면허시험장</h1>
-    <p>운전석에서 핸들·페달·기어와 실제 시험에 쓰이는 운전장치를 직접 조작해 기능시험 코스를 달려 보세요. 모바일과 태블릿에서는 여러 손가락을 동시에 사용할 수 있습니다.</p>
-    <p class="course-note">※ 실제 장내기능시험의 주요 과제를 학습용으로 축약한 체험 코스입니다.</p>
-
-    <div class="select-grid">
-      <button class="choice selected" type="button" data-license="auto"><b>2종 자동</b><span>P·R·N·D 자동변속</span></button>
-      <button class="choice" type="button" data-license="manual"><b>1종 보통</b><span>클러치·H형 수동변속</span></button>
-    </div>
-    <div class="select-grid">
-      <button class="choice selected" type="button" data-mode="practice"><b>연습</b><span>감점 없이 코스와 조작 익히기</span></button>
-      <button class="choice" type="button" data-mode="exam"><b>기능시험</b><span>100점 시작 · 80점 이상 합격</span></button>
-    </div>
-
-    <div class="guide">
-      <span>모바일: 핸들 노브 + 페달 + 기어 직접 터치</span>
-      <span>PC: A/D 핸들 · W 가속 · S 브레이크 · Q/E 방향지시등 · I 시동</span>
-    </div>
-    <button id="startBtn" class="primary" type="button">운전석에 앉기</button>
-  </div>
-</div>
-
-<div id="result" class="overlay">
-  <div class="menu-card result-card">
-    <div class="badge">시험 종료</div>
-    <h1 id="resultTitle">합격</h1>
-    <div id="finalScore">100점</div>
-    <div id="resultRows"></div>
-    <button id="retryBtn" class="primary" type="button">다시 도전</button>
-  </div>
-</div>
-
+  </dialog>
+</main>
 <script src="../../kidscade-storage.js?v=20260929-driver-license-2"></script>
-<script src="../../kidscade-game-sdk.js" data-game-id="job_driver_license" data-title="운전면허시험장" data-shell="true" data-mute="false" data-orientation="landscape"></script>
-<script type="importmap">{"imports":{"three":"../../assets/vendor/three-r160/three.module.js","three/addons/":"../../assets/vendor/three-r160/addons/"}}</script>
-<script type="module" src="driver-license.js?v=19"></script>
+<script src="../../kidscade-game-sdk.js" data-game-id="job_driver_license" data-title="우리 동네 운전 연습" data-shell="true" data-mute="false" data-orientation="any"></script>
+<script type="module" src="./driver-license.js?v=school3"></script>
+<script src="/server-stats.js?v=20261020-1" data-kc-standalone="1"></script>
+<script src="/app/platform/standalone-play-stats.js?v=20261020-2" data-game-id="job_driver_license"></script>
 </body>
 </html>

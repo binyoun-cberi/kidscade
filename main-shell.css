@@ -2725,3 +2725,8 @@ body.kc-lobby-booting .kc-lobby-boot-screen {
     .kc-boot-skeleton-card i::after,
     .kc-boot-skeleton-card b::after { animation: none; }
 }
+
+/* Once the driving-school frame is visible, its own HUD has the exit menu. */
+#game-modal:has(> #game-iframe[src*="games/job_driver_license/index.html"]:not(.kc-game-frame-hidden)) > .modal-header {
+  display: none;
+}

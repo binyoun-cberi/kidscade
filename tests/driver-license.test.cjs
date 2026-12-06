@@ -1,303 +1,109 @@
-const test=require('node:test');
+const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 
 const root=path.resolve(__dirname,'..');
-const dir=path.join(root,'games','job_driver_license');
-const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
-const css=fs.readFileSync(path.join(dir,'driver-license.css'),'utf8');
-const js=fs.readFileSync(path.join(dir,'driver-license.js'),'utf8');
+const game=import('../games/job_driver_license/school-engine.mjs');
+const source=file=>fs.readFileSync(path.join(root,file),'utf8');
+const go={go:true},brake={brake:true};
+const pick=(g,id)=>g.createRun(g.lessons.find(l=>l.id===id));
+const tick=(g,r,inputs,t)=>{for(let i=0;i<Math.ceil(t*120);i++)g.step(r,inputs,1/120)};
+function until(g,r,controls,condition,tag){
+  for(let i=0;i<1400;i++){if(condition())return;g.step(r,controls,1/120)}
+  assert.fail(tag+': '+JSON.stringify(r.car));
+}
 
-test('Driver License keeps automatic/manual exam modes and full course stages',()=>{
-  assert.match(html,/2종 자동/);
-  assert.match(html,/1종 보통/);
-  for(const stage of ['PREP','HILL','INTERSECTION','PARK','ACCEL','EMERGENCY','SECURE']){
-    assert.match(js,new RegExp("stage==='"+stage+"'"));
-  }
+test('existing lobby route and SDK identity point to the rebuilt game and 3D view',()=>{
+  const def=JSON.parse(source('data/games.json')).games.find(g=>g.id==='job_driver_license');
+  assert.equal(def.title,'우리 동네 운전 연습');
+  assert.match(def.href,/^games\/job_driver_license\/index\.html\?v=school3$/);
+  assert.ok(fs.existsSync(path.join(root,def.cover)));
+  const html=source('games/job_driver_license/index.html');
+  assert.match(html,/data-game-id="job_driver_license"/);
+  const board=html.slice(html.indexOf('<section class="board"'),html.indexOf('</section>'));
+  assert.match(board,/id="scene"/);
+  assert.match(board,/id="camera"/);
+  assert.match(board,/id="open-lessons"/);
+  assert.match(html,/<dialog id="lesson-dialog"/);
+  assert.ok(source('main-shell.css').includes('src*="games/job_driver_license/index.html"]:not(.kc-game-frame-hidden)'));
+  assert.match(source('games/job_driver_license/driver-license.css'),/\.board\{position:fixed;inset:0;[^}]+100dvh/);
+  assert.match(source('games/job_driver_license/driver-license.js'),/if\(!paused&&!lessonDialog\.open&&started/);
+  assert.match(board,/data-hold="brake"/);
+  assert.match(board,/data-hold="go"/);
+  assert.match(board,/data-gear="R"/);
+  assert.match(source('games/job_driver_license/school-3d.mjs'),/new THREE.WebGLRenderer/);
+  assert.match(source('games/job_driver_license/driver-license.js'),/if\(driveView\)driveView\(run,inp,view\);else painted\(run,inp\)/);
+  assert.doesNotMatch(html,/three-r160|manualGate|ignition/);
 });
-
-test('Driver License v8 uses SAT collision instead of AABB fallback',()=>{
-  assert.match(js,/function rectsIntersectSAT/);
-  assert.match(js,/function rectCorners2D/);
-  assert.match(js,/return rectsIntersectSAT\(carRect\(\)/);
-  assert.doesNotMatch(js,/const minX=Math\.min\(\.\.\.carPts/);
+test('first lesson starts in D, moves on a single input, and credits a full stop in the bay',async()=>{
+  const g=await game,r=pick(g,'stop');
+  assert.equal(r.car.gear,'D');
+  tick(g,r,{},1);assert.equal(r.car.x,r.lesson.start.x);
+  until(g,r,go,()=>r.car.x>577,'approach bay');
+  tick(g,r,brake,1.1);
+  assert.ok(r.complete);
+  assert.equal(g.scoreFor(r),100);
 });
-
-test('Driver License v8 has reverse camera and steering prediction guides',()=>{
-  assert.match(html,/id="backupCamera"/);
-  assert.match(css,/\.backup-camera\.show/);
-  assert.match(js,/backupCamera=new THREE\.PerspectiveCamera/);
-  assert.match(js,/function initBackupGuides/);
-  assert.match(js,/function updateBackupGuide/);
-  assert.match(js,/Math\.tan\(car\.wheelAngle\)\/2\.62/);
-  assert.match(js,/currentDirection\(\)===-1/);
+test('holding both pedals brakes; changes while moving are blocked; reverse is capped',async()=>{
+  const g=await game,r=pick(g,'reverse');
+  tick(g,r,go,.65);assert.equal(g.changeGear(r,'R'),false);
+  tick(g,r,{go:true,brake:true},.6);assert.equal(r.car.v,0);
+  assert.ok(g.changeGear(r,'R'));const x=r.car.x;
+  tick(g,r,go,.7);
+  assert.ok(r.car.x<x&&r.car.v<0&&r.car.v>=-82);
 });
-
-test('Driver License v8 records driving quality and parking alignment',()=>{
-  assert.match(js,/let runStats=/);
-  assert.match(js,/function parkingMetrics/);
-  assert.match(js,/runStats\.maxSpeed/);
-  assert.match(js,/runStats\.collisions/);
-  assert.match(js,/runStats\.offroad/);
-  assert.match(js,/주차 정렬/);
-  assert.match(css,/result-summary/);
+test('turn lesson is completable with left and acceleration, with no pose teleporting',async()=>{
+  const g=await game,r=pick(g,'turn');
+  until(g,r,go,()=>r.car.x>393,'approach turn');
+  until(g,r,{go:true,left:true},()=>r.car.a< -1.46,'left arc');
+  until(g,r,go,()=>r.car.y<135,'approach bay');
+  tick(g,r,brake,1.1);
+  assert.ok(r.complete,JSON.stringify(r.car));
 });
-
-test('Driver License v9 touch pedals act like real pedals and can be feathered upward',()=>{
-  assert.match(js,/touch\[kind\]=1/);
-  assert.match(js,/const up=Math\.max\(0,startY-e\.clientY\)/);
-  assert.match(js,/touch\[kind\]=clamp\(1-up\/travel,0,1\)/);
+test('straight reversing needs real reverse movement and ends in the marked bay',async()=>{
+  const g=await game,r=pick(g,'reverse');
+  assert.equal(g.changeGear(r,'R'),true);
+  until(g,r,go,()=>r.car.x<226,'reverse path');
+  tick(g,r,brake,1.1);
+  assert.ok(r.complete);
 });
-
-test('Driver License module syntax parses after removing ESM imports',()=>{
-  const body=js.replace(/^import .*$/gm,'');
-  assert.doesNotThrow(()=>new Function(body));
+test('red light is recoverable; green entry stays valid after the light changes',async()=>{
+  const g=await game,r=pick(g,'signal');
+  until(g,r,go,()=>r.faults===1,'red line');
+  tick(g,r,go,.7);
+  assert.equal(r.faults,1);assert.ok(Math.max(...g.footprint(r.car).map(point=>point[0]))<=412);
+  tick(g,r,brake,2);
+  assert.equal(g.signalState(r).go,true);
+  until(g,r,go,()=>r.entered,'green entry');
+  tick(g,r,brake,7);
+  assert.ok(r.entered);
+  until(g,r,go,()=>r.car.x>593,'exit bay');
+  tick(g,r,brake,1.1);
+  assert.ok(r.complete);
 });
-
-
-test('Driver License steering input targets a shaped angle instead of continuously accumulating',()=>{
-  assert.match(js,/const rawSteer=Math\.abs\(inp\.steer\)<\.025\?0:inp\.steer/);
-  assert.match(js,/const shapedSteer=Math\.sign\(rawSteer\)\*Math\.pow\(Math\.abs\(rawSteer\),1\.18\)/);
-  assert.match(js,/const steerTarget=shapedSteer\*steerLimit/);
-  assert.match(js,/approach\(car\.steeringWheel,steerTarget/);
-  assert.doesNotMatch(js,/car\.steeringWheel\+inp\.steer\*330\*dt/);
+test('a clean stop at the line changes the signal without a deduction',async()=>{
+  const g=await game,r=pick(g,'signal');
+  until(g,r,go,()=>r.car.x>361,'signal approach');
+  tick(g,r,brake,1);
+  assert.ok(r.redWait);assert.equal(r.faults,0);
+  tick(g,r,brake,2);
+  assert.ok(g.signalState(r).go);assert.equal(r.faults,0);
 });
-
-test('Driver License v9 has examiner rules and immediate disqualification paths',()=>{
-  assert.match(js,/const EXAM_RULES=/);
-  assert.match(js,/function examinerMonitor/);
-  assert.match(js,/function disqualify/);
-  assert.match(js,/안전띠 미착용/);
-  assert.match(js,/경사로 1m 이상 후방 밀림/);
-  assert.match(js,/신호위반 또는 정지선 침범/);
-  assert.match(js,/안전사고 발생/);
+test('90-degree parking is passable with real steering and rejects wrong heading',async()=>{
+  const g=await game,r=pick(g,'park');
+  assert.ok(g.changeGear(r,'R'));
+  tick(g,r,{right:true},.2);
+  until(g,r,{go:true,right:true},()=>r.car.a< -1.45,'back into bend');
+  until(g,r,go,()=>r.car.y>379,'reverse into bay');
+  tick(g,r,brake,1.1);
+  assert.ok(r.complete,JSON.stringify(r.car));
+  assert.equal(g.aligned({...r,car:{...r.car,a:0}}),false);
 });
-
-test('Driver License v17 evaluates emergency stop before the three-second hazard window',()=>{
-  assert.match(html,/id="hazard"/);
-  assert.match(js,/function toggleHazard/);
-  assert.match(js,/emergencyStopLimit:2/);
-  assert.match(js,/emergencyHazardLimit:3/);
-  assert.match(js,/hazardElapsed=examiner\.emergencyStopTime===null\?0:emergencyTimer-examiner\.emergencyStopTime/);
-  assert.match(js,/정지 후 3초 이내 비상등 조작 실패/);
-  assert.match(js,/정지 전 비상등 조작/);
-});
-
-test('Driver License v9 requires three-second hill stop and parking-brake confirmation',()=>{
-  assert.match(js,/hillStopSeconds:3/);
-  assert.match(js,/parkingBrakeHold>=1/);
-  assert.match(js,/parkingLimit:120/);
-});
-
-test('Driver License v9 exposes a live examiner panel',()=>{
-  assert.match(html,/id="examinerPanel"/);
-  assert.match(html,/id="examinerState"/);
-  assert.match(html,/id="examinerText"/);
-  assert.match(css,/#examinerPanel/);
-});
-
-
-test('Driver License v10 upgrades the exam course with shared 3D environment assets',()=>{
-  for(const token of ['traffic-light.glb','construction-cone.glb','light-square.glb','tree-default.glb','tree-oak.glb','tree-pine-round-a.glb','construction-fence.glb','building-type-a.glb','building-type-b.glb','big-building.glb','sedan.glb']){
-    assert.match(js,new RegExp(token.replace(/[.*+?^$\{\}()|[\]\\]/g,'\\$&')));
-  }
-  assert.match(js,/function rebuildVisualEnvironment/);
-  assert.match(js,/function cloneVisual/);
-  assert.match(js,/function makeEnhancedRoad/);
-});
-
-test('Driver License v10 uses tighter cinematic lighting, fog and driver FOV',()=>{
-  assert.match(js,/new THREE\.Fog\(0x86c8e4,28,92\)/);
-  assert.match(js,/new THREE\.PerspectiveCamera\(54/);
-  assert.match(js,/sunLight\.shadow\.mapSize\.set\(2048,2048\)/);
-  assert.match(js,/function updateShadowFocus/);
-  assert.match(js,/new THREE\.DirectionalLight\(0x91c9ff,\.68\)/);
-});
-
-test('Driver License v10 adds a hood layer without exposing it in mirrors',()=>{
-  assert.match(js,/function buildHood/);
-  assert.match(js,/o\.layers\.set\(2\)/);
-  assert.match(js,/camera\.layers\.enable\(2\)/);
-});
-
-
-test('Driver License v11 lets the driver complete PREP before seatbelt enforcement',()=>{
-  assert.match(js,/if\(stage!=='PREP'&&!car\.seatbelt\)/);
-  assert.doesNotMatch(js,/if\(!car\.seatbelt\)\{disqualify\('안전띠 미착용'\)/);
-});
-
-test('Driver License v11 preserves low-speed automatic creep',()=>{
-  assert.match(js,/if\(Math\.abs\(car\.speed\)<\.002\)car\.speed=0/);
-  assert.doesNotMatch(js,/if\(Math\.abs\(car\.speed\)<\.015\)car\.speed=0/);
-  assert.match(js,/const creepTarget=1\.05/);
-});
-
-
-test('Driver License v12 uses a climbable ten-percent hill',()=>{
-  assert.match(js,/return \(60-z\)\*\.1/);
-  assert.match(js,/return \(z-40\)\*\.1/);
-  assert.match(js,/return -\.1/);
-  assert.match(js,/const ang=Math\.atan\(\.1\)/);
-});
-
-test('Driver License v12 automatic physics simulation reaches creep and climbs the hill',()=>{
-  const dt=1/60;
-  const approach=(v,target,amount)=>v<target?Math.min(target,v+amount):Math.max(target,v-amount);
-  const gd=z=>z<=60&&z>=50?-.1:z<50&&z>=40?.1:0;
-  const step=(state,throttle=0,brake=0)=>{
-    let {speed,z}=state,drive=Math.pow(throttle,1.18)*2.15;
-    if(throttle<.04&&brake<.04){
-      const target=1.05;
-      if(speed<target-.05)speed=approach(speed,target,.72*dt);
-      else if(speed>target+.08)speed=approach(speed,target,.82*dt);
-    }
-    const gravity=-9.81*(gd(z)*-1);
-    if(brake>.01)speed=approach(speed,0,(1.6+brake*5.6)*dt);
-    else{
-      speed+=(drive+gravity)*dt;
-      if(throttle>=.04)speed=approach(speed,0,.08*dt);
-    }
-    speed=Math.max(-3.6,Math.min(9,speed));
-    if(Math.abs(speed)<.002)speed=0;
-    z-=speed*dt;
-    return{speed,z};
-  };
-  let creep={speed:0,z:73};
-  for(let i=0;i<180;i++)creep=step(creep,0,0);
-  assert.ok(creep.speed*3.6>3,'automatic creep should exceed 3 km/h');
-
-  let hill={speed:0,z:54};
-  for(let i=0;i<120;i++)hill=step(hill,.7,0);
-  assert.ok(hill.z<54,'70% throttle should move forward uphill');
-  assert.ok(hill.speed>0,'hill start should remain forward');
-
-  let braking={speed:20/3.6,z:75},distance=0;
-  for(let i=0;i<60&&braking.speed>0;i++){
-    const before=braking.z;braking=step(braking,0,1);distance+=Math.abs(braking.z-before);
-  }
-  assert.ok(braking.speed===0,'full brake should stop from 20 km/h within one second');
-  assert.ok(distance<3,'20 km/h stopping distance should stay below 3m in the game model');
-});
-
-
-test('Driver License v13 keeps camera heading aligned with vehicle steering direction',()=>{
-  assert.match(js,/camera\.rotation\.y=-car\.yaw\+headYaw/);
-  assert.match(js,/const backYaw=-car\.yaw\+Math\.PI/);
-
-  const dt=1/60,wheelbase=2.62,speed=10/3.6;
-  let yaw=0,x=0,z=73;
-  const wheelAngle=-30*Math.PI/180; // left steering
-  for(let i=0;i<60;i++){
-    yaw=Math.atan2(Math.sin(yaw+(speed/wheelbase)*Math.tan(wheelAngle)*dt),Math.cos(yaw+(speed/wheelbase)*Math.tan(wheelAngle)*dt));
-    x+=Math.sin(yaw)*speed*dt;
-    z-=Math.cos(yaw)*speed*dt;
-  }
-  const cameraYaw=-yaw;
-  const cameraForwardX=-Math.sin(cameraYaw);
-  assert.ok(x<0,'left steering must move the car toward world left');
-  assert.ok(cameraForwardX<0,'driver camera must look toward the same leftward heading');
-});
-
-test('Driver License v13 steering returns quickly instead of feeling boat-like',()=>{
-  assert.match(js,/const steerRate=Math\.abs\(rawSteer\)>\.025\?1650:2100/);
-  assert.match(js,/Math\.pow\(Math\.abs\(rawSteer\),1\.18\)/);
-  assert.match(js,/lerp\(500,265,clamp\(steerSpeedKmh\/38,0,1\)\)/);
-});
-
-
-test('driving test keeps QA-gated shared nature only where it fits the exam campus',()=>{
-  assert.match(js,/shared-community-3d\.js/);
-  assert.match(js,/shared-community-3d-runtime\.js/);
-  assert.match(js,/prepareShared3DObject/);
-  for(const id of ['nature.commonTreeA','nature.commonTreeB','nature.pineTreeA','nature.grass'])assert.match(js,new RegExp(id.replace(/\./g,'\\.')));
-  for(const id of ['prop.waterTower','prop.well','vehicle.schoolBus','building.house'])assert.doesNotMatch(js,new RegExp(id.replace(/\./g,'\\.')));
-  assert.match(html,/driver-license\.js\?v=19/);
-});
-
-
-test('Driver License v16 respects shared 3D performance policy',()=>{
-  assert.match(js,/shared3DShouldLoad/);
-  assert.match(js,/sharedCoarse/);
-  assert.match(js,/shadows:key!==\'sharedGrass\'/);
-  assert.match(html,/driver-license\.js\?v=19/);
-});
-
-
-test('Driver License v17 adds randomized stationary control tasks',()=>{
-  assert.match(html,/id="headlight"/);
-  assert.match(html,/id="wiper"/);
-  assert.match(js,/const CONTROL_TASK_POOL=/);
-  assert.match(js,/function verifyControlAction/);
-  assert.match(js,/sectionResults=\{controls:'pending'/);
-  assert.match(js,/운전장치 조작 오류/);
-});
-
-test('Driver License v17 requires the T-parking confirmation line',()=>{
-  assert.match(js,/parkingSensorSeen/);
-  assert.match(js,/확인선 감지/);
-  assert.match(js,/parkingReverseSeen&&parkingSensorSeen&&kmh<\.7/);
-  assert.match(js,/parkingSensorLine=line\(5\.45,\.24,42,36\.6,0xffffff,\.185\)/);
-});
-
-test('Driver License v17 suppresses coaching text during exam mode',()=>{
-  assert.match(js,/mode==='exam'&&gameState==='playing'/);
-  assert.match(js,/기능시험에서는 공략 설명을 숨기고/);
-});
-
-
-test('Driver License v18 rebuilds the grounds as an exam campus',()=>{
-  for(const token of ['construction-fence.glb','building-type-a.glb','building-type-b.glb','hatchback-sports.glb']){
-    assert.match(js,new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
-  }
-  assert.match(js,/const CAMPUS_BUILDINGS=/);
-  assert.match(js,/const WAITING_CARS=/);
-  assert.match(js,/makeParkingLot\(18,24,17\.5,70\.5\)/);
-  assert.match(js,/시험차량 대기/);
-  assert.doesNotMatch(js,/sharedWaterTower/);
-  assert.doesNotMatch(js,/sharedWell/);
-});
-
-test('Driver License v18 turns the old L course into a return-lane campus route',()=>{
-  assert.match(js,/const returnLane=Math\.abs\(x-110\)<=4\.55/);
-  assert.match(js,/makeEnhancedRoad\(9,52,110,46/);
-  assert.match(js,/종료장 ↑/);
-  assert.match(js,/종료장 우측 방향지시등 미사용/);
-  assert.match(js,/const inFinishZone=Math\.abs\(car\.x-110\)<3\.8&&car\.z>65&&car\.z<72/);
-});
-
-test('Driver License v18 uses road markings and practice-only parking sensor emphasis',()=>{
-  assert.match(js,/makeGroundLabel\('출발'/);
-  assert.match(js,/makeGroundLabel\('20 km\/h'/);
-  assert.match(js,/makeCrosswalk\(0,25\.6,'z'\)/);
-  assert.match(js,/parkingSensorLine\.material\.color\.set\(mode==='practice'\?0x46d9ff:0xffffff\)/);
-});
-
-
-test('Driver License v19 fixes the return-lane signal and explicit finish zone',()=>{
-  assert.match(js,/우측 방향지시등을 켠 뒤 종료장/);
-  assert.match(js,/우회전해 종료장으로 이동/);
-  assert.match(js,/if\(car\.signal!==1\)addDeduction\('종료장 우측 방향지시등 미사용',5\)/);
-  assert.match(js,/line\(9,\.42,110,65,0xffffff,\.20\)/);
-  assert.match(js,/const inFinishZone=Math\.abs\(car\.x-110\)<3\.8&&car\.z>65&&car\.z<72/);
-});
-
-test('Driver License v19 keeps per-asset fallbacks when a GLB fails',()=>{
-  assert.match(js,/obj\.userData\.fallbackFor=key/);
-  assert.match(js,/o\.visible=!key\|\|!visualModels\.has\(key\)/);
-  assert.match(js,/registerFallback\(mesh,'cone'\)/);
-  assert.match(js,/registerFallback\(pole,'trafficLight'\)/);
-  assert.match(js,/createFallbackBuilding\(b\.x,b\.z,color,10\.5,8\.5,5\.6,b\.key\)/);
-});
-
-test('Driver License v19 disables shadows on the long perimeter fence',()=>{
-  assert.match(js,/if\(key==='fence'\)/);
-  assert.match(js,/n\.castShadow=false;n\.receiveShadow=false/);
-});
-
-
-test('Driver License v19 gives waiting test cars a visible fallback',()=>{
-  assert.match(js,/function createFallbackVehicle/);
-  assert.match(js,/createFallbackVehicle\(x,z,rot,key\)/);
-  assert.match(js,/registerFallback\(g,key\)/);
+test('free driving has no completion condition or timer and wall contact is escapable',async()=>{
+  const g=await game,r=pick(g,'free');
+  tick(g,r,go,14);
+  assert.equal(r.complete,false);assert.ok(r.faults>0);
+  const x=r.car.x;assert.ok(g.changeGear(r,'R'));
+  tick(g,r,go,2);assert.ok(r.car.x<x);
 });
