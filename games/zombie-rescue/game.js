@@ -1,6 +1,7 @@
 "use strict";
 
 const E = ZombieRescue;
+const audio = window.KidscadeAudio;
 const $ = id => document.getElementById(id);
 const canvas = $("map");
 const ctx = canvas.getContext("2d");
@@ -94,10 +95,35 @@ function scenarioFor(cityMap, name, local) {
   };
 }
 
+const sounds = {
+  place: ["ui.click", .26, 100],
+  start: ["ui.confirm", .38, 0],
+  dispatch: ["ui.open", .38, 160],
+  rescue: ["ui.tick", .23, 1300],
+  blocked: ["ui.error", .21, 480],
+  success: ["success.victory_fanfare", .38, 0],
+  failure: ["failure.fail_sting", .28, 0]
+};
+
+function playSound(event) {
+  const [key, volume, cooldownMs] = sounds[event];
+  audio?.play(key, {volume, cooldownMs}).catch(() => {});
+}
+
+function syncSound() {
+  const button = $("sound");
+  const muted = audio?.getSettings().muted ?? true;
+  button.disabled = !audio;
+  button.setAttribute("aria-pressed", String(!muted));
+  button.title = muted ? "효과음 켜기" : "효과음 끄기";
+  button.querySelector("use").setAttribute("href", muted ? "#icon-muted" : "#icon-sound");
+}
+
 function startMission() {
   if (loading || state.phase !== "plan") return;
   state.phase = "run";
   paused = false;
+  playSound("start");
   update();
 }
 
@@ -578,6 +604,8 @@ canvas.addEventListener("pointerup", event => {
   const point = mapPoint(screenPoint(event));
   if (!prev.path && prev.moved) return;
   const ok = prev.path ? E.placeArea(state, selected, [...prev.path, point]) : pointAction(point);
+  if (ok) playSound(runTools.has(selected) ? "dispatch" : "place");
+  else playSound("blocked");
   notify(ok ? "" : prompts[selected]);
   update();
 });
@@ -605,6 +633,13 @@ $("difficulty").onchange = () => { if (!loading && state.phase !== "run") reset(
 $("reset").onclick = () => { if (!loading) { reset(); showSettings(false); } };
 $("replay").onclick = () => reset();
 $("start").onclick = startMission;
+$("sound").onclick = () => {
+  if (!audio) return;
+  audio.setMuted(!audio.getSettings().muted);
+  if (!audio.getSettings().muted) playSound("place");
+};
+audio?.subscribe(event => { if (event.type === "settings") syncSound(); });
+syncSound();
 $("pause").onclick = () => { paused = !paused; update(); };
 $("plus").onclick = () => { zoom = Math.min(5, zoom * 1.25); clampCamera(); };
 $("minus").onclick = () => {
@@ -619,11 +654,16 @@ function frame(now) {
   const dt = Math.min(.15, (now - last) / 1000);
   last = now;
   if (state.phase === "run" && !paused && !loading) {
+    const rescuedBefore = state.rescued;
     accumulator += dt * Number($("speed").value);
     while (accumulator >= .1 && state.phase === "run") {
       E.tick(state, .1);
       accumulator -= .1;
     }
+    if (state.phase === "end") {
+      const success = state.target ? state.rescued >= state.target : E.count(state).z === 0;
+      playSound(success ? "success" : "failure");
+    } else if (state.rescued > rescuedBefore) playSound("rescue");
     if (state.phase === "end" || now - lastStatus > 180) {
       update();
       lastStatus = now;

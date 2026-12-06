@@ -37,7 +37,7 @@ button:disabled { opacity: .6; cursor: default; }
 .location-text { min-width: 0; text-shadow: 0 1px 4px #08171b; }
 h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-size: clamp(15px, 2.4vw, 20px); }
 #phase { color: #f7d38f; font-size: 12px; }
-.play { justify-self: end; }
+.play { display: flex; gap: 5px; justify-self: end; }
 .hud button { pointer-events: auto; }
 #start { background: #146e58; color: white; }
 .stats {

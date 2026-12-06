@@ -11,6 +11,8 @@
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="icon-map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></symbol>
 <symbol id="icon-start" viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></symbol>
+<symbol id="icon-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></symbol>
+<symbol id="icon-muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6"/></symbol>
 <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></symbol>
 <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></symbol>
 <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
@@ -42,6 +44,7 @@
       <div><small>시간</small><b id="time"></b></div>
     </section>
     <div class="play">
+      <button id="sound" class="round" aria-label="효과음" aria-pressed="true" title="효과음 끄기"><svg class="icon" aria-hidden="true"><use href="#icon-sound"></use></svg></button>
       <button id="replay" class="round" aria-label="다시 준비" title="다시 준비" hidden><svg class="icon" aria-hidden="true"><use href="#icon-reset"></use></svg></button>
       <button class="round" id="start" aria-label="작전 시작" title="작전 시작"><svg class="icon" aria-hidden="true"><use href="#icon-start"></use></svg></button>
       <button id="pause" class="round" aria-label="일시 정지" title="일시 정지" hidden><svg class="icon" aria-hidden="true"><use href="#icon-pause"></use></svg></button>
@@ -114,6 +117,7 @@
   </section>
   <p id="tool-help" class="visually-hidden"></p>
   <div id="result" class="result" hidden role="status"></div>
+  <script src="../../audio-manager.js"></script>
   <script src="engine.js"></script>
   <script src="game.js"></script>
 </body>
