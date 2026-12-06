@@ -3,7 +3,25 @@ import {createPainter} from './school-map.mjs';
 
 const $=s=>document.querySelector(s);
 const painted=createPainter($('#map'));
-const buttons=$('#lesson-list'),canvas=$('#map');
+const buttons=$('#lesson-list'),canvas=$('#map'),scene=$('#scene'),cameraButton=$('#camera');
+let driveView=null,view='follow';
+function toggleView(){
+  if(!driveView)return;
+  view=view==='follow'?'overview':'follow';
+  cameraButton.textContent=view==='follow'?'코스 전체 보기':'차 따라가기';
+  repaint();
+}
+function showMap(){
+  driveView=null;scene.hidden=true;canvas.hidden=false;cameraButton.hidden=true;
+  repaint();
+}
+cameraButton.addEventListener('click',toggleView);
+scene.addEventListener('webglcontextlost',e=>{e.preventDefault();showMap()});
+import('./school-3d.mjs?v=school2').then(({createDriveView})=>{
+  driveView=createDriveView(scene);
+  scene.hidden=false;canvas.hidden=true;cameraButton.hidden=false;
+  repaint();
+}).catch(()=>showMap());
 const keymap={
   ArrowUp:'go',KeyW:'go',ArrowDown:'brake',KeyS:'brake',Space:'brake',
   ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'
@@ -100,7 +118,7 @@ function repaint(){
     if(lamp.textContent!==status)lamp.textContent=status;
     lamp.classList.toggle('green',go);
   }
-  painted(run,inp);
+  if(driveView)driveView(run,inp,view);else painted(run,inp);
 }
 for(const b of holdButtons){
   b.addEventListener('pointerdown',e=>{
@@ -121,6 +139,7 @@ for(const b of holdButtons){
 for(const b of gearButtons)b.addEventListener('click',()=>{if(!paused&&!run.complete){markStart();changeGear(run,b.dataset.gear);repaint()}});
 addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||paused||run.complete)return;
+  if(e.code==='KeyV'){if(!e.repeat)toggleView();return}
   if(e.code==='KeyR'){if(!e.repeat){markStart();changeGear(run,run.car.gear==='D'?'R':'D')}return}
   if(!keymap[e.code]||(e.code==='Space'&&e.target instanceof HTMLButtonElement))return;
   e.preventDefault();markStart();keys.add(e.code);

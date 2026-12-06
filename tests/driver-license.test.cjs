@@ -14,14 +14,21 @@ function until(g,r,controls,condition,tag){
   assert.fail(tag+': '+JSON.stringify(r.car));
 }
 
-test('existing lobby route and SDK identity point to the new game, not the old renderer',()=>{
+test('existing lobby route and SDK identity point to the rebuilt game and 3D view',()=>{
   const def=JSON.parse(source('data/games.json')).games.find(g=>g.id==='job_driver_license');
   assert.equal(def.title,'우리 동네 운전 연습');
-  assert.match(def.href,/^games\/job_driver_license\/index\.html\?v=school1$/);
+  assert.match(def.href,/^games\/job_driver_license\/index\.html\?v=school2$/);
   assert.ok(fs.existsSync(path.join(root,def.cover)));
   const html=source('games/job_driver_license/index.html');
   assert.match(html,/data-game-id="job_driver_license"/);
-  assert.match(html,/data-hold="brake"/);
+  const board=html.slice(html.indexOf('<div class="board">'),html.indexOf('<div class="coach">'));
+  assert.match(board,/id="scene"/);
+  assert.match(board,/id="camera"/);
+  assert.match(board,/data-hold="brake"/);
+  assert.match(board,/data-hold="go"/);
+  assert.match(board,/data-gear="R"/);
+  assert.match(source('games/job_driver_license/school-3d.mjs'),/new THREE.WebGLRenderer/);
+  assert.match(source('games/job_driver_license/driver-license.js'),/if\(driveView\)driveView\(run,inp,view\);else painted\(run,inp\)/);
   assert.doesNotMatch(html,/three-r160|manualGate|ignition/);
 });
 test('first lesson starts in D, moves on a single input, and credits a full stop in the bay',async()=>{
