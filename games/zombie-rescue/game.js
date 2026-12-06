@@ -22,7 +22,7 @@ const prompts = {
   helicopter: "작전 중 구조 지점을 누르세요. 헬기가 방어벽과 하천을 가로질러 시민을 이송합니다.",
   pulse: "작전 중 도로를 눌러 가까운 감염자 최대 7명을 치료합니다.",
   remove: "준비 중에 시설이나 그린 구역을 누르면 예산을 돌려받습니다.",
-  pan: "지도를 끌어 이동하세요. +, −, 중앙으로 시야를 조절할 수 있습니다."
+  pan: "한 손가락으로 이동하고 두 손가락으로 확대·축소하세요. +, − 버튼도 사용할 수 있습니다."
 };
 const colors = {
   water: "#205c76", river: "#2f7790", stream: "#2a6378", green: "#2b5142", rail: "#8b7b81"
@@ -66,6 +66,9 @@ let builtIn = null;
 let places = null;
 let zoom = 1, panX = 0, panY = 0;
 let drag = null;
+const touchPoints = new Map();
+let pinch = null;
+let pinchConsumed = false;
 let statusTimer;
 let hoverNode = -1;
 let infectionClusters = [];
@@ -465,6 +468,10 @@ function view() {
   return {k, x: canvas.width / 2 - 500 * k + panX, y: canvas.height / 2 - 500 * k + panY};
 }
 
+function minZoom() {
+  return Math.min(canvas.width, canvas.height) / Math.max(canvas.width, canvas.height);
+}
+
 function clampCamera() {
   const extent = view().k * 1000;
   const x = Math.max(0, (extent - canvas.width) / 2);
@@ -735,6 +742,29 @@ function mapPoint(p) {
   return {x:(p.x - v.x) / v.k, y:(p.y - v.y) / v.k};
 }
 
+function pinchGeometry() {
+  const [a,b] = touchPoints.values();
+  return {center:{x:(a.x + b.x) / 2,y:(a.y + b.y) / 2},span:Math.hypot(a.x - b.x,a.y - b.y)};
+}
+
+function updatePinch() {
+  if (!pinch || touchPoints.size !== 2) return;
+  const {center,span} = pinchGeometry();
+  zoom = Math.max(minZoom(), Math.min(5, pinch.zoom * span / pinch.span));
+  const scale = view().k;
+  panX = center.x - canvas.width / 2 + (500 - pinch.anchor.x) * scale;
+  panY = center.y - canvas.height / 2 + (500 - pinch.anchor.y) * scale;
+  clampCamera();
+}
+
+function endTouch(event) {
+  if (!touchPoints.delete(event.pointerId)) return false;
+  const consumed = pinchConsumed;
+  if (touchPoints.size < 2) pinch = null;
+  if (touchPoints.size === 0) pinchConsumed = false;
+  return consumed;
+}
+
 function setTool(next) {
   selected = next;
   const button = tools.find(item => item.dataset.tool === selected);
@@ -758,12 +788,32 @@ function pointAction(point) {
 }
 
 canvas.addEventListener("pointerdown", event => {
-  if (drag || event.button !== 0 || (selected !== "pan" && (loading || state.phase === "end"))) return;
+  if (event.button !== 0) return;
   const point = screenPoint(event);
+  if (event.pointerType === "touch") {
+    if (touchPoints.size >= 2) return;
+    touchPoints.set(event.pointerId, point);
+    canvas.setPointerCapture(event.pointerId);
+    if (touchPoints.size === 2) {
+      const {center,span} = pinchGeometry();
+      pinch = {zoom,anchor:mapPoint(center),span:Math.max(1, span)};
+      pinchConsumed = true;
+      drag = null;
+      return;
+    }
+  }
+  if (drag || pinchConsumed || (selected !== "pan" && (loading || state.phase === "end"))) return;
   drag = {id:event.pointerId, start:point, last:point, moved:false, path:drawTools.has(selected) ? [mapPoint(point)] : null};
-  canvas.setPointerCapture(event.pointerId);
+  if (event.pointerType !== "touch") canvas.setPointerCapture(event.pointerId);
 });
 canvas.addEventListener("pointermove", event => {
+  if (touchPoints.has(event.pointerId)) {
+    touchPoints.set(event.pointerId, screenPoint(event));
+    if (pinchConsumed) {
+      updatePinch();
+      return;
+    }
+  }
   if (!drag && event.pointerType === "mouse") {
     const p = mapPoint(screenPoint(event));
     hoverNode = p.x >= 0 && p.x <= 1000 && p.y >= 0 && p.y <= 1000 ? E.near(map, p.x, p.y) : -1;
@@ -783,12 +833,14 @@ canvas.addEventListener("pointermove", event => {
   }
 });
 function clearDrag(event) {
+  endTouch(event);
   if (drag?.id === event.pointerId) drag = null;
 }
 canvas.addEventListener("pointerleave", () => { hoverNode = -1; });
 canvas.addEventListener("pointercancel", clearDrag);
 canvas.addEventListener("lostpointercapture", clearDrag);
 canvas.addEventListener("pointerup", event => {
+  if (endTouch(event)) return;
   if (drag?.id !== event.pointerId) return;
   const prev = drag;
   drag = null;
@@ -852,8 +904,7 @@ $("pause").onclick = () => {
 };
 $("plus").onclick = () => { zoom = Math.min(5, zoom * 1.25); clampCamera(); };
 $("minus").onclick = () => {
-  const fit = Math.min(canvas.width, canvas.height) / Math.max(canvas.width, canvas.height);
-  zoom = Math.max(fit, zoom / 1.25);
+  zoom = Math.max(minZoom(), zoom / 1.25);
   clampCamera();
 };
 $("center").onclick = () => { zoom = 1; panX = panY = 0; };
@@ -893,6 +944,7 @@ new ResizeObserver(([entry]) => {
     const density = Math.min(devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * density);
     canvas.height = Math.round(height * density);
+    zoom = Math.max(zoom, minZoom());
     clampCamera();
 }).observe(canvas);
 backdrop();
