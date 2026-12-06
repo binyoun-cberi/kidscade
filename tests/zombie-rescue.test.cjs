@@ -85,3 +85,83 @@ test('a citizen moves toward a shelter and is counted once on arrival', () => {
   assert.equal(state.rescued, state.units[0].used);
   assert.equal(state.rescued, E.count(state).safe);
 });
+test('a drawn zone admits civilians and a removable wall blocks a road crossing', () => {
+  const map = E.practice();
+  const state = E.make(map, 1, () => .5);
+  const node = map.nodes[60];
+  const p = (x, y) => ({x:node.x + x,y:node.y + y});
+  assert(E.placeArea(state, 'zone', [p(-25,-25),p(25,-25),p(25,25),p(-25,25)]));
+  const area = state.units[0];
+  assert.equal(area.n, 60);
+  assert(E.placeArea(state, 'wall', [p(37,-25),p(37,25)]));
+  assert(state.blocked.has('60:61'));
+  assert(E.removeArea(state, p(37,-25)));
+  assert(!state.blocked.has('60:61'));
+  assert.equal(state.budget, 580);
+  state.phase = 'run';
+  E.tick(state, .1);
+  assert(area.used > 0);
+  assert.equal(area.used, E.count(state).safe);
+});
+
+test('a moving rescue vehicle returns evacuees while preserving the population', () => {
+  for (const type of ['truck','helicopter']) {
+    const map = E.practice();
+    const state = E.make(map, 1, () => .99);
+    const target = 60, base = 59;
+    assert(E.place(state, 'shelter', base));
+    const citizen = state.agents[state.initial];
+    citizen.n = citizen.next = target;
+    state.phase = 'run';
+    assert(E.dispatch(state, type, target));
+    assert(E.vehiclePosition(state, state.vehicles[0]));
+    let boarded = false;
+    for (let step = 0; step < 32; step++) {
+      E.tick(state, .1);
+      boarded ||= citizen.kind === "aboard";
+    }
+    assert(boarded);
+    assert.equal(state.vehicles.length, 0);
+    assert.equal(citizen.kind, 'safe');
+    const count = E.count(state);
+    assert.equal(count.c + count.z + count.safe, state.total);
+  }
+});
+
+test('the bundled Jeungpyeong road graph includes the river, green areas, bridges and buildings', () => {
+  const data = require('../games/zombie-rescue/maps/jeungpyeong.json');
+  const map = E.graph(data.elements, ...data.center, data.span);
+  assert(map.edges.length > 500);
+  assert(map.buildings.length > 100);
+  assert(map.terrain.some(feature => feature.name?.includes('보강천')));
+  assert(map.terrain.some(feature => feature.kind === 'green'));
+  assert(map.bridges.length >= 2);
+  assert(data.landmarks.some(point => point.name.includes('증평')));
+  assert.equal(data.license, 'ODbL-1.0');
+});
+
+test('map-specific scenarios support thousands of people and finish on their evacuation target', () => {
+  const map = E.practice();
+  map.scenario = {population:[800,1500,2400],infected:[28,75,156],budget:1650,duration:150,target:[100,230,450]};
+  const state = E.make(map, 2, () => .99);
+  assert.equal(state.total, 2400);
+  assert.equal(E.count(state).z, 156);
+  assert.equal(state.target, 450);
+  state.phase = 'run';
+  for (const agent of state.agents) agent.kind = 'c';
+  E.tick(state, .1);
+  assert.equal(state.phase, 'run');
+  for (const agent of state.agents.slice(0,state.target)) agent.kind = 'safe';
+  E.tick(state, .1);
+  assert.equal(state.phase, 'end');
+});
+
+test('a checkpoint filters nearby infected before they can infect a civilian', () => {
+  const state = E.make(E.practice(), 1, () => 0);
+  state.agents = state.agents.slice(state.initial - 1, state.initial + 1);
+  assert(E.place(state, 'checkpoint', state.origin));
+  state.phase = 'run';
+  E.tick(state, .1);
+  assert.equal(state.cured, 1);
+  assert.deepEqual(E.count(state), {c:2,z:0,safe:0});
+});
