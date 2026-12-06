@@ -23,4 +23,4 @@
 - 로컬 git ls-remote 실패: DNS 접근 불가. 전체 빌드/health/CI 및 실제 브라우저 플레이 미실행. OSM 라이브 요청 성공 여부 미확인.
 - 기존 Cloudflare/D1/배포/계정·학생 기록·키·결제 변경 없음. main 병합 및 배포 안 함.
 - 브랜치: `chat/zombie-rescue`
-- PR: 브랜치 PR 제출 후 URL 갱신.
+- PR: https://github.com/binyoun-cberi/kidscade/pull/776 (open; CI 및 병합 가능 상태 미확정).
