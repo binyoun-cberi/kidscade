@@ -212,7 +212,7 @@ test('driving test keeps QA-gated shared nature only where it fits the exam camp
   assert.match(js,/prepareShared3DObject/);
   for(const id of ['nature.commonTreeA','nature.commonTreeB','nature.pineTreeA','nature.grass'])assert.match(js,new RegExp(id.replace(/\./g,'\\.')));
   for(const id of ['prop.waterTower','prop.well','vehicle.schoolBus','building.house'])assert.doesNotMatch(js,new RegExp(id.replace(/\./g,'\\.')));
-  assert.match(html,/driver-license\.js\?v=19/);
+  assert.match(html,/driver-license\.js\?v=20/);
 });
 
 
@@ -220,7 +220,7 @@ test('Driver License v16 respects shared 3D performance policy',()=>{
   assert.match(js,/shared3DShouldLoad/);
   assert.match(js,/sharedCoarse/);
   assert.match(js,/shadows:key!==\'sharedGrass\'/);
-  assert.match(html,/driver-license\.js\?v=19/);
+  assert.match(html,/driver-license\.js\?v=20/);
 });
 
 
@@ -300,4 +300,138 @@ test('Driver License v19 gives waiting test cars a visible fallback',()=>{
   assert.match(js,/function createFallbackVehicle/);
   assert.match(js,/createFallbackVehicle\(x,z,rot,key\)/);
   assert.match(js,/registerFallback\(g,key\)/);
+});
+
+// Evaluate the production simulation without the WebGL boot sequence; the tests
+// supply real input state and call the same fixed step as the browser.
+function drivingGame(){
+  const elements=new Map();
+  function element(selector){
+    if(!elements.has(selector))elements.set(selector,{
+      textContent:'',classList:{toggle(){},remove(){},add(){}},style:{},append(){},
+      querySelector:element,querySelectorAll:()=>[]
+    });
+    return elements.get(selector);
+  }
+  const body=js.replace(/^import .*$/gm,'').split("addEventListener('resize',resize);")[0];
+  return new Function('document','navigator','matchMedia','shared3DPath','window',body+`
+    return {car,touch,keys,physicsStep,resetCar,setAutoGear,stepExam:examStep,
+      ui:getUi(),position(values){Object.assign(car,values)},
+      setup(m,s){license='auto';mode=m;gameState='playing';resetCar();stage=s},
+      stage:()=>stage,state:()=>gameState,events:()=>examEvents,score:()=>score,
+      setLight(on){signalGreen=on},getStats:()=>runStats,getCameraMode:()=>practiceOverview,
+      togglePracticeView,toggleHazard,sections:()=>sectionResults};
+    function getUi(){return ui}
+  `)({querySelector:element,createElement:()=>element('result-row')},{maxTouchPoints:0},
+    ()=>({matches:false}),()=>'',{});
+}
+const stopped={brake:0,throttle:0,clutch:0,steer:0};
+test('stop line judges entry once, not a green light turning red after entry',()=>{
+  const d=drivingGame();d.setup('exam','INTERSECTION');
+  d.position({x:0,z:31.3,yaw:0,speed:1,signal:1,seatbelt:true});
+  d.setLight(false);d.stepExam(1/60,stopped);
+  assert.equal(d.state(),'playing','staying behind the stop line is legal');
+  d.position({z:31});d.setLight(true);d.stepExam(1/60,stopped);
+  d.position({z:28});d.setLight(false);d.stepExam(1/60,stopped);
+  assert.equal(d.state(),'playing','a later red cannot cancel a legal entry');
+  d.position({x:8,z:20});d.stepExam(1/60,stopped);
+  assert.equal(d.stage(),'PARK');
+});
+test('entering on red still disqualifies in the feature test',()=>{
+  const d=drivingGame();d.setup('exam','INTERSECTION');
+  d.position({x:0,z:31,yaw:0,speed:1,signal:1,seatbelt:true});
+  d.setLight(false);d.stepExam(1/60,stopped);
+  assert.equal(d.state(),'result');
+  assert.ok(d.events().some(e=>e.label==='신호위반 또는 정지선 침범'));
+});
+test('stationary practice shift and uphill brake release do not require simultaneous inputs',()=>{
+  const d=drivingGame();d.setup('practice','HILL');
+  d.position({x:0,z:54,engine:true,seatbelt:true});
+  assert.equal(d.setAutoGear('D'),true);
+  d.position({parkingBrake:false});
+  d.touch.brake=1;
+  for(let i=0;i<190;i++)d.physicsStep(1/60);
+  assert.ok(d.events().some(e=>e.label==='경사로')||/후방 밀림/.test(d.ui.examinerText.textContent));
+  d.touch.brake=0;
+  for(let i=0;i<48;i++)d.physicsStep(1/60);
+  assert.equal(d.car.z,54);
+  d.touch.throttle=1;
+  for(let i=0;i<60;i++)d.physicsStep(1/60);
+  assert.ok(d.car.z<53.6,'accelerating while the hold is active must still allow departure');
+  assert.equal(d.setAutoGear('R'),false,'moving vehicles still need to stop');
+  d.setup('exam','HILL');
+  d.touch.brake=0;
+  assert.equal(d.setAutoGear('D'),false,'the feature test keeps its brake interlock');
+});
+test('practice speed aid slows turns and reversing without preventing the acceleration task',()=>{
+  const d=drivingGame();
+  const apply=(stage,gear,pose,frames)=>{
+    d.setup('practice',stage);d.position({gear,seatbelt:true,parkingBrake:false,engine:true,...pose});
+    d.touch.throttle=1;
+    for(let i=0;i<frames;i++)d.physicsStep(1/60);
+  };
+  apply('PARK','D',{x:15,z:20,yaw:Math.PI/2},300);
+  assert.ok(d.car.speed<=3.1);
+  apply('PARK','R',{x:42,z:28,yaw:0},180);
+  assert.ok(d.car.speed<0&&Math.abs(d.car.speed)<=1.55);
+  apply('ACCEL','D',{x:59,z:20,yaw:Math.PI/2},210);
+  assert.ok(d.getStats().maxSpeed>=20);
+  assert.equal(d.getCameraMode(),true);
+  d.togglePracticeView();
+  assert.equal(d.getCameraMode(),false);
+  d.setup('exam','PARK');d.togglePracticeView();
+  assert.equal(d.getCameraMode(),false);
+});
+
+test('an automatic practice run can drive from the start through parking and finish',()=>{
+  const d=drivingGame();d.setup('practice','PREP');
+  d.position({engine:true,seatbelt:true,signal:-1});
+  assert.equal(d.setAutoGear('D'),true);
+  d.position({parkingBrake:false});
+  const tick=(n)=>{for(let i=0;i<n;i++)d.physicsStep(1/60)};
+  const until=(label,fn,n=6000)=>{
+    for(let i=0;i<n;i++){if(fn())return;tick(1)}
+    assert.fail(label+': '+JSON.stringify(d.car)+' stage '+d.stage());
+  };
+  const stop=()=>{d.touch.steer=0;d.touch.throttle=0;d.touch.brake=1;tick(55);assert.equal(d.car.speed,0)};
+  const go=(throttle=0)=>{d.touch.throttle=throttle;d.touch.brake=0};
+  go(1);until('approach ramp',()=>d.car.z<54.8);stop();tick(185);
+  assert.match(d.ui.examinerText.textContent,/3초 정지 확인/);
+  go(1);until('reach signal',()=>d.car.z<32.6);stop();
+  d.position({signal:1});go();
+  until('near first turn',()=>d.car.z<24.9);
+  d.touch.steer=1;
+  until('turn right at intersection',()=>d.car.yaw>1.45&&d.car.x>4);
+  d.touch.steer=0;go(1);
+  until('approach parking',()=>d.car.x>45.2);stop();
+  assert.equal(d.stage(),'PARK');
+  assert.equal(d.setAutoGear('R'),true);
+  d.touch.steer=1;go();
+  until('turn into parking bay',()=>d.car.yaw<.13);
+  d.touch.steer=0;
+  until('reverse over parking sensor',()=>d.car.z>34.6);stop();
+  d.position({parkingBrake:true});tick(70);
+  assert.equal(d.stage(),'PARK_EXIT');
+  d.position({parkingBrake:false});assert.equal(d.setAutoGear('D'),true);go();
+  until('exit parking bay',()=>d.car.z<25.5);
+  d.touch.steer=1;
+  until('eastbound after parking',()=>d.car.yaw>1.48);
+  d.touch.steer=0;go(1);
+  until('reach emergency trigger',()=>d.events().some(e=>e.label==='돌발')&&d.car.x>92);
+  stop();d.toggleHazard();tick(210);
+  assert.equal(d.stage(),'FINISH');
+  d.toggleHazard();d.position({signal:1});go();
+  until('approach return-lane turn',()=>d.car.x>104.7);
+  d.touch.steer=1;
+  until('turn toward finish',()=>d.car.yaw>3.105);
+  d.touch.steer=0;go(1);
+  until('approach finish bay',()=>d.car.z>67);stop();
+  assert.equal(d.stage(),'SECURE',JSON.stringify(d.car));
+  assert.equal(d.setAutoGear('P'),true);
+  d.position({parkingBrake:true,engine:false});tick(2);
+  assert.equal(d.state(),'result');
+  assert.equal(d.ui.resultTitle.textContent,'연습 완료');
+  assert.equal(d.sections().parking,'ok');
+  assert.equal(d.sections().acceleration,'ok');
+  assert.equal(d.sections().emergency,'ok');
 });
