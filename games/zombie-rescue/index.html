@@ -8,11 +8,48 @@
   <link rel="stylesheet" href="game.css">
 </head>
 <body>
-  <header>
-    <div><h1>우리 동네 좀비 대소동</h1><span id="map-title">증평읍 읍내</span></div>
-    <strong id="phase">지도 준비</strong>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="icon-map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></symbol>
+<symbol id="icon-start" viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></symbol>
+<symbol id="icon-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></symbol>
+<symbol id="icon-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></symbol>
+<symbol id="icon-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="icon-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="icon-center" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M10 12h4m-2-2v4"/></symbol>
+<symbol id="icon-pan" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3m-6 12l3 3 3-3M6 9l-3 3 3 3m12-6l3 3-3 3"/></symbol>
+<symbol id="icon-shelter" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10m-7 2v6m-3-3h6"/></symbol>
+<symbol id="icon-zone" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4m0 8v4h-4m-8 0H4v-4m8-7v6m-3-3h6"/></symbol>
+<symbol id="icon-wall" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 12h18M9 6v6m6 0v6"/></symbol>
+<symbol id="icon-guard" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM9 12l2 2 4-4"/></symbol>
+<symbol id="icon-checkpoint" viewBox="0 0 24 24"><path d="M4 20v-9m16 9v-9M3 7h18v5H3zM7 7l3 5m4-5 3 5"/></symbol>
+<symbol id="icon-beacon" viewBox="0 0 24 24"><path d="M12 3l-6 10h5l-1 8 8-12h-6z"/></symbol>
+<symbol id="icon-truck" viewBox="0 0 24 24"><path d="M3 6h12v11H3zM15 10h3l3 4v3h-6M6 17v2m12-2v2M9 8v5m-2-2h4"/></symbol>
+<symbol id="icon-helicopter" viewBox="0 0 24 24"><path d="M2 5h18m-9 0v5m-9 0l4 5h10a4 4 0 0 0 0-8h-2m-7 8-2 4m10-4 2 4M4 19h15"/></symbol>
+<symbol id="icon-pulse" viewBox="0 0 24 24"><path d="M12 20S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 11-9 11zM9 11h6m-3-3v6"/></symbol>
+<symbol id="icon-remove" viewBox="0 0 24 24"><path d="M3 12l7-7h6l5 5-8 8H9zM7 9l8 8m-2 3h8"/></symbol>
+  </svg>
+  <main class="map" aria-label="작전 지도"><canvas id="map" width="1160" height="800" aria-label="지도 도로를 눌러 시설을 놓습니다. 대피 구역과 방어벽은 손가락으로 그립니다."></canvas></main>
+  <header class="hud">
+    <div class="location">
+      <button id="settings-toggle" class="round" aria-controls="settings" aria-expanded="false" aria-label="지도 및 설정" title="지도 및 설정"><svg class="icon" aria-hidden="true"><use href="#icon-map"></use></svg></button>
+      <div class="location-text"><h1 id="map-title">증평읍 읍내</h1><span id="phase">지도 준비</span></div>
+    </div>
+    <section class="stats" aria-label="작전 현황">
+      <div><small>예산</small><b id="budget"></b></div>
+      <div><small>시민</small><b id="c"></b></div>
+      <div class="infected"><small>감염</small><b id="z"></b></div>
+      <div class="rescued"><small id="target">대피</small><b id="safe"></b></div>
+      <div><small>시간</small><b id="time"></b></div>
+    </section>
+    <div class="play">
+      <button id="replay" class="round" aria-label="다시 준비" title="다시 준비" hidden><svg class="icon" aria-hidden="true"><use href="#icon-reset"></use></svg></button>
+      <button class="round" id="start" aria-label="작전 시작" title="작전 시작"><svg class="icon" aria-hidden="true"><use href="#icon-start"></use></svg></button>
+      <button id="pause" class="round" aria-label="일시 정지" title="일시 정지" hidden><svg class="icon" aria-hidden="true"><use href="#icon-pause"></use></svg></button>
+    </div>
   </header>
-  <section class="setup" aria-label="지도 설정">
+  <section id="settings" class="settings" aria-label="지도 및 설정" hidden>
+    <div class="settings-heading"><strong>지도 및 설정</strong><button id="settings-close" class="round" aria-label="설정 닫기">×</button></div>
+    <div class="setup">
     <label>지도
       <select id="city">
         <option value="jeungpyeong" selected>증평읍 읍내</option>
@@ -41,57 +78,42 @@
         <button id="load-coordinates">좌표로 열기</button>
       </div>
     </details>
-  </section>
-  <p id="status" role="status">증평읍 기본 지도를 준비하고 있습니다.</p>
-  <section class="stats" aria-label="작전 현황">
-    <div><small>예산</small><b id="budget"></b></div>
-    <div><small>시민</small><b id="c"></b></div>
-    <div class="infected"><small>감염</small><b id="z"></b></div>
-    <div class="rescued"><small>대피</small><b id="safe"></b></div>
-    <div><small>남은 시간</small><b id="time"></b></div>
-  </section>
-  <main>
-    <section class="map" aria-label="작전 지도">
-      <canvas id="map" width="1160" height="800" aria-label="지도 도로를 눌러 시설을 놓습니다. 대피 구역과 방어벽은 손가락으로 그립니다."></canvas>
-      <div class="zoom">
-        <button id="minus" aria-label="축소">−</button>
-        <button id="plus" aria-label="확대">+</button>
-        <button id="center" aria-label="지도 중앙">중앙</button>
-      </div>
-      <div class="map-legend"><span>● 시민</span><span class="infected">● 감염</span><span class="rescued">■ 구조 시설</span></div>
-    </section>
-    <aside aria-label="작전 조작">
-      <div class="mission">
-        <strong id="mission-title">읍내 구조 작전</strong>
-        <p id="mission-detail"></p>
-      </div>
-      <div class="controls">
-        <label>난이도 <select id="difficulty"><option value="0">쉬움</option><option value="1" selected>보통</option><option value="2">어려움</option></select></label>
-        <label>속도 <select id="speed"><option value="1">1배</option><option value="2">2배</option><option value="4">4배</option></select></label>
-        <button id="start">작전 시작</button><button id="pause" disabled>일시 정지</button>
-      </div>
-      <div class="tools" aria-label="시설과 지원">
-        <button data-tool="shelter" aria-pressed="true">대피소 <small>180</small></button>
-        <button data-tool="zone" aria-pressed="false">대피 구역 <small>220</small></button>
-        <button data-tool="wall" aria-pressed="false">방어벽 <small>80</small></button>
-        <button data-tool="guard" aria-pressed="false">방어대 <small>120</small></button>
-        <button data-tool="checkpoint" aria-pressed="false">검역소 <small>110</small></button>
-        <button data-tool="beacon" aria-pressed="false">보호 장치 <small>90</small></button>
-        <button data-tool="truck" aria-pressed="false">구조 차량 <small>95</small></button>
-        <button data-tool="helicopter" aria-pressed="false">헬기 <small>160</small></button>
-        <button data-tool="pulse" aria-pressed="false">치료 지원 <small id="charges">2회</small></button>
-        <button data-tool="remove" aria-pressed="false">배치 취소</button>
-        <button data-tool="pan" aria-pressed="false">지도 이동</button>
-        <button id="reset">다시 준비</button>
-      </div>
-      <p id="tool-help">도로를 눌러 대피소를 놓으세요.</p>
-    </aside>
-  </main>
-  <div id="result" class="result" hidden role="status"></div>
+    </div>
+    <div class="controls">
+      <label>난이도 <select id="difficulty"><option value="0">쉬움</option><option value="1" selected>보통</option><option value="2">어려움</option></select></label>
+      <label>속도 <select id="speed"><option value="1">1배</option><option value="2">2배</option><option value="4">4배</option></select></label>
+      <button id="reset">다시 준비</button>
+    </div>
+    <div class="mission"><strong id="mission-title"></strong><p id="mission-detail"></p></div>
   <footer>
     지도 데이터 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
-    · <a href="maps/jeungpyeong.json">증평 지도 데이터 (ODbL)</a> · 지명 <a href="https://www.geonames.org/" target="_blank" rel="noopener">© GeoNames</a> · 인구와 감염은 모두 가상입니다.
+    · <a href="maps/jeungpyeong.json">증평 지도 데이터 (ODbL)</a> · <a href="maps/places-ko.json">한국 지명 데이터 (ODbL)</a> · 인구와 감염은 모두 가상입니다.
   </footer>
+  </section>
+  <p id="status" role="status">증평읍 기본 지도를 준비하고 있습니다.</p>
+  <nav class="camera" aria-label="지도 시야">
+    <button class="round" id="plus" aria-label="확대" title="확대"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg></button>
+    <button class="round" id="minus" aria-label="축소" title="축소"><svg class="icon" aria-hidden="true"><use href="#icon-minus"></use></svg></button>
+    <button class="round" id="center" aria-label="지도 중앙" title="지도 중앙"><svg class="icon" aria-hidden="true"><use href="#icon-center"></use></svg></button>
+    <button class="round" data-tool="pan" aria-pressed="false" aria-label="지도 이동" title="지도 이동"><svg class="icon" aria-hidden="true"><use href="#icon-pan"></use></svg></button>
+  </nav>
+  <section class="tool-dock" aria-label="시설과 지원">
+    <div class="tool-caption"><strong id="tool-name"></strong><small id="tool-cost"></small></div>
+    <div class="tools">
+      <button class="round" data-tool="shelter" aria-pressed="true" aria-label="대피소" title="대피소"><svg class="icon" aria-hidden="true"><use href="#icon-shelter"></use></svg></button>
+      <button class="round" data-tool="zone" aria-pressed="false" aria-label="대피 구역" title="대피 구역"><svg class="icon" aria-hidden="true"><use href="#icon-zone"></use></svg></button>
+      <button class="round" data-tool="wall" aria-pressed="false" aria-label="방어벽" title="방어벽"><svg class="icon" aria-hidden="true"><use href="#icon-wall"></use></svg></button>
+      <button class="round" data-tool="guard" aria-pressed="false" aria-label="방어대" title="방어대"><svg class="icon" aria-hidden="true"><use href="#icon-guard"></use></svg></button>
+      <button class="round" data-tool="checkpoint" aria-pressed="false" aria-label="검역소" title="검역소"><svg class="icon" aria-hidden="true"><use href="#icon-checkpoint"></use></svg></button>
+      <button class="round" data-tool="beacon" aria-pressed="false" aria-label="보호 장치" title="보호 장치"><svg class="icon" aria-hidden="true"><use href="#icon-beacon"></use></svg></button>
+      <button class="round" data-tool="truck" aria-pressed="false" aria-label="구조 차량" title="구조 차량"><svg class="icon" aria-hidden="true"><use href="#icon-truck"></use></svg></button>
+      <button class="round" data-tool="helicopter" aria-pressed="false" aria-label="헬기" title="헬기"><svg class="icon" aria-hidden="true"><use href="#icon-helicopter"></use></svg></button>
+      <button class="round" data-tool="pulse" aria-pressed="false" aria-label="치료 지원" title="치료 지원"><svg class="icon" aria-hidden="true"><use href="#icon-pulse"></use></svg><small id="charges" class="badge"></small></button>
+      <button class="round" data-tool="remove" aria-pressed="false" aria-label="배치 취소" title="배치 취소"><svg class="icon" aria-hidden="true"><use href="#icon-remove"></use></svg></button>
+    </div>
+  </section>
+  <p id="tool-help" class="visually-hidden"></p>
+  <div id="result" class="result" hidden role="status"></div>
   <script src="engine.js"></script>
   <script src="game.js"></script>
 </body>

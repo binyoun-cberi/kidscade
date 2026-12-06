@@ -30,7 +30,9 @@ const colorsByTool = {
   shelter: "#91f5d8", zone: "#78edb1", wall: "#e8b278", guard: "#6bb9ef",
   checkpoint: "#c8b6f6", beacon: "#ebd388", truck: "#f8d691", helicopter: "#b7e9fb"
 };
-const unitSymbol = {shelter:"S", zone:"Z", guard:"G", checkpoint:"Q", beacon:"P", truck:"V", helicopter:"H"};
+const unitIcons = Object.fromEntries(Object.keys(colorsByTool).map(kind => [
+  kind, new Path2D(document.querySelector("#icon-" + kind + " path").getAttribute("d"))
+]));
 const drawTools = new Set(["zone", "wall"]);
 const runTools = new Set(["truck", "helicopter", "pulse"]);
 const preset = new Map([...$("city").options].map(option => [option.value, option.textContent]));
@@ -63,6 +65,20 @@ let builtIn = null;
 let places = null;
 let zoom = 1, panX = 0, panY = 0;
 let drag = null;
+let statusTimer;
+
+function notify(message, persistent = false) {
+  clearTimeout(statusTimer);
+  $("status").textContent = message;
+  if (!persistent) statusTimer = setTimeout(() => { $("status").textContent = ""; }, 3200);
+}
+
+function showSettings(open) {
+  $("settings").hidden = !open;
+  $("settings-toggle").setAttribute("aria-expanded", String(open));
+  if (open) $("settings-close").focus();
+  else if ($("settings").contains(document.activeElement)) $("settings-toggle").focus();
+}
 
 function scenarioFor(cityMap, name, local) {
   const density = Math.max(600, Math.min(2200, Math.round((cityMap.usable.length * .72 + cityMap.buildings.length * .5) / 100) * 100));
@@ -99,12 +115,19 @@ function update() {
   $("budget").textContent = number(state.budget);
   $("time").textContent = Math.max(0, Math.ceil(state.duration - state.time)) + "초";
   $("phase").textContent = loading ? "지도 불러오는 중" : state.phase === "plan" ? "준비 단계" : state.phase === "end" ? "작전 종료" : paused ? "일시 정지" : "구조 작전 중";
-  $("pause").textContent = paused ? "계속하기" : "일시 정지";
+  const pauseLabel = paused ? "계속하기" : "일시 정지";
+  $("pause").setAttribute("aria-label", pauseLabel);
+  $("pause").title = pauseLabel;
+  $("pause").querySelector("use").setAttribute("href", paused ? "#icon-start" : "#icon-pause");
+  $("start").hidden = state.phase !== "plan";
+  $("pause").hidden = state.phase !== "run";
+  $("replay").hidden = state.phase !== "end";
   $("pause").disabled = Boolean(loading) || state.phase !== "run";
   $("start").disabled = Boolean(loading) || state.phase !== "plan";
   $("load").disabled = $("load-coordinates").disabled = Boolean(loading);
   $("difficulty").disabled = Boolean(loading) || state.phase === "run";
   $("charges").textContent = state.charges + "회";
+  $("target").textContent = state.target ? "대피 / " + number(state.target) : "대피";
   $("mission-title").textContent = map.scenario?.title || "연습 구조 작전";
   $("mission-detail").textContent = state.target
     ? "대피 목표 " + number(state.target) + "명 · 인구 " + number(state.total) + "명. " + map.scenario.hint
@@ -113,6 +136,9 @@ function update() {
     const tool = button.dataset.tool;
     button.disabled = tool !== "pan" && (state.phase === "end" || Boolean(loading)
       || (runTools.has(tool) && state.phase !== "run") || (["remove", "wall"].includes(tool) && state.phase !== "plan"));
+  }
+  if (tools.find(button => button.dataset.tool === selected)?.disabled && !loading) {
+    setTool(state.phase === "end" ? "pan" : "shelter");
   }
   if (state.phase === "end") {
     $("result").hidden = false;
@@ -203,8 +229,14 @@ function backdrop() {
   bg.font = "bold 15px system-ui";
   bg.textAlign = "center";
   bg.textBaseline = "bottom";
+  const labelBoxes = [];
   for (const label of labels) {
     if (label.x < 65 || label.x > 935 || label.y < 45 || label.y > 950 || named.has(label.name)) continue;
+    const half = bg.measureText(label.name).width / 2 + 5;
+    const box = {left:label.x - half,right:label.x + half,top:label.y - 17,bottom:label.y + 3};
+    if (labelBoxes.some(other => box.left < other.right && box.right > other.left
+      && box.top < other.bottom && box.bottom > other.top)) continue;
+    labelBoxes.push(box);
     named.add(label.name);
     bg.lineWidth = 3;
     bg.strokeStyle = "#132d35";
@@ -222,11 +254,20 @@ function setMap(next, name) {
   panX = panY = 0;
   backdrop();
   reset();
+  showSettings(false);
 }
 
 function view() {
-  const k = Math.min(canvas.width, canvas.height) / 1000 * zoom;
+  const k = Math.max(canvas.width, canvas.height) / 1000 * zoom;
   return {k, x: canvas.width / 2 - 500 * k + panX, y: canvas.height / 2 - 500 * k + panY};
+}
+
+function clampCamera() {
+  const extent = view().k * 1000;
+  const x = Math.max(0, (extent - canvas.width) / 2);
+  const y = Math.max(0, (extent - canvas.height) / 2);
+  panX = Math.max(-x, Math.min(x, panX));
+  panY = Math.max(-y, Math.min(y, panY));
 }
 
 function circle(context, p, radius) {
@@ -234,15 +275,20 @@ function circle(context, p, radius) {
 }
 
 function unitMarker(kind, p, text = "") {
-  ctx.fillStyle = "#152a31";
-  ctx.fillRect(p.x - 9, p.y - 9, 18, 18);
-  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  circle(ctx, p, 10);
+  ctx.fillStyle = "#12272d";
+  ctx.fill();
+  ctx.save();
+  ctx.translate(p.x - 7, p.y - 7);
+  ctx.scale(7 / 12, 7 / 12);
   ctx.strokeStyle = colorsByTool[kind];
-  ctx.strokeRect(p.x - 9, p.y - 9, 18, 18);
-  ctx.font = "bold 12px system-ui";
+  ctx.lineWidth = 2.3;
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.stroke(unitIcons[kind]);
+  ctx.restore();
   ctx.textAlign = "center";
   ctx.fillStyle = "#e9fbf8";
-  ctx.fillText(unitSymbol[kind], p.x, p.y + 4);
   if (text) {
     ctx.font = "11px system-ui";
     ctx.fillText(text, p.x, p.y - 13);
@@ -327,16 +373,16 @@ async function switchMap(load, name) {
   const controller = new AbortController();
   loading = controller;
   update();
-  $("status").textContent = name + " 지도를 불러오는 중입니다.";
+  notify(name + " 지도를 불러오는 중입니다.", true);
   const timer = setTimeout(() => controller.abort(), 36000);
   try {
     const next = await load(controller.signal);
     if (loading !== controller) return;
     setMap(next, name);
-    $("status").textContent = mapStatus(next);
+    notify(mapStatus(next));
   } catch {
     if (loading !== controller) return;
-    $("status").textContent = name + " 지도를 불러오지 못했습니다. 증평읍 기본 지도 또는 연습 맵을 선택할 수 있습니다.";
+    notify(name + " 지도를 불러오지 못했습니다.", true);
   } finally {
     clearTimeout(timer);
     if (loading === controller) {
@@ -390,7 +436,7 @@ async function liveMap(lat, lon, name, signal) {
 
 function loadPoint(lat, lon, name) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 70 || Math.abs(lon) > 179.9) {
-    $("status").textContent = "위도 −70~70, 경도 −179.9~179.9 범위의 좌표를 입력하세요.";
+    notify("위도 −70~70, 경도 −179.9~179.9 범위를 입력하세요.", true);
     return;
   }
   if (builtIn) {
@@ -450,7 +496,7 @@ async function searchPlaces(event) {
       found.push({label:place ? name + " · " + place : name, name, lat, lon});
     }
   } catch {
-    $("status").textContent = "동네 목록을 불러오지 못했습니다. 기본 지도와 좌표 입력을 사용할 수 있습니다.";
+    notify("동네 목록을 불러오지 못했습니다.");
   } finally {
     $("search-button").disabled = false;
   }
@@ -480,7 +526,11 @@ function mapPoint(p) {
 
 function setTool(next) {
   selected = next;
+  const button = tools.find(item => item.dataset.tool === selected);
+  $("tool-name").textContent = button.getAttribute("aria-label");
+  $("tool-cost").textContent = E.costs[selected] ? "예산 " + E.costs[selected] : "";
   $("tool-help").textContent = prompts[selected];
+  canvas.setAttribute("aria-describedby", "tool-help");
   for (const button of tools) button.setAttribute("aria-pressed", String(button.dataset.tool === selected));
 }
 
@@ -505,10 +555,10 @@ canvas.addEventListener("pointermove", event => {
   if (drag?.id !== event.pointerId) return;
   const p = screenPoint(event);
   if (Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > 8) drag.moved = true;
-  if (selected === "pan") {
-    const limit = 320 * zoom;
-    panX = Math.max(-limit, Math.min(limit, panX + p.x - drag.last.x));
-    panY = Math.max(-limit, Math.min(limit, panY + p.y - drag.last.y));
+  if (selected === "pan" || (!drag.path && drag.moved)) {
+    panX += p.x - drag.last.x;
+    panY += p.y - drag.last.y;
+    clampCamera();
     drag.last = p;
   } else if (drag.path && drag.path.length < 120) {
     const point = mapPoint(p), last = drag.path.at(-1);
@@ -528,10 +578,15 @@ canvas.addEventListener("pointerup", event => {
   const point = mapPoint(screenPoint(event));
   if (!prev.path && prev.moved) return;
   const ok = prev.path ? E.placeArea(state, selected, [...prev.path, point]) : pointAction(point);
-  $("status").textContent = ok ? "작전 명령 완료" : prompts[selected] + " 남은 예산과 작전 단계를 확인하세요.";
+  notify(ok ? "" : prompts[selected]);
   update();
 });
 
+$("settings-toggle").onclick = () => showSettings($("settings").hidden);
+$("settings-close").onclick = () => showSettings(false);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !$("settings").hidden) showSettings(false);
+});
 for (const button of tools) button.onclick = () => setTool(button.dataset.tool);
 $("load").onclick = () => loadPreset($("city").value);
 $("load-coordinates").onclick = () => { $("city").value = "custom"; loadPreset("custom"); };
@@ -544,14 +599,19 @@ $("practice").onclick = () => {
   loading?.abort();
   loading = null;
   setMap(practiceMap(), "연습 맵");
-  $("status").textContent = "가상 연습 지도입니다.";
+  notify("가상 연습 지도입니다.");
 };
 $("difficulty").onchange = () => { if (!loading && state.phase !== "run") reset(); };
-$("reset").onclick = () => { if (!loading) reset(); };
+$("reset").onclick = () => { if (!loading) { reset(); showSettings(false); } };
+$("replay").onclick = () => reset();
 $("start").onclick = startMission;
 $("pause").onclick = () => { paused = !paused; update(); };
-$("plus").onclick = () => { zoom = Math.min(5, zoom * 1.25); };
-$("minus").onclick = () => { zoom = Math.max(.8, zoom / 1.25); };
+$("plus").onclick = () => { zoom = Math.min(5, zoom * 1.25); clampCamera(); };
+$("minus").onclick = () => {
+  const fit = Math.min(canvas.width, canvas.height) / Math.max(canvas.width, canvas.height);
+  zoom = Math.max(fit, zoom / 1.25);
+  clampCamera();
+};
 $("center").onclick = () => { zoom = 1; panX = panY = 0; };
 
 let last = performance.now(), accumulator = 0, lastStatus = 0;
@@ -576,10 +636,13 @@ function frame(now) {
 new ResizeObserver(([entry]) => {
   const {width,height} = entry.contentRect;
   if (!width || !height) return;
-  const nextHeight = Math.round(canvas.width * height / width);
-  if (canvas.height !== nextHeight) canvas.height = nextHeight;
+    const density = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * density);
+    canvas.height = Math.round(height * density);
+    clampCamera();
 }).observe(canvas);
 backdrop();
 reset();
+setTool(selected);
 requestAnimationFrame(frame);
 loadPreset("jeungpyeong");
