@@ -26,7 +26,46 @@ const ZombieRescue = (function engine(){
  function pos(s,a){const p=s.map.nodes[a.n],q=s.map.nodes[a.next];return {x:p.x+(q.x-p.x)*a.t,y:p.y+(q.y-p.y)*a.t}}
  function count(s){let c=0,z=0,safe=0;for(const a of s.agents){if(a.kind==="c")c++;else if(a.kind==="z")z++;else safe++}return {c,z,safe}}
  function field(s){const dist=new Map(),queue=[];for(const u of s.units)if(u.type==="shelter"&&u.used<u.capacity){dist.set(u.n,0);queue.push(u.n)}for(let k=0;k<queue.length;k++){let n=queue[k];for(const v of s.map.nodes[n].links)if(!dist.has(v)){dist.set(v,dist.get(n)+1);queue.push(v)}}return dist}
- function pulse(s,n){if(s.phase!=="run"||s.charges<=0||!s.map.usable.includes(n))return false;s.charges--;const p=s.map.nodes[n];for(const a of s.agents)if(a.kind==="z"){const q=pos(s,a);if(Math.hypot(q.x-p.x,q.y-p.y)<85){a.kind="c";s.cured++}}return true}
+ function pulse(s,n){
+  if(s.phase!=="run"||s.charges<=0||!s.map.usable.includes(n))return false;
+  s.charges--;
+  const p=s.map.nodes[n],targets=[];
+  for(const agent of s.agents){
+   if(agent.kind!=="z")continue;
+   const q=pos(s,agent),distance=Math.hypot(q.x-p.x,q.y-p.y);
+   if(distance<85)targets.push({agent,distance});
+  }
+  targets.sort((a,b)=>a.distance-b.distance);
+  for(const {agent} of targets.slice(0,7)){
+   agent.kind="c";
+   s.cured++;
+  }
+  return true;
+ }
+ function advance(s,a,distance,distances){
+  while(distance>0){
+   if(a.next===a.n){
+    const links=s.map.nodes[a.n].links;
+    if(!links.length)return;
+    let options=links;
+    if(a.kind==="c"&&distances.has(a.n)){
+     const lower=links.filter(v=>(distances.get(v)??Infinity)<distances.get(a.n));
+     if(lower.length)options=lower;
+    }
+    a.next=options[Math.floor(s.random()*options.length)];
+   }
+   const from=s.map.nodes[a.n],to=s.map.nodes[a.next];
+   const length=Math.max(1,Math.hypot(to.x-from.x,to.y-from.y));
+   const remaining=(1-a.t)*length;
+   if(distance<remaining){
+    a.t+=distance/length;
+    return;
+   }
+   distance-=remaining;
+   a.n=a.next;
+   a.t=0;
+  }
+ }
  function tick(s,dt){if(s.phase!=="run")return;s.time+=dt;const distances=field(s),bins=new Map(),active=s.agents.filter(a=>a.kind!=="safe");
   const key=(x,y)=>Math.floor(x/18)+","+Math.floor(y/18);
   for(const a of active)if(a.kind==="z"){let p=pos(s,a),k=key(p.x,p.y);if(!bins.has(k))bins.set(k,[]);bins.get(k).push(p)}
@@ -38,8 +77,7 @@ const ZombieRescue = (function engine(){
    }
    if(a.kind==="safe")continue;
    if(a.kind==="c"&&!protectedBy){let bx=Math.floor(p.x/18),by=Math.floor(p.y/18),contact=false;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(const z of bins.get((bx+dx)+","+(by+dy))||[])if(Math.hypot(z.x-p.x,z.y-p.y)<10)contact=true;if(contact&&s.random()<dt*(.8+.35*s.difficulty))a.kind="z"}
-   if(a.next===a.n){const links=s.map.nodes[a.n].links;if(!links.length)continue;let options=links;if(a.kind==="c"&&distances.has(a.n)){const lower=links.filter(v=>(distances.get(v)??Infinity)<distances.get(a.n));if(lower.length)options=lower}a.next=options[Math.floor(s.random()*options.length)]}
-   const q=s.map.nodes[a.next],r=s.map.nodes[a.n],len=Math.max(1,Math.hypot(q.x-r.x,q.y-r.y));a.t+=dt*(a.kind==="z"?24+3*s.difficulty:40)/len;if(a.t>=1){a.n=a.next;a.t=0}
+   advance(s,a,dt*(a.kind==="z"?24+3*s.difficulty:40),distances);
   }
   const c=count(s);if(c.z===0||c.c===0||s.time>=100)s.phase="end";
  }
