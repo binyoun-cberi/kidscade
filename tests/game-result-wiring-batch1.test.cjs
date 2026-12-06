@@ -58,10 +58,10 @@ test('stage games report each meaningful clear instead of only final completion'
   assert.match(oneStroke, /completedCount:save\.completed\.length/);
 });
 
-test('driver license keeps exam missions separate from practice sessions', () => {
+test('driving school keeps individual practice sessions separate from the five-lesson badge', () => {
   const source = read('games/job_driver_license/driver-license.js');
-  assert.match(source, /scope:'mission',status:passed\?'completed':'failed'/);
-  assert.match(source, /outcome:passed\?'clear':'fail'/);
+  assert.match(source, /if\(improved&&done===5\)/);
+  assert.match(source, /scope:'mission',status:'completed',outcome:'clear',passed:true/);
   assert.match(source, /scope:'session',status:'completed',practice:true/);
 });
 
