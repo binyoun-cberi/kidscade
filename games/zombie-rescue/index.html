@@ -43,6 +43,7 @@
       <div class="rescued"><small id="target">대피</small><b id="safe"></b></div>
       <div><small>시간</small><b id="time"></b></div>
     </section>
+    <p id="objective" class="objective"></p>
     <div class="play">
       <button id="sound" class="round" aria-label="효과음" aria-pressed="true" title="효과음 끄기"><svg class="icon" aria-hidden="true"><use href="#icon-sound"></use></svg></button>
       <button id="replay" class="round" aria-label="다시 준비" title="다시 준비" hidden><svg class="icon" aria-hidden="true"><use href="#icon-reset"></use></svg></button>
@@ -94,30 +95,34 @@
   </footer>
   </section>
   <p id="status" role="status">증평읍 기본 지도를 준비하고 있습니다.</p>
+  <details class="reports" open>
+    <summary>상황 채팅 <span id="report-count"></span></summary>
+    <ol id="reports" class="report-log" role="log" aria-label="시민 제보와 정부 안내" aria-live="polite"></ol>
+  </details>
   <nav class="camera" aria-label="지도 시야">
     <button class="round" id="plus" aria-label="확대" title="확대"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg></button>
     <button class="round" id="minus" aria-label="축소" title="축소"><svg class="icon" aria-hidden="true"><use href="#icon-minus"></use></svg></button>
     <button class="round" id="center" aria-label="지도 중앙" title="지도 중앙"><svg class="icon" aria-hidden="true"><use href="#icon-center"></use></svg></button>
-    <button class="round" data-tool="pan" aria-pressed="false" aria-label="지도 이동" title="지도 이동"><svg class="icon" aria-hidden="true"><use href="#icon-pan"></use></svg></button>
+    <button class="round" data-short="이동" data-tool="pan" aria-pressed="false" aria-label="지도 이동" title="지도 이동"><svg class="icon" aria-hidden="true"><use href="#icon-pan"></use></svg></button>
   </nav>
   <section class="tool-dock" aria-label="시설과 지원">
     <div class="tool-caption"><strong id="tool-name"></strong><small id="tool-cost"></small></div>
     <div class="tools">
-      <button class="round" data-tool="shelter" aria-pressed="true" aria-label="대피소" title="대피소"><svg class="icon" aria-hidden="true"><use href="#icon-shelter"></use></svg></button>
-      <button class="round" data-tool="zone" aria-pressed="false" aria-label="대피 구역" title="대피 구역"><svg class="icon" aria-hidden="true"><use href="#icon-zone"></use></svg></button>
-      <button class="round" data-tool="wall" aria-pressed="false" aria-label="방어벽" title="방어벽"><svg class="icon" aria-hidden="true"><use href="#icon-wall"></use></svg></button>
-      <button class="round" data-tool="guard" aria-pressed="false" aria-label="방어대" title="방어대"><svg class="icon" aria-hidden="true"><use href="#icon-guard"></use></svg></button>
-      <button class="round" data-tool="checkpoint" aria-pressed="false" aria-label="검역소" title="검역소"><svg class="icon" aria-hidden="true"><use href="#icon-checkpoint"></use></svg></button>
-      <button class="round" data-tool="beacon" aria-pressed="false" aria-label="보호 장치" title="보호 장치"><svg class="icon" aria-hidden="true"><use href="#icon-beacon"></use></svg></button>
-      <button class="round" data-tool="truck" aria-pressed="false" aria-label="구조 차량" title="구조 차량"><svg class="icon" aria-hidden="true"><use href="#icon-truck"></use></svg></button>
-      <button class="round" data-tool="helicopter" aria-pressed="false" aria-label="헬기" title="헬기"><svg class="icon" aria-hidden="true"><use href="#icon-helicopter"></use></svg></button>
-      <button class="round" data-tool="pulse" aria-pressed="false" aria-label="치료 지원" title="치료 지원"><svg class="icon" aria-hidden="true"><use href="#icon-pulse"></use></svg><small id="charges" class="badge"></small></button>
-      <button class="round" data-tool="remove" aria-pressed="false" aria-label="배치 취소" title="배치 취소"><svg class="icon" aria-hidden="true"><use href="#icon-remove"></use></svg></button>
+      <button class="round" data-short="대피소" data-tool="shelter" aria-pressed="true" aria-label="대피소" title="대피소"><svg class="icon" aria-hidden="true"><use href="#icon-shelter"></use></svg></button>
+      <button class="round" data-short="대피 구역" data-tool="zone" aria-pressed="false" aria-label="대피 구역" title="대피 구역"><svg class="icon" aria-hidden="true"><use href="#icon-zone"></use></svg></button>
+      <button class="round" data-short="방어벽" data-tool="wall" aria-pressed="false" aria-label="방어벽" title="방어벽"><svg class="icon" aria-hidden="true"><use href="#icon-wall"></use></svg></button>
+      <button class="round" data-short="방어대" data-tool="guard" aria-pressed="false" aria-label="방어대" title="방어대"><svg class="icon" aria-hidden="true"><use href="#icon-guard"></use></svg></button>
+      <button class="round" data-short="검역소" data-tool="checkpoint" aria-pressed="false" aria-label="검역소" title="검역소"><svg class="icon" aria-hidden="true"><use href="#icon-checkpoint"></use></svg></button>
+      <button class="round" data-short="보호 장치" data-tool="beacon" aria-pressed="false" aria-label="보호 장치" title="보호 장치"><svg class="icon" aria-hidden="true"><use href="#icon-beacon"></use></svg></button>
+      <button class="round" data-short="구조차" data-tool="truck" aria-pressed="false" aria-label="구조 차량" title="구조 차량"><svg class="icon" aria-hidden="true"><use href="#icon-truck"></use></svg></button>
+      <button class="round" data-short="헬기" data-tool="helicopter" aria-pressed="false" aria-label="헬기" title="헬기"><svg class="icon" aria-hidden="true"><use href="#icon-helicopter"></use></svg></button>
+      <button class="round" data-short="치료 지원" data-tool="pulse" aria-pressed="false" aria-label="치료 지원" title="치료 지원"><svg class="icon" aria-hidden="true"><use href="#icon-pulse"></use></svg><small id="charges" class="badge"></small></button>
+      <button class="round" data-short="배치 취소" data-tool="remove" aria-pressed="false" aria-label="배치 취소" title="배치 취소"><svg class="icon" aria-hidden="true"><use href="#icon-remove"></use></svg></button>
     </div>
   </section>
-  <p id="tool-help" class="visually-hidden"></p>
+  <p id="tool-help" class="tool-help"></p>
   <div id="result" class="result" hidden role="status"></div>
-  <script src="../../audio-manager.js"></script>
+  <script src="../../audio-manager.js?v=20261206-growl"></script>
   <script src="engine.js"></script>
   <script src="game.js"></script>
 </body>

@@ -94,12 +94,16 @@ test('a drawn zone admits civilians and a removable wall blocks a road crossing'
   const area = state.units[0];
   assert.equal(area.n, 60);
   assert(E.placeArea(state, 'wall', [p(37,-25),p(37,25)]));
-  assert(state.blocked.has('60:61'));
+  assert(!state.blocked.has('60:61'));
   assert(E.removeArea(state, p(37,-25)));
   assert(!state.blocked.has('60:61'));
   assert.equal(state.budget, 580);
+  assert(E.placeArea(state, 'wall', [p(37,-25),p(37,25)]));
   state.phase = 'run';
   E.tick(state, .1);
+  assert(!state.blocked.has('60:61'));
+  for (let tick = 0; tick < 38; tick++) E.tick(state, .1);
+  assert(state.blocked.has('60:61'));
   assert(area.used > 0);
   assert.equal(area.used, E.count(state).safe);
 });
@@ -113,6 +117,8 @@ test('a moving rescue vehicle returns evacuees while preserving the population',
     const citizen = state.agents[state.initial];
     citizen.n = citizen.next = target;
     state.phase = 'run';
+    assert(!E.dispatch(state, type, target));
+    E.tick(state, .1);
     assert(E.dispatch(state, type, target));
     assert(E.vehiclePosition(state, state.vehicles[0]));
     let boarded = false;
@@ -164,4 +170,50 @@ test('a checkpoint filters nearby infected before they can infect a civilian', (
   E.tick(state, .1);
   assert.equal(state.cured, 1);
   assert.deepEqual(E.count(state), {c:2,z:0,safe:0});
+});
+
+test('coverage grows only during a mission, with slower deployment on harder settings', () => {
+  const states = [0, 1, 2].map(difficulty => E.make(E.practice(), difficulty, () => .5));
+  for (const state of states) {
+    assert(E.place(state, 'guard', state.map.usable[0]));
+    E.tick(state, 1);
+    assert.equal(state.units[0].progress, 0);
+    state.phase = 'run';
+    for (let i = 0; i < 10; i++) E.tick(state, .1);
+  }
+  const progress = states.map(state => state.units[0].progress);
+  assert(progress[0] > progress[1] && progress[1] > progress[2] && progress[2] > 0);
+  assert.deepEqual(E.coverageSeconds, [4, 7, 11]);
+  for (const state of states) {
+    for (let i = 0; i < 120 && state.units[0].progress < 1; i++) E.tick(state, .1);
+    assert.equal(state.units[0].progress, 1);
+  }
+});
+
+test('evacuation missions use the rescue quota, while practice requires no remaining infected', () => {
+  const state = E.make(E.practice());
+  assert(!E.won(state, {c:0,z:1,safe:479}));
+  assert(E.won(state, {c:480,z:0,safe:0}));
+  state.target = 240;
+  assert(!E.won(state, {c:241,z:0,safe:239}));
+  assert(E.won(state, {c:40,z:200,safe:240}));
+});
+
+
+test('a truck reroutes when a growing barrier closes its next road', () => {
+  const map = E.practice();
+  const state = E.make(map, 1, () => .99);
+  assert(E.place(state, 'shelter', 59));
+  const p = map.nodes[60];
+  assert(E.placeArea(state, 'wall', [{x:p.x + 38,y:p.y - 3},{x:p.x + 38,y:p.y + 45}]));
+  state.phase = 'run';
+  E.tick(state, .1);
+  assert(E.dispatch(state, 'truck', 61));
+  const truck = state.vehicles[0];
+  assert.deepEqual(truck.path, [59,60,61]);
+  for (let i = 0; i < 12; i++) E.tick(state, .1);
+  assert(state.blocked.has('60:61'));
+  assert.equal(truck.path[0], 60);
+  assert.notEqual(truck.path[1], 61);
+  assert.equal(truck.path.at(-1), 61);
 });

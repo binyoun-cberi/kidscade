@@ -67,6 +67,168 @@ let places = null;
 let zoom = 1, panX = 0, panY = 0;
 let drag = null;
 let statusTimer;
+let hoverNode = -1;
+let infectionClusters = [];
+let nextThreatScan = 0;
+let nextGrowl = 0;
+let reports;
+const reportLog = $("reports");
+const unitNames = {shelter:"대피소",zone:"대피 구역",wall:"방어벽",guard:"방어대",checkpoint:"검역소",beacon:"보호 장치"};
+
+function postReport(official, text) {
+  const item = document.createElement("li");
+  if (official) item.className = "official";
+  const name = document.createElement("strong");
+  name.textContent = official ? "정부" : "시민";
+  const time = document.createElement("time");
+  const seconds = Math.floor(state.time + 1e-6);
+  time.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  const message = document.createElement("div");
+  message.textContent = text;
+  item.append(name, time, message);
+  const atBottom = reportLog.scrollHeight - reportLog.scrollTop - reportLog.clientHeight < 24;
+  reportLog.append(item);
+  if (reportLog.childElementCount > 30) reportLog.firstElementChild.remove();
+  if (atBottom) reportLog.scrollTop = reportLog.scrollHeight;
+  $("report-count").textContent = ++reports.messages + "건";
+}
+
+function areaName(point) {
+  const labels = [...(map.labels || [])];
+  for (const feature of map.terrain) {
+    if (!feature.name || !["green","water","river"].includes(feature.kind)) continue;
+    const place = feature.path[Math.floor(feature.path.length / 2)];
+    if (place) labels.push({...place,name:feature.name});
+  }
+  let result = "", distance = 145;
+  for (const label of labels) {
+    const d = Math.hypot(point.x - label.x, point.y - label.y);
+    if (d < distance) { result = label.name; distance = d; }
+  }
+  return result ? result + " 인근" : (point.y < 470 ? "북쪽" : point.y > 530 ? "남쪽" : "중앙")
+    + (point.x < 390 ? " 서편" : point.x > 610 ? " 동편" : "") + " 구역";
+}
+
+function unitArea(unit) {
+  return areaName(map.nodes[unit.n] || unit.path[0]);
+}
+
+function startReports() {
+  reports = {messages:0,rumors:0,stage:0,lastInfections:0,nextAlert:0,lastRescued:0,transportStops:0,goal:false,active:new Set()};
+  reportLog.replaceChildren();
+  postReport(true, state.target
+    ? "대피 목표는 " + number(state.target) + "명입니다. 준비 단계에서 대피 시설을 지정하세요."
+    : "감염자를 모두 치료하면 승리합니다. 작전 시작 전에 시민을 보호할 시설을 준비하세요.");
+}
+
+function updateReports() {
+  const t = state.time;
+  if (reports.rumors === 0 && t >= 1) {
+    const origin = areaName(map.nodes[state.origin]);
+    reports.rumors++;
+    postReport(false, origin + "에 이상한 사람이 서성여. 누구 아는 사람 있어?");
+  }
+  if (reports.rumors === 1 && t >= 4) {
+    reports.rumors++;
+    postReport(false, "아까 그 사람 말이야. 다른 사람을 물었다는 얘기가 돌아.");
+  }
+  if (state.infections > reports.lastInfections && t >= reports.nextAlert && t >= 5) {
+    const area = areaName(state.lastInfection);
+    const chatter = ["으아, 좀비다! " + area + " 쪽으로 오지 마!",
+      "엄마, 나 물렸어. " + area + "이야. 여기서 어떻게 나가?",
+      area + "에서도 감염자가 늘고 있어. 지나갈 수 있는 길을 알려 줘."];
+    postReport(false, chatter[Math.min(reports.stage++, chatter.length - 1)]);
+    reports.lastInfections = state.infections;
+    reports.nextAlert = t + 10;
+  }
+  for (const unit of state.units) {
+    if (unit.progress < 1 || reports.active.has(unit)) continue;
+    reports.active.add(unit);
+    const area = unitArea(unit);
+    if (unit.capacity) {
+      postReport(true, area + "에 " + unitNames[unit.type] + "를 열었습니다. 시민들은 이쪽으로 대피하십시오.");
+    } else if (unit.type === "wall") {
+      postReport(true, area + " 방어벽이 완성됐습니다. 차단된 도로는 우회하십시오.");
+    } else {
+      postReport(true, area + "의 " + unitNames[unit.type] + "가 최대 범위에서 작동 중입니다.");
+    }
+  }
+  if (state.transportStops > reports.transportStops) {
+    reports.transportStops = state.transportStops;
+    postReport(true, areaName(state.lastTransportStop) + " 구조차가 차단 도로 때문에 멈췄습니다. 헬기 출동을 검토하십시오.");
+  }
+  if (state.rescued - reports.lastRescued >= Math.max(5, Math.floor(state.total / 35))) {
+    postReport(false, "대피 구역에 도착했어. 지금까지 " + number(state.rescued) + "명이 들어왔대.");
+    reports.lastRescued = state.rescued;
+  }
+  if (!reports.goal && state.target && state.rescued >= state.target) {
+    reports.goal = true;
+    postReport(true, "대피 목표를 달성했습니다. 작전 종료까지 남은 시민을 구조하십시오.");
+  }
+}
+
+function scanThreat(now) {
+  if (now < nextThreatScan) return;
+  nextThreatScan = now + 300;
+  const groups = new Map();
+  for (const agent of state.agents) {
+    if (agent.kind !== "z") continue;
+    const {x,y} = E.pos(state, agent);
+    if (x < 0 || x > 1000 || y < 0 || y > 1000) continue;
+    const key = Math.floor(x / 46) * 32 + Math.floor(y / 46);
+    const group = groups.get(key) || {x:0,y:0,count:0};
+    group.x += x;
+    group.y += y;
+    group.count++;
+    groups.set(key, group);
+  }
+  infectionClusters = [...groups.values()].filter(group => group.count >= 4)
+    .sort((a,b) => b.count - a.count).slice(0,8)
+    .map(group => ({x:group.x / group.count,y:group.y / group.count,count:group.count}));
+  if (now < nextGrowl) return;
+  const viewBox = view();
+  const visible = infectionClusters.find(({x,y}) => {
+    const px = viewBox.x + x * viewBox.k, py = viewBox.y + y * viewBox.k;
+    return px >= 0 && px <= canvas.width && py >= 0 && py <= canvas.height;
+  });
+  if (visible) {
+    nextGrowl = now + 8500 + Math.random() * 5500;
+    audio?.play("zombie.growl", {volume:Math.min(.44, .24 + visible.count / 300)}).catch(() => {});
+  }
+}
+
+function drawThreat() {
+  const wave = .5 + .5 * Math.sin(state.time * 3);
+  for (const group of infectionClusters) {
+    const radius = Math.min(55, 19 + Math.sqrt(group.count) * 2.4);
+    const gradient = ctx.createRadialGradient(group.x, group.y, 1, group.x, group.y, radius);
+    gradient.addColorStop(0, "rgba(171,27,60,.36)");
+    gradient.addColorStop(1, "rgba(171,27,60,0)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(group.x - radius, group.y - radius, radius * 2, radius * 2);
+    ctx.beginPath();
+    circle(ctx, group, radius * (.70 + wave * .16));
+    ctx.strokeStyle = "rgba(255,104,132," + (.18 + wave * .17) + ")";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+}
+
+function drawPlacementPreview() {
+  if (hoverNode < 0 || drag || loading || state.phase === "end"
+    || selected === "pan" || drawTools.has(selected)) return;
+  const point = map.nodes[hoverNode];
+  const color = colorsByTool[selected] || "#e7edf0";
+  const radii = {...E.coverageRadii,pulse:85,truck:34,helicopter:55};
+  ctx.save();
+  ctx.setLineDash([5,4]);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  circle(ctx, point, radii[selected] || 12);
+  ctx.stroke();
+  ctx.restore();
+}
 
 function notify(message, persistent = false) {
   clearTimeout(statusTimer);
@@ -123,15 +285,22 @@ function startMission() {
   if (loading || state.phase !== "plan") return;
   state.phase = "run";
   paused = false;
+  nextGrowl = performance.now() + 1400;
+  nextThreatScan = 0;
   playSound("start");
   update();
 }
 
 function reset() {
+  audio?.stop("zombie.growl");
+  infectionClusters = [];
+  hoverNode = -1;
   state = E.make(map, Number($("difficulty").value));
   paused = false;
   drag = null;
   $("result").hidden = true;
+  startReports();
+  setTool(selected);
   update();
 }
 
@@ -153,11 +322,19 @@ function update() {
   $("load").disabled = $("load-coordinates").disabled = Boolean(loading);
   $("difficulty").disabled = Boolean(loading) || state.phase === "run";
   $("charges").textContent = state.charges + "회";
-  $("target").textContent = state.target ? "대피 / " + number(state.target) : "대피";
+  $("target").textContent = "대피";
+  if (state.target) {
+    const remaining = Math.max(0, state.target - count.safe);
+    $("objective").textContent = remaining
+      ? "승리 목표 " + number(state.target) + "명 대피 · " + number(remaining) + "명 남음"
+      : "대피 목표 달성 · " + number(count.safe) + "명 대피";
+  } else {
+    $("objective").textContent = count.z ? "승리 목표 · 감염자 " + number(count.z) + "명 진압" : "감염 진압 완료";
+  }
   $("mission-title").textContent = map.scenario?.title || "연습 구조 작전";
   $("mission-detail").textContent = state.target
-    ? "대피 목표 " + number(state.target) + "명 · 인구 " + number(state.total) + "명. " + map.scenario.hint
-    : "인구 " + number(state.total) + "명. 대피 시설을 놓고 최초 감염 위치 주변을 보호하세요.";
+    ? state.duration + "초 안에 " + number(state.target) + "명을 대피시키면 승리합니다. 시설 전개 " + E.coverageSeconds[state.difficulty] + "초. " + map.scenario.hint
+    : state.duration + "초 안에 감염자를 모두 치료하면 승리합니다. 대피소로 시민을 보호하세요.";
   for (const button of tools) {
     const tool = button.dataset.tool;
     button.disabled = tool !== "pan" && (state.phase === "end" || Boolean(loading)
@@ -168,7 +345,7 @@ function update() {
   }
   if (state.phase === "end") {
     $("result").hidden = false;
-    const result = state.target ? (count.safe >= state.target ? "대피 목표 달성" : "대피 목표 미달") : count.z === 0 ? "감염 진압 성공" : "작전 종료";
+    const result = E.won(state, count) ? "작전 성공" : "작전 실패";
     $("result").textContent = result + " · 대피 " + number(count.safe) + "명 / 생존 " + number(count.c + count.safe) + "명 / 감염 " + number(count.z) + "명";
   }
 }
@@ -332,6 +509,7 @@ function draw() {
   ctx.rect(0, 0, 1000, 1000);
   ctx.clip();
   ctx.drawImage(background, 0, 0, 1000, 1000);
+  if (state.phase === "run") drawThreat();
   const origin = map.nodes[state.origin];
   if (state.phase === "plan") {
     ctx.beginPath();
@@ -339,32 +517,39 @@ function draw() {
     ctx.lineWidth = 3;
     ctx.strokeStyle = "#ffa5b5";
     ctx.stroke();
+    ctx.fillStyle = "#ffe0e4";
+    ctx.font = "bold 13px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText("최초 감염", origin.x, origin.y - 34);
   }
   for (const unit of state.units) {
     const p = map.nodes[unit.n];
     const color = colorsByTool[unit.type];
-    if (unit.path) {
-      trace(ctx, unit.path, unit.type === "zone");
+    const radius = E.coverageRadii[unit.type];
+    if (unit.progress < 1) {
+      ctx.setLineDash([5,5]);
+      ctx.strokeStyle = color + "9b";
+      ctx.lineWidth = 1.4;
+      if (unit.path) trace(ctx, unit.path, unit.type === "zone");
+      else { ctx.beginPath(); circle(ctx, p, radius); }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (unit.progress > 0) {
+      if (unit.path) trace(ctx, E.coveragePath(state, unit), unit.type === "zone");
+      else { ctx.beginPath(); circle(ctx, p, radius * unit.progress); }
       ctx.strokeStyle = color;
-      ctx.lineWidth = unit.type === "wall" ? 6 : 2;
-      if (unit.type === "zone") {
-        ctx.fillStyle = color + "34";
+      ctx.lineWidth = unit.type === "wall" ? 6 : 1.8;
+      if (unit.type !== "wall") {
+        ctx.fillStyle = color + "32";
         ctx.fill();
       }
       ctx.stroke();
-      if (unit.type === "wall") continue;
-    } else {
-      const radius = {shelter:18,guard:65,checkpoint:42,beacon:90}[unit.type];
-      ctx.beginPath();
-      circle(ctx, p, radius);
-      ctx.fillStyle = color + "29";
-      ctx.fill();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
     }
-    unitMarker(unit.type, p, unit.capacity ? unit.used + "/" + unit.capacity : "");
+    if (unit.type === "wall") continue;
+    unitMarker(unit.type, p, unit.progress < 1 ? Math.floor(unit.progress * 100) + "%" : unit.capacity ? unit.used + "/" + unit.capacity : "");
   }
+  drawPlacementPreview();
   if (drag?.path?.length > 1) {
     trace(ctx, drag.path, selected === "zone" && drag.path.length > 2);
     ctx.lineWidth = 3;
@@ -377,7 +562,7 @@ function draw() {
     ctx.beginPath();
     for (const agent of state.agents) {
       if (agent.kind !== kind) continue;
-      const p = E.pos(state, agent), r = kind === "z" ? 2.3 : 1.65;
+      const p = E.pos(state, agent), r = kind === "z" ? 2.65 : 1.65;
       const x = p.x + agent.offset, y = p.y - agent.offset;
       ctx.moveTo(x + r, y);
       circle(ctx, {x,y}, r);
@@ -554,7 +739,8 @@ function setTool(next) {
   selected = next;
   const button = tools.find(item => item.dataset.tool === selected);
   $("tool-name").textContent = button.getAttribute("aria-label");
-  $("tool-cost").textContent = E.costs[selected] ? "예산 " + E.costs[selected] : "";
+  $("tool-cost").textContent = E.costs[selected] ? "예산 " + E.costs[selected]
+    + (unitNames[selected] ? " · 전개 " + E.coverageSeconds[state.difficulty] + "초" : "") : "";
   $("tool-help").textContent = prompts[selected];
   canvas.setAttribute("aria-describedby", "tool-help");
   for (const button of tools) button.setAttribute("aria-pressed", String(button.dataset.tool === selected));
@@ -578,6 +764,11 @@ canvas.addEventListener("pointerdown", event => {
   canvas.setPointerCapture(event.pointerId);
 });
 canvas.addEventListener("pointermove", event => {
+  if (!drag && event.pointerType === "mouse") {
+    const p = mapPoint(screenPoint(event));
+    hoverNode = p.x >= 0 && p.x <= 1000 && p.y >= 0 && p.y <= 1000 ? E.near(map, p.x, p.y) : -1;
+    return;
+  }
   if (drag?.id !== event.pointerId) return;
   const p = screenPoint(event);
   if (Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > 8) drag.moved = true;
@@ -594,6 +785,7 @@ canvas.addEventListener("pointermove", event => {
 function clearDrag(event) {
   if (drag?.id === event.pointerId) drag = null;
 }
+canvas.addEventListener("pointerleave", () => { hoverNode = -1; });
 canvas.addEventListener("pointercancel", clearDrag);
 canvas.addEventListener("lostpointercapture", clearDrag);
 canvas.addEventListener("pointerup", event => {
@@ -606,7 +798,20 @@ canvas.addEventListener("pointerup", event => {
   const ok = prev.path ? E.placeArea(state, selected, [...prev.path, point]) : pointAction(point);
   if (ok) playSound(runTools.has(selected) ? "dispatch" : "place");
   else playSound("blocked");
-  notify(ok ? "" : prompts[selected]);
+  if (ok) {
+    const confirmations = {zone:"대피 구역 지정",wall:"교차 도로 차단",remove:"시설 철거 · 예산 반환",truck:"구조차 출동",helicopter:"헬기 출동",pulse:"치료 지원 투입"};
+    notify(confirmations[selected] || $("tool-name").textContent + " 배치");
+    const unit = state.units.at(-1);
+    if (unitNames[selected] && unit?.type === selected) {
+      postReport(true, unitArea(unit) + "에 " + unitNames[selected] + " 배치. " + E.coverageSeconds[state.difficulty] + "초에 걸쳐 전개됩니다.");
+    } else if (selected === "truck" || selected === "helicopter") {
+      postReport(true, areaName(map.nodes[state.vehicles.at(-1).target]) + "에 " + (selected === "truck" ? "구조차" : "헬기") + "를 보냈습니다.");
+    } else if (selected === "remove") postReport(true, "시설 한 곳의 배치를 취소했습니다.");
+    else if (selected === "pulse") postReport(true, "치료 지원팀을 투입했습니다.");
+  } else if (E.costs[selected] > state.budget) notify("남은 예산이 부족합니다.");
+  else if (drawTools.has(selected)) notify(prompts[selected]);
+  else if (selected === "truck" || selected === "helicopter") notify("작동 중인 대피 시설과 출동 경로를 확인하세요.");
+  else notify("도로 위치와 시설 중복을 확인하세요.");
   update();
 });
 
@@ -640,7 +845,11 @@ $("sound").onclick = () => {
 };
 audio?.subscribe(event => { if (event.type === "settings") syncSound(); });
 syncSound();
-$("pause").onclick = () => { paused = !paused; update(); };
+$("pause").onclick = () => {
+  paused = !paused;
+  if (paused) audio?.stop("zombie.growl");
+  update();
+};
 $("plus").onclick = () => { zoom = Math.min(5, zoom * 1.25); clampCamera(); };
 $("minus").onclick = () => {
   const fit = Math.min(canvas.width, canvas.height) / Math.max(canvas.width, canvas.height);
@@ -660,10 +869,15 @@ function frame(now) {
       E.tick(state, .1);
       accumulator -= .1;
     }
+    updateReports();
     if (state.phase === "end") {
-      const success = state.target ? state.rescued >= state.target : E.count(state).z === 0;
-      playSound(success ? "success" : "failure");
-    } else if (state.rescued > rescuedBefore) playSound("rescue");
+      postReport(true, E.won(state) ? "작전 성공. 현장 구조를 마칩니다." : "대피 또는 진압 목표를 채우지 못했습니다. 작전을 종료합니다.");
+      audio?.stop("zombie.growl");
+      playSound(E.won(state) ? "success" : "failure");
+    } else {
+      scanThreat(now);
+      if (state.rescued > rescuedBefore) playSound("rescue");
+    }
     if (state.phase === "end" || now - lastStatus > 180) {
       update();
       lastStatus = now;
