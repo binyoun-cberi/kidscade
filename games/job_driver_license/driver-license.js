@@ -28,14 +28,15 @@ const ui={
   autoGate:document.querySelector('#autoGate'),manualGate:document.querySelector('#manualGate'),
   autoKnob:document.querySelector('#autoKnob'),manualKnob:document.querySelector('#manualKnob'),
   clutchPedal:document.querySelector('#clutchPedal'),brakePedal:document.querySelector('#brakePedal'),throttlePedal:document.querySelector('#throttlePedal'),
-  toast:document.querySelector('#toast'),
+  toast:document.querySelector('#toast'),viewBtn:document.querySelector('#viewBtn'),
   resultTitle:document.querySelector('#resultTitle'),finalScore:document.querySelector('#finalScore'),resultRows:document.querySelector('#resultRows')
 };
 
 let license='auto',mode='practice',gameState='menu',stage='PREP',score=100;
 let scene,renderer,camera,leftMirrorCamera,rightMirrorCamera,backupCamera,loader,clock;
 let backupGuideLeft,backupGuideRight;
-let sunLight,sunTarget,visualWorld,hoodGroup;
+let sunLight,sunTarget,visualWorld,hoodGroup,practiceCar;
+let practiceOverview=false;
 const visualModels=new Map(),fallbackVisuals=[];
 const SHARED_VISUAL_IDS=Object.freeze({
   sharedTreeA:'nature.commonTreeA',
@@ -82,7 +83,7 @@ const CAMPUS_TREES=[
 ];
 let signalRedMat,signalGreenMat,signalGreen=false,parkingSensorLine=null;
 let lastTime=performance.now(),accumulator=0,gameTime=0,toastTimer=0;
-let holdTimer=0,stallTimer=0,offroadTimer=0,emergencyTimer=0;
+let holdTimer=0,stallTimer=0,offroadTimer=0,emergencyTimer=0,hillAssist=0;
 let hillStopped=false,accelOk=false,emergencyTriggered=false,parkingComplete=false,parkingReverseSeen=false,parkingSensorSeen=false,emergencyBrakeSeen=false;
 let deductions=[];
 let sectionResults={controls:'pending',hill:'pending',intersection:'pending',parking:'pending',acceleration:'pending',emergency:'pending'};
@@ -378,8 +379,10 @@ function verifyControlAction(kind){
 function resetCar(){
   Object.assign(car,{x:0,z:73,y:0,yaw:0,pitch:0,steeringWheel:0,wheelAngle:0,speed:0,engine:false,rpm:0,gear:license==='auto'?'P':0,parkingBrake:true,seatbelt:false,signal:0,hazard:false,headlight:false,wiper:false});
   touch.steer=touch.throttle=touch.brake=touch.clutch=0;
-  gameTime=0;holdTimer=stallTimer=offroadTimer=emergencyTimer=collisionCooldown=0;lastCollisionId='';
-  hillStopped=accelOk=emergencyTriggered=parkingComplete=parkingReverseSeen=parkingSensorSeen=emergencyBrakeSeen=false;car._redPenalized=false;car._rightPenalized=false;car._emergencyPenalized=false;score=100;deductions=[];examEvents=[];runStats={collisions:0,cones:0,offroad:0,gearChanges:0,maxSpeed:0,parking:null};examiner={disqualified:false,reason:'',stageStartedAt:0,startAt:0,hillStopZ:null,hillRollback:0,hillWarned:false,parkingBrakeHold:0,overspeedTimer:0,overspeedTicks:0,intersectionWarned:false,finishSignalChecked:false,emergencyStopTime:null,emergencyHazardTime:null,emergencyHazardToggleAt:null,emergencyStopPenalized:false,emergencyHazardPenalized:false,emergencyEarlyHazardPenalized:false,hazardDrivePenalized:false};sectionResults={controls:'pending',hill:'pending',intersection:'pending',parking:'pending',acceleration:'pending',emergency:'pending'};stage='PREP';prepareControlCheck();
+  gameTime=0;holdTimer=stallTimer=offroadTimer=emergencyTimer=collisionCooldown=hillAssist=0;lastCollisionId='';
+  hillStopped=accelOk=emergencyTriggered=parkingComplete=parkingReverseSeen=parkingSensorSeen=emergencyBrakeSeen=false;car._intersectionEntered=false;car._fullOffroad=0;car._rightPenalized=false;car._emergencyPenalized=false;score=100;deductions=[];examEvents=[];runStats={collisions:0,cones:0,offroad:0,gearChanges:0,maxSpeed:0,parking:null};examiner={disqualified:false,reason:'',stageStartedAt:0,startAt:0,hillStopZ:null,hillRollback:0,hillWarned:false,parkingBrakeHold:0,overspeedTimer:0,overspeedTicks:0,intersectionWarned:false,finishSignalChecked:false,emergencyStopTime:null,emergencyHazardTime:null,emergencyHazardToggleAt:null,emergencyStopPenalized:false,emergencyHazardPenalized:false,emergencyEarlyHazardPenalized:false,hazardDrivePenalized:false};sectionResults={controls:'pending',hill:'pending',intersection:'pending',parking:'pending',acceleration:'pending',emergency:'pending'};stage='PREP';prepareControlCheck();
+  practiceOverview=mode==='practice';
+  updateViewButton();
   headYaw=headPitch=0;ui.score.textContent=mode==='exam'?'100':'연습';
   examinerSay(mode==='exam'?'안전띠 착용 후 안내되는 운전장치 2가지를 조작하십시오.':'감점 없이 조작을 익혀 보세요.',mode==='exam'?'승차 확인':'연습 코치');
   updateControlVisibility();updateGearVisual();updateButtonVisuals();
@@ -409,6 +412,17 @@ function startGame(){
   setInstruction('먼저 안전띠를 매세요.','연습 순서: 안전띠 → 시동 → 기어 → 주차브레이크 해제');
   showToast('운전석 준비 완료');
 }
+function updateViewButton(){
+  ui.viewBtn.hidden=mode!=='practice'||gameState!=='playing';
+  ui.viewBtn.textContent=practiceOverview?'운전석 보기':'차 위에서 보기';
+}
+function togglePracticeView(){
+  if(gameState==='playing'&&mode==='practice'){
+    practiceOverview=!practiceOverview;
+    headYaw=headPitch=0;
+    updateViewButton();
+  }
+}
 function selectOptions(){
   document.querySelectorAll('[data-license]').forEach(btn=>btn.addEventListener('click',()=>{
     license=btn.dataset.license;document.querySelectorAll('[data-license]').forEach(b=>b.classList.toggle('selected',b===btn));
@@ -417,6 +431,7 @@ function selectOptions(){
     mode=btn.dataset.mode;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('selected',b===btn));
   }));
   ui.startBtn.addEventListener('click',startGame);
+  ui.viewBtn.addEventListener('click',togglePracticeView);
   ui.retryBtn.addEventListener('click',()=>{ui.result.classList.remove('show');ui.start.classList.add('show');gameState='menu'});
 }
 
@@ -668,8 +683,10 @@ function buildCourse(){
   // 실제 판정 좌표는 유지하면서 주변을 '시험장 캠퍼스'처럼 읽히도록 재구성합니다.
   makeEnhancedRoad(9,22,0,71,0,0,'z');
   const ang=Math.atan(.1);
-  makeRoadSegment(9,10,0,55,1,-ang);
-  makeRoadSegment(9,10,0,45,1,ang);
+  // Match the rendered surface to the physics ramp (0–1m) and to the flat road top.
+  const rampLength=10/Math.cos(ang),rampCenterY=.5+.09*(1-Math.cos(ang));
+  makeRoadSegment(9,rampLength,0,55-.09*Math.sin(ang),rampCenterY,ang);
+  makeRoadSegment(9,rampLength,0,45+.09*Math.sin(ang),rampCenterY,-ang);
   makeEnhancedRoad(9,26,0,27,0,0,'z');
   makeEnhancedRoad(120,9,57.5,20,0,0,'x');
   // 돌발 과제 뒤에는 우측 끝에서 다시 북쪽 종료장으로 올라오는 반환 차로가 이어집니다.
@@ -688,7 +705,8 @@ function buildCourse(){
   line(.11,48,106.15,47,0xffffff,.155);line(.11,48,113.85,47,0xffffff,.155);
   for(let z=28;z<=68;z+=8)line(.13,3.7,110,z,0xe3c85a,.14);
 
-  line(9,.32,0,54,0xffffff,.18);line(9,.32,0,29,0xffffff,.16);
+  const hillLine=line(9,.32,0,54,0xffffff,groundHeight(0,54)+.115);hillLine.rotation.x=ang;
+  line(9,.32,0,29,0xffffff,.16);
   line(.32,9,58,20,0xffffff,.16);line(.32,9,88,20,0xffffff,.16);
   line(.32,9,103,20,0xffe9a6,.18);line(.32,9,108,20,0xffffff,.16);
   makeCrosswalk(0,25.6,'z');
@@ -790,6 +808,15 @@ function initScene(){
   sunLight=new THREE.DirectionalLight(0xfff1cf,3.15);sunLight.position.set(-18,28,14);sunLight.castShadow=true;sunLight.target=sunTarget;
   sunLight.shadow.mapSize.set(2048,2048);sunLight.shadow.camera.left=-23;sunLight.shadow.camera.right=23;sunLight.shadow.camera.top=23;sunLight.shadow.camera.bottom=-23;sunLight.shadow.camera.near=1;sunLight.shadow.camera.far=70;scene.add(sunLight);
   const fill=new THREE.DirectionalLight(0x91c9ff,.68);fill.position.set(14,10,-18);scene.add(fill);
+  practiceCar=new THREE.Group();
+  const addCarPart=(w,h,d,y,z,color)=>{
+    const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color}));
+    part.position.set(0,y,z);part.layers.set(3);practiceCar.add(part);
+  };
+  addCarPart(1.8,.62,4.3,.52,0,0xffc45e);
+  addCarPart(1.52,.56,2.08,1.07,.16,0x203a51);
+  addCarPart(1.35,.12,.25,.8,-1.86,0xfff3d2);
+  scene.add(practiceCar);
   loader=new GLTFLoader();buildCourse();initBackupGuides();buildHood();loadDecorAssets();resize();
 }
 
@@ -829,6 +856,9 @@ function physicsStep(dt){
   car.wheelAngle=rad(car.steeringWheel/15);
 
   const dir=currentDirection();
+  const assisted=mode==='practice'&&license==='auto';
+  if(assisted&&stage==='HILL'&&dir===1&&inp.brake>.15&&Math.abs(car.speed)<.15&&groundDz(car.x,car.z)<0)hillAssist=1.15;
+  else hillAssist=Math.max(0,hillAssist-dt);
   let drive=0,manualClutchEngage=0;
   if(car.engine&&dir){
     if(license==='auto'){
@@ -880,7 +910,9 @@ function physicsStep(dt){
   }
   if(!dir&&!transmissionLocked&&Math.abs(gradeAlong)>.03&&!car.parkingBrake&&inp.brake<.05)car.speed+=gravity*dt;
   const maxForward=license==='auto'?9:10.5,maxReverse=3.6;
-  car.speed=clamp(car.speed,-maxReverse,maxForward);
+  if(assisted&&stage==='HILL'&&dir===1&&hillAssist>0&&car.speed<0)car.speed=0;
+  const practiceSpeedLimit=stage==='ACCEL'?6.5:stage==='EMERGENCY'?5.85:stage==='PARK'||stage==='PARK_EXIT'?3.1:3.65;
+  car.speed=clamp(car.speed,assisted?-1.55:-maxReverse,assisted?practiceSpeedLimit:maxForward);
   if(Math.abs(car.speed)<.002)car.speed=0;
   runStats.maxSpeed=Math.max(runStats.maxSpeed,Math.abs(car.speed)*3.6);
 
@@ -947,8 +979,8 @@ function examStep(dt,inp){
     }
     if(!readyGear()){
       setInstruction(
-        mode==='exam'?(license==='auto'?'주행 기어로 변속하십시오.':'출발 기어로 변속하십시오.'):(license==='auto'?'브레이크를 밟고 D에 놓으세요.':'클러치를 끝까지 밟고 1단에 넣으세요.'),
-        license==='auto'?'기어봉을 아래쪽 D까지 내립니다.':'왼쪽 클러치를 밟은 채 H형 기어봉을 1단으로 옮깁니다.'
+        mode==='exam'?(license==='auto'?'주행 기어로 변속하십시오.':'출발 기어로 변속하십시오.'):(license==='auto'?'D(앞으로)를 선택하세요.':'클러치를 끝까지 밟고 1단에 넣으세요.'),
+        license==='auto'?(mode==='practice'?'멈춘 상태에서 D를 누르세요.':'기어봉을 아래쪽 D까지 내립니다.'):'왼쪽 클러치를 밟은 채 H형 기어봉을 1단으로 옮깁니다.'
       );
       return;
     }
@@ -995,9 +1027,10 @@ function examStep(dt,inp){
     const light=signalGreen?'초록불':'빨간불';
     setInstruction(mode==='exam'?'신호교차로를 통과하십시오.':'교차로에서 우회전하세요.','현재 신호: '+light+' · 우측 방향지시등을 사용하세요.');
     const frontZ=car.z-Math.cos(car.yaw)*2.15;
-    if(frontZ<29&&car.x<3.5){
-      if(!signalGreen&&!car._redPenalized){
-        car._redPenalized=true;sectionResults.intersection='miss';
+    if(!car._intersectionEntered&&frontZ<29&&Math.abs(car.x)<4.55&&car.speed>.05){
+      car._intersectionEntered=true;
+      if(!signalGreen){
+        sectionResults.intersection='miss';
         if(mode==='exam'){disqualify('신호위반 또는 정지선 침범');return}
         addDeduction('신호 위반',10);
       }
@@ -1013,6 +1046,11 @@ function examStep(dt,inp){
     return;
   }
   if(stage==='PARK'){
+    if(mode==='practice'&&!parkingSensorSeen){
+      if(car.x<37)setInstruction('코스 오른쪽의 T 주차장으로 가세요.','주차 칸을 조금 지나 멈춘 뒤 R을 선택하세요.');
+      else if(currentDirection()!==-1)setInstruction('주차 칸을 조금 지나 멈추세요.','R을 선택한 뒤 뒤로 들어갑니다.');
+      else setInstruction('파란 확인선을 향해 후진하세요.','차를 위에서 보면 주차 칸과 차의 방향을 함께 볼 수 있어요.');
+    }
     const inParkingArea=car.x>36&&car.x<48&&car.z>25&&car.z<41;
     const inBay=footprintInside(39.2,44.8,28,38.8)&&Math.abs(Math.sin(car.yaw))<.35;
     if(inParkingArea&&currentDirection()===-1&&Math.abs(car.speed)>.25)parkingReverseSeen=true;
@@ -1130,6 +1168,19 @@ function updateCamera(dt){
   camera.position.set(car.x-rx*.32-fx*.15,car.y+1.43,car.z-rz*.32-fz*.15);
   camera.rotation.order='YXZ';camera.rotation.y=-car.yaw+headYaw;camera.rotation.x=car.pitch+headPitch;camera.rotation.z=0;
 
+  const overview=mode==='practice'&&practiceOverview&&gameState!=='menu';
+  if(overview){
+    camera.layers.disable(2);camera.layers.enable(3);
+    practiceCar.position.set(car.x,car.y,car.z);
+    practiceCar.rotation.order='YXZ';
+    practiceCar.rotation.set(car.pitch,-car.yaw,0);
+    camera.position.set(car.x-fx*9,car.y+14,car.z-fz*9);
+    const direction=currentDirection()===-1?-1:1;
+    camera.lookAt(car.x+fx*2*direction,car.y,car.z+fz*2*direction);
+  }else{
+    camera.layers.enable(2);camera.layers.disable(3);
+  }
+
   const backYaw=-car.yaw+Math.PI;
   const bx=Math.sin(backYaw),bz=-Math.cos(backYaw);
   for(const [cam,side,out] of [[leftMirrorCamera,-1,.22],[rightMirrorCamera,1,-.22]]){
@@ -1149,8 +1200,10 @@ function render(){
     cam.aspect=w/h;cam.updateProjectionMatrix();
     renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(scene,cam);
   };
-  drawInset(ui.mirrorLeft,leftMirrorCamera);drawInset(ui.mirrorRight,rightMirrorCamera);
-  const reverseActive=gameState==='playing'&&currentDirection()===-1;
+  const overview=mode==='practice'&&practiceOverview;
+  ui.mirrorLeft.hidden=ui.mirrorRight.hidden=overview;
+  if(!overview){drawInset(ui.mirrorLeft,leftMirrorCamera);drawInset(ui.mirrorRight,rightMirrorCamera)}
+  const reverseActive=!overview&&gameState==='playing'&&currentDirection()===-1;
   ui.backupCamera?.classList.toggle('show',reverseActive);
   if(reverseActive)drawInset(ui.backupCamera,backupCamera);
   renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);
@@ -1219,7 +1272,8 @@ function toggleIgnition(){
 }
 function setAutoGear(g){
   if(license!=='auto')return;
-  if((car.gear==='P'||g==='P'||(car.gear==='D'&&g==='R')||(car.gear==='R'&&g==='D'))&&inputState().brake<.22){showToast('브레이크를 밟고 기어를 바꾸세요.','warn');beep(190,.08,.04);return false}
+  const assistedShift=mode==='practice'&&Math.abs(car.speed)<=.05;
+  if(!assistedShift&&(car.gear==='P'||g==='P'||(car.gear==='D'&&g==='R')||(car.gear==='R'&&g==='D'))&&inputState().brake<.22){showToast('브레이크를 밟고 기어를 바꾸세요.','warn');beep(190,.08,.04);return false}
   if(Math.abs(car.speed)>.25&&((car.gear==='D'&&g==='R')||(car.gear==='R'&&g==='D')||g==='P')){showToast('완전히 정차한 뒤 변속하세요.','warn');return false}
   if(car.gear!==g){runStats.gearChanges++;recordEvent('gear','기어 '+g)}car.gear=g;beep(500,.04,.025);return true;
 }
@@ -1291,8 +1345,18 @@ function installAutoGate(){
   const update=e=>{const r=ui.autoGate.getBoundingClientRect(),y=clamp(e.clientY-r.top,17,r.height-17);ui.autoKnob.style.top=y+'px';e.preventDefault()};
   ui.autoGate.addEventListener('pointerdown',e=>{if(pointer!==null)return;pointer=e.pointerId;try{ui.autoGate.setPointerCapture(pointer)}catch(_){}update(e)});
   ui.autoGate.addEventListener('pointermove',e=>{if(e.pointerId===pointer)update(e)});
-  const end=e=>{if(e.pointerId!==pointer)return;const r=ui.autoGate.getBoundingClientRect(),n=clamp((e.clientY-r.top)/r.height,0,1),idx=Math.round(n*3),g=['P','R','N','D'][idx];pointer=null;setAutoGear(g);updateGearVisual()};
-  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>ui.autoGate.addEventListener(t,end));
+  ui.autoGate.addEventListener('pointerup',e=>{
+    if(e.pointerId!==pointer)return;
+    const r=ui.autoGate.getBoundingClientRect();
+    const gears=[...ui.autoGate.querySelectorAll('[data-gear]')];
+    const nearest=gears.map(el=>({gear:el.dataset.gear,y:el.getBoundingClientRect().top+el.getBoundingClientRect().height/2}))
+      .reduce((best,next)=>Math.abs(next.y-e.clientY)<Math.abs(best.y-e.clientY)?next:best);
+    pointer=null;
+    if(e.clientY>=r.top-12&&e.clientY<=r.bottom+12)setAutoGear(nearest.gear);
+    updateGearVisual();
+  });
+  const cancel=e=>{if(e.pointerId===pointer){pointer=null;updateGearVisual()}};
+  ['pointercancel','lostpointercapture'].forEach(t=>ui.autoGate.addEventListener(t,cancel));
 }
 function installManualGate(){
   let pointer=null;
@@ -1333,7 +1397,8 @@ function installControls(){
   addEventListener('keydown',e=>{
     const allow=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyC'];if(allow.includes(e.code)){keys.add(e.code);if(e.code.startsWith('Arrow'))e.preventDefault();return}
     if(e.repeat)return;
-    if(e.code==='KeyQ')toggleSignal(-1);else if(e.code==='KeyE')toggleSignal(1);else if(e.code==='KeyH')toggleHazard();else if(e.code==='KeyI')toggleIgnition();else if(e.code==='KeyB'){if(Math.abs(car.speed)<=.5){car.parkingBrake=!car.parkingBrake;updateButtonVisuals();}}
+    if(e.code==='KeyV')togglePracticeView();
+    else if(e.code==='KeyQ')toggleSignal(-1);else if(e.code==='KeyE')toggleSignal(1);else if(e.code==='KeyH')toggleHazard();else if(e.code==='KeyI')toggleIgnition();else if(e.code==='KeyB'){if(Math.abs(car.speed)<=.5){car.parkingBrake=!car.parkingBrake;updateButtonVisuals();}}
     else if(license==='auto'&&['KeyP','KeyR','KeyN'].includes(e.code))setAutoGear(e.code.slice(3));
     else if(license==='auto'&&e.code==='KeyX')setAutoGear('D');
     else if(license==='manual'&&/^Digit[1-5]$/.test(e.code))setManualGear(Number(e.code.slice(5)));

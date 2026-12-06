@@ -21,6 +21,7 @@
 | `another_earth` | 또 다른 지구 | [개선 이력](./another_earth.md) | 독립·병합 영토 강조와 지도 옆 이름 입력 · 수업 첫인상과 실기기 확인 |
 
 | `zombie_rescue` | 우리 동네 좀비 대소동 | [개선 이력](./zombie_rescue.md) | 증평 대피 목표, 점진 전개 및 상황 채팅 |
+| `job_driver_license` | 운전면허시험장 | [개선 이력](./job_driver_license.md) | 연습 첫 주행과 신호 판정 수정 · 실기기 경사로·T 주차 확인 |
 
 작성법: [README](./README.md) · [템플릿](./TEMPLATE.md)
 

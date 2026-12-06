@@ -496,3 +496,30 @@ body{
   color:#78909a!important;
   font-weight:700!important;
 }
+
+/* Keep the practice-view switch by the instruction, outside the steering area. */
+#viewBtn{
+  pointer-events:auto;border:1px solid #8296a0;background:#263c48;color:#fff;
+  border-radius:8px;padding:6px 11px;margin-top:5px;min-height:32px;
+  font-size:11px;font-weight:800;touch-action:manipulation
+}
+@media (orientation:portrait) and (max-width:600px){
+  #examMachine{left:8px;transform:none;width:57vw}
+  #examinerPanel{width:36vw}
+  #cockpit{height:136px}
+  #steeringPad{left:5px;bottom:2px;width:106px;height:106px;transform:none}
+  #steeringWheel{width:88px;height:88px;border-width:9px}
+  .wheel-spoke{width:30px;height:9px}
+  #leftControls{left:113px;right:8px;top:-99px;bottom:auto;grid-template-columns:repeat(4,1fr);grid-auto-rows:37px;gap:4px}
+  #leftControls button,#parkingBrake{width:100%;height:37px;font-size:9px}
+  #gearArea{left:115px;right:auto;bottom:8px;width:65px;height:90px;transform:none}
+  #autoGate span{left:8px}
+  #autoGate span:nth-child(1){top:4%}#autoGate span:nth-child(2){top:28%}
+  #autoGate span:nth-child(3){top:52%}#autoGate span:nth-child(4){top:76%}
+  #gearArea:has(#manualGate:not(.hidden)){width:83px}
+  #manualGate span{font-size:12px}#manualGate span.g3,#manualGate span.g4{left:38px}
+  .gear-knob{width:26px;height:26px}
+  #pedals{right:8px;bottom:57px;gap:5px;transform:none}
+  .pedal-wrap{width:34px}.pedal{height:62px}.pedal.narrow{width:30px}
+  #cluster{left:61px;bottom:126px;transform:translateX(-50%) scale(.52)}
+}
