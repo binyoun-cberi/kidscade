@@ -5,23 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>우리 동네 운전 연습 | 키즈케이드</title>
 <meta name="description" content="출발부터 후진 주차까지, 한 가지씩 운전 조작을 익히는 키즈케이드 게임">
-<link rel="stylesheet" href="./driver-license.css?v=school2">
+<link rel="stylesheet" href="./driver-license.css?v=school3">
 </head>
 <body>
-<main class="school">
-  <header class="top">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">↱</span><div><span class="eyebrow">KIDSCADE · 생활 연습</span><h1>우리 동네 운전 연습</h1></div></div>
-    <span id="progress" class="progress">연습 0 / 5 완료</span>
-  </header>
-  <section class="desk" aria-label="운전 연습">
-    <div class="play">
-      <div class="board">
+<main class="school" aria-label="우리 동네 운전 연습">
+  <section class="board" aria-label="주행 화면">
         <canvas id="scene" aria-label="3D 주행 화면. 하늘색 화살표를 따라 초록 칸에 멈추세요." hidden></canvas>
         <canvas id="map" width="760" height="490" aria-label="위에서 내려다본 연습 코스. 하늘색 화살표를 따라 초록 칸에 멈추세요."></canvas>
         <div class="map-label"><b id="map-number">01</b> <span id="map-name">출발과 정차</span></div>
         <div class="map-speed" aria-label="주행 상태"><strong id="speed">0</strong><small>km/h</small><span id="map-gear">D</span></div>
         <div id="signal" class="signal" aria-live="polite" hidden></div>
-        <button class="camera" id="camera" type="button" hidden>코스 전체 보기</button>
+        <div class="view-tools">
+          <button id="open-lessons" type="button" aria-haspopup="dialog" aria-controls="lesson-dialog">코스 선택</button>
+          <button class="camera" id="camera" type="button" hidden>코스 전체 보기</button>
+        </div>
         <fieldset class="controls">
           <legend class="sr">주행 조작</legend>
           <div class="steering">
@@ -35,22 +32,27 @@
           </div>
         </fieldset>
         <div id="finish" class="finish" hidden>
-          <div><p class="eyebrow">LESSON COMPLETE</p><h2 id="finish-title">연습 완료!</h2><p id="finish-copy"></p><div class="finish-buttons"><button id="again" type="button">한 번 더</button><button id="next" class="primary" type="button">다음 연습 →</button></div></div>
+          <div><p class="eyebrow">LESSON COMPLETE</p><h2 id="finish-title">연습 완료!</h2><p id="finish-copy"></p><div class="finish-buttons"><button id="finish-lessons" type="button">코스 선택</button><button id="again" type="button">한 번 더</button><button id="next" class="primary" type="button">다음 연습 →</button></div></div>
         </div>
-      </div>
-      <div class="coach"><span class="coach-badge" aria-hidden="true">i</span><p id="hint">초록 칸에 들어가면 가속에서 손을 떼고 브레이크를 눌러요.</p><button type="button" id="reset" title="현재 연습 다시 시작">다시 시작</button></div>
-    </div>
-    <aside class="lessons">
-      <div class="lesson-head"><span class="eyebrow">DRIVING CLUB</span><h2>오늘의 연습</h2><p>한 가지씩, 원하는 순서로.</p></div>
-      <nav id="lesson-list" aria-label="연습 코스 선택"></nav>
-      <div class="keys"><b>PC에서 조작하기</b><span>방향키 또는 WASD · 스페이스로 브레이크<br>D/R 버튼 또는 R 키로 전진·후진 전환 · V 시점 변경</span></div>
-    </aside>
+        <div class="coach"><span class="coach-badge" aria-hidden="true">i</span><p id="hint">초록 칸에 들어가면 가속에서 손을 떼고 브레이크를 눌러요.</p><button type="button" id="reset" title="현재 연습 다시 시작">다시 시작</button></div>
   </section>
-  <footer>게임으로 운전 감각을 익혀요. 실제 운전 교육이나 면허 시험을 대신하지 않아요.</footer>
+  <dialog id="lesson-dialog" class="lessons" aria-labelledby="lesson-heading">
+    <div class="lesson-head">
+      <div><span class="eyebrow">KIDSCADE · 우리 동네 운전 연습</span><h1 id="lesson-heading">코스 선택</h1><p id="progress" class="progress">연습 0 / 5 완료</p></div>
+      <button id="close-lessons" type="button" autofocus aria-label="코스 선택 닫기">닫기</button>
+    </div>
+    <nav id="lesson-list" aria-label="운전 연습 코스"></nav>
+    <div class="menu-footer">
+      <p class="keys">방향키 또는 WASD · 스페이스 브레이크 · R 전진/후진 · V 시점</p>
+      <button id="native-fullscreen" type="button" hidden>브라우저 전체 화면</button>
+      <p id="native-status" role="status" hidden></p>
+      <p class="note">게임으로 운전 감각을 익혀요. 실제 운전 교육이나 면허 시험을 대신하지 않아요.</p>
+    </div>
+  </dialog>
 </main>
 <script src="../../kidscade-storage.js?v=20260929-driver-license-2"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="job_driver_license" data-title="우리 동네 운전 연습" data-shell="true" data-mute="false" data-orientation="any"></script>
-<script type="module" src="./driver-license.js?v=school2"></script>
+<script type="module" src="./driver-license.js?v=school3"></script>
 <script src="/server-stats.js?v=20261020-1" data-kc-standalone="1"></script>
 <script src="/app/platform/standalone-play-stats.js?v=20261020-2" data-game-id="job_driver_license"></script>
 </body>

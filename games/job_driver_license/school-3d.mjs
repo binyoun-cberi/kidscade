@@ -165,7 +165,10 @@ export function createDriveView(canvas){
   return (run,controls,view,now=performance.now())=>{
     const rect=canvas.getBoundingClientRect(),w=Math.round(rect.width),h=Math.round(rect.height);
     if(w<2||h<2)return;
-    if(w!==width||h!==height){width=w;height=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+    if(w!==width||h!==height){width=w;height=h;renderer.setSize(w,h,false);camera.aspect=w/h;
+      // Tall phones need a minimum horizontal field of view to keep the road edges visible.
+      camera.fov=Math.min(83,Math.max(49,THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(.32)/camera.aspect))));
+      camera.updateProjectionMatrix()}
     const newRun=run!==lastRun;
     if(run.lesson!==lesson){lesson=run.lesson;build(lesson)}
     const c=run.car;

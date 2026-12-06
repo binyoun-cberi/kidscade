@@ -3,7 +3,7 @@ import {createPainter} from './school-map.mjs';
 
 const $=s=>document.querySelector(s);
 const painted=createPainter($('#map'));
-const buttons=$('#lesson-list'),canvas=$('#map'),scene=$('#scene'),cameraButton=$('#camera');
+const buttons=$('#lesson-list'),canvas=$('#map'),scene=$('#scene'),cameraButton=$('#camera'),lessonDialog=$('#lesson-dialog');
 let driveView=null,view='follow';
 function toggleView(){
   if(!driveView)return;
@@ -17,7 +17,7 @@ function showMap(){
 }
 cameraButton.addEventListener('click',toggleView);
 scene.addEventListener('webglcontextlost',e=>{e.preventDefault();showMap()});
-import('./school-3d.mjs?v=school2').then(({createDriveView})=>{
+import('./school-3d.mjs?v=school3').then(({createDriveView})=>{
   driveView=createDriveView(scene);
   scene.hidden=false;canvas.hidden=true;cameraButton.hidden=false;
   repaint();
@@ -45,7 +45,7 @@ const cardNodes=lessons.map((lesson,index)=>{
   b.querySelector('i').textContent=lesson.icon;
   b.querySelector('b').textContent=lesson.title;
   b.querySelector('small').textContent=lesson.summary;
-  b.addEventListener('click',()=>select(index));
+  b.addEventListener('click',()=>{select(index);closeLessons()});
   buttons.append(b);return b;
 });
 function updateLessons(){
@@ -122,7 +122,7 @@ function repaint(){
 }
 for(const b of holdButtons){
   b.addEventListener('pointerdown',e=>{
-    if(e.button!==0||paused||run.complete)return;
+    if(e.button!==0||paused||lessonDialog.open||run.complete)return;
     e.preventDefault();markStart();touch.set(e.pointerId,b.dataset.hold);
     try{b.setPointerCapture(e.pointerId)}catch(_){}
   });
@@ -130,15 +130,15 @@ for(const b of holdButtons){
   for(const name of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(name,release);
   b.addEventListener('contextmenu',e=>e.preventDefault());
   b.addEventListener('keydown',e=>{
-    if(!['Space','Enter'].includes(e.code)||paused||run.complete)return;
+    if(!['Space','Enter'].includes(e.code)||paused||lessonDialog.open||run.complete)return;
     e.preventDefault();markStart();touch.set(-1,b.dataset.hold);
   });
   b.addEventListener('keyup',e=>{if(['Space','Enter'].includes(e.code)){e.preventDefault();touch.delete(-1)}});
   b.addEventListener('blur',()=>touch.delete(-1));
 }
-for(const b of gearButtons)b.addEventListener('click',()=>{if(!paused&&!run.complete){markStart();changeGear(run,b.dataset.gear);repaint()}});
+for(const b of gearButtons)b.addEventListener('click',()=>{if(!paused&&!lessonDialog.open&&!run.complete){markStart();changeGear(run,b.dataset.gear);repaint()}});
 addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||paused||run.complete)return;
+  if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||paused||lessonDialog.open||run.complete)return;
   if(e.code==='KeyV'){if(!e.repeat)toggleView();return}
   if(e.code==='KeyR'){if(!e.repeat){markStart();changeGear(run,run.car.gear==='D'?'R':'D')}return}
   if(!keymap[e.code]||(e.code==='Space'&&e.target instanceof HTMLButtonElement))return;
@@ -146,6 +146,32 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 function clear(){keys.clear();touch.clear();accumulator=0;renderAt=0}
+function openLessons(){
+  if(lessonDialog.open)return;
+  clear();run.car.v=0;
+  lessonDialog.showModal();
+}
+function closeLessons(){
+  if(lessonDialog.open)lessonDialog.close();
+}
+$('#open-lessons').addEventListener('click',openLessons);
+$('#finish-lessons').addEventListener('click',openLessons);
+$('#close-lessons').addEventListener('click',closeLessons);
+lessonDialog.addEventListener('close',clear);
+const fullscreenButton=$('#native-fullscreen');
+if(document.fullscreenEnabled&&document.documentElement.requestFullscreen){
+  fullscreenButton.hidden=false;
+  const update=()=>{fullscreenButton.textContent=document.fullscreenElement?'브라우저 전체 화면 끄기':'브라우저 전체 화면'};
+  document.addEventListener('fullscreenchange',update);
+  fullscreenButton.addEventListener('click',async()=>{
+    const status=$('#native-status');status.hidden=true;
+    try{
+      if(document.fullscreenElement)await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+      update();closeLessons();
+    }catch(_){status.textContent='브라우저에서 전체 화면 전환을 허용하지 않았어요.';status.hidden=false}
+  });
+}
 addEventListener('blur',clear);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
 try{window.KidscadeGame?.registerPauseHandlers?.({pause(){paused=true;clear()},resume(){paused=false;clear()}})}catch(_){}
@@ -159,7 +185,7 @@ new ResizeObserver(()=>{
 
 function loop(now){
   const dt=renderAt?Math.min((now-renderAt)/1000,.075):0;renderAt=now;
-  if(!paused&&started&&!run.complete){
+  if(!paused&&!lessonDialog.open&&started&&!run.complete){
     accumulator+=dt;
     const inp=controls();
     while(accumulator>=1/120&&!run.complete){step(run,inp,1/120);accumulator-=1/120}

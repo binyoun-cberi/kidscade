@@ -17,13 +17,18 @@ function until(g,r,controls,condition,tag){
 test('existing lobby route and SDK identity point to the rebuilt game and 3D view',()=>{
   const def=JSON.parse(source('data/games.json')).games.find(g=>g.id==='job_driver_license');
   assert.equal(def.title,'우리 동네 운전 연습');
-  assert.match(def.href,/^games\/job_driver_license\/index\.html\?v=school2$/);
+  assert.match(def.href,/^games\/job_driver_license\/index\.html\?v=school3$/);
   assert.ok(fs.existsSync(path.join(root,def.cover)));
   const html=source('games/job_driver_license/index.html');
   assert.match(html,/data-game-id="job_driver_license"/);
-  const board=html.slice(html.indexOf('<div class="board">'),html.indexOf('<div class="coach">'));
+  const board=html.slice(html.indexOf('<section class="board"'),html.indexOf('</section>'));
   assert.match(board,/id="scene"/);
   assert.match(board,/id="camera"/);
+  assert.match(board,/id="open-lessons"/);
+  assert.match(html,/<dialog id="lesson-dialog"/);
+  assert.ok(source('main-shell.css').includes('src*="games/job_driver_license/index.html"]:not(.kc-game-frame-hidden)'));
+  assert.match(source('games/job_driver_license/driver-license.css'),/\.board\{position:fixed;inset:0;[^}]+100dvh/);
+  assert.match(source('games/job_driver_license/driver-license.js'),/if\(!paused&&!lessonDialog\.open&&started/);
   assert.match(board,/data-hold="brake"/);
   assert.match(board,/data-hold="go"/);
   assert.match(board,/data-gear="R"/);
