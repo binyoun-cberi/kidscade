@@ -20,6 +20,8 @@
 | `probability_dice_survival` | 운명의 주사위 | [probability_dice_survival.md](./probability_dice_survival.md) | CI 브라우저 검사 및 Chromium 프로필 정리 재검증 |
 | `another_earth` | 또 다른 지구 | [개선 이력](./another_earth.md) | 독립·병합 영토 강조와 지도 옆 이름 입력 · 수업 첫인상과 실기기 확인 |
 
+| `korea_puzzle` | K-퍼즐 지도 맞추기 | [개선 이력](./korea_puzzle.md) | PR #777 CI 및 세계 전체 작은 나라 이름·태블릿 터치 확인 |
+
 작성법: [README](./README.md) · [템플릿](./TEMPLATE.md)
 
 ## 게임 공통 기능
