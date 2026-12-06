@@ -272,6 +272,7 @@ const TEST_FILES = [
   "tests/lobby-recovery.test.cjs",
   "tests/garden.test.cjs",
   "tests/world-v3-hud.test.cjs",
+  "tests/zombie-rescue.test.cjs",
   "tests/world-v3-progression.test.cjs",
   "tests/world-v3-homestead.test.cjs",
   "tests/world-v3-starter-loop.test.cjs",

@@ -4170,6 +4170,29 @@
       ],
       "qualityStatus": "standard",
       "classroom": true
+    },
+    {
+      "id": "zombie_rescue",
+      "addedAt": "2026-12-06T10:08:00+09:00",
+      "title": "우리 동네 좀비 대소동",
+      "href": "games/zombie-rescue/index.html",
+      "category": "trivia",
+      "age": "high",
+      "icon": "🧟",
+      "description": "증평읍의 보강천과 교량, 실제 동네 도로를 배경으로 시민을 구조하세요. 대피 구역과 방어벽을 그리고, 검역소·구조 차량·헬기를 운용해 대피 목표를 달성하세요. 증평 기본 지도와 연습 맵을 바로 열 수 있어요.",
+      "subject": "social",
+      "genre": "strategy",
+      "difficulty": "medium",
+      "sessionMinutes": 5,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch"
+      ],
+      "qualityStatus": "rework",
+      "classroom": true,
+      "cover": "assets/gate-image/zombie_rescue.svg"
     }
   ],
   "taxonomy": {
