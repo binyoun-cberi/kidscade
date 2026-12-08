@@ -22,7 +22,7 @@
 ### 2026-12-08 — 기존 엔진을 이용한 첫 키즈케이드 버전
 
 - 시작: 키즈케이드 카탈로그에 게임 없음. Aether Sand 원본을 Chromium에서 실행하고 물 배치 후 입자 배치를 확인.
-- 사용 경로: `dot/matter-playground`. PR과 CI 상태는 GitHub에서 확인. main 병합 및 Cloudflare 배포 없음.
+- 사용 경로: `dot/matter-playground`. [PR #782](https://github.com/binyoun-cberi/kidscade/pull/782). 원격 CI는 이력 기록 시점에 미확정. main 병합 및 Cloudflare 배포 없음.
 - Aether Sand: Ori Iscovici, MIT 코드, 원작 디자인 CC BY 4.0, 커밋 `bcbe159b171172f830e5341c4a699c03c3f0952b`. 기존 격자, 물질 반응, 열·기압·전기·바람·생태 동작을 이식. 원작의 화면, 미션, 책자와 외부 공유는 사용하지 않음. 교육용 팔레트, 흙과 씨앗, 저장 포맷, 자극을 줄인 화면은 별도 작성. 원작의 위험 물질 및 무기 관련 실험은 재료판·불러오기에서 제외.
 - LiquidFun: Google LiquidFun 기반 `liquidfun-wasm@6.0.4-lf.1` (LiquidFun Play 2가 사용하는 버전). JavaScript/WASM과 라이선스만 번들링. 원본 데모의 이미지나 UI를 재사용하지 않음. 물·고무 입자, 뜨는 블록과 가라앉는 블록, 고정 받침대와 회전 물레방아 구현.
 - Sandspiel은 브라우저·바람 구현 참고 후보로만 기록. Sandboxels, SunaEngine, The Powder Toy 코드를 반입하지 않음.
@@ -36,3 +36,4 @@
 | 3 | 카탈로그와 회귀 테스트 추가 | `node --test tests/matter-playground.test.cjs tests/catalog-metadata.test.cjs tests/catalog-discovery.test.cjs` 17개 통과. `npm run health:strict`, `npm run architecture:ratchet` 통과. |
 
 - 빌드: `npm run build` 통과. Cloudflare용 정적 빌드에 게임 항목, 표지와 WASM 포함 확인.
+- 빌드 결과를 로컬 HTTP로 실행해 두 모드와 저장·터치를 다시 확인했습니다. 기존 통계 API에는 로컬 응답을 사용했습니다.
