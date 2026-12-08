@@ -1,0 +1,102 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const path=require('node:path');
+const base=path.resolve(__dirname,'../games/matter-playground');
+const source=fs.readFileSync(path.join(base,'vendor/aether.js'),'utf8');
+function makeGrid(){
+  const c2d={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}};
+  const canvas={getContext:()=>c2d,style:{}};
+  let seed=41;
+  const math=Object.create(Math);
+  math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const ctx={window:{},document:{getElementById:id=>['sim','glow'].includes(id)?canvas:null},
+    console:{log(){},warn(){}},Math:math,atob,btoa};
+  vm.runInNewContext(source,ctx);
+  return ctx.window.MatterGrid;
+}
+function ticks(g,n){while(n>0){g.advance(Math.min(8,n));n-=8;}}
+test('catalog entry, first-party app and bundled engine notices exist',()=>{
+  const data=require('../data/games.json');
+  const games=data.games.filter(g=>g.id==='matter_playground');
+  assert.equal(games.length,1);
+  const g=games[0];
+  assert.equal(g.genre,'sandbox');
+  assert.equal(g.subject,'science');
+  assert.match(fs.readFileSync(path.resolve(__dirname,'..',g.href),'utf8'),/lang="ko"/);
+  for(const file of ['vendor/AETHER-LICENSE.txt','vendor/LIQUIDFUN-LICENSE.txt','vendor/Box2D.wasm']){
+    assert.ok(fs.statSync(path.join(base,file)).size>500);
+  }
+  assert.ok(fs.existsSync(path.resolve(__dirname,'..',g.cover)));
+});
+test('grain settles, water flows and the hot-and-cold display draws',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',0,155,288,3);
+  g.seedRect('sand',35,35,6,4);
+  g.seedRect('water',135,70,40,24);
+  ticks(g,145);
+  assert.equal(g.count('sand'),24);
+  assert.ok(Array.from({length:35},(_,i)=>g.read(i+23,153).key).includes('sand'));
+  assert.ok(g.count('water')>800);
+  for(const v of ['heat','pressure','normal']){g.view(v);g.draw(2500);}
+});
+test('warming converts water to steam; cooling a separate pool makes ice',()=>{
+  const g=makeGrid();
+  g.seedRect('water',80,60,16,12);
+  for(let i=0;i<9;i++)g.paint('heat',10,87,65);
+  ticks(g,8);
+  assert.ok(g.count('steam')>0);
+  g.clear();g.seedRect('water',80,60,16,12);
+  for(let i=0;i<12;i++)g.paint('cool',10,87,65);
+  ticks(g,8);
+  assert.ok(g.count('ice')>0);
+});
+test('charge travels down a copper path',()=>{
+  const g=makeGrid();
+  g.seedRect('copper',60,90,40,1);
+  g.seedRect('bulb',100,89,4,3);
+  g.paint('spark',3,60,90);
+  let reached=false;
+  for(let i=0;i<60;i++){
+    g.advance();
+    if(g.read(92,90).charge>0) reached=true;
+  }
+  assert.ok(reached);
+});
+test('soil, water and seed grow into a sapling or tree',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',0,149,288,3);
+  g.seedRect('soil',0,143,288,6);
+  g.seedRect('water',80,138,120,5);
+  g.seedRect('seed',80,142,120,1);
+  ticks(g,115);
+  assert.ok(g.count('sapling')+g.count('plant')+g.count('wood')>0);
+});
+test('an aquatic grazer can be painted in water and the pond stays bounded',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',0,155,288,3);
+  g.seedRect('water',20,85,200,68);
+  g.seedRect('algae',85,87,90,3);
+  g.paint('krill',10,125,101);
+  g.paint('ciliate',5,155,117);
+  assert.ok(g.count('krill')>0&&g.count('ciliate')>0);
+  ticks(g,180);
+  assert.ok(g.count('water')>0);
+  assert.ok(g.count('algae')+g.count('krill')+g.count('ciliate')<288*180);
+});
+test('scene snapshots restore the fields and reject out-of-palette or malformed imports atomically',()=>{
+  const g=makeGrid();
+  g.seedRect('water',80,60,16,12);g.paint('heat',6,88,66);
+  const snapshot=Array.from(g.snapshot());
+  const temp=g.read(88,66).temp;
+  g.clear();g.restore(snapshot);
+  assert.equal(g.read(88,66).temp,temp);
+  assert.equal(g.count('water'),192);
+  const tampered=[...snapshot];
+  const bytes=Buffer.from(tampered[0],'base64');bytes[0]=85;tampered[0]=bytes.toString('base64');
+  assert.throws(()=>g.restore(tampered),/value/);
+  assert.throws(()=>g.restore(['bad']),/format/);
+  assert.equal(g.count('water'),192);
+});

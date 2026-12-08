@@ -1,0 +1,269 @@
+const $=id=>document.getElementById(id);
+const grid=window.MatterGrid;
+const stage=$('stage'),cursor=$('cursor');
+const storeKey='kidscade:matter-playground:v1:';
+const data={
+  '자연':[['sand','모래','물속에서는 아래로 가라앉아요.'],['soil','흙','흙 위에 씨앗과 물을 놓아 보세요.'],['stone','돌'],['wood','나무'],['plant','풀'],['seed','씨앗','물기 있는 흙에서 싹이 나요.'],['vine','덩굴'],['rainbow','무지개 모래'],['snow','눈'],['ash','재'],['limestone','석회암'],['sandstone','사암'],['slate','점판암'],['marble','대리석']],
+  '액체·기체':[['water','물','낮은 곳으로 흐르고 온도에 따라 모습이 바뀌어요.'],['oil','기름','물 위에 떠요.'],['ice','얼음'],['steam','수증기'],['lava','용암','물에 닿으면 검은 돌로 굳어요.'],['honey','꿀'],['brine','소금물'],['smoke','연기'],['cloud','비구름','시간이 지나면 빗방울이 떨어져요.'],['oxygen','산소'],['co2','이산화탄소'],['salt','소금']],
+  '도구·전기':[['eraser','지우개'],['wall','벽','흐르는 물을 막는 벽을 그려 보세요.'],['heat','데우기','같은 곳을 누르고 있으면 점점 더워져요.'],['cool','식히기'],['fire','불'],['glass','유리'],['metal','철'],['copper','구리선','선을 그려 전구를 연결하고, 선 끝에 전기를 찍어 보세요.'],['bulb','전구'],['spark','전기','구리선 위에 잠깐 찍으면 전기가 흘러요.'],['tin','주석'],['bronze','청동'],['steel','강철'],['gold','금'],['silver','은'],['coal','석탄'],['ironOre','철광석'],['obsidian','흑요석'],['rust','녹']],
+  '생태계':[['algae','조류','물과 빛이 있는 곳에서 자라요.'],['krill','크릴','물속에 놓으면 조류를 먹어요.'],['ciliate','섬모충','크릴을 먹는 작은 생물이에요.'],['bacillus','분해균','죽은 생물을 분해해요.'],['nutrient','영양분','조류가 자라는 데 쓰여요.']]
+};
+const parts={
+  '재료':[['water','물','누르고 있으면 물이 계속 나와요.','#389ef2'],['float','가벼운 블록','물 위에 뜨는지 살펴보세요.','#f7ce8d'],['weight','무거운 블록','물에 놓고 가벼운 블록과 비교해 보세요.','#87d9b5'],['gel','말랑 고무','떨어뜨리면 모양이 찌그러졌다 돌아와요.','#b99cff']],
+  '만들기':[['wall','받침대','시작점부터 끝점까지 끌어서 선을 그려요.','#728da1'],['wheel','물레방아','축이 고정돼 있어요. 날개 한쪽에 물을 부으면 돌아가요.','#ec9e63'],['grab','잡고 움직이기','블록을 잡고 물속으로 끌어 보세요.','#f6d891'],['erase','지우개','블록이나 물을 터치해서 지워요.','#bbc8d9']]
+};
+const titles={matter:'빈 실험판',mechanics:'빈 실험판'};
+const defaults={wind:0,sun:54,gravity:'down',view:'normal'};
+let settings={...defaults},workshop=null,workshopPromise=null,mode='matter',modeRequest=0;
+const selected={matter:'sand',mechanics:'water'},group={matter:'자연',mechanics:'재료'};
+const dirty={matter:false,mechanics:false},paused={matter:false,mechanics:false};
+let tool=null, pointer=null, keyboard={x:144,y:90}, heldAt=0, nextStep=false, ghost=null;
+const list=()=>mode==='matter'?data:parts;
+const label=key=>Object.values(data).flat().find(x=>x[0]===key)?.[1]||({sapling:'새싹'})[key]||'변화한 물질';
+const status=t=>{$('status').textContent=t;};
+
+function syncTools(){
+  const current=list(),cats=$('cats'),pal=$('palette');
+  cats.replaceChildren();pal.replaceChildren();
+  for(const name of Object.keys(current)){
+    const b=document.createElement('button');b.textContent=name;
+    b.setAttribute('aria-pressed',String(group[mode]===name));
+    b.onclick=()=>{group[mode]=name;syncTools();cats.querySelector('[aria-pressed=true]').focus();};
+    cats.append(b);
+  }
+  for(const [key,name,,color] of current[group[mode]]){
+    const b=document.createElement('button'),i=document.createElement('i');
+    b.dataset.key=key;b.setAttribute('aria-pressed',String(selected[mode]===key));
+    i.style.setProperty('--swatch',color||grid.color(key));i.setAttribute('aria-hidden','true');
+    b.append(i,document.createTextNode(name));
+    b.onclick=()=>{
+      selected[mode]=key;selectTool();
+      pal.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
+    };pal.append(b);
+  }
+  selectTool();
+}
+function selectTool(){
+  tool=Object.values(list()).flat().find(a=>a[0]===selected[mode]);
+  $('selected').textContent=tool[1];$('tip').textContent=tool[2]||(mode==='matter'?'실험판에 놓고 다른 재료와 섞어 보세요.':'실험판에 놓아 보세요.');
+}
+function syncPlay(){
+  $('play').textContent=paused[mode]?'▶ 다시 시작':'⏸ 멈추기';
+  $('play').setAttribute('aria-pressed',String(paused[mode]));$('step').disabled=!paused[mode];
+}
+function applySettings(){
+  for(const [k,v] of Object.entries(settings))$(k).value=v;
+  grid.wind(settings.wind/100);grid.sun(settings.sun/100);grid.gravity(settings.gravity);grid.view(settings.view);
+}
+async function initWorkshop(){
+  workshopPromise??=import('./mechanics.mjs').then(m=>m.makeWorkshop($('physics'))).then(w=>workshop=w).catch(e=>{workshopPromise=null;throw e;});
+  return workshopPromise;
+}
+async function switchMode(wanted){
+  let r=++modeRequest;
+  if(wanted===mode)return true;
+  if(wanted==='mechanics'){
+    status('기계 실험을 여는 중…');$('mechanics').setAttribute('aria-busy','true');
+    try{await initWorkshop();}catch(e){status('기계 실험을 열지 못했어요. 물질 실험은 계속 할 수 있어요.');console.error(e);return false;}
+    finally{$('mechanics').removeAttribute('aria-busy');}
+  }
+  if(r!==modeRequest)return false;
+  end();mode=wanted;nextStep=false;
+  for(const x of ['matter','mechanics'])$(x).setAttribute('aria-pressed',String(x===mode));
+  const m=mode==='matter';
+  for(const id of ['sim','glow','settings','brush-row'])$(id).hidden=!m;
+  $('physics').hidden=m;$('probe').textContent='';
+  $('bench-label').textContent=m?'MATERIALS':'WORKSHOP';
+  $('bench-title').textContent=m?'어떤 재료를 놓을까요?':'무엇을 만들어 볼까요?';
+  $('hint').textContent=m?'물질을 골라 실험판에 손가락으로 그려 보세요.':'물을 붓고 길을 그리거나 블록을 떨어뜨려 보세요.';
+  $('scene-title').textContent=titles[mode];syncTools();syncPlay();status('');return true;
+}
+$('matter').onclick=()=>{if(mode==='matter')status('');void switchMode('matter');};
+$('mechanics').onclick=()=>void switchMode('mechanics');
+$('play').onclick=()=>{paused[mode]=!paused[mode];syncPlay();};
+$('step').onclick=()=>{nextStep=true;};
+$('brush').oninput=e=>{$('size').value=e.target.value;};
+for(const k of Object.keys(defaults))$(k).addEventListener('input',()=>{
+  settings[k]=typeof defaults[k]==='number'?Number($(k).value):$(k).value;applySettings();dirty.matter=true;
+});
+
+function mark(p) {
+  cursor.hidden=false;cursor.style.left=(p.x/288*100)+'%';cursor.style.top=(p.y/180*100)+'%';
+  const d=mode==='matter'?(+$('brush').value*2+1)/288*100:2;
+  cursor.style.width=d+'%';cursor.style.aspectRatio=1;
+  if(mode==='matter'){
+    const v=grid.read(p.x,p.y);
+    $('probe').value=v?(v.id===0?'빈 칸':label(v.key))+' · '+v.temp+'°C'+(settings.view==='pressure'?' · 기압 '+v.pressure:''):'';
+  }
+}
+function at(e){
+  const r=stage.getBoundingClientRect(),clamp=(v,max)=>Math.min(max-1,Math.max(0,v));
+  return {x:clamp((e.clientX-r.left)/r.width*288,288),y:clamp((e.clientY-r.top)/r.height*180,180)};
+}
+function mix(p,q=p,erase=false){
+  grid.paint(erase?'eraser':tool[0],+$('brush').value,q.x,q.y,p.x,p.y);dirty.matter=true;
+}
+const meters=p=>[p.x/18,p.y/18];
+function machine(p,q=p,key=tool[0]) {
+  workshop.action(key,...meters(p),...meters(q));if(key!=='grab')dirty.mechanics=true;
+}
+stage.addEventListener('pointerdown',e=>{
+  if(pointer||e.button>2)return;
+  e.preventDefault();stage.setPointerCapture(e.pointerId);
+  const p=at(e),key=selected[mode];mark(p);
+  pointer={id:e.pointerId,p,origin:p,key,erase:e.button===2};heldAt=0;
+  if(mode==='matter')mix(p,p,pointer.erase);
+  else if(key!=='wall')machine(p,p,key);
+});
+stage.addEventListener('pointermove',e=>{
+  const p=at(e);if(!pointer||pointer.id!==e.pointerId){if(e.pointerType==='mouse')mark(p);return;}
+  mark(p);
+  if(mode==='matter')mix(p,pointer.p,pointer.erase);
+  else if(pointer.key==='wall')ghost=[...meters(pointer.origin),...meters(p)];
+  else if(pointer.key==='grab'){workshop.move(...meters(p));dirty.mechanics=true;}
+  pointer.p=p;
+});
+function end(e){
+  if(!pointer||(e&&e.pointerId!==pointer.id))return;
+  if(e?.type==='pointerup'&&mode==='mechanics'&&pointer.key==='wall')machine(at(e),pointer.origin,'wall');
+  if(workshop)workshop.release();
+  pointer=null;ghost=null;cursor.hidden=true;
+}
+for(const name of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(name,end);
+stage.addEventListener('pointerleave',()=>{if(!pointer)cursor.hidden=true;});
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('blur',()=>end());
+stage.addEventListener('keydown',e=>{
+  const shift=e.shiftKey?10:3;
+  const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+  if(dirs[e.key]){
+    e.preventDefault();const [dx,dy]=dirs[e.key];keyboard={x:Math.min(287,Math.max(0,keyboard.x+dx*shift)),y:Math.min(179,Math.max(0,keyboard.y+dy*shift))};mark(keyboard);
+  }else if(e.key===' '||e.key==='Enter'){
+    e.preventDefault();if(mode==='matter')mix(keyboard);else if(tool[0]!=='grab')machine(keyboard,keyboard);
+  }
+});
+stage.addEventListener('focus',()=>mark(keyboard));
+stage.addEventListener('blur',()=>{if(!pointer)cursor.hidden=true;});
+let last=performance.now(),acc=0,slow=0;
+function frame(now){
+  const dt=Math.min(50,now-last);last=now;
+  acc=Math.min(acc+dt,50);
+  if(pointer&&now-heldAt>60){
+    if(mode==='matter')mix(pointer.p,pointer.p,pointer.erase);
+    else if(pointer.key==='water')machine(pointer.p,pointer.p,'water');
+    heldAt=now;
+  }
+  const m=mode==='matter',engine=m?grid:workshop;
+  if(engine){
+    const period=1000/(slow>10?30:60),n=Math.floor(acc/period);
+    if(!paused[mode]&&n){engine.advance(Math.min(n,2));acc-=n*period;}
+    else if(nextStep){engine.advance();nextStep=false;acc=0;}
+    if(m)grid.draw(now);else workshop.draw(ghost);
+  }
+  slow=Math.max(0,slow+(performance.now()-now>20?2:-1));
+  requestAnimationFrame(frame);
+}
+
+const exampleSets={
+  matter:[
+    ['pond','빗방울 연못','비가 내려 물이 차고 작은 생물이 물가에 모여요.'],
+    ['volcano','작은 화산','뜨거운 용암이 차가운 물을 만나 어떻게 바뀌는지 보세요.'],
+    ['lamp','전구가 켜지는 길','구리선을 따라 전기가 흐르면 전구가 켜져요.'],
+    ['freeze','얼었다 녹는 물','물통 한쪽을 식히고 다른 쪽을 데워 보세요.']],
+  mechanics:[
+    ['wave','뜨는 블록, 가라앉는 블록','같은 크기의 가벼운 블록과 무거운 블록을 물에 떨어뜨려요.'],
+    ['slide','말랑 고무 미끄럼틀','고무가 튕기는 모습과 단단한 블록의 움직임을 비교해요.'],
+    ['wheel','물로 돌리는 물레방아','날개 위에 물을 부어 물레방아를 돌려 보세요.']]
+};
+function replaceConfirm(target=mode){
+  if(!dirty[target])return Promise.resolve(true);
+  const d=$('confirm-dialog');d.returnValue='cancel';d.showModal();
+  return new Promise(resolve=>d.addEventListener('close',()=>resolve(d.returnValue==='replace'),{once:true}));
+}
+function fresh(){end();if(mode==='matter'){grid.clear();settings={...defaults};applySettings();}else workshop.reset();dirty[mode]=false;}
+$('examples').onclick=()=>{
+  const list=$('example-list');list.replaceChildren();
+  for(const [key,name,desc] of exampleSets[mode]){
+    const b=document.createElement('button'),small=document.createElement('small');
+    small.textContent=desc;b.append(document.createTextNode(name),small);b.dataset.example=key;
+    b.onclick=async()=>{
+      $('example-dialog').close();if(!await replaceConfirm())return;
+      fresh();titles[mode]=name;$('scene-title').textContent=name;
+      if(mode==='mechanics'){workshop.example(key);}
+      else{
+        const put=grid.seedRect;
+        if(key==='pond'){
+          put('wall',32,90,4,81);put('wall',252,90,4,81);put('wall',32,169,224,4);
+          put('water',36,121,216,48);put('soil',36,158,216,11);put('cloud',90,29,112,8);
+          put('nutrient',90,153,100,5);put('algae',83,120,42,2);put('krill',104,129,7,2);
+          put('ciliate',134,136,3,2);put('bacillus',157,161,10,2);put('seed',166,154,15,2);
+        }else if(key==='volcano'){
+          put('wall',26,156,236,5);put('wall',25,117,4,40);put('wall',258,116,4,40);
+          put('water',156,133,102,23);for(let i=0;i<56;i++)put('stone',71+i,106+i/2,3,3);
+          put('lava',61,81,31,10);
+        }else if(key==='lamp'){
+          put('copper',60,99,145,3);put('copper',61,90,4,11);put('bulb',203,95,12,12);
+          selected.matter='spark';group.matter='도구·전기';syncTools();
+          status('왼쪽 구리선 끝을 전기 도구로 톡 눌러 보세요.');
+        }else if(key==='freeze'){
+          put('wall',50,131,188,4);put('wall',49,88,4,45);put('wall',235,88,4,45);
+          put('water',53,99,182,32);put('ice',61,93,40,6);
+        }
+      }
+      dirty[mode]=true;
+    };list.append(b);
+  }
+  $('example-dialog').showModal();
+};
+$('clear').onclick=async()=>{
+  if(!await replaceConfirm())return;
+  fresh();titles[mode]='빈 실험판';$('scene-title').textContent=titles[mode];status('새 실험판을 열었어요.');
+};
+function snapshot(){
+  return {version:1,mode,title:titles[mode],settings:mode==='matter'?settings:undefined,state:mode==='matter'?grid.snapshot():workshop.snapshot()};
+}
+function persist(text){
+  try{localStorage.setItem(storeKey+mode,text);dirty[mode]=false;status('이 브라우저에 작품을 저장했어요.');}
+  catch{status('브라우저에 저장할 공간이 없어요. 파일로 내보낼 수 있어요.');}
+}
+$('save').onclick=()=>persist(JSON.stringify(snapshot()));
+async function restore(text){
+  try{
+    if(text.length>1500000)throw Error('size');
+    const o=JSON.parse(text);
+    if(o?.version!==1||!Object.hasOwn(titles,o.mode)||!o.state)throw Error('format');
+    if(!await replaceConfirm(o.mode))return;
+    if(o.mode==='matter'){
+      grid.restore(o.state);
+      const s=o.settings||{};
+      settings={
+        wind:Number.isFinite(s.wind)?Math.min(100,Math.max(-100,s.wind)):0,
+        sun:Number.isFinite(s.sun)?Math.min(100,Math.max(0,s.sun)):54,
+        gravity:['down','up','left','right','none'].includes(s.gravity)?s.gravity:'down',
+        view:['normal','heat','pressure'].includes(s.view)?s.view:'normal'};
+      applySettings();
+    }else{ const w=await initWorkshop();w.restore(o.state); }
+    await switchMode(o.mode);titles[mode]=typeof o.title==='string'?o.title.slice(0,30):'불러온 작품';
+    $('scene-title').textContent=titles[mode];dirty[mode]=false;status('작품을 불러왔어요.');
+  }catch{status('이 작품을 열 수 없어요. 물질 놀이터에서 저장한 파일인지 확인해 주세요.');}
+}
+$('load').onclick=()=>{
+  try{
+    const s=localStorage.getItem(storeKey+mode);
+    if(!s){status('이 모드에서 저장한 작품이 아직 없어요.');return;}
+    void restore(s);
+  }catch{status('이 브라우저에서 저장한 작품을 읽을 수 없어요.');}
+};
+$('file-save').onclick=()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='물질-놀이터-'+(mode==='matter'?'물질':'기계')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  status('작품 파일 내보내기를 시작했어요.');
+};
+$('file-open').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const f=$('file').files[0];$('file').value='';
+  if(!f)return;
+  if(f.size>1500000){status('파일이 너무 커서 열 수 없어요.');return;}
+  try{await restore(await f.text());}catch{status('작품 파일을 읽지 못했어요.');}
+};
+syncTools();applySettings();syncPlay();requestAnimationFrame(frame);

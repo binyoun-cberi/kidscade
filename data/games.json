@@ -2,6 +2,34 @@
   "schemaVersion": 7,
   "games": [
     {
+      "id": "matter_playground",
+      "addedAt": "2026-12-08T23:10:00+09:00",
+      "title": "물질 놀이터",
+      "href": "games/matter-playground/index.html",
+      "category": "trivia",
+      "age": "high",
+      "ages": [
+        "low",
+        "high"
+      ],
+      "icon": "🧪",
+      "cover": "assets/gate-image/matter_playground.webp",
+      "description": "모래와 물을 섞고, 비 내리는 연못을 만들고, 물 위에 블록을 띄워 봐요. 정답도 제한 시간도 없는 자유 실험실.",
+      "subject": "science",
+      "genre": "sandbox",
+      "difficulty": "easy",
+      "sessionMinutes": 8,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": true
+    },
+    {
       "id": "another_earth",
       "addedAt": "2026-12-03T00:00:00+09:00",
       "title": "또 다른 지구",
