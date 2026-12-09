@@ -3,6 +3,7 @@
   "games": [
     {
       "id": "matter_playground",
+      "achievements": false,
       "addedAt": "2026-12-08T23:10:00+09:00",
       "title": "물질 놀이터",
       "href": "games/matter-playground/index.html",
