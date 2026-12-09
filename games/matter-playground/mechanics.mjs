@@ -67,6 +67,20 @@ export async function makeWorkshop(canvas) {
     forget(d.position);b.destroy(d);
     return tank.GetParticleCount()>before;
   }
+  function acceptWater(x,y,n){
+    if(n!==9||LIMIT-tank.GetParticleCount()<n)return false;
+    x=clamp(x,.39,15.61);y=clamp(y,.39,9.61);
+    const d=new b.b2ParticleDef(),created=[];
+    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
+      d.position.Set(clamp(x+i*.16,.23,15.77),clamp(y+j*.16,.23,9.77));
+      const index=tank.CreateParticle(d);
+      if(index>=0)created.push(index);
+    }
+    forget(d.position);b.destroy(d);
+    if(created.length===n)return true;
+    for(const i of created)tank.DestroyParticle(i,false);
+    return false;
+  }
   function gel(x,y,positions=null){
     if(tank.GetParticleCount()>LIMIT-(positions?positions.length/2:95))return;
     const sh=new b.b2CircleShape(),d=new b.b2ParticleGroupDef();
@@ -168,6 +182,9 @@ export async function makeWorkshop(canvas) {
       }
       forget(seed.position);b.destroy(seed);
       block({key:'float',x:7,y:2.1});block({key:'weight',x:9,y:2.1});
+    }else if(key==='bridge-wheel'){
+      block({key:'wheel',x:8,y:5.6,w:1.12,h:.12});
+      action('wall',9.8,8.4,13,7.9);
     }else if(key==='wheel'){
       block({key:'wheel',x:8,y:6,w:1.12,h:.12});
       action('wall',7.8,3.2,3,2.2);
@@ -197,11 +214,15 @@ export async function makeWorkshop(canvas) {
     }
     forget(pos);return {bodies,particles,groups};
   }
-  function restore(data) {
+  function validate(data) {
     const {bodies,particles,groups}=data||{};
     const positions=a=>Array.isArray(a)&&a.length%2===0&&a.length<=LIMIT*2&&a.every(n=>finite(n,-2,18));
     if(!Array.isArray(bodies)||bodies.length>BODY_LIMIT || !bodies.every(a=>Array.isArray(a)&&a.length===9&&['wall','weight','float','wheel'].includes(a[0])&&a.slice(1).every((v,i)=>i===3||i===4?finite(v,.05,12):finite(v,-150,150)))||
        !positions(particles)||!Array.isArray(groups)||groups.length>LIMIT||!groups.every(positions)||particles.length+groups.reduce((n,g)=>n+g.length,0)>LIMIT*2)throw Error('invalid workshop');
+    return {bodies,particles,groups};
+  }
+  function restore(data){
+    const {bodies,particles,groups}=validate(data);
     reset();
     for(const [key,x,y,a,w,h,vx,vy,av] of bodies)block({key,x,y,a,w,h,vx,vy,av});
     const d=new b.b2ParticleDef();
@@ -211,7 +232,8 @@ export async function makeWorkshop(canvas) {
   }
   reset();
   return {
-    reset,action,draw,example,release,snapshot,restore,
+    reset,action,draw,example,release,snapshot,restore,validate,acceptWater,
+    waterRoom(){return LIMIT-tank.GetParticleCount();},
     move(x,y){if(grab)grab.joint.SetTarget(vector(x,y));},
     advance(n=1){for(let i=0;i<n;i++)world.Step(1/60,6,2,2);},
     info(){return {particles:tank.GetParticleCount(),bodies:things.length,groups:tank.GetParticleGroupCount()};}

@@ -100,3 +100,26 @@ test('scene snapshots restore the fields and reject out-of-palette or malformed 
   assert.throws(()=>g.restore(['bad']),/format/);
   assert.equal(g.count('water'),192);
 });
+
+test('waterway moves a whole water packet and leaves other liquids untouched',async()=>{
+  const {validRoute,tickWaterway}=await import('../games/matter-playground/waterway.mjs');
+  const g=makeGrid(),route={intake:{x:50,y:70},outlet:{x:110,y:25},open:true};
+  let occupied=0,allow=true;
+  const workshop={waterRoom:()=>20-occupied,acceptWater(x,y,n){if(!allow)return false;occupied+=n;return true;}};
+  assert.equal(validRoute(route,g.width,g.height),true);
+  assert.equal(validRoute({...route,outlet:{x:288,y:79}},g.width,g.height),false);
+  g.seedRect('oil',47,67,13,2);
+  g.seedRect('water',49,70,3,3);
+  allow=false;
+  assert.equal(tickWaterway(g,workshop,route),'empty');
+  assert.equal(g.count('water'),9);
+  allow=true;
+  assert.equal(tickWaterway(g,workshop,route),'flow');
+  assert.equal(g.count('water')+occupied,9);
+  assert.equal(g.count('oil'),26);
+  g.seedRect('water',49,70,3,3);
+  occupied=13;
+  assert.equal(tickWaterway(g,workshop,route),'full');
+  assert.equal(g.count('water'),9);
+  assert.equal(tickWaterway(g,workshop,{...route,open:false}),'closed');
+});

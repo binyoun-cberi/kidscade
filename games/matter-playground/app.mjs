@@ -1,3 +1,4 @@
+import {validRoute,tickWaterway,rainRoute,seedRainBasin} from './waterway.mjs';
 const $=id=>document.getElementById(id);
 const grid=window.MatterGrid;
 const stage=$('stage'),cursor=$('cursor');
@@ -17,6 +18,10 @@ const defaults={wind:0,sun:54,gravity:'down',view:'normal'};
 let settings={...defaults},workshop=null,workshopPromise=null,mode='matter',modeRequest=0;
 const selected={matter:'sand',mechanics:'water'},group={matter:'자연',mechanics:'재료'};
 const dirty={matter:false,mechanics:false},paused={matter:false,mechanics:false};
+let route={intake:null,outlet:null,open:false},placing=null,routeFrame=0,flowState='closed';
+const linked=()=>validRoute(route,grid.width,grid.height);
+const portMode=k=>k==='intake'?'matter':'mechanics';
+const portName=k=>k==='intake'?'물 받는 곳':'물 나오는 곳';
 let tool=null, pointer=null, keyboard={x:144,y:90}, heldAt=0, nextStep=false, ghost=null;
 const list=()=>mode==='matter'?data:parts;
 const label=key=>Object.values(data).flat().find(x=>x[0]===key)?.[1]||({sapling:'새싹'})[key]||'변화한 물질';
@@ -68,7 +73,7 @@ async function switchMode(wanted){
     finally{$('mechanics').removeAttribute('aria-busy');}
   }
   if(r!==modeRequest)return false;
-  end();mode=wanted;nextStep=false;
+  end();mode=wanted;nextStep=false;if(placing&&portMode(placing)!==wanted)placing=null;
   for(const x of ['matter','mechanics'])$(x).setAttribute('aria-pressed',String(x===mode));
   const m=mode==='matter';
   for(const id of ['sim','glow','settings','brush-row'])$(id).hidden=!m;
@@ -76,16 +81,56 @@ async function switchMode(wanted){
   $('bench-label').textContent=m?'MATERIALS':'WORKSHOP';
   $('bench-title').textContent=m?'어떤 재료를 놓을까요?':'무엇을 만들어 볼까요?';
   $('hint').textContent=m?'물질을 골라 실험판에 손가락으로 그려 보세요.':'물을 붓고 길을 그리거나 블록을 떨어뜨려 보세요.';
-  $('scene-title').textContent=titles[mode];syncTools();syncPlay();status('');return true;
+  $('scene-title').textContent=titles[mode];syncTools();syncPlay();syncRoute();status('');return true;
 }
 $('matter').onclick=()=>{if(mode==='matter')status('');void switchMode('matter');};
 $('mechanics').onclick=()=>void switchMode('mechanics');
-$('play').onclick=()=>{paused[mode]=!paused[mode];syncPlay();};
+$('play').onclick=()=>{paused[mode]=!paused[mode];if(route.open)paused[mode==='matter'?'mechanics':'matter']=paused[mode];syncPlay();syncRoute();};
 $('step').onclick=()=>{nextStep=true;};
 $('brush').oninput=e=>{$('size').value=e.target.value;};
 for(const k of Object.keys(defaults))$(k).addEventListener('input',()=>{
   settings[k]=typeof defaults[k]==='number'?Number($(k).value):$(k).value;applySettings();dirty.matter=true;
 });
+
+function syncRoute(){
+  const k=mode==='matter'?'intake':'outlet',port=route[k],marker=$('water-marker');
+  marker.hidden=!port;
+  if(port){
+    marker.style.left=Math.min(90,Math.max(10,port.x/grid.width*100))+'%';
+    marker.style.top=Math.min(94,Math.max(6,port.y/grid.height*100))+'%';
+    marker.textContent=portName(k);
+  }
+  marker.dataset.flow=String(route.open&&flowState==='flow'&&!paused[mode]);
+  for(const key of ['intake','outlet']){
+    const b=$('place-'+key);
+    b.textContent=portName(key)+(route[key]?' 옮기기':' 놓기');
+    b.setAttribute('aria-pressed',String(placing===key));
+  }
+  $('save').textContent=linked()?'물길 작품 저장':'작품 저장';
+  $('flow').disabled=!linked();
+  $('flow').textContent=route.open?'물길 닫기':'물길 열기';
+  const text=placing?portName(placing)+'을 놓을 자리를 실험판에서 눌러요.':
+    route.open?(paused[mode]?'두 실험판이 멈췄어요.':({flow:'물이 기계 실험판으로 흐르고 있어요.',full:'기계 실험판이 가득 찼어요. 물을 지우면 다시 흘러요.',empty:'물 받는 곳에 물이 모이면 흘러가요.'})[flowState]||'물길이 열렸어요.'):
+    linked()?'두 곳이 연결됐어요. 물길을 열면 물이 흘러요.':'물질 실험에서 물을 받고, 기계 실험으로 보낼 수 있어요.';
+  $('flow-state').textContent=text;
+}
+function savePort(p){
+  const k=placing;
+  route[k]={x:Math.min(grid.width-1,Math.max(0,Math.floor(p.x))),y:Math.min(grid.height-1,Math.max(0,Math.floor(p.y)))};
+  placing=null;flowState='closed';dirty[mode]=true;syncRoute();
+  status(portName(k)+'을 놓았어요.');
+}
+for(const k of ['intake','outlet'])$('place-'+k).onclick=async()=>{
+  if(placing===k){placing=null;syncRoute();return;}
+  if(!await switchMode(portMode(k)))return;
+  end();placing=k;$('waterway').open=true;syncRoute();stage.focus();
+};
+$('flow').onclick=()=>{
+  if(!linked())return;
+  placing=null;route.open=!route.open;routeFrame=0;flowState='closed';
+  if(route.open)paused[mode==='matter'?'mechanics':'matter']=paused[mode];
+  dirty.matter=dirty.mechanics=true;syncRoute();
+};
 
 function mark(p) {
   cursor.hidden=false;cursor.style.left=(p.x/288*100)+'%';cursor.style.top=(p.y/180*100)+'%';
@@ -109,7 +154,8 @@ function machine(p,q=p,key=tool[0]) {
 }
 stage.addEventListener('pointerdown',e=>{
   if(pointer||e.button>2)return;
-  e.preventDefault();stage.setPointerCapture(e.pointerId);
+  e.preventDefault();if(placing){savePort(at(e));return;}
+  stage.setPointerCapture(e.pointerId);
   const p=at(e),key=selected[mode];mark(p);
   pointer={id:e.pointerId,p,origin:p,key,erase:e.button===2};heldAt=0;
   if(mode==='matter')mix(p,p,pointer.erase);
@@ -136,14 +182,28 @@ window.addEventListener('blur',()=>end());
 stage.addEventListener('keydown',e=>{
   const shift=e.shiftKey?10:3;
   const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+  if(e.key==='Escape'&&placing){placing=null;syncRoute();return;}
   if(dirs[e.key]){
     e.preventDefault();const [dx,dy]=dirs[e.key];keyboard={x:Math.min(287,Math.max(0,keyboard.x+dx*shift)),y:Math.min(179,Math.max(0,keyboard.y+dy*shift))};mark(keyboard);
   }else if(e.key===' '||e.key==='Enter'){
-    e.preventDefault();if(mode==='matter')mix(keyboard);else if(tool[0]!=='grab')machine(keyboard,keyboard);
+    e.preventDefault();if(placing){savePort(keyboard);return;}
+    if(mode==='matter')mix(keyboard);else if(tool[0]!=='grab')machine(keyboard,keyboard);
   }
 });
 stage.addEventListener('focus',()=>mark(keyboard));
 stage.addEventListener('blur',()=>{if(!pointer)cursor.hidden=true;});
+function advanceScene(engine,n){
+  if(!route.open||!workshop){engine.advance(n);return;}
+  for(let i=0;i<n;i++){
+    grid.advance();
+    if(++routeFrame%3===0){
+      const state=tickWaterway(grid,workshop,route);
+      if(state==='flow')dirty.matter=dirty.mechanics=true;
+      if(flowState!==state){flowState=state;syncRoute();}
+    }
+    workshop.advance();
+  }
+}
 let last=performance.now(),acc=0,slow=0;
 function frame(now){
   const dt=Math.min(50,now-last);last=now;
@@ -156,8 +216,8 @@ function frame(now){
   const m=mode==='matter',engine=m?grid:workshop;
   if(engine){
     const period=1000/(slow>10?30:60),n=Math.floor(acc/period);
-    if(!paused[mode]&&n){engine.advance(Math.min(n,2));acc-=n*period;}
-    else if(nextStep){engine.advance();nextStep=false;acc=0;}
+    if(!paused[mode]&&n){advanceScene(engine,Math.min(n,2));acc-=n*period;}
+    else if(nextStep){advanceScene(engine,1);nextStep=false;acc=0;}
     if(m)grid.draw(now);else workshop.draw(ghost);
   }
   slow=Math.max(0,slow+(performance.now()-now>20?2:-1));
@@ -176,18 +236,33 @@ const exampleSets={
     ['wheel','물로 돌리는 물레방아','날개 위에 물을 부어 물레방아를 돌려 보세요.']]
 };
 function replaceConfirm(target=mode){
-  if(!dirty[target])return Promise.resolve(true);
+  if(!(target==='waterway'?(dirty.matter||dirty.mechanics):dirty[target]))return Promise.resolve(true);
   const d=$('confirm-dialog');d.returnValue='cancel';d.showModal();
   return new Promise(resolve=>d.addEventListener('close',()=>resolve(d.returnValue==='replace'),{once:true}));
 }
-function fresh(){end();if(mode==='matter'){grid.clear();settings={...defaults};applySettings();}else workshop.reset();dirty[mode]=false;}
+function disconnect(which){
+  route[which==='matter'?'intake':'outlet']=null;route.open=false;placing=null;flowState='closed';syncRoute();
+}
+function fresh(){end();disconnect(mode);if(mode==='matter'){grid.clear();settings={...defaults};applySettings();}else workshop.reset();dirty[mode]=false;}
 $('examples').onclick=()=>{
   const list=$('example-list');list.replaceChildren();
-  for(const [key,name,desc] of exampleSets[mode]){
+  for(const [key,name,desc] of [...exampleSets[mode],['rain-route','빗물로 물레방아 돌리기','빗물을 수로에 모아 다른 실험판의 물레방아로 보내요. 두 실험판이 바뀌어요.']]){
     const b=document.createElement('button'),small=document.createElement('small');
     small.textContent=desc;b.append(document.createTextNode(name),small);b.dataset.example=key;
     b.onclick=async()=>{
-      $('example-dialog').close();if(!await replaceConfirm())return;
+      $('example-dialog').close();
+      if(key==='rain-route'){
+        if(!await replaceConfirm('waterway'))return;
+        try{await initWorkshop();}catch{status('기계 실험을 열지 못했어요.');return;}
+        await switchMode('matter');end();grid.clear();settings={...defaults};applySettings();seedRainBasin(grid);
+        workshop.example('bridge-wheel');route=rainRoute();placing=null;routeFrame=0;flowState='closed';
+        titles.matter='빗물 수로';titles.mechanics='빗물 물레방아';
+        $('scene-title').textContent=titles.matter;$('waterway').open=true;
+        dirty.matter=dirty.mechanics=true;syncRoute();
+        status('물길을 열고 기계 실험에서 물레방아를 확인해 보세요.');
+        return;
+      }
+      if(!await replaceConfirm())return;
       fresh();titles[mode]=name;$('scene-title').textContent=name;
       if(mode==='mechanics'){workshop.example(key);}
       else{
@@ -220,43 +295,71 @@ $('clear').onclick=async()=>{
   fresh();titles[mode]='빈 실험판';$('scene-title').textContent=titles[mode];status('새 실험판을 열었어요.');
 };
 function snapshot(){
+  if(linked())return {version:2,mode:'waterway',active:mode,route,titles,settings,grid:grid.snapshot(),workshop:workshop.snapshot()};
   return {version:1,mode,title:titles[mode],settings:mode==='matter'?settings:undefined,state:mode==='matter'?grid.snapshot():workshop.snapshot()};
 }
-function persist(text){
-  try{localStorage.setItem(storeKey+mode,text);dirty[mode]=false;status('이 브라우저에 작품을 저장했어요.');}
-  catch{status('브라우저에 저장할 공간이 없어요. 파일로 내보낼 수 있어요.');}
+function persist(project){
+  try{
+    localStorage.setItem(storeKey+project.mode,JSON.stringify(project));
+    for(const key of project.mode==='waterway'?['matter','mechanics']:[mode])dirty[key]=false;
+    status(project.mode==='waterway'?'두 실험판을 물길 작품으로 저장했어요.':'이 브라우저에 작품을 저장했어요.');
+  }catch{status('브라우저에 저장할 공간이 없어요. 파일로 내보낼 수 있어요.');}
 }
-$('save').onclick=()=>persist(JSON.stringify(snapshot()));
+$('save').onclick=()=>persist(snapshot());
+function restoreSettings(s={}){
+  s=s||{};
+  settings={
+    wind:Number.isFinite(s.wind)?Math.min(100,Math.max(-100,s.wind)):0,
+    sun:Number.isFinite(s.sun)?Math.min(100,Math.max(0,s.sun)):54,
+    gravity:['down','up','left','right','none'].includes(s.gravity)?s.gravity:'down',
+    view:['normal','heat','pressure'].includes(s.view)?s.view:'normal'};
+  applySettings();
+}
+const titleOf=s=>typeof s==='string'?s.slice(0,30):'불러온 작품';
+let loading=false;
 async function restore(text){
+  if(loading)return;
+  loading=true;
   try{
     if(text.length>1500000)throw Error('size');
     const o=JSON.parse(text);
+    if(o?.version===2&&o.mode==='waterway'){
+      if(!validRoute(o.route,grid.width,grid.height)||!Object.hasOwn(titles,o.active))throw Error('format');
+      const w=await initWorkshop();
+      grid.validateAndRead(o.grid);w.validate(o.workshop);
+      if(!await replaceConfirm('waterway'))return;
+      await switchMode(o.active);end();
+      grid.restore(o.grid);w.restore(o.workshop);restoreSettings(o.settings);
+      route={intake:o.route.intake,outlet:o.route.outlet,open:o.route.open};
+      routeFrame=0;flowState='closed';placing=null;
+      for(const key of ['matter','mechanics']){titles[key]=titleOf(o.titles?.[key]);dirty[key]=false;paused[key]=true;}
+      $('scene-title').textContent=titles[mode];$('waterway').open=true;syncPlay();syncRoute();
+      status('물길 작품을 불러왔어요. 다시 시작을 누르면 물이 움직여요.');
+      return;
+    }
     if(o?.version!==1||!Object.hasOwn(titles,o.mode)||!o.state)throw Error('format');
     if(!await replaceConfirm(o.mode))return;
-    if(o.mode==='matter'){
-      grid.restore(o.state);
-      const s=o.settings||{};
-      settings={
-        wind:Number.isFinite(s.wind)?Math.min(100,Math.max(-100,s.wind)):0,
-        sun:Number.isFinite(s.sun)?Math.min(100,Math.max(0,s.sun)):54,
-        gravity:['down','up','left','right','none'].includes(s.gravity)?s.gravity:'down',
-        view:['normal','heat','pressure'].includes(s.view)?s.view:'normal'};
-      applySettings();
-    }else{ const w=await initWorkshop();w.restore(o.state); }
-    await switchMode(o.mode);titles[mode]=typeof o.title==='string'?o.title.slice(0,30):'불러온 작품';
+    if(o.mode==='matter'){grid.restore(o.state);restoreSettings(o.settings);}
+    else{ const w=await initWorkshop();w.restore(o.state); }
+    disconnect(o.mode);
+    await switchMode(o.mode);titles[mode]=titleOf(o.title);
     $('scene-title').textContent=titles[mode];dirty[mode]=false;status('작품을 불러왔어요.');
   }catch{status('이 작품을 열 수 없어요. 물질 놀이터에서 저장한 파일인지 확인해 주세요.');}
+  finally{loading=false;}
 }
-$('load').onclick=()=>{
+function loadSlot(key){
   try{
-    const s=localStorage.getItem(storeKey+mode);
-    if(!s){status('이 모드에서 저장한 작품이 아직 없어요.');return;}
+    const s=localStorage.getItem(storeKey+key);
+    if(!s){status(key==='waterway'?'저장한 물길 작품이 아직 없어요.':'이 모드에서 저장한 작품이 아직 없어요.');return;}
     void restore(s);
   }catch{status('이 브라우저에서 저장한 작품을 읽을 수 없어요.');}
-};
+}
+$('load').onclick=()=>loadSlot(mode);
+$('route-load').onclick=()=>loadSlot('waterway');
 $('file-save').onclick=()=>{
-  const url=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'}));
-  const a=document.createElement('a');a.href=url;a.download='물질-놀이터-'+(mode==='matter'?'물질':'기계')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  const project=snapshot();
+  const url=URL.createObjectURL(new Blob([JSON.stringify(project)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='물질-놀이터-'+({matter:'물질',mechanics:'기계',waterway:'물길'})[project.mode]+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
   status('작품 파일 내보내기를 시작했어요.');
 };
 $('file-open').onclick=()=>$('file').click();
@@ -266,4 +369,4 @@ $('file').onchange=async()=>{
   if(f.size>1500000){status('파일이 너무 커서 열 수 없어요.');return;}
   try{await restore(await f.text());}catch{status('작품 파일을 읽지 못했어요.');}
 };
-syncTools();applySettings();syncPlay();requestAnimationFrame(frame);
+syncTools();applySettings();syncPlay();syncRoute();requestAnimationFrame(frame);

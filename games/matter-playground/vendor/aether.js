@@ -2508,9 +2508,29 @@
       const i=(y|0)*W+(x|0);
       return { id:grid[i], key:Object.keys(keys).find(k=>keys[k]===grid[i]), temp:Math.round(temp[i]), pressure:Math.round(pres[i]),charge:charge[i] };
     },
+    moveWater(x,y,n,accept){
+      const hits=[];
+      for(let j=y+3;j>=y-3&&hits.length<n;j--){
+        if(j<0||j>=H)continue;
+        for(let dx=0;dx<=12&&hits.length<n;dx++){
+          for(const k of dx?[x-dx,x+dx]:[x]){
+            if(k<0||k>=W)continue;
+            const i=j*W+k;
+            if(grid[i]===WATER)hits.push(i);
+            if(hits.length===n)break;
+          }
+        }
+      }
+      if(hits.length!==n||!accept())return false;
+      for(const i of hits){
+        clearCell(i);life[i]=0;temp[i]=AMBIENT;pres[i]=0;PLASMA_SRC[i]=0;
+      }
+      expandActive(x-12,y-3,x+12,y+3);markRenderFull();
+      return true;
+    },
     count(key){let c=0;for(const m of grid)if(m===keys[key])c++;return c;},
     snapshot(){return fields().map(pack);},
-    restore(data){
+    validateAndRead(data){
       const refs=fields();
       if(!Array.isArray(data)||data.length!==refs.length)throw Error('format');
       const values=refs.map((f,i)=>unpack(data[i],f));
@@ -2519,6 +2539,10 @@
          values[3].some(v=>!Number.isFinite(v)||Math.abs(v)>100) ||
          values[5].some(v=>!Number.isFinite(v)||Math.abs(v)>1000000) ||
          values[6].some(v=>!Number.isFinite(v)||Math.abs(v)>10000)) throw Error('value');
+      return values;
+    },
+    restore(data){
+      const values=this.validateAndRead(data),refs=fields();
       clearWorld();
       values.forEach((v,i)=>refs[i].set(v));
       stormQ=0;stormCount=0;boxTick=BOX_REBUILD; markChargeDirty();markRenderFull();

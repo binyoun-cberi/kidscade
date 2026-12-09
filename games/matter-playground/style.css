@@ -9,3 +9,10 @@ dialog{background:#14263a;color:var(--ink);border:1px solid var(--edge);border-r
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 @media (min-width:701px) and (max-width:950px) and (orientation:portrait){.workspace{grid-template-columns:1fr}.palette{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}}
 @media (pointer:coarse){button,select,.categories button{min-height:44px}}
+
+#waterway{margin:4px 0 10px}#waterway summary{padding:7px 4px;font-size:.85rem;font-weight:750}
+#waterway[open]{background:#0d1d2d;border:1px solid var(--edge);border-radius:10px;padding:3px 6px}
+#waterway p{font-size:.8rem;color:var(--muted);padding:6px 2px 2px}
+#water-marker{position:absolute;z-index:1;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
+  font-size:.67rem;font-weight:800;color:#eafaff;background:#10344bef;border:1px solid #8addff;border-radius:99px;padding:3px 6px;box-shadow:0 0 0 3px #87dcff45}
+#water-marker[data-flow=true]{background:#08729a;border-color:#e7faff}
