@@ -123,3 +123,15 @@ test('waterway moves a whole water packet and leaves other liquids untouched',as
   assert.equal(g.count('water'),9);
   assert.equal(tickWaterway(g,workshop,{...route,open:false}),'closed');
 });
+
+test('deployment audit permits only the known LiquidFun scheme guards and rejects real file URLs',()=>{
+  const {hasLocalFileUrl}=require('../scripts/deployment-audit.cjs');
+  const vendor='games/matter-playground/vendor/Box2D.js';
+  const script=fs.readFileSync(path.join(base,'vendor/Box2D.js'),'utf8');
+  assert.equal(hasLocalFileUrl(vendor,script),false);
+  assert.equal(hasLocalFileUrl('dist/'+vendor,script),false);
+  assert.equal(hasLocalFileUrl('games/other/vendor/Box2D.js',script),true);
+  for(const name of [vendor,'dist/'+vendor]){
+    assert.equal(hasLocalFileUrl(name,script+'\nfetch("file:///tmp/Box2D.wasm");'),true);
+  }
+});
