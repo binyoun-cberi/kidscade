@@ -368,7 +368,7 @@ function trace(context, points, close = false, x = 0, y = 0) {
 
 function backdrop() {
   bg.setTransform(1.4, 0, 0, 1.4, 0, 0);
-  bg.fillStyle = "#243c3a";
+  bg.fillStyle = "#272f30";
   bg.fillRect(0, 0, 1000, 1000);
   bg.lineCap = bg.lineJoin = "round";
   for (const kind of ["green", "water", "river", "stream", "rail"]) {
@@ -391,10 +391,10 @@ function backdrop() {
     bg.moveTo(p.x, p.y);
     bg.lineTo(q.x, q.y);
   }
-  bg.strokeStyle = "#14292d";
+  bg.strokeStyle = "#182126";
   bg.lineWidth = 6;
   bg.stroke();
-  bg.strokeStyle = "#647776";
+  bg.strokeStyle = "#596568";
   bg.lineWidth = 2.1;
   bg.stroke();
 
@@ -931,10 +931,10 @@ $("center").onclick = () => { zoom = 1; panX = panY = 0; };
 function setCamera(nextYaw,nextPitch){
   if(!cityRenderer||drag||touchPoints.size)return;
   const screen={x:canvas.width/2,y:canvas.height/2}, anchor=mapPoint(screen);
-  yaw=nextYaw;pitch=nextPitch;
+  yaw=nextYaw%(Math.PI*2);pitch=nextPitch;
   const p=CityCamera.anchorPan(CityCamera.view(canvas.width,canvas.height,zoom,0,0,yaw,pitch),anchor,screen);
   panX=p.x;panY=p.y;clampCamera();
-  $("tilt").textContent=pitch?"3D":"2D";
+  $("tilt").textContent=pitch===0?"2D":pitch<1?"45°":"60°";
   $("tilt").setAttribute("aria-pressed",String(pitch>0));
 }
 $("turn").onclick=()=>setCamera(yaw+Math.PI/4,pitch);
