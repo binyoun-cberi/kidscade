@@ -8,8 +8,8 @@ export function createCityRenderer(canvas, onLost) {
   renderer.setClearColor(0x171e23);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xf3f0df, 0x525e65, 2.0));
-  const sun = new THREE.DirectionalLight(0xffefd4, 2.1);
+  scene.add(new THREE.HemisphereLight(0xf3f0df, 0x525e65, 1.25));
+  const sun = new THREE.DirectionalLight(0xffefd4, 1.4);
   sun.position.set(-500, 600, 1100); scene.add(sun);
   const camera = new THREE.OrthographicCamera(-500,500,500,-500,.1,8000);
   let city=null, ground=null, texture=null, key="";
