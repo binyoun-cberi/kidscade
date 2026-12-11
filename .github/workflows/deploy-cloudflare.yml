@@ -83,6 +83,32 @@ jobs:
       - name: Build Cloudflare artifact
         run: npm run build:cloudflare
 
+      - name: Reject superseded deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Manual deployment must use main."
+            exit 1
+          fi
+          git fetch --no-tags --depth=20 origin refs/heads/main
+          # Permit intervening non-deployment commits only with proven ancestry.
+          # Inspect history, not just the final tree: a change then revert
+          # must not allow an older build identifier to publish afterward.
+          git merge-base --is-ancestor HEAD FETCH_HEAD || {
+            echo "Cannot establish deployment ancestry; refusing publication."
+            exit 1
+          }
+          newer="$(git log --full-history --format=%H HEAD..FETCH_HEAD -- \
+            'worker/**' 'app/**' 'chibi/**' 'migrations/**' 'scripts/**' \
+            'tests/**' 'games/**' 'data/**' 'assets/**' 'teacher/**' \
+            '*.html' '*.js' '*.css' 'package.json' 'package-lock.json' \
+            'wrangler.jsonc' '.github/workflows/deploy-cloudflare.yml')"
+          if [ -n "$newer" ]; then
+              echo "Deployment superseded by newer main content; no publication attempted."
+              exit 1
+          fi
+
       - name: Verify Cloudflare token identity
         run: npx wrangler whoami
         env:
