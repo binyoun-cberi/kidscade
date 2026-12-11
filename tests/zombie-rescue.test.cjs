@@ -232,3 +232,20 @@ test('building height preserves explicit heights and high-rise differences',()=>
  assert(Math.abs(CityCamera.height({height:'40'},1)-21.2)<1e-9);
  assert(CityCamera.height({building:'apartments'},1)>CityCamera.height({building:'house'},1));
 });
+
+function crowdMap(){const map=E.practice();map.scenario={crowdAI:true,population:[900,1500,2400],infected:[32,75,156],target:[120,240,460],budget:1650,duration:150};return map}
+test('crowd settings create real agents and scale evacuation budgets without changing standard',()=>{
+ const map=crowdMap();for(const [mode,total] of [['standard',1500],['large',5000],['massive',10000]]){const s=E.make(map,1,()=>.42,mode);assert.equal(s.total,total);assert.equal(s.agents.length,total);assert.equal(E.count(s).c+E.count(s).z,total);if(mode==='standard'){assert.equal(s.target,240);assert.equal(s.budget,1650)}else{assert(s.target>240);assert(s.budget>1650)}}
+ assert.equal(E.make(crowdMap(),2,()=>.42,'massive').total,16000);assert.equal(E.make(E.practice(),1,()=>.42,'massive').total,480);
+});
+test('infected pursue civilians and nearby civilians choose a safer connected road',()=>{
+ const map=crowdMap(),s=E.make(map,1,()=>.99);s.agents=[{n:60,next:60,t:0,kind:'z'},{n:61,next:61,t:0,kind:'c'},{n:62,next:62,t:0,kind:'c'}];s.phase='run';E.tick(s,.1);assert.equal(s.agents[0].next,61);
+ // A civilian senses an infected 40 units away on an incoming edge, then flees along a safer road.
+ const state=E.make(map,1,()=>.99);state.agents=[{n:59,next:60,t:.6,kind:'z'},{n:60,next:60,t:0,kind:'c'}];state.phase='run';E.tick(state,.1);assert.notEqual(state.agents[1].next,59);assert(map.nodes[60].links.includes(state.agents[1].next));
+ const blocked=E.make(map,1,()=>.99);blocked.agents=[{n:60,next:60,t:0,kind:'z'},{n:61,next:61,t:0,kind:'c'}];blocked.blocked.add('60:61');blocked.phase='run';E.tick(blocked,.1);assert.notEqual(blocked.agents[0].next,61);
+});
+test('spatial contact index matches exact all-pairs contact including cell boundaries',()=>{
+ const map=E.practice(),s=E.make(map,1,()=>.42);s.agents=[];let seed=1234;const rng=()=>((seed=Math.imul(1664525,seed)+1013904223|0)>>>0)/4294967296;
+ for(let i=0;i<400;i++){const n=Math.floor(rng()*map.nodes.length),next=map.nodes[n].links[0];s.agents.push({n,next,t:rng(),kind:'z'})}
+ const has=E.infectionIndex(s,s.agents),points=s.agents.map(a=>E.pos(s,a));for(let i=0;i<700;i++){const p=i<350?{x:rng()*1000,y:rng()*1000}:{x:points[i-350].x+20*rng()-10,y:points[i-350].y+20*rng()-10};assert.equal(has(p),points.some(z=>(z.x-p.x)**2+(z.y-p.y)**2<100))}
+});
