@@ -592,14 +592,15 @@ function draw() {
     for (const agent of state.agents) {
       if(agent.kind!==kind)continue;
       const p=E.pos(state,agent),x=p.x+agent.offset,y=p.y-agent.offset;
-      const screen=CityCamera.project(v,{x,y});
-      if(screen.x>=-10&&screen.y>=-10&&screen.x<=canvas.width+10&&screen.y<=canvas.height+10)points.push({x,y});
+      const sx=v.a*x+v.c*y+v.x,sy=v.b*x+v.d*y+v.y;
+      if(sx>=-10&&sy>=-10&&sx<=canvas.width+10&&sy<=canvas.height+10)points.push({x,y});
     }
     for(const glow of [true,false]){
       if(glow&&kind!=="z")continue;
       const r=glow?3.4:kind==="z"?1.75:1.35;
       ctx.fillStyle=glow?"#5dff7750":color;ctx.beginPath();
-      for(const p of points){ctx.moveTo(p.x+r,p.y);circle(ctx,p,r)}ctx.fill();
+      const overview=state.total>=5000&&zoom<2;
+      for(const p of points){if(overview)ctx.rect(p.x-r,p.y-r,r*2,r*2);else{ctx.moveTo(p.x+r,p.y);circle(ctx,p,r)}}ctx.fill();
     }
   }
   for (const vehicle of state.vehicles) {
@@ -968,10 +969,13 @@ function frame(now) {
   last = now;
   if (state.phase === "run" && !paused && !loading) {
     const rescuedBefore = state.rescued;
-    accumulator += dt * Number($("speed").value);
-    while (accumulator >= .1 && state.phase === "run") {
+    // Bound catch-up work on slower tablets. Keep simulated time honest instead of skipping ticks.
+    accumulator = Math.min(.4,accumulator + dt * Number($("speed").value));
+    const workStart=performance.now();let steps=0;
+    while (accumulator >= .1 && state.phase === "run" && steps<4) {
       E.tick(state, .1);
-      accumulator -= .1;
+      accumulator -= .1;steps++;
+      if(performance.now()-workStart>=12)break;
     }
     updateReports();
     if (state.phase === "end") {
