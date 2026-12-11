@@ -13,7 +13,7 @@ groundTexture.width = groundTexture.height = 1400;
 const groundContext = groundTexture.getContext("2d");
 const cityCanvas = $("city-layer");
 let cityRenderer = null, yaw = 0, pitch = 0;
-let buildingBounds=[],risk=null,riskTime=-Infinity,riskState=null;
+let buildingBounds=[],risk=null,riskTime=-Infinity,riskState=null,riskPhase="",riskCharges=-1;
 const tools = [...document.querySelectorAll("[data-tool]")];
 const number = n => n.toLocaleString("ko-KR");
 
@@ -523,11 +523,11 @@ function unitMarker(kind, p, text = "") {
 }
 
 function updateRisk(){
-  if(state!==riskState){riskState=state;risk=null;riskTime=-Infinity;}
+  if(state!==riskState){riskState=state;risk=null;riskTime=-Infinity;riskPhase="";riskCharges=-1;}
   if(state.phase==="plan")return;
-  if(state.time-riskTime<.8&&risk)return;
+  if(state.time-riskTime<.8&&risk&&state.phase===riskPhase&&state.charges===riskCharges)return;
   const infected=[];for(const a of state.agents)if(a.kind==="z")infected.push(E.pos(state,a));
-  risk=CityEffects.assess(buildingBounds,infected);riskTime=state.time;
+  risk=CityEffects.assess(buildingBounds,infected);riskTime=state.time;riskPhase=state.phase;riskCharges=state.charges;
 }
 function draw() {
   updateRisk();
