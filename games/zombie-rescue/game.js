@@ -255,6 +255,7 @@ function scenarioFor(cityMap, name, local) {
   const density = Math.max(600, Math.min(2200, Math.round((cityMap.usable.length * .72 + cityMap.buildings.length * .5) / 100) * 100));
   const population = local ? [900, 1500, 2400] : [Math.round(density * .65), density, Math.min(3000, Math.round(density * 1.45))];
   return {
+    crowdAI:true,
     title: local ? "보강천 양안 대피 작전" : name + " 도심 대피 작전",
     hint: local ? "교량 주변을 지키고 양쪽 도로에 대피 거점을 마련하세요." : "도로 연결망과 주요 교차로를 활용해 대피 거점을 확보하세요.",
     population,
@@ -303,7 +304,7 @@ function reset() {
   audio?.stop("zombie.growl");
   infectionClusters = [];
   hoverNode = -1;
-  state = E.make(map, Number($("difficulty").value));
+  state = E.make(map, Number($("difficulty").value), Math.random, $("crowd-size").value);
   paused = false;
   drag = null;
   $("result").hidden = true;
@@ -329,6 +330,8 @@ function update() {
   $("start").disabled = Boolean(loading) || state.phase !== "plan";
   $("load").disabled = $("load-coordinates").disabled = Boolean(loading);
   $("difficulty").disabled = Boolean(loading) || state.phase === "run";
+  $("crowd-size").disabled = Boolean(loading) || state.phase === "run" || !map.scenario?.crowdAI;
+  $("crowd-note").textContent=map.scenario?.crowdAI?"현재 모의 인구 "+number(state.total)+"명 · 대규모 모드는 기기 성능에 따라 느려질 수 있습니다.":"연습 맵은 기존 인구 규모를 사용합니다.";
   $("charges").textContent = state.charges + "회";
   $("target").textContent = "대피";
   if (state.target) {
@@ -588,7 +591,9 @@ function draw() {
     const points=[];
     for (const agent of state.agents) {
       if(agent.kind!==kind)continue;
-      const p=E.pos(state,agent);points.push({x:p.x+agent.offset,y:p.y-agent.offset});
+      const p=E.pos(state,agent),x=p.x+agent.offset,y=p.y-agent.offset;
+      const screen=CityCamera.project(v,{x,y});
+      if(screen.x>=-10&&screen.y>=-10&&screen.x<=canvas.width+10&&screen.y<=canvas.height+10)points.push({x,y});
     }
     for(const glow of [true,false]){
       if(glow&&kind!=="z")continue;
@@ -907,6 +912,7 @@ $("practice").onclick = () => {
   notify("가상 연습 지도입니다.");
 };
 $("difficulty").onchange = () => { if (!loading && state.phase !== "run") reset(); };
+$("crowd-size").onchange = () => { if (!loading && state.phase !== "run") reset(); };
 $("reset").onclick = () => { if (!loading) { reset(); showSettings(false); } };
 $("replay").onclick = () => reset();
 $("start").onclick = startMission;
