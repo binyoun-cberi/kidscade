@@ -249,3 +249,13 @@ test('spatial contact index matches exact all-pairs contact including cell bound
  for(let i=0;i<400;i++){const n=Math.floor(rng()*map.nodes.length),next=map.nodes[n].links[0];s.agents.push({n,next,t:rng(),kind:'z'})}
  const has=E.infectionIndex(s,s.agents),points=s.agents.map(a=>E.pos(s,a));for(let i=0;i<700;i++){const p=i<350?{x:rng()*1000,y:rng()*1000}:{x:points[i-350].x+20*rng()-10,y:points[i-350].y+20*rng()-10};assert.equal(has(p),points.some(z=>(z.x-p.x)**2+(z.y-p.y)**2<100))}
 });
+
+test('16,000 agents on the bundled real map preserve the population and start moving',()=>{
+ const data=require('../games/zombie-rescue/maps/jeungpyeong.json'),map=E.graph(data.elements,...data.center,data.span);
+ map.scenario={crowdAI:true,population:[900,1500,2400],infected:[32,75,156],target:[120,240,460],budget:1650,duration:150};
+ let seed=42;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const s=E.make(map,2,random,'massive');assert.equal(s.total,16000);assert(E.place(s,'shelter',map.usable[0]));
+ const first=E.pos(s,s.agents[0]);s.phase='run';for(let i=0;i<10;i++)E.tick(s,.1);
+ const count=E.count(s);assert.equal(count.c+count.z+count.safe,s.total);assert.equal(count.safe,s.rescued);
+ assert(s.agents.some(a=>a.next!==a.n&&a.t>0));assert.notEqual(JSON.stringify(first),JSON.stringify(E.pos(s,s.agents[0])));
+});
