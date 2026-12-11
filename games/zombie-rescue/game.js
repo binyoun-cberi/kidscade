@@ -123,16 +123,26 @@ function unitArea(unit) {
 }
 
 function startReports() {
-  reports = {messages:0,rumors:0,stage:0,lastInfections:0,nextAlert:0,lastRescued:0,transportStops:0,goal:false,active:new Set()};
+  reports = {messages:0,rumors:0,stage:0,lastInfections:0,nextAlert:0,lastRescued:0,transportStops:0,goal:false,active:new Set(),events:0};
   reportLog.replaceChildren();
   postReport(true, state.target
     ? "대피 목표는 " + number(state.target) + "명입니다. 준비 단계에서 대피 시설을 지정하세요."
     : "감염자를 모두 치료하면 승리합니다. 작전 시작 전에 시민을 보호할 시설을 준비하세요.");
+  if(map.scenario?.randomOps)postReport(true,"작전 번호 "+state.seed+" · "+(state.events.length?"추가 상황 발생 가능. 상황 채팅을 확인하세요.":"초기 감염을 중심으로 구조 작전을 진행하세요."));
   if(state.origins.length>1)postReport(true,"초기 감염 지점 "+state.origins.length+"곳이 지도에 표시됩니다. 구조 거점과 방어 시설을 분산 배치하세요.");
 }
 
 function updateReports() {
   const t = state.time;
+  for(;reports.events<state.eventLog.length;reports.events++){
+    const event=state.eventLog[reports.events],area=areaName(map.nodes[event.n]);
+    if(event.kind==="warning"){
+      const text={outbreak:area+" 주변 추가 감염 의심. 보호 시설을 점검하세요.",support:"긴급 지원 예산이 곧 도착합니다.",shelter:"대피 시설 증원 지원을 준비 중입니다.",request:"시민 밀집 지역 구조 요청을 확인 중입니다."}[event.type];
+      postReport(true,text);continue;
+    }
+    const text={outbreak:event.value?area+"에서 추가 감염 "+number(event.value)+"명 발생.":area+"에서 추가 감염을 확인하지 못했습니다.",support:"긴급 예산 "+number(event.value)+" 지급.",shelter:area+" 대피 시설 수용량 "+number(event.value)+"명 확대.",request:event.value?area+" 시민 "+number(event.value)+"명 밀집. 구조 지원을 검토하세요.":"현재 추가 구조 요청이 없습니다."}[event.type];
+    postReport(true,text);notify(text);
+  }
   if (reports.rumors === 0 && t >= 1) {
     const origin = areaName(map.nodes[state.origin]);
     reports.rumors++;
@@ -257,7 +267,7 @@ function scenarioFor(cityMap, name, local) {
   const density = Math.max(600, Math.min(2200, Math.round((cityMap.usable.length * .72 + cityMap.buildings.length * .5) / 100) * 100));
   const population = local ? [900, 1500, 2400] : [Math.round(density * .65), density, Math.min(3000, Math.round(density * 1.45))];
   return {
-    crowdAI:true,
+    crowdAI:true,randomOps:true,
     title: local ? "보강천 양안 대피 작전" : name + " 도심 대피 작전",
     hint: local ? "교량 주변을 지키고 양쪽 도로에 대피 거점을 마련하세요." : "도로 연결망과 주요 교차로를 활용해 대피 거점을 확보하세요.",
     population,
@@ -302,11 +312,15 @@ function startMission() {
   update();
 }
 
-function reset() {
+function reset(newSeed=false) {
   audio?.stop("zombie.growl");
   infectionClusters = [];
   hoverNode = -1;
-  state = E.make(map, Number($("difficulty").value), Math.random, $("crowd-size").value);
+  const input=$("mission-seed");
+  if(newSeed||input.value===""||!Number.isInteger(Number(input.value))||Number(input.value)<0||Number(input.value)>4294967295)input.value=String(Math.floor(Math.random()*4294967296));
+  const seed=Number(input.value);
+  state = E.make(map, Number($("difficulty").value), E.seededRandom(seed), $("crowd-size").value);
+  state.seed=seed;
   paused = false;
   drag = null;
   $("result").hidden = true;
@@ -332,6 +346,9 @@ function update() {
   $("start").disabled = Boolean(loading) || state.phase !== "plan";
   $("load").disabled = $("load-coordinates").disabled = Boolean(loading);
   $("difficulty").disabled = Boolean(loading) || state.phase === "run";
+  $("mission-seed").disabled=Boolean(loading)||state.phase==="run";
+  $("new-mission").disabled=Boolean(loading)||state.phase==="run";
+  $("seed-note").textContent="작전 번호 "+state.seed+" · 같은 지도·난이도·군중 규모에서 재현 가능";
   $("crowd-size").disabled = Boolean(loading) || state.phase === "run" || !map.scenario?.crowdAI;
   const crowdNote=map.scenario?.crowdAI?"현재 모의 인구 "+number(state.total)+"명 · 대규모 모드는 기기 성능에 따라 느려질 수 있습니다.":"연습 맵은 기존 인구 규모를 사용합니다.";
   if($("crowd-note").textContent!==crowdNote)$("crowd-note").textContent=crowdNote;
@@ -350,7 +367,7 @@ function update() {
   }
   $("mission-title").textContent = map.scenario?.title || "연습 구조 작전";
   $("mission-detail").textContent = state.target
-    ? state.duration + "초 안에 " + number(state.target) + "명을 대피시키면 승리합니다. 시설 전개 " + E.coverageSeconds[state.difficulty] + "초. " + map.scenario.hint
+    ? state.duration + "초 안에 " + number(state.target) + "명을 대피시키면 승리합니다. 시설 전개 " + state.deploySeconds + "초. " + map.scenario.hint
     : state.duration + "초 안에 감염자를 모두 치료하면 승리합니다. 대피소로 시민을 보호하세요.";
   for (const button of tools) {
     const tool = button.dataset.tool;
@@ -554,7 +571,10 @@ function draw() {
       trace(ctx,map.buildings[i],true,-h*.48,-h*.7);ctx.fillStyle=["","#cc9a71b0","#d66d62c0","#e64b50dd"][level];ctx.fill();
     }
   }
-  if (state.phase === "run") drawThreat();
+  if (state.phase === "run") {
+    drawThreat();
+    for(const event of state.events){if(!event.warned||event.done||event.type!=="outbreak")continue;const p=map.nodes[event.n];ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle="#ffb86b";ctx.lineWidth=2;ctx.beginPath();circle(ctx,p,30);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#ffe3b6";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText("추가 감염 의심",p.x,p.y-36);ctx.restore();}
+  }
   if (state.phase === "plan") for(const [index,id] of state.origins.entries()) {
     const origin=map.nodes[id];
     ctx.beginPath();
@@ -817,7 +837,7 @@ function setTool(next) {
   const button = tools.find(item => item.dataset.tool === selected);
   $("tool-name").textContent = button.getAttribute("aria-label");
   $("tool-cost").textContent = E.costs[selected] ? "예산 " + E.costs[selected]
-    + (unitNames[selected] ? " · 전개 " + E.coverageSeconds[state.difficulty] + "초" : "") : "";
+    + (unitNames[selected] ? " · 전개 " + state.deploySeconds + "초" : "") : "";
   $("tool-help").textContent = prompts[selected];
   canvas.setAttribute("aria-describedby", "tool-help");
   for (const button of tools) button.setAttribute("aria-pressed", String(button.dataset.tool === selected));
@@ -902,7 +922,7 @@ canvas.addEventListener("pointerup", event => {
     notify(confirmations[selected] || $("tool-name").textContent + " 배치");
     const unit = state.units.at(-1);
     if (unitNames[selected] && unit?.type === selected) {
-      postReport(true, unitArea(unit) + "에 " + unitNames[selected] + " 배치. " + E.coverageSeconds[state.difficulty] + "초에 걸쳐 전개됩니다.");
+      postReport(true, unitArea(unit) + "에 " + unitNames[selected] + " 배치. " + state.deploySeconds + "초에 걸쳐 전개됩니다.");
     } else if (selected === "truck" || selected === "helicopter") {
       postReport(true, areaName(map.nodes[state.vehicles.at(-1).target]) + "에 " + (selected === "truck" ? "구조차" : "헬기") + "를 보냈습니다.");
     } else if (selected === "remove") postReport(true, "시설 한 곳의 배치를 취소했습니다.");
@@ -937,6 +957,8 @@ $("difficulty").onchange = () => { if (!loading && state.phase !== "run") reset(
 $("crowd-size").onchange = () => { if (!loading && state.phase !== "run") reset(); };
 $("reset").onclick = () => { if (!loading) { reset(); showSettings(false); } };
 $("replay").onclick = () => reset();
+$("new-mission").onclick=()=>{if(!loading&&state.phase!=="run"){reset(true);showSettings(false);}};
+$("mission-seed").onchange=()=>{if(!loading&&state.phase!=="run")reset();};
 $("start").onclick = startMission;
 $("sound").onclick = () => {
   if (!audio) return;
