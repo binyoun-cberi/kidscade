@@ -128,6 +128,7 @@ function startReports() {
   postReport(true, state.target
     ? "대피 목표는 " + number(state.target) + "명입니다. 준비 단계에서 대피 시설을 지정하세요."
     : "감염자를 모두 치료하면 승리합니다. 작전 시작 전에 시민을 보호할 시설을 준비하세요.");
+  if(state.origins.length>1)postReport(true,"초기 감염 지점 "+state.origins.length+"곳이 지도에 표시됩니다. 구조 거점과 방어 시설을 분산 배치하세요.");
 }
 
 function updateReports() {
@@ -551,8 +552,8 @@ function draw() {
     }
   }
   if (state.phase === "run") drawThreat();
-  const origin = map.nodes[state.origin];
-  if (state.phase === "plan") {
+  if (state.phase === "plan") for(const [index,id] of state.origins.entries()) {
+    const origin=map.nodes[id];
     ctx.beginPath();
     circle(ctx, origin, 28);
     ctx.lineWidth = 3;
@@ -561,7 +562,7 @@ function draw() {
     ctx.fillStyle = "#ffe0e4";
     ctx.font = "bold 13px system-ui";
     ctx.textAlign = "center";
-    ctx.fillText("최초 감염", origin.x, origin.y - 34);
+    ctx.fillText(state.origins.length>1?"감염 지점 "+(index+1):"최초 감염", origin.x, origin.y - 34);
   }
   for (const unit of state.units) {
     const p = map.nodes[unit.n];
