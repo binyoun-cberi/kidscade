@@ -4,6 +4,7 @@
 const { spawnSync } = require('node:child_process');
 
 const TEST_FILES = [
+  "tests/deploy-freshness.test.cjs",
   "tests/another-earth-event-focus.test.mjs",
   "tests/picture-slide.test.mjs",
   "tests/return-nudge.test.cjs",
