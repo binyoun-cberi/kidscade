@@ -1,4 +1,5 @@
 import {validRoute,tickWaterway,rainRoute,seedRainBasin} from './waterway.mjs';
+import {tickGenerator} from './generator.mjs';
 const $=id=>document.getElementById(id);
 const grid=window.MatterGrid;
 const stage=$('stage'),cursor=$('cursor');
@@ -18,11 +19,11 @@ const defaults={wind:0,sun:54,gravity:'down',view:'normal'};
 let settings={...defaults},workshop=null,workshopPromise=null,mode='matter',modeRequest=0;
 const selected={matter:'sand',mechanics:'water'},group={matter:'자연',mechanics:'재료'};
 const dirty={matter:false,mechanics:false},paused={matter:false,mechanics:false};
-let route={intake:null,outlet:null,open:false},placing=null,routeFrame=0,flowState='closed';
+let route={intake:null,outlet:null,open:false},placing=null,routeFrame=0,flowState='closed',powerState='off';
 const linked=()=>validRoute(route,grid.width,grid.height);
-const portMode=k=>k==='intake'?'matter':'mechanics';
+const portMode=k=>k==='outlet'?'mechanics':'matter';
 const reverse=()=>route.direction==='reverse';
-const portName=k=>(k==='intake')!==reverse()?'물 받는 곳':'물 나오는 곳';
+const portName=k=>k==='power'?'발전 단자':(k==='intake')!==reverse()?'물 받는 곳':'물 나오는 곳';
 let tool=null, pointer=null, keyboard={x:144,y:90}, heldAt=0, nextStep=false, ghost=null;
 const list=()=>mode==='matter'?data:parts;
 const label=key=>Object.values(data).flat().find(x=>x[0]===key)?.[1]||({sapling:'새싹'})[key]||'변화한 물질';
@@ -102,7 +103,17 @@ function syncRoute(){
     marker.textContent=portName(k);
   }
   marker.dataset.flow=String(route.open&&flowState==='flow'&&!paused[mode]);
-  for(const key of ['intake','outlet']){
+  const powerMarker=$('power-marker');
+  powerMarker.hidden=mode!=='matter'||!route.power;
+  if(route.power){
+    powerMarker.style.left=route.power.x/grid.width*100+'%';
+    powerMarker.style.top=route.power.y/grid.height*100+'%';
+  }
+  powerMarker.dataset.flow=String(route.open&&powerState==='power'&&!paused[mode]);
+  $('power-state').textContent=!route.power?'구리선 위에 발전 단자를 놓아 보세요.':!route.open?'물길을 열면 발전도 연결돼요.':paused[mode]?'발전 실험이 멈췄어요.':({power:'발전 중 · 구리선으로 전기가 흘러요.',still:'물레방아가 돌아가기를 기다려요.',wire:'발전 단자 아래에 구리선을 그려 주세요.'})[powerState]||'발전 연결 준비 중';
+  $('place-power').disabled=!linked();
+  $('remove-power').disabled=!route.power;
+  for(const key of ['intake','outlet','power']){
     const b=$('place-'+key);
     b.textContent=portName(key)+(route[key]?' 옮기기':' 놓기');
     b.setAttribute('aria-pressed',String(placing===key));
@@ -119,22 +130,23 @@ function syncRoute(){
 function savePort(p){
   const k=placing;
   route[k]={x:Math.min(grid.width-1,Math.max(0,Math.floor(p.x))),y:Math.min(grid.height-1,Math.max(0,Math.floor(p.y)))};
-  placing=null;flowState='closed';dirty[mode]=true;syncRoute();
+  placing=null;flowState='closed';powerState='off';dirty[mode]=true;syncRoute();
   status(portName(k)+'을 놓았어요.');
 }
-for(const k of ['intake','outlet'])$('place-'+k).onclick=async()=>{
+for(const k of ['intake','outlet','power'])$('place-'+k).onclick=async()=>{
   if(placing===k){placing=null;syncRoute();return;}
   if(!await switchMode(portMode(k)))return;
   end();placing=k;$('waterway').open=true;syncRoute();stage.focus();
 };
+$('remove-power').onclick=()=>{route.power=null;placing=null;powerState='off';dirty.matter=true;syncRoute();};
 $('direction').onchange=()=>{
   route.direction=$('direction').value;
-  route.open=false;placing=null;routeFrame=0;flowState='closed';
+  route.open=false;placing=null;routeFrame=0;flowState='closed';powerState='off';
   dirty.matter=dirty.mechanics=true;syncRoute();
 };
 $('flow').onclick=()=>{
   if(!linked())return;
-  placing=null;route.open=!route.open;routeFrame=0;flowState='closed';
+  placing=null;route.open=!route.open;routeFrame=0;flowState='closed';powerState='off';
   if(route.open)paused[mode==='matter'?'mechanics':'matter']=paused[mode];
   dirty.matter=dirty.mechanics=true;syncRoute();
 };
@@ -206,7 +218,9 @@ function advanceScene(engine,n){
     if(++routeFrame%3===0){
       const state=tickWaterway(grid,workshop,route);
       if(state==='flow')dirty.matter=dirty.mechanics=true;
-      if(flowState!==state){flowState=state;syncRoute();}
+      const power=tickGenerator(grid,workshop,route);
+      if(power==='power')dirty.matter=dirty.mechanics=true;
+      if(flowState!==state||powerState!==power){flowState=state;powerState=power;syncRoute();}
     }
     workshop.advance();
   }
@@ -248,25 +262,29 @@ function replaceConfirm(target=mode){
   return new Promise(resolve=>d.addEventListener('close',()=>resolve(d.returnValue==='replace'),{once:true}));
 }
 function disconnect(which){
-  route[which==='matter'?'intake':'outlet']=null;route.open=false;placing=null;flowState='closed';syncRoute();
+  route[which==='matter'?'intake':'outlet']=null;route.power=null;route.open=false;placing=null;flowState='closed';powerState='off';syncRoute();
 }
 function fresh(){end();disconnect(mode);if(mode==='matter'){grid.clear();settings={...defaults};applySettings();}else workshop.reset();dirty[mode]=false;}
 $('examples').onclick=()=>{
   const list=$('example-list');list.replaceChildren();
-  for(const [key,name,desc] of [...exampleSets[mode],['rain-route','빗물로 물레방아 돌리기','빗물을 수로에 모아 다른 실험판의 물레방아로 보내요. 두 실험판이 바뀌어요.']]){
+  for(const [key,name,desc] of [...exampleSets[mode],['rain-route','빗물로 물레방아 돌리기','빗물을 수로에 모아 다른 실험판의 물레방아로 보내요. 두 실험판이 바뀌어요.'],['hydro-route','빗물로 전구 켜기','물레방아 회전으로 구리선에 전기를 보내요.']]){
     const b=document.createElement('button'),small=document.createElement('small');
     small.textContent=desc;b.append(document.createTextNode(name),small);b.dataset.example=key;
     b.onclick=async()=>{
       $('example-dialog').close();
-      if(key==='rain-route'){
+      if(key==='rain-route'||key==='hydro-route'){
         if(!await replaceConfirm('waterway'))return;
         try{await initWorkshop();}catch{status('기계 실험을 열지 못했어요.');return;}
         await switchMode('matter');end();grid.clear();settings={...defaults};applySettings();seedRainBasin(grid);
-        workshop.example('bridge-wheel');route=rainRoute();placing=null;routeFrame=0;flowState='closed';
-        titles.matter='빗물 수로';titles.mechanics='빗물 물레방아';
+        workshop.example('bridge-wheel');route=rainRoute();placing=null;routeFrame=0;flowState='closed';powerState='off';
+        if(key==='hydro-route'){
+          grid.seedRect('copper',20,16,76,1);grid.seedRect('bulb',96,14,6,5);
+          route.power={x:20,y:16};
+        }
+        titles.matter=key==='hydro-route'?'빗물 발전소':'빗물 수로';titles.mechanics='빗물 물레방아';
         $('scene-title').textContent=titles.matter;$('waterway').open=true;
         dirty.matter=dirty.mechanics=true;syncRoute();
-        status('물길을 열고 기계 실험에서 물레방아를 확인해 보세요.');
+        status(key==='hydro-route'?'물길을 열고 물레방아가 돌 때 구리선과 전구를 관찰해 보세요.':'물길을 열고 기계 실험에서 물레방아를 확인해 보세요.');
         return;
       }
       if(!await replaceConfirm())return;
@@ -337,8 +355,8 @@ async function restore(text){
       if(!await replaceConfirm('waterway'))return;
       await switchMode(o.active);end();
       grid.restore(o.grid);w.restore(o.workshop);restoreSettings(o.settings);
-      route={intake:o.route.intake,outlet:o.route.outlet,open:o.route.open,direction:o.route.direction??'forward'};
-      routeFrame=0;flowState='closed';placing=null;
+      route={intake:o.route.intake,outlet:o.route.outlet,open:o.route.open,direction:o.route.direction??'forward',power:o.route.power??null};
+      routeFrame=0;flowState='closed';powerState='off';placing=null;
       for(const key of ['matter','mechanics']){titles[key]=titleOf(o.titles?.[key]);dirty[key]=false;paused[key]=true;}
       $('scene-title').textContent=titles[mode];$('waterway').open=true;syncPlay();syncRoute();
       status('물길 작품을 불러왔어요. 다시 시작을 누르면 물이 움직여요.');

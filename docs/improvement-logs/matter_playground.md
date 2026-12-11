@@ -3,10 +3,10 @@
 - 게임 ID: `matter_playground`
 - 주요 코드: `games/matter-playground/`
 - 시작 기준: `main` 0d7b215a2ead0b8840b618e786eb11e8964b6c93
-- 최신 상태: **부분 검증** (역방향 물길 모의 테스트 통과, 실제 LiquidFun 및 브라우저 재검증 필요)
+- 최신 상태: **부분 검증** (발전 연결 모듈의 모의 테스트 6/6 통과, 실제 엔진·브라우저 재검증 필요)
 - 마지막 갱신일: 2026-12-12
 - 확정된 요구: 점수·제한 시간·미션이 없는 한글 자유 실험장. 기존 공개 엔진 재사용, 브라우저 안에서만 계산, 모드 간 연결은 별도로 검증.
-- 다음 시작점: 실제 LiquidFun에서 역방향 물길, 고무 제외, 저장 복원 및 실물 갤럭시탭 성능을 검증.
+- 다음 시작점: 실제 LiquidFun 역방향 물길 및 회전→구리선→전구 검증 후 전기 펌프/스위치 설계. 갤럭시탭 실측 필요.
 
 ## 현재 남은 문제
 
@@ -64,3 +64,10 @@
 - 변경: waterway.mjs, mechanics.mjs, app.mjs, index.html, tests/matter-playground.test.cjs, 로그 및 INDEX.
 - 검증 1: 로컬 Node 22에서 독립 물길 모듈과 모의 엔진 테스트 5개 중 4개 통과, 경계 테스트 자료의 y 좌표(36)가 테스트 높이(30)를 벗어나 실패. 검증 2: 테스트 높이를 40으로 수정하여 5/5 통과. 실제 Aether 격자를 사용하는 회귀 테스트를 PR에 추가했으나 전체 저장소 로컬 clone은 DNS 제한으로 불가하여 미실행. 실제 LiquidFun, UI·저장 왕복 및 실기기 미검증. 기존 엔진 파일은 변경하지 않음.
 - 브랜치 `dot/matter-playground`, [PR #782](https://github.com/binyoun-cberi/kidscade/pull/782) 후속 변경. main 병합·Cloudflare 배포 없음. 다음: 실제 엔진에서 9개 이동·고무 제외 및 물길 방향 저장 복원 확인. 물질 추가, 복합 기계, 단일 공간 통합은 미완료.
+
+### 2026-12-12 — 물레방아 발전 연결
+
+- 요청: 계속 개발. PR #782 head `58123f515160ee50edb783ad014a61791aac29f2`, main 브랜치 조회 `55c6f01caa6f8d1ab0e31e8223d5b7945ce51f69` (PR 메타데이터 base는 `0d7b215`로 표시, 병합 상태는 재확인 필요). 기존 PR 브랜치만 사용.
+- LiquidFun의 실제 물레방아 각속도와 Aether Sand의 기존 구리 전하 전파를 연결. 새 단자 배치/해제, 상태 표시, 빗물 발전 예제, 기존 저장과 호환되는 선택적 power 좌표. 물길 개방 시만 작동하며 어떤 물레방아든 0.35 rad/s 이상 회전하면 단자가 전하를 공급하는 놀이 모형. 실제 전압·부하·발전 에너지량은 모델링하지 않음. Aether 원본 물리 알고리즘은 그대로이고 Kidscade 어댑터만 추가.
+- 로컬 Node v22.16.0에서 `node --test /tmp/matter-generator/generator.test.mjs` 6/6 통과(회전·정지·비정상 속도·구리 없음·닫힘·구버전). 독립 발전 모듈을 검증했으며 전체 저장소 git ls-remote는 DNS 실패. 실제 격자 회귀 테스트는 PR에 추가, 아직 실행 미확인. LiquidFun WASM, 실제 전구 점등·저장 왕복·브라우저·실기기 미검증. 이전 head의 quality audit 및 Destiny Dice smoke 성공, architecture 진행 중으로 조회.
+- 변경: generator.mjs, waterway.mjs, mechanics.mjs, app.mjs, index.html, style.css, vendor/aether.js(어댑터), tests/matter-playground.test.cjs, 로그/INDEX. [PR #782](https://github.com/binyoun-cberi/kidscade/pull/782) 후속 변경. main 병합 및 배포 없음. 다음: 실제 발전 동작 검증 후 펌프·스위치. 물질 확장과 복합 기계는 미완료.

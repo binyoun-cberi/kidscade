@@ -14,13 +14,15 @@
 <section class="board" aria-label="실험판">
 <div class="board-head"><span><i></i> <b id="scene-title">빈 실험판</b></span><div id="scene-bar"><button id="play" aria-pressed="false">⏸ 멈추기</button><button id="step" disabled>한 단계</button></div></div>
 <div id="stage" tabindex="0" aria-label="실험판. 방향키로 커서를 움직이고 스페이스로 놓을 수 있어요.">
-<canvas id="sim"></canvas><canvas id="glow" aria-hidden="true"></canvas><canvas id="physics" width="864" height="540" hidden></canvas><span id="cursor" hidden></span><span id="water-marker" hidden aria-hidden="true"></span>
+<canvas id="sim"></canvas><canvas id="glow" aria-hidden="true"></canvas><canvas id="physics" width="864" height="540" hidden></canvas><span id="cursor" hidden></span><span id="water-marker" hidden aria-hidden="true"></span><span id="power-marker" hidden aria-hidden="true">발전</span>
 </div>
 <div class="readout"><p id="hint">물질을 골라 실험판에 손가락으로 그려 보세요.</p><output id="probe"></output></div>
 <details id="waterway"><summary>두 실험판을 잇는 물길</summary>
 <div class="rows"><label>물길 방향 <select id="direction"><option value="forward">물질 → 기계</option><option value="reverse">기계 → 물질</option></select></label></div>
 <div class="actions"><button id="place-intake" type="button" aria-pressed="false">물 받는 곳 놓기</button><button id="place-outlet" type="button" aria-pressed="false">물 나오는 곳 놓기</button><button id="flow" type="button" disabled>물길 열기</button><button id="route-load" type="button">물길 작품 불러오기</button></div>
 <p id="flow-state">두 실험판에 물길의 시작과 끝을 놓아 보세요.</p>
+<div class="actions"><button id="place-power" type="button" aria-pressed="false" disabled>발전 단자 놓기</button><button id="remove-power" type="button" disabled>발전 연결 해제</button></div>
+<p id="power-state">구리선 위에 발전 단자를 놓아 보세요.</p>
 </details>
 <nav class="actions" aria-label="작품 관리">
 <button id="examples">예제 열기</button><button id="save">작품 저장</button><button id="load">불러오기</button><button id="file-save">파일 내보내기</button><button id="file-open">파일 열기</button><input type="file" id="file" accept=".json,application/json" hidden><button id="clear" class="subtle">새 실험판</button>

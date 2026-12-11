@@ -252,6 +252,7 @@ export async function makeWorkshop(canvas) {
   reset();
   return {
     reset,action,draw,example,release,snapshot,restore,validate,acceptWater,moveWater,
+    wheelSpeed(){let speed=0;for(const t of things)if(t.key==='wheel')speed=Math.max(speed,Math.abs(t.body.GetAngularVelocity()));return speed;},
     waterRoom(){return LIMIT-tank.GetParticleCount();},
     move(x,y){if(grab)grab.joint.SetTarget(vector(x,y));},
     advance(n=1){for(let i=0;i<n;i++)world.Step(1/60,6,2,2);},

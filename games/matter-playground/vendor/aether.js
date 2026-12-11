@@ -2508,6 +2508,13 @@
       const i=(y|0)*W+(x|0);
       return { id:grid[i], key:Object.keys(keys).find(k=>keys[k]===grid[i]), temp:Math.round(temp[i]), pressure:Math.round(pres[i]),charge:charge[i] };
     },
+    // Kidscade generator terminal: reuse the engine's existing charge field.
+    energizeCopper(x,y){
+      if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=W||y<0||y>=H)return false;
+      const i=y*W+x;
+      if(grid[i]!==COPPER)return false;
+      charge[i]=6;markChargeDirty();expandActive(x,y,x,y);return true;
+    },
     moveWater(x,y,n,accept){
       const hits=[];
       for(let j=y+3;j>=y-3&&hits.length<n;j--){

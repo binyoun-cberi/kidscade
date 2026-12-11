@@ -159,3 +159,34 @@ test('reverse waterway returns ordinary water without replacing occupied cells',
   assert.ok(cells.every(([x,y])=>x>=0&&y>=0));
   assert.equal(tickWaterway(g,workshop,{...route,open:false}),'closed');
 });
+
+
+test('waterwheel generator requires a rotating wheel and an actual copper terminal',async()=>{
+  const {tickGenerator}=await import('../games/matter-playground/generator.mjs');
+  const {validRoute}=await import('../games/matter-playground/waterway.mjs');
+  const g=makeGrid(),route={intake:{x:50,y:70},outlet:{x:110,y:25},open:true,power:{x:60,y:90}};
+  let speed=0;
+  const workshop={wheelSpeed:()=>speed};
+  assert.equal(validRoute(route,g.width,g.height),true);
+  assert.equal(validRoute({...route,power:{x:288,y:0}},g.width,g.height),false);
+  assert.equal(validRoute({...route,power:undefined},g.width,g.height),true);
+  g.seedRect('copper',60,90,40,1);
+  g.seedRect('wood',60,89,1,1);
+  g.seedRect('bulb',100,89,4,3);
+  assert.equal(tickGenerator(g,workshop,route),'still');
+  assert.equal(g.read(60,90).charge,0);
+  speed=.7;
+  const temperature=g.read(60,89).temp;
+  assert.equal(tickGenerator(g,workshop,route),'power');
+  assert.equal(g.read(60,90).charge,6);
+  assert.equal(g.read(60,89).temp,temperature);
+  let reached=false;
+  for(let i=0;i<60;i++){
+    if(i%3===0)tickGenerator(g,workshop,route);
+    g.advance();
+    if(g.read(92,90).charge>0)reached=true;
+  }
+  assert.ok(reached);
+  assert.equal(tickGenerator(g,workshop,{...route,open:false}),'off');
+  assert.equal(tickGenerator(g,workshop,{...route,power:{x:60,y:89}}),'wire');
+});

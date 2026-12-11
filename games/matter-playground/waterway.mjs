@@ -3,7 +3,8 @@ const validPoint=(p,w,h)=>p!==null&&typeof p==='object'&&Number.isInteger(p.x)&&
 
 export function validRoute(route,w,h){
   return route && ['intake','outlet'].every(k=>validPoint(route[k],w,h))&&typeof route.open==='boolean'&&
-    (route.direction===undefined||['forward','reverse'].includes(route.direction));
+    (route.direction===undefined||['forward','reverse'].includes(route.direction))&&
+    (route.power==null||validPoint(route.power,w,h));
 }
 
 export function returnCells(grid,x,y,n){

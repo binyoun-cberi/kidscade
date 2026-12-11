@@ -13,6 +13,9 @@ dialog{background:#14263a;color:var(--ink);border:1px solid var(--edge);border-r
 #waterway{margin:4px 0 10px}#waterway summary{padding:7px 4px;font-size:.85rem;font-weight:750}
 #waterway[open]{background:#0d1d2d;border:1px solid var(--edge);border-radius:10px;padding:3px 6px}
 #waterway p{font-size:.8rem;color:var(--muted);padding:6px 2px 2px}
-#water-marker{position:absolute;z-index:1;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
+#water-marker,#power-marker{position:absolute;z-index:1;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
   font-size:.67rem;font-weight:800;color:#eafaff;background:#10344bef;border:1px solid #8addff;border-radius:99px;padding:3px 6px;box-shadow:0 0 0 3px #87dcff45}
 #water-marker[data-flow=true]{background:#08729a;border-color:#e7faff}
+
+#power-marker{background:#493c19;color:#fff1be;border-color:#e0b65b;box-shadow:0 0 0 3px #e0b65b45}
+#power-marker[data-flow=true]{background:#94731c;color:white;border-color:#ffecad}
