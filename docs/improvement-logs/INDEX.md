@@ -23,6 +23,8 @@
 | `zombie_rescue` | 우리 동네 좀비 대소동 | [개선 이력](./zombie_rescue.md) | 증평 대피 목표, 점진 전개 및 상황 채팅 |
 | `korea_puzzle` | K-퍼즐 지도 맞추기 | [개선 이력](./korea_puzzle.md) | 세계 전체 작은 나라 이름·태블릿 터치 확인 |
 
+| `yi_sun_sin` | 이순신 | [개선 이력](./yi_sun_sin.md) | 무한 해전 브라우저·태블릿 플레이 및 밸런스 검수 |
+
 작성법: [README](./README.md) · [템플릿](./TEMPLATE.md)
 
 ## 게임 공통 기능
