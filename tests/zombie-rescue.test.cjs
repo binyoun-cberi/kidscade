@@ -229,6 +229,6 @@ test('rotated/tilted camera maps touch coordinates back to the original roads',(
 });
 test('building height preserves explicit heights and high-rise differences',()=>{
  assert(CityCamera.height({'building:levels':25},1)>CityCamera.height({'building:levels':2},1)*5);
- assert.equal(CityCamera.height({height:'40'},1),21.2);
+ assert(Math.abs(CityCamera.height({height:'40'},1)-21.2)<1e-9);
  assert(CityCamera.height({building:'apartments'},1)>CityCamera.height({building:'house'},1));
 });
