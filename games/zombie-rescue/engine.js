@@ -51,9 +51,13 @@ const ZombieRescue = (function engine(){
  }
  function practice(){let elements=[],id=0;for(let y=0;y<11;y++)for(let x=0;x<11;x++){let n=y*11+x;const p=(x,y)=>({lat:(5-y)*.001,lon:(x-5)*.001});if(x<10)elements.push({type:"way",nodes:[n,n+1],geometry:[p(x,y),p(x+1,y)],tags:{highway:"residential"}});if(y<10)elements.push({type:"way",nodes:[n,n+11],geometry:[p(x,y),p(x,y+1)],tags:{highway:"residential"}});if(x<10&&y<10)for(let j=0;j<3;j++)for(let k=0;k<2;k++){let a=x+.13+j*.25,b=y+.17+k*.34;elements.push({type:"way",id:++id,geometry:[p(a,b),p(a+.18,b),p(a+.18,b+.22),p(a,b+.22),p(a,b)],tags:{building:"yes"}})}}return graph(elements,0,0)}
  // Real-city scenarios begin at several separated outbreak sites. Practice retains one.
- function outbreakSites(map,origin,difficulty,initial){
-  const sites=[origin],target=Math.min(initial,[3,4,5][difficulty]);
-  const center=map.nodes[origin],radius=[145,190,235][difficulty],minGap=85;
+ function seededRandom(seed){
+  let n=seed>>>0;return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296};
+ }
+ function outbreakSites(map,origin,difficulty,initial,random=null){
+  const range=[[1,3],[3,5],[4,8]][difficulty];
+  const sites=[origin],target=Math.min(initial,random?range[0]+Math.floor(random()*(range[1]-range[0]+1)):[3,4,5][difficulty]);
+  const center=map.nodes[origin],radius=random?[200,300,420][difficulty]:[145,190,235][difficulty],minGap=85;
   for(let k=1;k<target;k++){
    let best=-1,score=-Infinity;
    for(const n of map.usable){
@@ -61,7 +65,8 @@ const ZombieRescue = (function engine(){
     if(d>radius||d<minGap)continue;
     const gap=Math.min(...sites.map(i=>Math.hypot(p.x-map.nodes[i].x,p.y-map.nodes[i].y)));
     if(gap<minGap)continue;
-    if(gap>score){score=gap;best=n}
+    const rank=gap*(random?.()*.35+.825||1);
+    if(rank>score){score=rank;best=n}
    }
    if(best<0)break;sites.push(best);
   }
@@ -72,10 +77,62 @@ const ZombieRescue = (function engine(){
   const factor=scenario?.crowdAI?({large:10/3,massive:20/3}[crowd]||1):1;
   const total=factor===1?base:Math.min(20000,Math.round(base*factor/100)*100);
   const scale=total/base;
-  const initial=Math.min(total,Math.round((scenario?.infected[difficulty]??16+12*difficulty)*scale));
-  const origin=pick(map.spawnNodes?.length?map.spawnNodes:map.usable),origins=scenario?.crowdAI?outbreakSites(map,origin,difficulty,initial):[origin];for(let i=0;i<total;i++){const n=i<initial?origins[i%origins.length]:pick(map.usable);agents.push({n,next:n,t:0,kind:i<initial?"z":"c",offset:random()*6-3})}
+  const varied=!!scenario?.randomOps;
+  const initial=Math.min(total,Math.max(1,Math.round((scenario?.infected[difficulty]??16+12*difficulty)*scale*(varied?1+(random()-.5)*[.26,.32,.4][difficulty]:1))));
+  const origin=pick(map.spawnNodes?.length?map.spawnNodes:map.usable),origins=scenario?.crowdAI?outbreakSites(map,origin,difficulty,initial,varied?random:null):[origin];
+  const hotspots=varied&&difficulty>0?Array.from({length:difficulty+2},()=>{const n=pick(map.usable),p=map.nodes[n];return map.usable.filter(k=>{const q=map.nodes[k];return (q.x-p.x)**2+(q.y-p.y)**2<95**2})}):[];
+  for(let i=0;i<total;i++){
+   const n=i<initial?origins[i%origins.length]:hotspots.length&&random()<[0,.22,.38][difficulty]?pick(pick(hotspots)):pick(map.usable);
+   agents.push({n,next:n,t:0,kind:i<initial?"z":"c",offset:random()*6-3,speed:varied&&difficulty>0?1+(random()-.5)*[0,.30,.45][difficulty]:1});
+  }
+  const duration=scenario?.duration??100,events=varied?makeEvents(map,difficulty,duration,random,total):[];
+  const deploySeconds=varied?Math.round(coverageSeconds[difficulty]*(1+(difficulty?random()-.5:0)*[0,.16,.26][difficulty])*10)/10:coverageSeconds[difficulty];
   const target=scenario?.target[difficulty]??0;
-  return {map,agents,units:[],budget:Math.round((scenario?.budget??800)*Math.sqrt(scale)),duration:scenario?.duration??100,target:scale===1?target:Math.round(target*Math.sqrt(scale)/10)*10,difficulty,time:0,phase:"plan",total,initial,random,origin,origins,charges:2,rescued:0,cured:0,infections:0,lastInfection:null,transportStops:0,lastTransportStop:null,vehicles:[],blocked:new Set(),routing:null,crowdAI:!!scenario?.crowdAI,crowdFields:null,crowdRefresh:0};
+  return {map,agents,units:[],budget:Math.round((scenario?.budget??800)*Math.sqrt(scale)),duration,target:scale===1?target:Math.round(target*Math.sqrt(scale)/10)*10,difficulty,time:0,phase:"plan",total,initial,random,origin,origins,charges:2,rescued:0,cured:0,infections:0,lastInfection:null,transportStops:0,lastTransportStop:null,vehicles:[],blocked:new Set(),routing:null,crowdAI:!!scenario?.crowdAI,crowdFields:null,crowdRefresh:0,events,eventLog:[],deploySeconds};
+ }
+ function makeEvents(map,difficulty,duration,random,total){
+  const amount=difficulty===0?0:difficulty===1?Math.floor(random()*3):2+Math.floor(random()*4),events=[];
+  const types=["outbreak","support","shelter","request"];
+  for(let i=0;i<amount;i++){
+   const type=difficulty===2&&i===0?"outbreak":types[Math.floor(random()*types.length)];
+   const at=Math.round(duration*(.18+.52*(i+random()*.65)/Math.max(1,amount)));
+   const n=map.usable[Math.floor(random()*map.usable.length)];
+   events.push({type,at,n,lead:difficulty===1?8:5,limit:Math.max(3,Math.min(80,Math.round(total*(difficulty===1?.006:.009)))),warned:false,done:false});
+  }
+  return events;
+ }
+ function protectedAt(s,p){
+  return s.units.some(u=>u.progress>0&&["shelter","zone","guard","beacon","checkpoint"].includes(u.type)&&
+   (u.type==="zone"?inZone(p,coveragePath(s,u)):(p.x-s.map.nodes[u.n].x)**2+(p.y-s.map.nodes[u.n].y)**2<(coverageRadii[u.type]*u.progress)**2));
+ }
+ function updateEvents(s){
+  for(const event of s.events){
+   if(event.done)continue;
+   if(!event.warned&&s.time>=event.at-event.lead-1e-8){event.warned=true;s.eventLog.push({kind:"warning",type:event.type,n:event.n,at:event.at,time:s.time})}
+   if(s.time<event.at-1e-8)continue;
+   event.done=true;
+   let value=0;const p=s.map.nodes[event.n];
+   if(event.type==="support"){
+    value=s.difficulty===2?180:220;s.budget+=value;
+   }else if(event.type==="shelter"){
+    const unit=s.units.filter(u=>u.capacity>0).sort((a,b)=>a.capacity-a.used-(b.capacity-b.used))[0];
+    if(unit){value=35;unit.capacity+=value;s.routing=null;event.n=unit.n}
+    else{value=180;s.budget+=value;event.type="support"}
+   }else if(event.type==="outbreak"){
+    // Convert nearby unprotected citizens only; never spawn or infect evacuees.
+    for(const a of s.agents){if(value>=event.limit)break;if(a.kind!=="c")continue;const q=pos(s,a);
+     if((q.x-p.x)**2+(q.y-p.y)**2>120**2||protectedAt(s,q))continue;
+     a.kind="z";s.infections++;s.lastInfection=q;value++;
+    }
+    if(value)s.crowdFields=null;
+   }else if(event.type==="request"){
+    // Report an actual cluster, not a fabricated rescue request.
+    const groups=new Map();
+    for(const a of s.agents)if(a.kind==="c"){const q=pos(s,a),key=Math.floor(q.x/60)+","+Math.floor(q.y/60);const group=groups.get(key)||{n:a.n,count:0};group.count++;groups.set(key,group)}
+    const best=[...groups.values()].sort((a,b)=>b.count-a.count)[0];if(best){event.n=best.n;value=best.count}
+   }
+   s.eventLog.push({kind:"resolved",type:event.type,n:event.n,value,time:s.time});
+  }
  }
  function near(map,x,y){let best=-1,d=Infinity;for(const i of map.usable){const n=map.nodes[i],v=(x-n.x)**2+(y-n.y)**2;if(v<d){d=v;best=i}}return d<=55**2?best:-1}
  function place(s,type,n){if(!["plan","run"].includes(s.phase)||!["shelter","guard","beacon","checkpoint"].includes(type)||!s.map.usable.includes(n)||s.budget<costs[type]||s.units.some(u=>u.n===n))return false;s.budget-=costs[type];s.units.push({type,n,capacity:type==="shelter"?85:0,used:0,progress:0});s.routing=null;return true}
@@ -164,7 +221,7 @@ const ZombieRescue = (function engine(){
   for(const unit of s.units){
    if(unit.progress===1)continue;
    if(unit.progress===0&&unit.capacity)s.routing=null;
-   unit.progress=Math.min(1,unit.progress+dt/coverageSeconds[s.difficulty]+1e-12);
+   unit.progress=Math.min(1,unit.progress+dt/s.deploySeconds+1e-12);
    if(unit.type!=="wall")continue;
    while(unit.activeEdges<unit.edges.length&&unit.edges[unit.activeEdges].at<=unit.progress){
     s.blocked.add(unit.edges[unit.activeEdges++].key);
@@ -366,7 +423,7 @@ const ZombieRescue = (function engine(){
    a.t=0;
   }
  }
- function tick(s,dt){if(s.phase!=="run")return;s.time=s.time+dt>=s.duration-1e-9?s.duration:s.time+dt;growCoverage(s,dt);moveVehicles(s,dt);const distances=field(s),active=s.agents.filter(a=>a.kind==="c"||a.kind==="z");
+ function tick(s,dt){if(s.phase!=="run")return;s.time=s.time+dt>=s.duration-1e-9?s.duration:s.time+dt;growCoverage(s,dt);updateEvents(s);moveVehicles(s,dt);const distances=field(s),active=s.agents.filter(a=>a.kind==="c"||a.kind==="z");
   refreshCrowd(s);
   const facilities=s.units.filter(u=>u.type!=="wall"&&u.progress>0).map(u=>({u,p:s.map.nodes[u.n],radius2:(coverageRadii[u.type]*u.progress)**2,zone:u.type==="zone"?coveragePath(s,u):null}));
   const hasContact=infectionIndex(s,active);
@@ -382,13 +439,13 @@ const ZombieRescue = (function engine(){
    }
    if(a.kind==="safe")continue;
    if(a.kind==="c"&&!protectedBy&&hasContact(p)&&s.random()<dt*(.8+.35*s.difficulty)){a.kind="z";s.infections++;s.lastInfection=p}
-   advance(s,a,dt*(a.kind==="z"?zombieSpeed[s.difficulty]:40),distances);
+   advance(s,a,dt*(a.kind==="z"?zombieSpeed[s.difficulty]*(a.speed??1):40),distances);
   }
-  const c=count(s);if((c.z===0&&c.safe>=s.target&&!s.vehicles.length)||c.c===0||s.time>=s.duration)s.phase="end";
+  const c=count(s);if((c.z===0&&c.safe>=s.target&&!s.vehicles.length&&!s.events.some(event=>!event.done&&event.type==="outbreak"))||c.c===0||s.time>=s.duration)s.phase="end";
  }
  function won(s, population=count(s)){
   return s.target>0?population.safe>=s.target:population.z===0;
  }
- return {costs,graph,practice,make,near,place,remove,placeArea,removeArea,dispatch,vehiclePosition,pos,count,pulse,tick,won,coverageRadii,coveragePath,coverageSeconds,infectionIndex};
+ return {costs,graph,practice,make,near,place,remove,placeArea,removeArea,dispatch,vehiclePosition,pos,count,pulse,tick,won,coverageRadii,coveragePath,coverageSeconds,infectionIndex,seededRandom};
 })();
 if (typeof module !== 'undefined') module.exports=ZombieRescue;
