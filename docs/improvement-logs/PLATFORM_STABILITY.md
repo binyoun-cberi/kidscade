@@ -10,3 +10,5 @@
 - 변경: auto-update.js, tests/auto-update-race.test.cjs, scripts/run-ci-tests.cjs, 이 로그 및 INDEX. 기존 테스트 삭제/완화 없음.
 - 실제 브라우저/갤럭시탭, 전체 회귀와 빌드, 학생 데이터 보존 검증 별도 필요. 배포 및 원격 D1, 비밀정보, 유료 서비스, main 병합 없음.
 - 다음 시작점: PR CI 확인 후 배포 신선도 검사, 추천 홈 3초 초기화 및 오류 격리 별도 PR. 전체 게임 등록 경로, 30회 실행/종료 및 홈 전환, 스크립트/CSS 실패·느린 네트워크 테스트 필요.
+
+- PR: https://github.com/binyoun-cberi/kidscade/pull/786 (draft/open, 병합·배포 미실시)
