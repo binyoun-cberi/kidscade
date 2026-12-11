@@ -170,6 +170,7 @@ const TEST_FILES = [
   "tests/retired-garden-css.test.cjs",
   "tests/retired-pet-shop.test.cjs",
   "tests/auto-update.test.cjs",
+  "tests/auto-update-race.test.cjs",
   "tests/ui-information-architecture.test.cjs",
   "tests/ui-visual-polish.test.cjs",
   "tests/accounts.test.mjs",
