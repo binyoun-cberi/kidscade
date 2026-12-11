@@ -21,6 +21,7 @@
 | `another_earth` | 또 다른 지구 | [개선 이력](./another_earth.md) | 독립·병합 영토 강조와 지도 옆 이름 입력 · 수업 첫인상과 실기기 확인 |
 
 | `zombie_rescue` | 우리 동네 좀비 대소동 | [개선 이력](./zombie_rescue.md) | 증평 대피 목표, 점진 전개 및 상황 채팅 |
+| `korea_puzzle` | K-퍼즐 지도 맞추기 | [개선 이력](./korea_puzzle.md) | 세계 전체 작은 나라 이름·태블릿 터치 확인 |
 
 작성법: [README](./README.md) · [템플릿](./TEMPLATE.md)
 
