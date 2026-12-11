@@ -331,7 +331,8 @@ function update() {
   $("load").disabled = $("load-coordinates").disabled = Boolean(loading);
   $("difficulty").disabled = Boolean(loading) || state.phase === "run";
   $("crowd-size").disabled = Boolean(loading) || state.phase === "run" || !map.scenario?.crowdAI;
-  $("crowd-note").textContent=map.scenario?.crowdAI?"현재 모의 인구 "+number(state.total)+"명 · 대규모 모드는 기기 성능에 따라 느려질 수 있습니다.":"연습 맵은 기존 인구 규모를 사용합니다.";
+  const crowdNote=map.scenario?.crowdAI?"현재 모의 인구 "+number(state.total)+"명 · 대규모 모드는 기기 성능에 따라 느려질 수 있습니다.":"연습 맵은 기존 인구 규모를 사용합니다.";
+  if($("crowd-note").textContent!==crowdNote)$("crowd-note").textContent=crowdNote;
   $("charges").textContent = state.charges + "회";
   $("target").textContent = "대피";
   if (state.target) {
