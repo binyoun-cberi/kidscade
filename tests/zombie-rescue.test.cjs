@@ -259,3 +259,19 @@ test('16,000 agents on the bundled real map preserve the population and start mo
  const count=E.count(s);assert.equal(count.c+count.z+count.safe,s.total);assert.equal(count.safe,s.rescued);
  assert(s.agents.some(a=>a.next!==a.n&&a.t>0));assert.notEqual(JSON.stringify(first),JSON.stringify(E.pos(s,s.agents[0])));
 });
+
+const CityEffects=require('../games/zombie-rescue/city-effects.js');
+test('building risk reflects nearby infected density and clears when they leave',()=>{
+ const map={buildings:[[{x:10,y:10},{x:20,y:20}],[{x:100,y:100},{x:110,y:110}]],heights:[7,8]};
+ const b=CityEffects.build(map),at=(n,x,y)=>Array.from({length:n},()=>({x,y}));
+ for(const [n,level] of [[0,0],[2,0],[3,1],[9,2],[24,3]]){const r=CityEffects.assess(b,at(n,20,20));assert.equal(r.levels[0],level);assert.equal(r.levels[1],0);assert.equal(r.hot.length,level===3?1:0)}
+ assert.equal(CityEffects.assess(b,at(24,45,45)).levels[0],0);
+ assert.equal(CityEffects.assess(b,[]).levels[0],0);
+});
+test('vehicle poses interpolate along roads, face travel direction and distinguish airborne transport',()=>{
+ const state={map:{nodes:[{x:0,y:0},{x:20,y:10}]}},v={path:[0,1],index:0,t:.25,type:'truck'};
+ const a=CityEffects.vehiclePose(state,v);assert.equal(a.x,5);assert.equal(a.y,2.5);assert(a.heading<0);assert.equal(a.elevation,1);
+ v.type='helicopter';assert(CityEffects.vehiclePose(state,v).elevation>80);
+ v.path=[1,0];assert(CityEffects.vehiclePose(state,v).heading>0);
+ v.index=1;v.t=0;const end=CityEffects.vehiclePose(state,v);assert.equal(end.x,0);assert.equal(end.y,0);assert(Number.isFinite(end.heading));
+});
