@@ -131,3 +131,9 @@ a { color: #9de3df; }
   .tools { grid-template-columns: repeat(4, 44px); }
   .tool-help { bottom: calc(var(--bottom) + 214px); }
 }
+
+#city-layer,#map { position:absolute; inset:0; }
+#city-layer { pointer-events:none; }
+#tilt,#turn { font-weight:700; }
+#turn { font-size:25px; }
+@media(max-height:510px){ .camera { grid-template-columns:repeat(2,44px); } }
