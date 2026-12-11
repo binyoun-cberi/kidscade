@@ -48,7 +48,7 @@ h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; 
 .stats div { min-width: 39px; }
 .stats small { display: block; font-size: 10px; color: var(--muted); }
 .stats b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
-.infected { color: #ffb1bb; }
+.infected { color: #a7ff99; }
 .rescued { color: var(--mint); }
 .reports {
   position: fixed; top: calc(var(--top) + 52px); left: var(--left);
