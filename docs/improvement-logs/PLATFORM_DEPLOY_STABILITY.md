@@ -9,3 +9,5 @@
 - 변경: .github/workflows/deploy-cloudflare.yml, tests/deploy-freshness.test.cjs, scripts/run-ci-tests.cjs, 이 로그, INDEX. 기존 migrations 승인 제약 및 Wrangler 흐름 보존.
 - 실제 검증: Node CLI tests/deploy-freshness.test.cjs tests/return-nudge.test.cjs 24 pass/0 fail. 로컬 Git fixture에서 최신/문서만 변경 허용, 오래된 변경/변경 후 복귀/main 외 차단 확인. 실제 Cloudflare, 원격 D1, 비밀값 실행/접근 없음.
 - 다음 시작점: PR CI 및 workflow 권한 확인. 실제 경쟁 배포 실험은 승인 후 별도 환경에서 검증. 추천 홈 복구/게임 전환 테스트 별도 PR.
+
+- PR: https://github.com/binyoun-cberi/kidscade/pull/787 (draft/open, 병합·배포 미실시)
