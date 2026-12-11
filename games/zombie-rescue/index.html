@@ -88,7 +88,10 @@
       <label>군중 규모 <select id="crowd-size"><option value="standard">기본 (태블릿)</option><option value="large">대규모</option><option value="massive">초대규모</option></select></label>
       <span id="crowd-note" aria-live="polite"></span>
       <label>속도 <select id="speed"><option value="1">1배</option><option value="2">2배</option><option value="4">4배</option></select></label>
-      <button id="reset">다시 준비</button>
+      <label>작전 번호 <input id="mission-seed" type="number" min="0" max="4294967295" step="1" inputmode="numeric" placeholder="자동 생성"></label>
+      <small id="seed-note"></small>
+      <button id="new-mission">새 무작위 작전</button>
+      <button id="reset">같은 작전 다시 준비</button>
     </div>
     <div class="mission"><strong id="mission-title"></strong><p id="mission-detail"></p></div>
   <footer>
