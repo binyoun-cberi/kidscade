@@ -12,3 +12,7 @@
 - main 병합/실제 배포/원격 D1/비밀 정보/유료 서비스 없음.
 
 - PR: https://github.com/binyoun-cberi/kidscade/pull/788 (draft/open, 병합·배포 미실시)
+
+## 적용 준비 재검증 (2026-12-12)
+- PR #788 기존 HEAD의 GitHub Actions run 48898777176 전체 success (기존 종합 회귀/빌드와 Chrome 감사 포함).
+- main이 이순신 PR #785 적용 후 574f19944c89535f2fe4705553598b47b97541cb로 전진함. 충돌하는 INDEX에 양쪽 로그를 모두 보존하고 UI 코드/테스트는 그대로 유지. 로컬에서 최신 이순신 변경과 세 안정화 변경을 함께 적용한 관련 Node 테스트 66/66 통과. 새 merge HEAD CI 및 실제 배포 확인 전 병합하지 않음.
