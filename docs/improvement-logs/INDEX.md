@@ -25,6 +25,8 @@
 
 | `yi_sun_sin` | 이순신 | [개선 이력](./yi_sun_sin.md) | 무한 해전 브라우저·태블릿 플레이 및 밸런스 검수 |
 
+- [플랫폼 안정화 — 추천 홈 초기화](./PLATFORM_HOME_STABILITY.md) — 제한 시간과 중복 마운트; 브라우저 검증 대기
+
 작성법: [README](./README.md) · [템플릿](./TEMPLATE.md)
 
 ## 게임 공통 기능

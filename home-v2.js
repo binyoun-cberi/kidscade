@@ -2,7 +2,7 @@
   const root = typeof window !== 'undefined' ? window : null;
   const api = factory(root);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  if (root) {
+  if (root && !root.KidscadeHomeV2) {
     root.KidscadeHomeV2 = Object.freeze(api);
     api.mount();
   }
@@ -32,7 +32,12 @@
     'math_tower_defense'
   ]);
   const MOUNT_RETRY_MS = 80;
-  const MOUNT_TIMEOUT_MS = 3000;
+  const MOUNT_TIMEOUT_MS = 3000; // Soft deadline: known failure may recover early.
+  const MOUNT_HARD_TIMEOUT_MS = 12000;
+
+  function mountTimedOut(elapsed, stylesheetFailed) {
+    return elapsed >= MOUNT_HARD_TIMEOUT_MS || (stylesheetFailed && elapsed >= MOUNT_TIMEOUT_MS);
+  }
   const HOME_LAYOUTS = Object.freeze({ recommend: 'recommend', classic: 'classic' });
 
   function normalizeLayout(value) {
@@ -83,6 +88,7 @@
   let searchBound = false;
   let heroRotationTimer = null;
   let mountStartedAt = 0;
+  let mountStarting = false;
   let mountAborted = false;
 
   function bootScreenAllowed() {
@@ -914,7 +920,8 @@
 
     updateLayoutButton(layout);
     updateBackbar();
-    root.KidscadeDashboard?.render?.({ age: currentAge() });
+    try { root.KidscadeDashboard?.render?.({ age: currentAge() }); }
+    catch (error) { console.warn('[Kidscade Home] Dashboard refresh failed', error); }
     root.document.dispatchEvent(new CustomEvent('kidscade:home-layout-changed', {
       detail: { layout }
     }));
@@ -1027,7 +1034,7 @@
   }
 
   function scheduleRender() {
-    if (!root?.document || renderQueued) return;
+    if (!root?.document || !mounted || renderQueued) return;
     renderQueued = true;
     const schedule = root.requestAnimationFrame || (callback => setTimeout(callback, 16));
     schedule(() => render());
@@ -1242,11 +1249,12 @@
   }
 
   function mount() {
-    if (!root?.document || mounted || mountAborted) return false;
-    if (!mountStartedAt) mountStartedAt = Date.now();
+    if (!root?.document || mounted || mountAborted || mountStarting) return false;
+    mountStarting = true;
 
     const attempt = () => {
       if (mounted || mountAborted) return;
+      if (!mountStartedAt) mountStartedAt = Date.now();
       const shell = ensureShell();
       const cssReady = ensureStylesheet();
       const gameList = games();
@@ -1266,7 +1274,8 @@
       const ready = checks.every(check => check.ok);
 
       if (!ready) {
-        if (Date.now() - mountStartedAt >= MOUNT_TIMEOUT_MS) {
+        const stylesheetFailed = root.document.querySelector('link[data-kc-home-v2-style]')?.dataset.kcHomeV2State === 'error';
+        if (mountTimedOut(Date.now() - mountStartedAt, stylesheetFailed)) {
           mountAborted = true;
           rollbackStagedShell('required-runtime-timeout');
           return;
@@ -1301,6 +1310,7 @@
 
   return Object.freeze({
     mount,
+    mountTimedOut,
     render,
     showHome,
     showLibrary,

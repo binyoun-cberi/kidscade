@@ -368,3 +368,27 @@ test('Halloween horror rail excludes disabled and rework games and has readable 
   assert.match(css,/kc-home-horror-fallback/);
   assert.match(css,/data-home-rail="halloween-horror"/);
 });
+
+
+test('Home V2 tolerates delayed dependencies but bounds recovery and known CSS failures', () => {
+  assert.equal(home.mountTimedOut(2999, true), false);
+  assert.equal(home.mountTimedOut(3000, true), true);
+  assert.equal(home.mountTimedOut(3000, false), false);
+  assert.equal(home.mountTimedOut(11999, false), false);
+  assert.equal(home.mountTimedOut(12000, false), true);
+});
+
+test('Home V2 only queues one mount while document is loading, even if script is evaluated twice', () => {
+  const vm = require('node:vm');
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.join(__dirname,'../home-v2.js'),'utf8');
+  const listeners = [];
+  const window = {document:{readyState:'loading',querySelector:()=>({dataset:{kcHomeV2State:'loading'}}),addEventListener:(...args)=>listeners.push(args)}};
+  const context=vm.createContext({window});
+  vm.runInContext(source,context);
+  assert.equal(window.KidscadeHomeV2.mount(),false);
+  vm.runInContext(source,context);
+  assert.equal(listeners.length,1);
+  assert.equal(listeners[0][0],'DOMContentLoaded');
+});
