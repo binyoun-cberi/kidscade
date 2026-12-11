@@ -13,6 +13,7 @@ groundTexture.width = groundTexture.height = 1400;
 const groundContext = groundTexture.getContext("2d");
 const cityCanvas = $("city-layer");
 let cityRenderer = null, yaw = 0, pitch = 0;
+let buildingBounds=[],risk=null,riskTime=-Infinity,riskState=null;
 const tools = [...document.querySelectorAll("[data-tool]")];
 const number = n => n.toLocaleString("ko-KR");
 
@@ -371,6 +372,7 @@ function trace(context, points, close = false, x = 0, y = 0) {
 }
 
 function backdrop() {
+  buildingBounds=CityEffects.build(map);risk=null;riskTime=-Infinity;riskState=null;
   bg.setTransform(1.4, 0, 0, 1.4, 0, 0);
   bg.fillStyle = "#272f30";
   bg.fillRect(0, 0, 1000, 1000);
@@ -520,10 +522,18 @@ function unitMarker(kind, p, text = "") {
   }
 }
 
+function updateRisk(){
+  if(state!==riskState){riskState=state;risk=null;riskTime=-Infinity;}
+  if(state.phase==="plan")return;
+  if(state.time-riskTime<.8&&risk)return;
+  const infected=[];for(const a of state.agents)if(a.kind==="z")infected.push(E.pos(state,a));
+  risk=CityEffects.assess(buildingBounds,infected);riskTime=state.time;
+}
 function draw() {
+  updateRisk();
   let v = view();
   if(cityRenderer){
-    try { cityRenderer.render(v,CityCamera.unproject(v,{x:canvas.width/2,y:canvas.height/2})); }
+    try { cityRenderer.render(v,CityCamera.unproject(v,{x:canvas.width/2,y:canvas.height/2}),state,risk); }
     catch(error){ fallbackCity(); v=view(); }
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -534,7 +544,12 @@ function draw() {
   ctx.beginPath();
   ctx.rect(0, 0, 1000, 1000);
   ctx.clip();
-  if(!cityRenderer) ctx.drawImage(background, 0, 0, 1000, 1000);
+  if(!cityRenderer){
+    ctx.drawImage(background,0,0,1000,1000);
+    if(risk)for(let i=0;i<risk.levels.length;i++){const level=risk.levels[i];if(!level)continue;const h=Math.min(map.heights[i]||5,20);
+      trace(ctx,map.buildings[i],true,-h*.48,-h*.7);ctx.fillStyle=["","#cc9a71b0","#d66d62c0","#e64b50dd"][level];ctx.fill();
+    }
+  }
   if (state.phase === "run") drawThreat();
   const origin = map.nodes[state.origin];
   if (state.phase === "plan") {
@@ -587,8 +602,8 @@ function draw() {
     ctx.stroke();
   }
 
-  // Batch both glow and cores, keeping one logical point per agent.
-  for (const [kind, color] of [["c", "#fff9e9"], ["z", "#9cff80"]]) {
+  // 2D fallback keeps the same crowd; WebGL uses depth-tested GPU points.
+  if(!cityRenderer) for (const [kind, color] of [["c", "#fff9e9"], ["z", "#9cff80"]]) {
     const points=[];
     for (const agent of state.agents) {
       if(agent.kind!==kind)continue;
@@ -605,7 +620,8 @@ function draw() {
     }
   }
   for (const vehicle of state.vehicles) {
-    unitMarker(vehicle.type, E.vehiclePosition(state, vehicle), vehicle.cargo.length ? String(vehicle.cargo.length) : "");
+    if(!cityRenderer)unitMarker(vehicle.type,E.vehiclePosition(state,vehicle),vehicle.cargo.length?String(vehicle.cargo.length):"");
+    else if(vehicle.cargo.length){const pose=CityEffects.vehiclePose(state,vehicle),screen=CityCamera.project(v,pose);ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#fff";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText(String(vehicle.cargo.length),screen.x,screen.y-v.k*Math.sin(v.pitch)*pose.elevation-10);ctx.restore();}
   }
   ctx.restore();
 }
@@ -957,7 +973,7 @@ function fallbackCity(){
 async function initCity(){
   try{
     const module=await import("./city-view.js");
-    cityRenderer=module.createCityRenderer(cityCanvas,fallbackCity);
+    cityRenderer=module.createCityRenderer(cityCanvas,fallbackCity,E.pos,CityEffects.vehiclePose);
     cityRenderer.load(map,groundTexture);
     cityCanvas.hidden=false;$("turn").disabled=$("tilt").disabled=false;
     setCamera(-Math.PI/9,.82);
