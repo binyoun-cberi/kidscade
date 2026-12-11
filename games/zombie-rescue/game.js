@@ -8,6 +8,11 @@ const ctx = canvas.getContext("2d");
 const background = document.createElement("canvas");
 background.width = background.height = 1400;
 const bg = background.getContext("2d");
+const groundTexture = document.createElement("canvas");
+groundTexture.width = groundTexture.height = 1400;
+const groundContext = groundTexture.getContext("2d");
+const cityCanvas = $("city-layer");
+let cityRenderer = null, yaw = 0, pitch = 0;
 const tools = [...document.querySelectorAll("[data-tool]")];
 const number = n => n.toLocaleString("ko-KR");
 
@@ -28,7 +33,7 @@ const colors = {
   water: "#205c76", river: "#2f7790", stream: "#2a6378", green: "#2b5142", rail: "#8b7b81"
 };
 const colorsByTool = {
-  shelter: "#91f5d8", zone: "#78edb1", wall: "#e8b278", guard: "#6bb9ef",
+  shelter: "#91f5d8", zone: "#65dcff", wall: "#e8b278", guard: "#6bb9ef",
   checkpoint: "#c8b6f6", beacon: "#ebd388", truck: "#f8d691", helicopter: "#b7e9fb"
 };
 const unitIcons = Object.fromEntries(Object.keys(colorsByTool).map(kind => [
@@ -191,7 +196,7 @@ function scanThreat(now) {
   if (now < nextGrowl) return;
   const viewBox = view();
   const visible = infectionClusters.find(({x,y}) => {
-    const px = viewBox.x + x * viewBox.k, py = viewBox.y + y * viewBox.k;
+    const {x:px,y:py} = CityCamera.project(viewBox,{x,y});
     return px >= 0 && px <= canvas.width && py >= 0 && py <= canvas.height;
   });
   if (visible) {
@@ -409,9 +414,13 @@ function backdrop() {
     bg.fillStyle = "#102126a0";
     bg.fill();
   }
+  // Snapshot the ground and building shadows before the old flat roof render.
+  groundContext.setTransform(1,0,0,1,0,0);
+  groundContext.clearRect(0,0,1400,1400);
+  groundContext.drawImage(background,0,0);
   for (let i = 0; i < map.buildings.length; i++) {
     const polygon = map.buildings[i], h = map.heights[i] || 5;
-    const dx = -h * .48, dy = -h * .7;
+    const dx = -Math.min(h,20) * .48, dy = -Math.min(h,20) * .7;
     for (let j = 0; j < polygon.length; j++) {
       const a = polygon[j], b = polygon[(j + 1) % polygon.length];
       trace(bg, [a, b, {x:b.x + dx,y:b.y + dy}, {x:a.x + dx,y:a.y + dy}], true);
@@ -449,7 +458,12 @@ function backdrop() {
     bg.strokeText(label.name, label.x, label.y);
     bg.fillStyle = "#ecf0df";
     bg.fillText(label.name, label.x, label.y);
+    groundContext.setTransform(1.4,0,0,1.4,0,0);
+    groundContext.font = bg.font; groundContext.textAlign = bg.textAlign; groundContext.textBaseline = bg.textBaseline;
+    groundContext.lineWidth = bg.lineWidth; groundContext.strokeStyle = bg.strokeStyle; groundContext.fillStyle = bg.fillStyle;
+    groundContext.strokeText(label.name,label.x,label.y); groundContext.fillText(label.name,label.x,label.y);
   }
+  if(cityRenderer) { try { cityRenderer.load(map,groundTexture); } catch(error) { fallbackCity(); } }
 }
 
 function setMap(next, name) {
@@ -464,8 +478,7 @@ function setMap(next, name) {
 }
 
 function view() {
-  const k = Math.max(canvas.width, canvas.height) / 1000 * zoom;
-  return {k, x: canvas.width / 2 - 500 * k + panX, y: canvas.height / 2 - 500 * k + panY};
+  return CityCamera.view(canvas.width,canvas.height,zoom,panX,panY,yaw,pitch);
 }
 
 function minZoom() {
@@ -473,9 +486,7 @@ function minZoom() {
 }
 
 function clampCamera() {
-  const extent = view().k * 1000;
-  const x = Math.max(0, (extent - canvas.width) / 2);
-  const y = Math.max(0, (extent - canvas.height) / 2);
+  const {x,y} = CityCamera.limits(view());
   panX = Math.max(-x, Math.min(x, panX));
   panY = Math.max(-y, Math.min(y, panY));
 }
@@ -506,16 +517,20 @@ function unitMarker(kind, p, text = "") {
 }
 
 function draw() {
-  const v = view();
+  let v = view();
+  if(cityRenderer){
+    try { cityRenderer.render(v,CityCamera.unproject(v,{x:canvas.width/2,y:canvas.height/2})); }
+    catch(error){ fallbackCity(); v=view(); }
+  }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = "#0e1d22";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(v.k, 0, 0, v.k, v.x, v.y);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(!cityRenderer){ctx.fillStyle = "#0e1d22";ctx.fillRect(0,0,canvas.width,canvas.height);}
+  ctx.setTransform(v.a,v.b,v.c,v.d,v.x,v.y);
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, 1000, 1000);
   ctx.clip();
-  ctx.drawImage(background, 0, 0, 1000, 1000);
+  if(!cityRenderer) ctx.drawImage(background, 0, 0, 1000, 1000);
   if (state.phase === "run") drawThreat();
   const origin = map.nodes[state.origin];
   if (state.phase === "plan") {
@@ -548,8 +563,12 @@ function draw() {
       ctx.strokeStyle = color;
       ctx.lineWidth = unit.type === "wall" ? 6 : 1.8;
       if (unit.type !== "wall") {
-        ctx.fillStyle = color + "32";
+        ctx.fillStyle = color + (unit.type === "zone" ? "42" : "28");
         ctx.fill();
+        if(unit.type === "zone" || unit.type === "shelter"){
+          ctx.save();ctx.strokeStyle=color+"45";ctx.lineWidth=8;ctx.stroke();
+          ctx.strokeStyle=color+"a0";ctx.lineWidth=4;ctx.stroke();ctx.restore();
+        }
       }
       ctx.stroke();
     }
@@ -564,17 +583,19 @@ function draw() {
     ctx.stroke();
   }
 
-  for (const [kind, color] of [["c", "#f8efd0"], ["z", "#fb8f9f"]]) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
+  // Batch both glow and cores, keeping one logical point per agent.
+  for (const [kind, color] of [["c", "#fff9e9"], ["z", "#9cff80"]]) {
+    const points=[];
     for (const agent of state.agents) {
-      if (agent.kind !== kind) continue;
-      const p = E.pos(state, agent), r = kind === "z" ? 2.65 : 1.65;
-      const x = p.x + agent.offset, y = p.y - agent.offset;
-      ctx.moveTo(x + r, y);
-      circle(ctx, {x,y}, r);
+      if(agent.kind!==kind)continue;
+      const p=E.pos(state,agent);points.push({x:p.x+agent.offset,y:p.y-agent.offset});
     }
-    ctx.fill();
+    for(const glow of [true,false]){
+      if(glow&&kind!=="z")continue;
+      const r=glow?3.4:kind==="z"?1.75:1.35;
+      ctx.fillStyle=glow?"#5dff7750":color;ctx.beginPath();
+      for(const p of points){ctx.moveTo(p.x+r,p.y);circle(ctx,p,r)}ctx.fill();
+    }
   }
   for (const vehicle of state.vehicles) {
     unitMarker(vehicle.type, E.vehiclePosition(state, vehicle), vehicle.cargo.length ? String(vehicle.cargo.length) : "");
@@ -738,8 +759,7 @@ function screenPoint(event) {
 }
 
 function mapPoint(p) {
-  const v = view();
-  return {x:(p.x - v.x) / v.k, y:(p.y - v.y) / v.k};
+  return CityCamera.unproject(view(),p);
 }
 
 function pinchGeometry() {
@@ -751,9 +771,9 @@ function updatePinch() {
   if (!pinch || touchPoints.size !== 2) return;
   const {center,span} = pinchGeometry();
   zoom = Math.max(minZoom(), Math.min(5, pinch.zoom * span / pinch.span));
-  const scale = view().k;
-  panX = center.x - canvas.width / 2 + (500 - pinch.anchor.x) * scale;
-  panY = center.y - canvas.height / 2 + (500 - pinch.anchor.y) * scale;
+  const base=CityCamera.view(canvas.width,canvas.height,zoom,0,0,yaw,pitch);
+  const pan=CityCamera.anchorPan(base,pinch.anchor,center);
+  panX=pan.x;panY=pan.y;
   clampCamera();
 }
 
@@ -908,6 +928,33 @@ $("minus").onclick = () => {
   clampCamera();
 };
 $("center").onclick = () => { zoom = 1; panX = panY = 0; };
+function setCamera(nextYaw,nextPitch){
+  if(!cityRenderer||drag||touchPoints.size)return;
+  const screen={x:canvas.width/2,y:canvas.height/2}, anchor=mapPoint(screen);
+  yaw=nextYaw;pitch=nextPitch;
+  const p=CityCamera.anchorPan(CityCamera.view(canvas.width,canvas.height,zoom,0,0,yaw,pitch),anchor,screen);
+  panX=p.x;panY=p.y;clampCamera();
+  $("tilt").textContent=pitch?"3D":"2D";
+  $("tilt").setAttribute("aria-pressed",String(pitch>0));
+}
+$("turn").onclick=()=>setCamera(yaw+Math.PI/4,pitch);
+$("tilt").onclick=()=>setCamera(yaw,pitch===0?.82:pitch<1?1.05:0);
+function fallbackCity(){
+  const old=cityRenderer;cityRenderer=null;cityCanvas.hidden=true;
+  yaw=pitch=0;panX=panY=0;clampCamera();
+  $("turn").disabled=$("tilt").disabled=true;
+  $("tilt").textContent="2D";$("tilt").setAttribute("aria-pressed","false");
+  try{old?.dispose()}catch(error){}
+}
+async function initCity(){
+  try{
+    const module=await import("./city-view.js");
+    cityRenderer=module.createCityRenderer(cityCanvas,fallbackCity);
+    cityRenderer.load(map,groundTexture);
+    cityCanvas.hidden=false;$("turn").disabled=$("tilt").disabled=false;
+    setCamera(-Math.PI/9,.82);
+  }catch(error){fallbackCity()}
+}
 
 let last = performance.now(), accumulator = 0, lastStatus = 0;
 function frame(now) {
@@ -952,3 +999,4 @@ reset();
 setTool(selected);
 requestAnimationFrame(frame);
 loadPreset("jeungpyeong");
+initCity();
