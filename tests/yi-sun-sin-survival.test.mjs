@@ -21,6 +21,8 @@ function runTests(E,check){
   s.enemies.find(e=>e.type==="boss").hp=0;E.step(s,.05);check(s.mode==="shop"&&s.wave===4,"boss clear");
   s=E.create(2);s.slots=Array(8).fill(null);check(!E.start(s),"no weapon no departure");
   s=E.create(3);s.slots[0]={id:"rapid",tier:1,cd:0};s.slots[2]={id:"scatter",tier:1,cd:0};check(E.stats(s).rapid===1.18,"family bonus");
+  s.slots[3]={id:"fire",tier:1,cd:0};s.slots[5]={id:"arrow",tier:1,cd:0};check(E.stats(s).fire===1.3,"fire family bonus");
+  const startHp=s.hp; E.start(s);s.enemies=[];s.spawn=999;s.time=E.duration(s)-.01;s.hp=startHp-50;E.step(s,.05);check(s.hp===startHp-15,"35 hp wave repair");
   s=E.create(4);E.start(s);s.spawn=999;E.spawnEnemy(s,"scout");let e=s.enemies[0];e.x=s.x;e.y=s.y-130;e.hp=10;e.attack=999;for(let i=0;i<55;i++)E.step(s,.05);check(s.kills===1&&s.coins===10,"actual broadside kill rewards");
   s=E.create(5);E.start(s);for(let i=0;i<120;i++)E.spawnEnemy(s,"scout");check(s.enemies.length===E.LIMIT,"enemy cap");
   s=E.create(6);E.start(s);s.hp=1;s.spawn=999;E.spawnEnemy(s,"scout");s.enemies[0].x=s.x;s.enemies[0].y=s.y;E.step(s,.05);check(s.mode==="defeat"&&s.hp===0,"defeat");

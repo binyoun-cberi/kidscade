@@ -8,7 +8,7 @@ const root=document.createElement('main');root.id='survival';root.innerHTML=`
   <div id="sv-pad" class="sv-pad" role="group" aria-label="이동 조이스틱"><div id="sv-knob"></div></div>
   <div id="sv-modal" class="sv-modal">
     <section class="sv-shop" id="sv-shop" aria-labelledby="sv-title">
-      <div class="sv-shophead"><div><small>수군 정비소 · 가상 해전</small><h1 id="sv-title">출전 준비</h1><p id="sv-shopstats"></p></div><a class="sv-btn" href="?">역사 캠페인</a></div>
+      <div class="sv-shophead"><div><small>수군 정비소 · 가상 해전</small><h1 id="sv-title" tabindex="-1">출전 준비</h1><p id="sv-shopstats"></p></div><a class="sv-btn" href="?">역사 캠페인</a></div>
       <div class="sv-ship-choice" id="sv-ship-choice"><span>기함 선택</span><button data-ship="panokseon" type="button">판옥선 · 기동형</button><button data-ship="turtle" type="button">거북선 · 방어형</button></div>
       <div class="sv-layout"><section><h2>무장 상점</h2><p>장비를 고른 뒤 빈 슬롯을 누르세요. 같은 Ⅰ등급 장비에 구매하면 합성됩니다.</p><div id="sv-offers" class="sv-offers"></div><div class="sv-actions"><button id="sv-reroll" type="button"></button><button id="sv-heal" type="button">수리 +45 · 2전</button></div></section>
       <section><h2>내 기함 · 무장 배치</h2><p>장착 슬롯을 고른 후 다른 슬롯을 누르면 이동·교환·합성됩니다.</p><div class="sv-deck"><div id="sv-port" class="sv-side" aria-label="좌현 화포"></div><div class="sv-hull" aria-hidden="true"><span>선수</span><div>水<br>軍</div><span>선미</span></div><div id="sv-starboard" class="sv-side" aria-label="우현 화포"></div></div><div id="sv-support" class="sv-support"></div><div id="sv-synergy" class="sv-synergy"></div><div class="sv-actions"><button id="sv-sell" type="button">선택 장비 판매</button><button id="sv-cancel" type="button">선택 해제</button></div></section></div>
@@ -23,6 +23,7 @@ const key='kidscade.yi_sun_sin.survival.best.v1';let best=0;try{best=Math.max(0,
 let game=E.create(Date.now()),selection=null,message='',lastMode='',lastHud=0,previous=performance.now(),w=1,h=1,dpr=1,zoom=1;
 const keys=new Set(),pad={id:null,x:0,y:0};
 const roman=['','Ⅰ','Ⅱ','Ⅲ','Ⅳ'];
+const itemHint={rapid:'빠른 연사',heavy:'강력한 폭발',scatter:'부채꼴 산탄',fire:'화염 지속 피해',arrow:'세 발 동시 발사',balanced:'균형 잡힌 화포',armor:'최대 내구도 +35',oars:'항해 속도 +12%',crew:'장전 속도 +12%',repair:'교전 종료 수리 +8'};
 function resetInput(){keys.clear();pad.id=null;pad.x=pad.y=0;$('knob').style.transform='translate(-50%,-50%)';}
 function setMessage(t){message=t;$('message').textContent=t;}
 function select(s){selection=s;renderShop();}
@@ -37,9 +38,9 @@ function renderShop(){
  const st=E.stats(game);$('title').textContent=game.wave===1?'첫 출전 준비':game.wave+'차 교전 준비';
  $('shopstats').textContent='군자금 '+game.coins+'전 · 내구도 '+Math.ceil(game.hp)+' / '+st.maxHp+' · 최고 '+best+'차';
  $('ship-choice').hidden=game.cleared!==0||game.seconds>0;for(const b of $('ship-choice').querySelectorAll('button')){b.classList.toggle('chosen',b.dataset.ship===game.ship);b.setAttribute('aria-pressed',String(b.dataset.ship===game.ship));}
- $('offers').replaceChildren();game.offers.forEach((id,i)=>{const b=document.createElement('button');b.type='button';b.className='sv-offer'+(selection?.type==='offer'&&selection.i===i?' chosen':'');if(!id){b.textContent='구매 완료';b.disabled=true;}else{const item=E.items[id];b.innerHTML='<strong></strong><small></small><span></span>';b.querySelector('strong').textContent=item.name+' Ⅰ';b.querySelector('small').textContent=item.family+(item.type==='gun'?' · 피해 '+item.damage+' × '+item.count:' · 지원');b.querySelector('span').textContent=E.price(id)+'전';b.disabled=game.coins<E.price(id);b.onclick=()=>{setMessage('장착할 슬롯을 선택하세요.');select({type:'offer',i});};}$('offers').append(b);});
+ $('offers').replaceChildren();game.offers.forEach((id,i)=>{const b=document.createElement('button');b.type='button';b.className='sv-offer'+(selection?.type==='offer'&&selection.i===i?' chosen':'');if(!id){b.textContent='구매 완료';b.disabled=true;}else{const item=E.items[id];b.innerHTML='<strong></strong><small></small><span></span>';b.querySelector('strong').textContent=item.name+' Ⅰ';b.querySelector('small').textContent=item.family+' · '+itemHint[id]+(item.type==='gun'?' · '+item.damage+'×'+item.count:'');b.querySelector('span').textContent=E.price(id)+'전';b.disabled=game.coins<E.price(id);b.onclick=()=>{setMessage('장착할 슬롯을 선택하세요.');select({type:'offer',i});};}$('offers').append(b);});
  for(const [id,indices] of [['port',[0,1,2]],['starboard',[3,4,5]],['support',[6,7]]])$(id).replaceChildren(...indices.map(slotButton));
- $('synergy').textContent='시너지 · 연사 '+st.counts.연사+'/2 · 중포 '+st.counts.중포+'/2 · 화공 '+st.counts.화공+'/2 (2개·4개 보너스)';
+ $('synergy').textContent='시너지 · 연사 '+st.counts.연사+'개 (장전 ×'+st.rapid.toFixed(2)+') · 중포 '+st.counts.중포+'개 (피해 ×'+st.heavy.toFixed(2)+') · 화공 '+st.counts.화공+'개 (화염 ×'+st.fire.toFixed(2)+')';
  $('reroll').textContent='다시 뽑기 · '+E.rerollCost(game)+'전';$('reroll').disabled=game.coins<E.rerollCost(game);$('heal').disabled=game.coins<2||game.hp>=st.maxHp;
  $('sell').disabled=selection?.type!=='slot';$('cancel').disabled=!selection;$('start').disabled=!game.slots.slice(0,6).some(Boolean);
  $('message').textContent=message;
@@ -82,7 +83,7 @@ function render(){
  ctx.setTransform(dpr,0,0,dpr,0,0);const grad=ctx.createLinearGradient(0,0,w,h);grad.addColorStop(0,'#1e7295');grad.addColorStop(1,'#164c70');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
  const cx=Math.max(w/(2*zoom),Math.min(E.W-w/(2*zoom),game.x)),cy=Math.max(h/(2*zoom),Math.min(E.H-h/(2*zoom),game.y));
  ctx.save();ctx.translate(w/2,h/2);ctx.scale(zoom,zoom);ctx.translate(-cx,-cy);
- ctx.strokeStyle='#9edcec25';ctx.lineWidth=1.5;for(let y=0;y<E.H;y+=75)for(let x=0;x<E.W;x+=110){const q=Math.sin(x*.03+y*.02+game.seconds*.8)*12;ctx.beginPath();ctx.moveTo(x+q,y);ctx.quadraticCurveTo(x+18+q,y-5,x+35+q,y);ctx.stroke();}
+ ctx.strokeStyle='#9edcec25';ctx.lineWidth=1.5;for(let y=Math.max(0,Math.floor((cy-h/(2*zoom))/75)*75);y<Math.min(E.H,cy+h/(2*zoom)+75);y+=75)for(let x=Math.max(0,Math.floor((cx-w/(2*zoom))/110)*110);x<Math.min(E.W,cx+w/(2*zoom)+110);x+=110){const q=Math.sin(x*.03+y*.02+game.seconds*.8)*12;ctx.beginPath();ctx.moveTo(x+q,y);ctx.quadraticCurveTo(x+18+q,y-5,x+35+q,y);ctx.stroke();}
  ctx.strokeStyle='#addce5a0';ctx.lineWidth=5;ctx.strokeRect(0,0,E.W,E.H);
  for(const e of game.enemies){const t=E.enemyTypes[e.type];ship(e.x,e.y,e.a,t.r,t.color,false,e.hit>0);if(e.type==='boss'||e.hp<e.maxHp){ctx.fillStyle='#102838';ctx.fillRect(e.x-t.r,e.y-t.r-10,t.r*2,4);ctx.fillStyle=e.type==='boss'?'#f5ac73':'#e3b5a1';ctx.fillRect(e.x-t.r,e.y-t.r-10,t.r*2*Math.max(0,e.hp/e.maxHp),4);}}
  ship(game.x,game.y,game.a,25,game.ship==='turtle'?'#b7c2a3':'#bd8c57',true,game.invuln>0,game.ship==='turtle');

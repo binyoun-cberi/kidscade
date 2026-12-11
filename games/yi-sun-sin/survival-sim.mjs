@@ -17,7 +17,7 @@ function createSurvivalEngine(){
     scout:{name:"고바야",hp:35,speed:125,r:12,damage:9,coin:1,color:"#e99b65"},
     raider:{name:"세키부네",hp:72,speed:96,r:18,damage:14,coin:2,color:"#d17b76"},
     flagship:{name:"아타케부네",hp:165,speed:62,r:25,damage:22,coin:4,color:"#bc8fc7"},
-    boss:{name:"적 지휘선",hp:460,speed:64,r:39,damage:30,coin:12,color:"#d15468"}
+    boss:{name:"적 지휘선",hp:365,speed:64,r:39,damage:25,coin:12,color:"#d15468"}
   };
   const cap=(v,a,b)=>Math.max(a,Math.min(b,v)), angle=(x,y)=>Math.atan2(y,x), wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const slotType=i=>i<6?"gun":"support", slotSide=i=>i<3?-1:1;
@@ -93,7 +93,7 @@ function createSurvivalEngine(){
       for(const e of s.enemies){if(e.hp<=0)continue;const d=dist(s,e),a=angle(e.x-s.x,e.y-s.y);
         if(d<best&&Math.abs(wrap(a-axis))<1.12){target=e;best=d;}}
       if(!target)continue;
-      const dir=angle(target.x-s.x,target.y-s.y),family=w.family,damage=w.damage*tierFactor(p.tier)*(family==="중포"?st.heavy:1),burn=(w.burn||0)*tierFactor(p.tier)*st.fire;
+      const dir=angle(target.x-s.x,target.y-s.y),family=w.family,damage=w.damage*tierFactor(p.tier)*(family==="중포"?st.heavy:family==="화공"?1+(st.fire-1)*.5:1),burn=(w.burn||0)*tierFactor(p.tier)*st.fire;
       p.cd=w.interval/st.reload/(family==="연사"?st.rapid:1);
       for(let k=0;k<w.count&&s.shots.length<MAX_SHOTS;k++){
         const spread=(k-(w.count-1)/2)*(p.id==="scatter"?.16:.065),a=dir+spread;
@@ -102,7 +102,7 @@ function createSurvivalEngine(){
       effect(s,s.x+Math.cos(axis)*22,s.y+Math.sin(axis)*22,"muzzle",w.color);
     }
   }
-  function finish(s){s.cleared=s.wave;s.coins+=4+Math.min(8,s.wave);s.score+=s.wave*25;s.hp=Math.min(stats(s).maxHp,s.hp+25+stats(s).heal);s.wave++;s.mode="shop";s.rerolls=0;s.offers=offers(s);s.enemies=[];s.shots=[];s.effects=[];}
+  function finish(s){s.cleared=s.wave;s.coins+=4+Math.min(8,s.wave);s.score+=s.wave*25;s.hp=Math.min(stats(s).maxHp,s.hp+35+stats(s).heal);s.wave++;s.mode="shop";s.rerolls=0;s.offers=offers(s);s.enemies=[];s.shots=[];s.effects=[];}
   function step(s,dt,input={}){
     if(s.mode!=="playing"||!Number.isFinite(dt)||dt<=0)return;
     dt=Math.min(.05,dt);const st=stats(s);
@@ -112,7 +112,7 @@ function createSurvivalEngine(){
     const bossWave=s.wave%3===0, limit=duration(s);
     if(bossWave&&!s.bossSpawned&&s.time>=limit*.62){s.bossSpawned=spawnEnemy(s,"boss");}
     s.spawn-=dt;
-    if(s.time<limit&&s.spawn<=0){const count=1+Math.min(4,Math.floor((s.wave-1)/2));for(let i=0;i<count;i++){const v=rand(s);spawnEnemy(s,s.wave>=4&&v<.18?"flagship":s.wave>=2&&v<.48?"raider":"scout");}
+    if(s.time<limit&&s.spawn<=0){const count=1+Math.min(4,Math.floor((s.wave-1)/2));for(let i=0;i<count;i++){const v=rand(s);spawnEnemy(s,s.wave>=4&&v<.18?"flagship":s.wave>=2&&v<.42?"raider":"scout");}
       s.spawn=Math.max(.65,2.15-s.wave*.095);}
     for(const e of s.enemies){if(e.hp<=0)continue;const t=enemyTypes[e.type];e.hit=Math.max(0,e.hit-dt);
       if(e.burn>0){const tick=Math.min(dt,e.burn);e.burn-=tick;hurt(s,e,e.burnDps*tick);if(e.hp<=0)continue;}
