@@ -10,3 +10,5 @@
 - 변경: home-v2.js, tests/home-v2.test.cjs, 로그 및 INDEX. 기존 테스트 삭제·완화 및 데이터/URL 변경 없음.
 - 다음 시작점: 실브라우저 지연/실패 주입과 홈 반복 전환, 배포 전 전체 빌드 및 회귀 CI 확인; CSS 오류 이후 수동 복구 UX 추가 검토.
 - main 병합/실제 배포/원격 D1/비밀 정보/유료 서비스 없음.
+
+- PR: https://github.com/binyoun-cberi/kidscade/pull/788 (draft/open, 병합·배포 미실시)
