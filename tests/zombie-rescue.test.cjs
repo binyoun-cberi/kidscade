@@ -284,3 +284,22 @@ test('real-city outbreaks begin at separated marked sites without changing popul
  for(let i=0;i<s.origins.length;i++)for(let j=0;j<i;j++){const p=map.nodes[s.origins[i]],q=map.nodes[s.origins[j]];assert(Math.hypot(p.x-q.x,p.y-q.y)>=85)}}
  assert.equal(E.make(E.practice()).origins.length,1);
 });
+
+function randomOpsMap(){const m=crowdMap();m.scenario.randomOps=true;return m}
+test('seeded real-city missions reproduce and vary with bounded difficulty',()=>{
+ const map=randomOpsMap(),signature=s=>JSON.stringify({origins:s.origins,initial:s.initial,events:s.events,deploy:s.deploySeconds,agents:s.agents});
+ const a=E.make(map,2,E.seededRandom(42)),b=E.make(map,2,E.seededRandom(42)),c=E.make(map,2,E.seededRandom(43));
+ assert.equal(signature(a),signature(b));assert.notEqual(signature(a),signature(c));
+ for(let d=0;d<3;d++)for(let n=0;n<20;n++){const s=E.make(map,d,E.seededRandom(n));assert(s.origins.length<=[3,5,8][d]);assert(s.events.length<=[0,2,5][d]);assert(s.events.length>=[0,0,2][d]);assert(s.events.every(e=>e.at>e.lead&&e.at<s.duration));assert.equal(E.count(s).c+E.count(s).z,s.total);assert(s.initial>0&&s.initial<s.total);assert(Math.floor(s.budget/E.costs.shelter)*85>=s.target)}
+});
+test('timed outbreak preserves population, protects shelters and logs warning and outcome once',()=>{
+ const map=randomOpsMap(),s=E.make(map,2,E.seededRandom(9));const node=60;
+ s.agents=[{kind:'c',n:node,next:node,t:0},{kind:'safe',n:node,next:node,t:0},{kind:'aboard',n:node,next:node,t:0},{kind:'z',n:0,next:0,t:0}];s.total=4;s.target=1;
+ s.events=[{type:'outbreak',at:2,n:node,lead:1,limit:3,warned:false,done:false}];s.phase='run';s.time=1.9;
+ E.tick(s,.1);assert.equal(s.eventLog.length,2);assert.equal(s.eventLog[1].value,1);assert.equal(s.agents[1].kind,'safe');assert.equal(s.agents[2].kind,'aboard');assert.equal(E.count(s).c+E.count(s).z+E.count(s).safe,4);
+ E.tick(s,.1);assert.equal(s.eventLog.length,2);
+});
+test('emergency aid expands actual capacity or budget and is not repeated',()=>{
+ const map=randomOpsMap(),s=E.make(map,1,E.seededRandom(12));assert(E.place(s,'shelter',60));const budget=s.budget;
+ s.events=[{type:'shelter',at:.1,n:60,lead:0,limit:0},{type:'support',at:.1,n:60,lead:0,limit:0}];s.phase='run';E.tick(s,.1);assert.equal(s.units[0].capacity,120);assert.equal(s.budget,budget+220);E.tick(s,.1);assert.equal(s.units[0].capacity,120);assert.equal(s.budget,budget+220);
+});
