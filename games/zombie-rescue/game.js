@@ -339,7 +339,10 @@ function update() {
   $("target").textContent = "대피";
   if (state.target) {
     const remaining = Math.max(0, state.target - count.safe);
-    $("objective").textContent = remaining
+    const capacity=state.units.reduce((sum,u)=>sum+u.capacity,0);
+    if(state.phase==="plan") {
+      $("objective").textContent="대피 목표 "+number(state.target)+"명 · 수용 "+number(capacity)+"명"+(capacity<state.target?" (시설 추가 필요)":" (충분)");
+    } else $("objective").textContent = remaining
       ? "승리 목표 " + number(state.target) + "명 대피 · " + number(remaining) + "명 남음"
       : "대피 목표 달성 · " + number(count.safe) + "명 대피";
   } else {
