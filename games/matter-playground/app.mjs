@@ -21,7 +21,8 @@ const dirty={matter:false,mechanics:false},paused={matter:false,mechanics:false}
 let route={intake:null,outlet:null,open:false},placing=null,routeFrame=0,flowState='closed';
 const linked=()=>validRoute(route,grid.width,grid.height);
 const portMode=k=>k==='intake'?'matter':'mechanics';
-const portName=k=>k==='intake'?'물 받는 곳':'물 나오는 곳';
+const reverse=()=>route.direction==='reverse';
+const portName=k=>(k==='intake')!==reverse()?'물 받는 곳':'물 나오는 곳';
 let tool=null, pointer=null, keyboard={x:144,y:90}, heldAt=0, nextStep=false, ghost=null;
 const list=()=>mode==='matter'?data:parts;
 const label=key=>Object.values(data).flat().find(x=>x[0]===key)?.[1]||({sapling:'새싹'})[key]||'변화한 물질';
@@ -107,11 +108,12 @@ function syncRoute(){
     b.setAttribute('aria-pressed',String(placing===key));
   }
   $('save').textContent=linked()?'물길 작품 저장':'작품 저장';
+  $('direction').value=reverse()?'reverse':'forward';
   $('flow').disabled=!linked();
   $('flow').textContent=route.open?'물길 닫기':'물길 열기';
   const text=placing?portName(placing)+'을 놓을 자리를 실험판에서 눌러요.':
-    route.open?(paused[mode]?'두 실험판이 멈췄어요.':({flow:'물이 기계 실험판으로 흐르고 있어요.',full:'기계 실험판이 가득 찼어요. 물을 지우면 다시 흘러요.',empty:'물 받는 곳에 물이 모이면 흘러가요.'})[flowState]||'물길이 열렸어요.'):
-    linked()?'두 곳이 연결됐어요. 물길을 열면 물이 흘러요.':'물질 실험에서 물을 받고, 기계 실험으로 보낼 수 있어요.';
+    route.open?(paused[mode]?'두 실험판이 멈췄어요.':({flow:reverse()?'물이 물질 실험판으로 흐르고 있어요.':'물이 기계 실험판으로 흐르고 있어요.',full:reverse()?'물 나오는 곳 주변이 막혔어요. 빈 공간을 만들어 주세요.':'기계 실험판이 가득 찼어요. 물을 지우면 다시 흘러요.',empty:'물 받는 곳에 물이 모이면 흘러가요.'})[flowState]||'물길이 열렸어요.'):
+    linked()?'두 곳이 연결됐어요. 물길을 열면 물이 흘러요.':'두 실험판에 물길의 시작과 끝을 놓아 보세요.';
   $('flow-state').textContent=text;
 }
 function savePort(p){
@@ -124,6 +126,11 @@ for(const k of ['intake','outlet'])$('place-'+k).onclick=async()=>{
   if(placing===k){placing=null;syncRoute();return;}
   if(!await switchMode(portMode(k)))return;
   end();placing=k;$('waterway').open=true;syncRoute();stage.focus();
+};
+$('direction').onchange=()=>{
+  route.direction=$('direction').value;
+  route.open=false;placing=null;routeFrame=0;flowState='closed';
+  dirty.matter=dirty.mechanics=true;syncRoute();
 };
 $('flow').onclick=()=>{
   if(!linked())return;
@@ -330,7 +337,7 @@ async function restore(text){
       if(!await replaceConfirm('waterway'))return;
       await switchMode(o.active);end();
       grid.restore(o.grid);w.restore(o.workshop);restoreSettings(o.settings);
-      route={intake:o.route.intake,outlet:o.route.outlet,open:o.route.open};
+      route={intake:o.route.intake,outlet:o.route.outlet,open:o.route.open,direction:o.route.direction??'forward'};
       routeFrame=0;flowState='closed';placing=null;
       for(const key of ['matter','mechanics']){titles[key]=titleOf(o.titles?.[key]);dirty[key]=false;paused[key]=true;}
       $('scene-title').textContent=titles[mode];$('waterway').open=true;syncPlay();syncRoute();

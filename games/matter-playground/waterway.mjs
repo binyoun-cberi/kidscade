@@ -2,13 +2,32 @@ const PACKET=9;
 const validPoint=(p,w,h)=>p!==null&&typeof p==='object'&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<w&&p.y>=0&&p.y<h;
 
 export function validRoute(route,w,h){
-  return route && ['intake','outlet'].every(k=>validPoint(route[k],w,h))&&typeof route.open==='boolean';
+  return route && ['intake','outlet'].every(k=>validPoint(route[k],w,h))&&typeof route.open==='boolean'&&
+    (route.direction===undefined||['forward','reverse'].includes(route.direction));
 }
 
-// One water cell is exchanged for one fluid particle in this toy model.
-// The receiver commits a whole packet before the source consumes any cells.
+export function returnCells(grid,x,y,n){
+  const cells=[];
+  for(let dy=-3;dy<=3&&cells.length<n;dy++)for(let dx=0;dx<=12&&cells.length<n;dx++){
+    for(const k of dx?[x-dx,x+dx]:[x]){
+      if(grid.read(k,y+dy)?.id===0)cells.push([k,y+dy]);
+      if(cells.length===n)break;
+    }
+  }
+  return cells;
+}
+
+// Only ordinary water is exchanged. The receiver commits a full packet first.
 export function tickWaterway(grid,workshop,route){
   if(!route.open||!route.intake||!route.outlet||!workshop)return 'closed';
+  if(route.direction==='reverse'){
+    const cells=returnCells(grid,route.intake.x,route.intake.y,PACKET);
+    if(cells.length<PACKET)return 'full';
+    return workshop.moveWater(route.outlet.x/18,route.outlet.y/18,PACKET,()=>{
+      for(const [x,y] of cells)grid.seedRect('water',x,y,1,1);
+      return true;
+    })?'flow':'empty';
+  }
   if(workshop.waterRoom()<PACKET)return 'full';
   return grid.moveWater(route.intake.x,route.intake.y,PACKET,
     ()=>workshop.acceptWater(route.outlet.x/18,route.outlet.y/18,PACKET))

@@ -81,6 +81,25 @@ export async function makeWorkshop(canvas) {
     for(const i of created)tank.DestroyParticle(i,false);
     return false;
   }
+  // LiquidFun marks removed particles as zombies until the next world step.
+  // Ordinary water has zero flags; skip elastic/spring groups and zombies.
+  function moveWater(x,y,n,accept){
+    if(n!==9)return false;
+    const pos=tank.GetPositionBuffer(),offset=b.getPointer(pos)/4,hits=[];
+    const count=tank.GetParticleCount();
+    for(let i=0;i<count;i++){
+      if(tank.GetParticleFlags(i)!==0)continue;
+      const j=offset+i*2,dx=b.HEAPF32[j]-x,dy=b.HEAPF32[j+1]-y;
+      const d=dx*dx+dy*dy;
+      if(d<=.85*.85)hits.push([i,d]);
+    }
+    forget(pos);
+    if(hits.length<n)return false;
+    hits.sort((a,c)=>a[1]-c[1]);
+    if(!accept())return false;
+    for(const [i] of hits.slice(0,n))tank.DestroyParticle(i,false);
+    return true;
+  }
   function gel(x,y,positions=null){
     if(tank.GetParticleCount()>LIMIT-(positions?positions.length/2:95))return;
     const sh=new b.b2CircleShape(),d=new b.b2ParticleGroupDef();
@@ -232,7 +251,7 @@ export async function makeWorkshop(canvas) {
   }
   reset();
   return {
-    reset,action,draw,example,release,snapshot,restore,validate,acceptWater,
+    reset,action,draw,example,release,snapshot,restore,validate,acceptWater,moveWater,
     waterRoom(){return LIMIT-tank.GetParticleCount();},
     move(x,y){if(grab)grab.joint.SetTarget(vector(x,y));},
     advance(n=1){for(let i=0;i<n;i++)world.Step(1/60,6,2,2);},

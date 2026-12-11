@@ -135,3 +135,27 @@ test('deployment audit permits only the known LiquidFun scheme guards and reject
     assert.equal(hasLocalFileUrl(name,script+'\nfetch("file:///tmp/Box2D.wasm");'),true);
   }
 });
+
+
+test('reverse waterway returns ordinary water without replacing occupied cells',async()=>{
+  const {validRoute,tickWaterway,returnCells}=await import('../games/matter-playground/waterway.mjs');
+  const g=makeGrid(),route={intake:{x:50,y:70},outlet:{x:110,y:25},open:true,direction:'reverse'};
+  let water=9,acceptCalls=0;
+  const workshop={moveWater(x,y,n,accept){if(water<n)return false;acceptCalls++;if(!accept())return false;water-=n;return true;}};
+  assert.equal(validRoute(route,g.width,g.height),true);
+  assert.equal(validRoute({...route,direction:'both'},g.width,g.height),false);
+  assert.equal(validRoute({...route,direction:undefined},g.width,g.height),true);
+  g.seedRect('wall',46,67,9,1);
+  assert.equal(tickWaterway(g,workshop,route),'flow');
+  assert.equal(g.count('water')+water,9);
+  assert.equal(g.count('wall'),9);
+  assert.equal(tickWaterway(g,workshop,route),'empty');
+  assert.equal(g.count('water'),9);
+  g.clear();g.seedRect('wall',38,67,25,7);water=9;
+  assert.equal(tickWaterway(g,workshop,route),'full');
+  assert.equal(water,9);assert.equal(acceptCalls,1);
+  g.clear();const cells=returnCells(g,0,0,9);
+  assert.equal(cells.length,9);assert.equal(new Set(cells.map(String)).size,9);
+  assert.ok(cells.every(([x,y])=>x>=0&&y>=0));
+  assert.equal(tickWaterway(g,workshop,{...route,open:false}),'closed');
+});
