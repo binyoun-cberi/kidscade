@@ -1,4 +1,5 @@
 const ZombieRescue = (function engine(){
+ const buildingHeight=typeof CityCamera!=="undefined"?CityCamera.height:require("./city-camera.js").height;
  const costs={shelter:180,guard:120,beacon:90,zone:220,wall:80,checkpoint:110,truck:95,helicopter:160};
  const coverageRadii=Object.freeze({shelter:15,guard:65,checkpoint:42,beacon:90});
  const coverageSeconds=[4,7,11];
@@ -27,8 +28,7 @@ const ZombieRescue = (function engine(){
    if(tags.building){
     if(w.geometry.length>=3){
      buildings.push(w.geometry.map(project));
-     const levels=Number(tags["building:levels"]);
-     heights.push(levels>0?Math.min(20,3+levels*1.6):4+(w.id||0)%5);
+     heights.push(buildingHeight(tags,w.id));
     }
     continue;
    }
