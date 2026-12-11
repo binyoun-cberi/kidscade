@@ -3,10 +3,10 @@
 - 게임 ID: `matter_playground`
 - 주요 코드: `games/matter-playground/`
 - 시작 기준: `main` 0d7b215a2ead0b8840b618e786eb11e8964b6c93
-- 최신 상태: **부분 검증** (발전 연결 모듈의 모의 테스트 6/6 통과, 실제 엔진·브라우저 재검증 필요)
+- 최신 상태: **부분 검증** (전기 펌프 물길 독립 모의 테스트 8/8 통과, 이전 head CI 성공, 실제 브라우저 미검증)
 - 마지막 갱신일: 2026-12-12
 - 확정된 요구: 점수·제한 시간·미션이 없는 한글 자유 실험장. 기존 공개 엔진 재사용, 브라우저 안에서만 계산, 모드 간 연결은 별도로 검증.
-- 다음 시작점: 실제 LiquidFun 역방향 물길 및 회전→구리선→전구 검증 후 전기 펌프/스위치 설계. 갤럭시탭 실측 필요.
+- 다음 시작점: 실제 LiquidFun과 Aether Sand에서 발전→펌프 연동 및 저장 복원 검증, 이후 기존 관절 API를 활용한 기계 확장. 갤럭시탭 실측 필요.
 
 ## 현재 남은 문제
 
@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | 높음 | 클라우드 Chromium의 터치 에뮬레이션만 확인, 삼성 태블릿 실물 성능 미확인 | 보급형 갤럭시탭에서 10분, 세로·가로 전환과 다량 입자 실측 |
 | 중간 | 물길은 방향 선택으로 양쪽 이동을 지원하나 실제 엔진의 역방향 동작 미검증, 물 이외 물질 미지원 | 실제 엔진 검증 및 추가 연결 검토 |
-| 중간 | 학생이 놓을 수 있는 물질 49개. 목표 100~200개, 물고기·펌프·전기 스위치·복합 기계 미포함 | 교실 피드백을 받은 뒤 확장 |
+| 중간 | 학생이 놓을 수 있는 물질 49개. 목표 100~200개, 물고기·복합 기계 미포함, 펌프 및 전용 스위치 부분 구현 | 교실 피드백을 받은 뒤 확장 |
 | 낮음 | 기계 저장은 블록 상태와 입자 위치, 고무 그룹을 보존하나 순간 물의 속도와 고무 장력은 재계산 | 필요하다면 형식 버전 추가 |
 
 ## 작업 기록
@@ -71,3 +71,10 @@
 - LiquidFun의 실제 물레방아 각속도와 Aether Sand의 기존 구리 전하 전파를 연결. 새 단자 배치/해제, 상태 표시, 빗물 발전 예제, 기존 저장과 호환되는 선택적 power 좌표. 물길 개방 시만 작동하며 어떤 물레방아든 0.35 rad/s 이상 회전하면 단자가 전하를 공급하는 놀이 모형. 실제 전압·부하·발전 에너지량은 모델링하지 않음. Aether 원본 물리 알고리즘은 그대로이고 Kidscade 어댑터만 추가.
 - 로컬 Node v22.16.0에서 `node --test /tmp/matter-generator/generator.test.mjs` 6/6 통과(회전·정지·비정상 속도·구리 없음·닫힘·구버전). 독립 발전 모듈을 검증했으며 전체 저장소 git ls-remote는 DNS 실패. 실제 격자 회귀 테스트는 PR에 추가, 아직 실행 미확인. LiquidFun WASM, 실제 전구 점등·저장 왕복·브라우저·실기기 미검증. 이전 head의 quality audit 및 Destiny Dice smoke 성공, architecture 진행 중으로 조회.
 - 변경: generator.mjs, waterway.mjs, mechanics.mjs, app.mjs, index.html, style.css, vendor/aether.js(어댑터), tests/matter-playground.test.cjs, 로그/INDEX. [PR #782](https://github.com/binyoun-cberi/kidscade/pull/782) 후속 변경. main 병합 및 배포 없음. 다음: 실제 발전 동작 검증 후 펌프·스위치. 물질 확장과 복합 기계는 미완료.
+
+### 2026-12-12 — 전기 펌프와 스위치
+
+- 요청: 계속 개발. PR #782 head `ca4f997b79a38102c83e7706b27bee18ae3d2c36`, main 브랜치 `574f19944c89535f2fe4705553598b47b97541cb`. main에는 아직 게임 미등록. 이전 head의 architecture, quality audit, Destiny Dice smoke 모두 GitHub Actions success 확인.
+- 기존 물길과 Aether Sand 구리 전하를 재사용해 선택적 펌프 단자와 전용 켜기/끄기 스위치 추가. 구리선 전하가 양수이며 스위치가 켜진 경우에만 기존 9개 단위 물길 동작. 순·역방향 공통 적용. 기존 수동 물길과 저장 형식 유지. 단자 제거 시 물길을 닫아 의도치 않은 이동 방지. 예제 10개(전기 펌프 추가), 상태 표시 및 단자 저장. 별도 전기 부하나 독립 물리 펌프가 아닌 물길 제어 모형이며, 시작 시 수동 전기 또는 외부 물 공급 필요.
+- 검증: Node v22.16.0 `node --test /tmp/kidscade-pump/pump.test.mjs` 8/8 통과. 독립 waterway.mjs와 모의 grid/workshop 대상: 구형 수동, 스위치 OFF, 무전하/비정상값, 구리 아닌 재료, 순방향/수신 용량, 역방향, 형식 검증, 닫힘. 실제 Aether 격자 회귀 테스트 추가했으나 이번 작업에서 아직 미실행. 브라우저, WASM, 저장 왕복 및 실기기 미검증.
+- 변경: waterway.mjs, app.mjs, index.html, style.css, tests/matter-playground.test.cjs, 로그 및 INDEX. 기존 PR 브랜치 사용. [PR #782](https://github.com/binyoun-cberi/kidscade/pull/782), main 병합·Cloudflare 배포 없음. 다음: 실제 발전·펌프 연결 확인 후 관절/복합 기계. 위험 물질·결제·학생 기록·운영 설정 미변경.

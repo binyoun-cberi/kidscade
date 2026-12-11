@@ -4,7 +4,17 @@ const validPoint=(p,w,h)=>p!==null&&typeof p==='object'&&Number.isInteger(p.x)&&
 export function validRoute(route,w,h){
   return route && ['intake','outlet'].every(k=>validPoint(route[k],w,h))&&typeof route.open==='boolean'&&
     (route.direction===undefined||['forward','reverse'].includes(route.direction))&&
-    (route.power==null||validPoint(route.power,w,h));
+    (route.power==null||validPoint(route.power,w,h))&&
+    (route.pump==null||validPoint(route.pump,w,h))&&
+    (route.pumpOn===undefined||typeof route.pumpOn==='boolean');
+}
+
+export function pumpState(grid,route){
+  if(!route.pump)return 'manual';
+  if(route.pumpOn!==true)return 'switch-off';
+  const terminal=grid.read(route.pump.x,route.pump.y);
+  if(terminal?.key!=='copper')return 'no-wire';
+  return Number.isFinite(terminal.charge)&&terminal.charge>0?'powered':'no-power';
 }
 
 export function returnCells(grid,x,y,n){
@@ -21,6 +31,8 @@ export function returnCells(grid,x,y,n){
 // Only ordinary water is exchanged. The receiver commits a full packet first.
 export function tickWaterway(grid,workshop,route){
   if(!route.open||!route.intake||!route.outlet||!workshop)return 'closed';
+  const pump=pumpState(grid,route);
+  if(pump!=='manual'&&pump!=='powered')return pump;
   if(route.direction==='reverse'){
     const cells=returnCells(grid,route.intake.x,route.intake.y,PACKET);
     if(cells.length<PACKET)return 'full';

@@ -190,3 +190,29 @@ test('waterwheel generator requires a rotating wheel and an actual copper termin
   assert.equal(tickGenerator(g,workshop,{...route,open:false}),'off');
   assert.equal(tickGenerator(g,workshop,{...route,power:{x:60,y:89}}),'wire');
 });
+
+
+test('powered waterway requires closed switch and charged copper, preserving existing manual routes',async()=>{
+  const {validRoute,tickWaterway,pumpState}=await import('../games/matter-playground/waterway.mjs');
+  const g=makeGrid(),route={intake:{x:50,y:70},outlet:{x:110,y:25},open:true,pump:{x:20,y:15},pumpOn:true};
+  let particles=0;
+  const workshop={waterRoom:()=>20-particles,acceptWater(x,y,n){particles+=n;return true;},moveWater(x,y,n,accept){if(particles<n||!accept())return false;particles-=n;return true;}};
+  g.seedRect('water',49,70,3,3);g.seedRect('copper',20,15,1,1);
+  assert.equal(validRoute(route,g.width,g.height),true);
+  assert.equal(validRoute({...route,pumpOn:'yes'},g.width,g.height),false);
+  assert.equal(validRoute({...route,pump:{x:-1,y:0}},g.width,g.height),false);
+  assert.equal(tickWaterway(g,workshop,route),'no-power');
+  assert.equal(g.count('water'),9);
+  assert.equal(g.energizeCopper(20,15),true);
+  assert.equal(pumpState(g,route),'powered');
+  assert.equal(tickWaterway(g,workshop,{...route,pumpOn:false}),'switch-off');
+  assert.equal(g.count('water'),9);
+  assert.equal(tickWaterway(g,workshop,route),'flow');
+  assert.equal(g.count('water')+particles,9);
+  assert.equal(tickWaterway(g,workshop,{...route,direction:'reverse'}),'flow');
+  assert.equal(g.count('water')+particles,9);
+  g.seedRect('wood',20,15,1,1);
+  assert.equal(tickWaterway(g,workshop,route),'no-wire');
+  assert.equal(tickWaterway(g,workshop,{...route,pump:null}),'flow');
+  assert.equal(g.count('water')+particles,9);
+});
