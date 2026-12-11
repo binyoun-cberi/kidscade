@@ -50,15 +50,32 @@ const ZombieRescue = (function engine(){
   return {nodes,edges:edges.filter(([a,b])=>set.has(a)&&set.has(b)),buildings,heights,terrain,bridges,usable,project};
  }
  function practice(){let elements=[],id=0;for(let y=0;y<11;y++)for(let x=0;x<11;x++){let n=y*11+x;const p=(x,y)=>({lat:(5-y)*.001,lon:(x-5)*.001});if(x<10)elements.push({type:"way",nodes:[n,n+1],geometry:[p(x,y),p(x+1,y)],tags:{highway:"residential"}});if(y<10)elements.push({type:"way",nodes:[n,n+11],geometry:[p(x,y),p(x,y+1)],tags:{highway:"residential"}});if(x<10&&y<10)for(let j=0;j<3;j++)for(let k=0;k<2;k++){let a=x+.13+j*.25,b=y+.17+k*.34;elements.push({type:"way",id:++id,geometry:[p(a,b),p(a+.18,b),p(a+.18,b+.22),p(a,b+.22),p(a,b)],tags:{building:"yes"}})}}return graph(elements,0,0)}
+ // Real-city scenarios begin at several separated outbreak sites. Practice retains one.
+ function outbreakSites(map,origin,difficulty,initial){
+  const sites=[origin],target=Math.min(initial,[3,4,5][difficulty]);
+  const center=map.nodes[origin],radius=[145,190,235][difficulty],minGap=85;
+  for(let k=1;k<target;k++){
+   let best=-1,score=-Infinity;
+   for(const n of map.usable){
+    const p=map.nodes[n],d=Math.hypot(p.x-center.x,p.y-center.y);
+    if(d>radius||d<minGap)continue;
+    const gap=Math.min(...sites.map(i=>Math.hypot(p.x-map.nodes[i].x,p.y-map.nodes[i].y)));
+    if(gap<minGap)continue;
+    if(gap>score){score=gap;best=n}
+   }
+   if(best<0)break;sites.push(best);
+  }
+  return sites;
+ }
  function make(map,difficulty=1,random=Math.random,crowd="standard"){const pick=a=>a[Math.floor(random()*a.length)],agents=[];const scenario=map.scenario;
   const base=scenario?.population[difficulty]??480;
   const factor=scenario?.crowdAI?({large:10/3,massive:20/3}[crowd]||1):1;
   const total=factor===1?base:Math.min(20000,Math.round(base*factor/100)*100);
   const scale=total/base;
   const initial=Math.min(total,Math.round((scenario?.infected[difficulty]??16+12*difficulty)*scale));
-  const origin=pick(map.spawnNodes?.length?map.spawnNodes:map.usable);for(let i=0;i<total;i++){const n=i<initial?origin:pick(map.usable);agents.push({n,next:n,t:0,kind:i<initial?"z":"c",offset:random()*6-3})}
+  const origin=pick(map.spawnNodes?.length?map.spawnNodes:map.usable),origins=scenario?.crowdAI?outbreakSites(map,origin,difficulty,initial):[origin];for(let i=0;i<total;i++){const n=i<initial?origins[i%origins.length]:pick(map.usable);agents.push({n,next:n,t:0,kind:i<initial?"z":"c",offset:random()*6-3})}
   const target=scenario?.target[difficulty]??0;
-  return {map,agents,units:[],budget:Math.round((scenario?.budget??800)*Math.sqrt(scale)),duration:scenario?.duration??100,target:scale===1?target:Math.round(target*Math.sqrt(scale)/10)*10,difficulty,time:0,phase:"plan",total,initial,random,origin,charges:2,rescued:0,cured:0,infections:0,lastInfection:null,transportStops:0,lastTransportStop:null,vehicles:[],blocked:new Set(),routing:null,crowdAI:!!scenario?.crowdAI,crowdFields:null,crowdRefresh:0};
+  return {map,agents,units:[],budget:Math.round((scenario?.budget??800)*Math.sqrt(scale)),duration:scenario?.duration??100,target:scale===1?target:Math.round(target*Math.sqrt(scale)/10)*10,difficulty,time:0,phase:"plan",total,initial,random,origin,origins,charges:2,rescued:0,cured:0,infections:0,lastInfection:null,transportStops:0,lastTransportStop:null,vehicles:[],blocked:new Set(),routing:null,crowdAI:!!scenario?.crowdAI,crowdFields:null,crowdRefresh:0};
  }
  function near(map,x,y){let best=-1,d=Infinity;for(const i of map.usable){const n=map.nodes[i],v=(x-n.x)**2+(y-n.y)**2;if(v<d){d=v;best=i}}return d<=55**2?best:-1}
  function place(s,type,n){if(!["plan","run"].includes(s.phase)||!["shelter","guard","beacon","checkpoint"].includes(type)||!s.map.usable.includes(n)||s.budget<costs[type]||s.units.some(u=>u.n===n))return false;s.budget-=costs[type];s.units.push({type,n,capacity:type==="shelter"?85:0,used:0,progress:0});s.routing=null;return true}
