@@ -20,7 +20,7 @@
 | `probability_dice_survival` | 운명의 주사위 | [probability_dice_survival.md](./probability_dice_survival.md) | CI 브라우저 검사 및 Chromium 프로필 정리 재검증 |
 | `another_earth` | 또 다른 지구 | [개선 이력](./another_earth.md) | 독립·병합 영토 강조와 지도 옆 이름 입력 · 수업 첫인상과 실기기 확인 |
 
-| `zombie_rescue` | 우리 동네 좀비 대소동 | [개선 이력](./zombie_rescue.md) | 3D 시야·회전 PR CI 및 실제 갤럭시탭 WebGL/터치 검증 |
+| `zombie_rescue` | 우리 동네 좀비 대소동 | [개선 이력](./zombie_rescue.md) | 3D·16,000명 군중·추적/회피 PR의 CI 및 실기기 성능 검증 |
 
 작성법: [README](./README.md) · [템플릿](./TEMPLATE.md)
 
