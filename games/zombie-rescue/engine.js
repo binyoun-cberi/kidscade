@@ -303,14 +303,27 @@ const ZombieRescue = (function engine(){
  }
  // Exact infection contacts; buckets reject empty/far areas without scanning the whole crowd.
  function infectionIndex(s,active){
-  const cells=new Map(),size=6,key=(x,y)=>x+","+y;
-  for(const a of active){if(a.kind!=="z")continue;const p=pos(s,a),k=key(Math.floor(p.x/size),Math.floor(p.y/size));let b=cells.get(k);if(!b){b={minX:p.x,maxX:p.x,minY:p.y,maxY:p.y,points:[]};cells.set(k,b)}else{b.minX=Math.min(b.minX,p.x);b.maxX=Math.max(b.maxX,p.x);b.minY=Math.min(b.minY,p.y);b.maxY=Math.max(b.maxY,p.y)}
+  const columns=new Map(),cached=new Map(),size=10;
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for(const a of active){if(a.kind!=="z")continue;const p=pos(s,a),x=Math.floor(p.x/size),y=Math.floor(p.y/size);
+   minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);
+   let col=columns.get(x);if(!col)columns.set(x,col=new Map());
+   let b=col.get(y);if(!b){b={minX:p.x,maxX:p.x,minY:p.y,maxY:p.y,points:[]};col.set(y,b)}else{b.minX=Math.min(b.minX,p.x);b.maxX=Math.max(b.maxX,p.x);b.minY=Math.min(b.minY,p.y);b.maxY=Math.max(b.maxY,p.y)}
    const last=b.points.at(-1);if(!last||last.x!==p.x||last.y!==p.y)b.points.push(p);
   }
-  return p=>{const x=Math.floor(p.x/size),y=Math.floor(p.y/size);for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){const b=cells.get(key(x+dx,y+dy));if(!b)continue;const nearX=Math.max(b.minX-p.x,0,p.x-b.maxX),nearY=Math.max(b.minY-p.y,0,p.y-b.maxY);if(nearX*nearX+nearY*nearY>=100)continue;
+  if(!columns.size)return ()=>false;
+  return p=>{
+   if(p.x<=minX-10||p.x>=maxX+10||p.y<=minY-10||p.y>=maxY+10)return false;
+   const x=Math.floor(p.x/size),y=Math.floor(p.y/size);
+   let col=cached.get(x);if(!col)cached.set(x,col=new Map());
+   let buckets=col.get(y);
+   if(!buckets){buckets=[];for(let dx=-1;dx<=1;dx++){const source=columns.get(x+dx);if(!source)continue;for(let dy=-1;dy<=1;dy++){const b=source.get(y+dy);if(b)buckets.push(b)}}col.set(y,buckets)}
+   for(const b of buckets){
+    const nearX=Math.max(b.minX-p.x,0,p.x-b.maxX),nearY=Math.max(b.minY-p.y,0,p.y-b.maxY);if(nearX*nearX+nearY*nearY>=100)continue;
     const farX=Math.max(Math.abs(b.minX-p.x),Math.abs(b.maxX-p.x)),farY=Math.max(Math.abs(b.minY-p.y),Math.abs(b.maxY-p.y));if(farX*farX+farY*farY<100)return true;
     for(const z of b.points)if((z.x-p.x)**2+(z.y-p.y)**2<100)return true;
-   }return false};
+   }return false;
+  };
  }
  function advance(s,a,distance,distances){
   while(distance>0){
@@ -325,7 +338,7 @@ const ZombieRescue = (function engine(){
     a.next=options[Math.floor(s.random()*options.length)];
    }
    const from=s.map.nodes[a.n],to=s.map.nodes[a.next];
-   const length=Math.max(1,Math.hypot(to.x-from.x,to.y-from.y));
+   const dx=to.x-from.x,dy=to.y-from.y,length=Math.max(1,Math.sqrt(dx*dx+dy*dy));
    const remaining=(1-a.t)*length;
    if(distance<remaining){
     a.t+=distance/length;
@@ -338,14 +351,14 @@ const ZombieRescue = (function engine(){
  }
  function tick(s,dt){if(s.phase!=="run")return;s.time=s.time+dt>=s.duration-1e-9?s.duration:s.time+dt;growCoverage(s,dt);moveVehicles(s,dt);const distances=field(s),active=s.agents.filter(a=>a.kind==="c"||a.kind==="z");
   refreshCrowd(s);
-  const zones=new Map(s.units.filter(u=>u.type==="zone").map(u=>[u,coveragePath(s,u)]));
+  const facilities=s.units.filter(u=>u.type!=="wall"&&u.progress>0).map(u=>({u,p:s.map.nodes[u.n],radius2:(coverageRadii[u.type]*u.progress)**2,zone:u.type==="zone"?coveragePath(s,u):null}));
   const hasContact=infectionIndex(s,active);
   for(const a of active){const p=pos(s,a);let protectedBy=false;
-   for(const u of s.units){if(u.type==="wall")continue;const q=s.map.nodes[u.n],d=Math.hypot(q.x-p.x,q.y-p.y);
-    if(openShelter(u)&&a.kind==="c"&&(u.type==="zone"?inZone(p,zones.get(u)):d<coverageRadii.shelter*u.progress)){rescue(s,a,u);break}
-    if(u.type==="guard"&&d<coverageRadii.guard*u.progress){protectedBy=true;if(a.kind==="z"&&s.random()<dt*1.15){a.kind="c";s.cured++}}
-    if(u.type==="beacon"&&d<coverageRadii.beacon*u.progress)protectedBy=true;
-    if(u.type==="checkpoint"&&d<coverageRadii.checkpoint*u.progress){
+   for(const f of facilities){const u=f.u,dx=f.p.x-p.x,dy=f.p.y-p.y,inside=dx*dx+dy*dy<f.radius2;
+    if(openShelter(u)&&a.kind==="c"&&(u.type==="zone"?inZone(p,f.zone):inside)){rescue(s,a,u);break}
+    if(u.type==="guard"&&inside){protectedBy=true;if(a.kind==="z"&&s.random()<dt*1.15){a.kind="c";s.cured++}}
+    if(u.type==="beacon"&&inside)protectedBy=true;
+    if(u.type==="checkpoint"&&inside){
      protectedBy=true;
      if(a.kind==="z"&&s.random()<dt*.85){a.kind="c";s.cured++}
     }
