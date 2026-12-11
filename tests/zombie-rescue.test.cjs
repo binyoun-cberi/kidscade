@@ -217,3 +217,18 @@ test('a truck reroutes when a growing barrier closes its next road', () => {
   assert.notEqual(truck.path[1], 61);
   assert.equal(truck.path.at(-1), 61);
 });
+
+const CityCamera=require('../games/zombie-rescue/city-camera.js');
+test('rotated/tilted camera maps touch coordinates back to the original roads',()=>{
+ for(const [w,h] of [[1366,768],[412,915]]) for(const yaw of [0,.52,-1.4]) for(const pitch of [0,.85,1.05]) for(const zoom of [.5,1,3]){
+  const v=CityCamera.view(w,h,zoom,12,-25,yaw,pitch),p={x:231.5,y:773.8},q=CityCamera.unproject(v,CityCamera.project(v,p));
+  assert(Math.hypot(q.x-p.x,q.y-p.y)<1e-8);
+  const at={x:w*.4,y:h*.7},anchor=CityCamera.unproject(v,at),base=CityCamera.view(w,h,zoom*1.2,0,0,yaw,pitch),pan=CityCamera.anchorPan(base,anchor,at),next=CityCamera.view(w,h,zoom*1.2,pan.x,pan.y,yaw,pitch);
+  const screen=CityCamera.project(next,anchor);assert(Math.hypot(screen.x-at.x,screen.y-at.y)<1e-8);
+ }
+});
+test('building height preserves explicit heights and high-rise differences',()=>{
+ assert(CityCamera.height({'building:levels':25},1)>CityCamera.height({'building:levels':2},1)*5);
+ assert.equal(CityCamera.height({height:'40'},1),21.2);
+ assert(CityCamera.height({building:'apartments'},1)>CityCamera.height({building:'house'},1));
+});
