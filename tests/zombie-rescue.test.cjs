@@ -275,3 +275,12 @@ test('vehicle poses interpolate along roads, face travel direction and distingui
  v.path=[1,0];assert(CityEffects.vehiclePose(state,v).heading>0);
  v.index=1;v.t=0;const end=CityEffects.vehiclePose(state,v);assert.equal(end.x,0);assert.equal(end.y,0);assert(Number.isFinite(end.heading));
 });
+
+test('real-city outbreaks begin at separated marked sites without changing population',()=>{
+ const map=crowdMap();
+ for(const difficulty of [0,1,2]){const s=E.make(map,difficulty,()=>.42);assert(s.origins.length>=2);assert.equal(s.origins[0],s.origin);
+ assert.equal(new Set(s.agents.filter(a=>a.kind==='z').map(a=>a.n)).size,s.origins.length);
+ assert.equal(E.count(s).z,s.initial);
+ for(let i=0;i<s.origins.length;i++)for(let j=0;j<i;j++){const p=map.nodes[s.origins[i]],q=map.nodes[s.origins[j]];assert(Math.hypot(p.x-q.x,p.y-q.y)>=85)}}
+ assert.equal(E.make(E.practice()).origins.length,1);
+});
