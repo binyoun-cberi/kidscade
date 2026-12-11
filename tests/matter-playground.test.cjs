@@ -216,3 +216,18 @@ test('powered waterway requires closed switch and charged copper, preserving exi
   assert.equal(tickWaterway(g,workshop,{...route,pump:null}),'flow');
   assert.equal(g.count('water')+particles,9);
 });
+
+
+test('joint geometry and saved links are bounded and backward compatible',async()=>{
+  const {makeLink,worldPoint,validateLinks}=await import('../games/matter-playground/links.mjs');
+  const bodies=[['wall',3,3,.4],['weight',7,5,-.7],['float',10,7,0],['wall',5,5,0]];
+  const h=makeLink('hinge',0,1,bodies),s=makeLink('spring',1,2,bodies),r=makeLink('rod',0,2,bodies);
+  const a=worldPoint(h.ax,h.ay,bodies[0]),b=worldPoint(h.bx,h.by,bodies[1]);
+  assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<1e-10);
+  assert.ok(Math.abs(s.length-Math.sqrt(13))<1e-10);
+  assert.deepEqual(validateLinks(undefined,bodies),[]);
+  assert.equal(validateLinks(JSON.parse(JSON.stringify([h,s,r])),bodies).length,3);
+  assert.equal(makeLink('hinge',0,3,bodies),null);
+  assert.equal(makeLink('rod',1,1,bodies),null);
+  for(const links of [[h,{...h,a:1,b:0}],[{...s,b:5}],[{...s,length:0}],[{...s,angle:Infinity}],Array(101).fill(h)])assert.throws(()=>validateLinks(links,bodies));
+});

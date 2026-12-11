@@ -1,4 +1,5 @@
 import factory from './vendor/Box2D.js';
+import {LINK_LIMIT,makeLink,validateLinks,worldPoint} from './links.mjs';
 
 const X=16,Y=10,LIMIT=2200,BODY_LIMIT=75;
 const clamp=(a,l,h)=>Math.max(l,Math.min(a,h));
@@ -7,7 +8,7 @@ const finite=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=ma
 export async function makeWorkshop(canvas) {
   const b=await factory({locateFile:f=>new URL('./vendor/'+f,import.meta.url).href});
   const ctx=canvas.getContext('2d');
-  let world, tank, ground, things=[], grab=null;
+  let world, tank, ground, things=[], links=[], pending=null, grab=null;
   const vec=new b.b2Vec2();
   const vector=(x,y)=>{vec.Set(x,y);return vec;};
   function forget(obj) {
@@ -46,10 +47,11 @@ export async function makeWorkshop(canvas) {
   function reset(){
     release();
     if(world){
+      for(const l of links)forget(l.joint);
       for(const t of things){forget(t.pos);forget(t.pivot);forget(t.body);}
       forget(ground);forget(tank);b.destroy(world);
     }
-    things=[];
+    things=[];links=[];pending=null;
     world=new b.b2World(vector(0,10));
     const def=new b.b2BodyDef();ground=world.CreateBody(def);b.destroy(def);
     const psd=new b.b2ParticleSystemDef();
@@ -127,8 +129,44 @@ export async function makeWorkshop(canvas) {
     }
     return -1;
   }
+  const bodyGeometry=t=>[t.key,t.pos.x,t.pos.y,t.body.GetAngle()];
+  function attach(spec){
+    const A=things[spec.a],B=things[spec.b];
+    if(!A||!B||links.length>=LINK_LIMIT)return false;
+    if(links.some(l=>(l.A===A&&l.B===B)||(l.A===B&&l.B===A)))return false;
+    const def=spec.type==='hinge'?new b.b2RevoluteJointDef():new b.b2DistanceJointDef();
+    def.bodyA=A.body;def.bodyB=B.body;def.collideConnected=false;
+    def.localAnchorA.Set(spec.ax,spec.ay);def.localAnchorB.Set(spec.bx,spec.by);
+    if(spec.type==='hinge')def.referenceAngle=spec.angle;
+    else{
+      def.length=spec.length;
+      def.minLength=spec.type==='rod'?spec.length:.05;
+      def.maxLength=spec.type==='rod'?spec.length:25;
+      def.stiffness=spec.type==='spring'?20:0;
+      def.damping=spec.type==='spring'?3:0;
+    }
+    const joint=world.CreateJoint(def);
+    forget(def.localAnchorA);forget(def.localAnchorB);b.destroy(def);
+    A.body.SetAwake(true);B.body.SetAwake(true);
+    links.push({A,B,spec,joint});return true;
+  }
+  function removeLink(i){
+    const [l]=links.splice(i,1);
+    world.DestroyJoint(l.joint);forget(l.joint);
+  }
+  function selectLink(tool,x,y){
+    const t=things[hit(x,y)];
+    if(!t){pending=null;return '연결할 블록이나 받침대를 눌러 주세요.';}
+    if(!pending||pending.tool!==tool){pending={tool,t};return '첫 번째 부품 선택! 연결할 다른 부품을 눌러 주세요.';}
+    if(pending.t===t){pending=null;return '연결 선택을 취소했어요.';}
+    const spec=makeLink(tool,things.indexOf(pending.t),things.indexOf(t),things.map(bodyGeometry));
+    pending=null;
+    return spec&&attach(spec)?'두 부품을 연결했어요. 움직여 보세요.':'연결할 수 없어요. 다른 부품을 골라 주세요.';
+  }
   function action(tool,x,y,x0=x,y0=y){
     x=clamp(x,.24,15.76);y=clamp(y,.24,9.76);
+    if(['hinge','spring','rod'].includes(tool))return selectLink(tool,x,y);
+    pending=null;
     if(tool==='water')return sprinkle(x,y);
     if(tool==='gel')return gel(x,y);
     if(tool==='wheel')return block({key:tool,x,y,w:1.12,h:.12});
@@ -150,7 +188,9 @@ export async function makeWorkshop(canvas) {
     if(tool==='erase'){
       const index=hit(x,y);
       if(index>=0){
-        const [t]=things.splice(index,1);
+        const t=things[index];
+        for(let i=links.length-1;i>=0;i--)if(links[i].A===t||links[i].B===t)removeLink(i);
+        things.splice(index,1);
         forget(t.pos);forget(t.pivot);world.DestroyBody(t.body);forget(t.body);
       }else{
         const pos=tank.GetPositionBuffer(),offset=b.getPointer(pos)/4;
@@ -187,6 +227,26 @@ export async function makeWorkshop(canvas) {
       }
       ctx.restore();
     }
+    for(const {A,B,spec} of links){
+      const [ax,ay]=worldPoint(spec.ax,spec.ay,bodyGeometry(A)),[bx,by]=worldPoint(spec.bx,spec.by,bodyGeometry(B));
+      ctx.strokeStyle=spec.type==='spring'?'#d5a5ff':spec.type==='rod'?'#b6e9f5':'#f9cf79';ctx.lineWidth=.09;
+      ctx.beginPath();
+      if(spec.type==='hinge'){
+        ctx.moveTo(A.pos.x,A.pos.y);ctx.lineTo(ax,ay);ctx.lineTo(B.pos.x,B.pos.y);
+      }else{
+        ctx.moveTo(ax,ay);
+        if(spec.type==='spring'){
+          const dx=bx-ax,dy=by-ay,len=Math.max(.01,Math.hypot(dx,dy));
+          for(let i=1;i<12;i++){const v=i%2?.13:-.13;ctx.lineTo(ax+dx*i/12-dy/len*v,ay+dy*i/12+dx/len*v);}
+        }
+        ctx.lineTo(bx,by);
+      }
+      ctx.stroke();
+      if(spec.type==='hinge'){ctx.beginPath();ctx.arc(ax,ay,.13,0,Math.PI*2);ctx.fillStyle='#f9cf79';ctx.fill();}
+    }
+    if(pending){
+      ctx.beginPath();ctx.arc(pending.t.pos.x,pending.t.pos.y,.55,0,Math.PI*2);ctx.strokeStyle='#fff2a3';ctx.lineWidth=.08;ctx.stroke();
+    }
     if(ghost){
       ctx.beginPath();ctx.moveTo(ghost[0],ghost[1]);ctx.lineTo(ghost[2],ghost[3]);ctx.strokeStyle='#cedeffb0';ctx.lineWidth=.15;ctx.stroke();
     }
@@ -209,6 +269,11 @@ export async function makeWorkshop(canvas) {
       action('wall',7.8,3.2,3,2.2);
       action('wall',9.7,8.4,13,7.9);
       for(let y=1;y<4;y+=.49)for(let x=8.45;x<9.15;x+=.28)sprinkle(x,y);
+    }else if(key==='joints'){
+      block({key:'wall',x:4,y:2,w:.65,h:.22});block({key:'weight',x:5.8,y:4});
+      block({key:'wall',x:8,y:2,w:.65,h:.22});block({key:'weight',x:8,y:4});
+      block({key:'wall',x:12,y:2,w:.65,h:.22});block({key:'float',x:12,y:4});
+      for(const [type,a,b] of [['hinge',0,1],['spring',2,3],['rod',4,5]])attach(makeLink(type,a,b,things.map(bodyGeometry)));
     }else if(key==='slide'){
       action('wall',8,5,2,3);action('wall',8,7.8,14.5,6);
       gel(3,2.3);block({key:'weight',x:5,y:2});block({key:'float',x:12,y:3});
@@ -231,19 +296,20 @@ export async function makeWorkshop(canvas) {
       if(c)groups.push(Array.from(b.HEAPF32.subarray(start,start+c*2)));
       forget(g);g=next;
     }
-    forget(pos);return {bodies,particles,groups};
+    forget(pos);return {bodies,particles,groups,links:links.map(({A,B,spec})=>({...spec,a:things.indexOf(A),b:things.indexOf(B)}))};
   }
   function validate(data) {
     const {bodies,particles,groups}=data||{};
     const positions=a=>Array.isArray(a)&&a.length%2===0&&a.length<=LIMIT*2&&a.every(n=>finite(n,-2,18));
     if(!Array.isArray(bodies)||bodies.length>BODY_LIMIT || !bodies.every(a=>Array.isArray(a)&&a.length===9&&['wall','weight','float','wheel'].includes(a[0])&&a.slice(1).every((v,i)=>i===3||i===4?finite(v,.05,12):finite(v,-150,150)))||
        !positions(particles)||!Array.isArray(groups)||groups.length>LIMIT||!groups.every(positions)||particles.length+groups.reduce((n,g)=>n+g.length,0)>LIMIT*2)throw Error('invalid workshop');
-    return {bodies,particles,groups};
+    return {bodies,particles,groups,links:validateLinks(data?.links,bodies)};
   }
   function restore(data){
-    const {bodies,particles,groups}=validate(data);
+    const {bodies,particles,groups,links:restoredLinks}=validate(data);
     reset();
     for(const [key,x,y,a,w,h,vx,vy,av] of bodies)block({key,x,y,a,w,h,vx,vy,av});
+    for(const spec of restoredLinks)attach(spec);
     const d=new b.b2ParticleDef();
     for(let i=0;i<particles.length;i+=2){d.position.Set(particles[i],particles[i+1]);tank.CreateParticle(d);}
     forget(d.position);b.destroy(d);
@@ -252,10 +318,11 @@ export async function makeWorkshop(canvas) {
   reset();
   return {
     reset,action,draw,example,release,snapshot,restore,validate,acceptWater,moveWater,
+    cancelLink(){pending=null;},
     wheelSpeed(){let speed=0;for(const t of things)if(t.key==='wheel')speed=Math.max(speed,Math.abs(t.body.GetAngularVelocity()));return speed;},
     waterRoom(){return LIMIT-tank.GetParticleCount();},
     move(x,y){if(grab)grab.joint.SetTarget(vector(x,y));},
     advance(n=1){for(let i=0;i<n;i++)world.Step(1/60,6,2,2);},
-    info(){return {particles:tank.GetParticleCount(),bodies:things.length,groups:tank.GetParticleGroupCount()};}
+    info(){return {particles:tank.GetParticleCount(),bodies:things.length,groups:tank.GetParticleGroupCount(),links:links.length};}
   };
 }

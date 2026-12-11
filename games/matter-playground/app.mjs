@@ -12,7 +12,7 @@ const data={
 };
 const parts={
   '재료':[['water','물','누르고 있으면 물이 계속 나와요.','#389ef2'],['float','가벼운 블록','물 위에 뜨는지 살펴보세요.','#f7ce8d'],['weight','무거운 블록','물에 놓고 가벼운 블록과 비교해 보세요.','#87d9b5'],['gel','말랑 고무','떨어뜨리면 모양이 찌그러졌다 돌아와요.','#b99cff']],
-  '만들기':[['wall','받침대','시작점부터 끝점까지 끌어서 선을 그려요.','#728da1'],['wheel','물레방아','축이 고정돼 있어요. 날개 한쪽에 물을 부으면 돌아가요.','#ec9e63'],['grab','잡고 움직이기','블록을 잡고 물속으로 끌어 보세요.','#f6d891'],['erase','지우개','블록이나 물을 터치해서 지워요.','#bbc8d9']]
+  '만들기':[['wall','받침대','시작점부터 끝점까지 끌어서 선을 그려요.','#728da1'],['wheel','물레방아','축이 고정돼 있어요. 날개 한쪽에 물을 부으면 돌아가요.','#ec9e63'],['hinge','회전 관절','두 부품을 차례로 누르면 가운데 축으로 연결돼요.','#f9cf79'],['spring','스프링','두 부품을 차례로 누르고 잡아당겨 보세요.','#d5a5ff'],['rod','연결봉','두 부품의 간격을 일정하게 유지해요.','#b6e9f5'],['grab','잡고 움직이기','블록을 잡고 물속으로 끌어 보세요.','#f6d891'],['erase','지우개','블록이나 물을 터치해서 지워요.','#bbc8d9']]
 };
 const titles={matter:'빈 실험판',mechanics:'빈 실험판'};
 const defaults={wind:0,sun:54,gravity:'down',view:'normal'};
@@ -51,6 +51,7 @@ function syncTools(){
   selectTool();
 }
 function selectTool(){
+  workshop?.cancelLink();
   tool=Object.values(list()).flat().find(a=>a[0]===selected[mode]);
   $('selected').textContent=tool[1];$('tip').textContent=tool[2]||(mode==='matter'?'실험판에 놓고 다른 재료와 섞어 보세요.':'실험판에 놓아 보세요.');
 }
@@ -193,7 +194,8 @@ function mix(p,q=p,erase=false){
 }
 const meters=p=>[p.x/18,p.y/18];
 function machine(p,q=p,key=tool[0]) {
-  workshop.action(key,...meters(p),...meters(q));if(key!=='grab')dirty.mechanics=true;
+  const result=workshop.action(key,...meters(p),...meters(q));if(key!=='grab')dirty.mechanics=true;
+  if(typeof result==='string')status(result);
 }
 stage.addEventListener('pointerdown',e=>{
   if(pointer||e.button>2)return;
@@ -226,6 +228,7 @@ stage.addEventListener('keydown',e=>{
   const shift=e.shiftKey?10:3;
   const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
   if(e.key==='Escape'&&placing){placing=null;syncRoute();return;}
+  if(e.key==='Escape'&&mode==='mechanics'){workshop.cancelLink();status('연결 선택을 취소했어요.');return;}
   if(dirs[e.key]){
     e.preventDefault();const [dx,dy]=dirs[e.key];keyboard={x:Math.min(287,Math.max(0,keyboard.x+dx*shift)),y:Math.min(179,Math.max(0,keyboard.y+dy*shift))};mark(keyboard);
   }else if(e.key===' '||e.key==='Enter'){
@@ -278,7 +281,7 @@ const exampleSets={
   mechanics:[
     ['wave','뜨는 블록, 가라앉는 블록','같은 크기의 가벼운 블록과 무거운 블록을 물에 떨어뜨려요.'],
     ['slide','말랑 고무 미끄럼틀','고무가 튕기는 모습과 단단한 블록의 움직임을 비교해요.'],
-    ['wheel','물로 돌리는 물레방아','날개 위에 물을 부어 물레방아를 돌려 보세요.']]
+    ['wheel','물로 돌리는 물레방아','날개 위에 물을 부어 물레방아를 돌려 보세요.'],['joints','관절과 스프링 실험','회전 관절, 스프링, 연결봉에 매달린 블록을 잡아당겨 비교해요.']]
 };
 function replaceConfirm(target=mode){
   if(!(target==='waterway'?(dirty.matter||dirty.mechanics):dirty[target]))return Promise.resolve(true);

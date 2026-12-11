@@ -3,10 +3,10 @@
 - 게임 ID: `matter_playground`
 - 주요 코드: `games/matter-playground/`
 - 시작 기준: `main` 0d7b215a2ead0b8840b618e786eb11e8964b6c93
-- 최신 상태: **부분 검증** (전기 펌프 물길 독립 모의 테스트 8/8 통과, 이전 head CI 성공, 실제 브라우저 미검증)
+- 최신 상태: **부분 검증** (관절 기하·저장 검증 JS 9개 통과, 이전 head CI 성공, 실제 WASM·브라우저 미검증)
 - 마지막 갱신일: 2026-12-12
 - 확정된 요구: 점수·제한 시간·미션이 없는 한글 자유 실험장. 기존 공개 엔진 재사용, 브라우저 안에서만 계산, 모드 간 연결은 별도로 검증.
-- 다음 시작점: 실제 LiquidFun과 Aether Sand에서 발전→펌프 연동 및 저장 복원 검증, 이후 기존 관절 API를 활용한 기계 확장. 갤럭시탭 실측 필요.
+- 다음 시작점: 실제 LiquidFun 관절·스프링·연결봉 작동, 삭제 및 저장 복원과 기존 발전·펌프 연동 검증. 이후 피스톤·톱니바퀴. 갤럭시탭 실측 필요.
 
 ## 현재 남은 문제
 
@@ -78,3 +78,10 @@
 - 기존 물길과 Aether Sand 구리 전하를 재사용해 선택적 펌프 단자와 전용 켜기/끄기 스위치 추가. 구리선 전하가 양수이며 스위치가 켜진 경우에만 기존 9개 단위 물길 동작. 순·역방향 공통 적용. 기존 수동 물길과 저장 형식 유지. 단자 제거 시 물길을 닫아 의도치 않은 이동 방지. 예제 10개(전기 펌프 추가), 상태 표시 및 단자 저장. 별도 전기 부하나 독립 물리 펌프가 아닌 물길 제어 모형이며, 시작 시 수동 전기 또는 외부 물 공급 필요.
 - 검증: Node v22.16.0 `node --test /tmp/kidscade-pump/pump.test.mjs` 8/8 통과. 독립 waterway.mjs와 모의 grid/workshop 대상: 구형 수동, 스위치 OFF, 무전하/비정상값, 구리 아닌 재료, 순방향/수신 용량, 역방향, 형식 검증, 닫힘. 실제 Aether 격자 회귀 테스트 추가했으나 이번 작업에서 아직 미실행. 브라우저, WASM, 저장 왕복 및 실기기 미검증.
 - 변경: waterway.mjs, app.mjs, index.html, style.css, tests/matter-playground.test.cjs, 로그 및 INDEX. 기존 PR 브랜치 사용. [PR #782](https://github.com/binyoun-cberi/kidscade/pull/782), main 병합·Cloudflare 배포 없음. 다음: 실제 발전·펌프 연결 확인 후 관절/복합 기계. 위험 물질·결제·학생 기록·운영 설정 미변경.
+
+### 2026-12-12 — 기계 조립 관절
+
+- 요청: 계속. PR #782 head `bcd6bd09896d6dd3f5487170773cb9cce1bc23d8`, 최신 main `19c20ddb762077fc2ab8fea4246421709491aac5`. 이전 head architecture/quality audit/Destiny Dice smoke 모두 success 확인. 기존 브랜치 유지.
+- LiquidFun 번들의 b2RevoluteJointDef 및 b2DistanceJointDef와 앵커·길이·탄성·감쇠 바인딩 존재를 확인. 두 부품을 차례로 눌러 회전 관절(중간 축), 스프링, 고정 길이 연결봉을 생성하도록 연결. 연결 상태 표시, 첫 선택 취소, 부품 삭제 시 관련 관절 해제, 최대 100개·중복/자기/고정-고정 연결 방지. 기존 저장은 links 생략 허용; 신규는 로컬 앵커와 길이 등을 저장. 예제 11개. 실제 톱니바퀴와 피스톤은 미구현.
+- 검증: 연결 모듈 파일을 생성하는 동일 함수들을 JS 실행 환경에서 직접 9개 검사(구형 저장, 회전 앵커 일치, 스프링 길이, JSON 왕복, 고정/자기 연결, 중복, 잘못된 인덱스, 비정상값, 개수 제한), 모두 통과. Node v22.16.0 확인, git ls-remote는 DNS 실패. 실제 WASM/브라우저/실기기 및 실제 엔진 저장 복원은 실행하지 못함. 기존 Node 회귀 테스트에 기하 검사를 추가(원격 CI 확인 전). 엔진 번들 자체 미변경.
+- 변경: mechanics.mjs, links.mjs, app.mjs, tests/matter-playground.test.cjs, 로그 및 INDEX. [PR #782](https://github.com/binyoun-cberi/kidscade/pull/782), main 병합 및 배포 없음. 다음: 실제 WASM에서 작동과 삭제 검증 후 피스톤/톱니바퀴. 학생 기록, 운영 설정, 비용 변경 없음.
