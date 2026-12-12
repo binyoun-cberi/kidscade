@@ -80,28 +80,45 @@ let hoverNode = -1;
 let infectionClusters = [];
 let nextThreatScan = 0;
 let nextGrowl = 0;
-let reports;
+let reports,dispatchChat,reportFocus=null;
 const reportLog = $("reports");
 const unitNames = {shelter:"대피소",zone:"대피 구역",wall:"방어벽",guard:"방어대",checkpoint:"검역소",beacon:"보호 장치"};
 
-function postReport(official, text) {
+function postReport(official, text, options={}) {
   const item = document.createElement("li");
   if (official) item.className = "official";
+  if(options.urgent)item.classList.add("urgent-report");
   const name = document.createElement("strong");
-  name.textContent = official ? "정부" : "시민";
+  name.textContent = official ? "정부 상황실" : (options.speaker||"시민");
   const time = document.createElement("time");
   const seconds = Math.floor(state.time + 1e-6);
   time.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
   const message = document.createElement("div");
   message.textContent = text;
+  if(options.replyTo){const target=reports.requestNames.get(options.replyTo);if(target){const reply=document.createElement("small");reply.className="report-reply";reply.textContent=target+" 님에게 답장";message.prepend(reply);}}
+  if(options.requestId)reports.requestNames.set(options.requestId,options.speaker);
   item.append(name, time, message);
+  if(options.point){const button=document.createElement("button");button.type="button";button.className="report-locate";button.textContent="제보 위치 보기";button.onclick=()=>focusReport(options.point);item.append(button);}
   const atBottom = reportLog.scrollHeight - reportLog.scrollTop - reportLog.clientHeight < 24;
   reportLog.append(item);
-  if (reportLog.childElementCount > 30) reportLog.firstElementChild.remove();
+  if (reportLog.childElementCount > 60) reportLog.firstElementChild.remove();
   if (atBottom) reportLog.scrollTop = reportLog.scrollHeight;
   $("report-count").textContent = ++reports.messages + "건";
 }
 
+function focusReport(point){
+  if(loading||drag||touchPoints.size||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return;
+  zoom=Math.min(5,Math.max(zoom,1.8));
+  const base=CityCamera.view(canvas.width,canvas.height,zoom,0,0,yaw,pitch);
+  const pan=CityCamera.anchorPan(base,point,{x:canvas.width/2,y:canvas.height/2});
+  panX=pan.x;panY=pan.y;clampCamera();reportFocus={point:{x:point.x,y:point.y},until:performance.now()+4500};
+}
+function refreshUrgent(){
+  const urgent=dispatchChat.active();const box=$("urgent-reports");
+  const signature=urgent.map(m=>m.id).join(",");if(signature===reports.urgentSignature)return;
+  reports.urgentSignature=signature;box.replaceChildren();box.hidden=!urgent.length;
+  for(const m of urgent){const button=document.createElement("button");button.type="button";button.className="urgent-location";button.textContent="구조 요청 · "+m.speaker;button.onclick=()=>{const live=dispatchChat.active().find(x=>x.id===m.id);if(live)focusReport(live.point);};box.append(button);}
+}
 function areaName(point) {
   const labels = [...(map.labels || [])];
   for (const feature of map.terrain) {
@@ -123,7 +140,8 @@ function unitArea(unit) {
 }
 
 function startReports() {
-  reports = {messages:0,rumors:0,stage:0,lastInfections:0,nextAlert:0,lastRescued:0,transportStops:0,goal:false,active:new Set(),events:0};
+  reports = {messages:0,lastRescued:0,transportStops:0,goal:false,active:new Set(),events:0,requestNames:new Map(),urgentSignature:null};
+  dispatchChat=DispatchChat.create(state,E.pos,areaName,state.seed);reportFocus=null;refreshUrgent();
   reportLog.replaceChildren();
   postReport(true, state.target
     ? "대피 목표는 " + number(state.target) + "명입니다. 준비 단계에서 대피 시설을 지정하세요."
@@ -138,35 +156,19 @@ function updateReports() {
     const event=state.eventLog[reports.events],area=areaName(map.nodes[event.n]);
     if(event.kind==="warning"){
       const text={outbreak:area+" 주변 추가 감염 의심. 보호 시설을 점검하세요.",support:"긴급 지원 예산이 곧 도착합니다.",shelter:"대피 시설 증원 지원을 준비 중입니다.",request:"시민 밀집 지역 구조 요청을 확인 중입니다."}[event.type];
-      postReport(true,text);continue;
+      postReport(true,text,event.type==="outbreak"?{point:map.nodes[event.n],urgent:true}:{});continue;
     }
     const text={outbreak:event.value?area+"에서 추가 감염 "+number(event.value)+"명 발생.":area+"에서 추가 감염을 확인하지 못했습니다.",support:"긴급 예산 "+number(event.value)+" 지급.",shelter:area+" 대피 시설 수용량 "+number(event.value)+"명 확대.",request:event.value?area+" 시민 "+number(event.value)+"명 밀집. 구조 지원을 검토하세요.":"현재 추가 구조 요청이 없습니다."}[event.type];
-    postReport(true,text);notify(text);
+    postReport(true,text,["outbreak","request","shelter"].includes(event.type)&&event.value?{point:map.nodes[event.n],urgent:event.type==="outbreak"||event.type==="request"}:{});notify(text);
   }
-  if (reports.rumors === 0 && t >= 1) {
-    const origin = areaName(map.nodes[state.origin]);
-    reports.rumors++;
-    postReport(false, origin + "에 이상한 사람이 서성여. 누구 아는 사람 있어?");
-  }
-  if (reports.rumors === 1 && t >= 4) {
-    reports.rumors++;
-    postReport(false, "아까 그 사람 말이야. 다른 사람을 물었다는 얘기가 돌아.");
-  }
-  if (state.infections > reports.lastInfections && t >= reports.nextAlert && t >= 5) {
-    const area = areaName(state.lastInfection);
-    const chatter = ["으아, 좀비다! " + area + " 쪽으로 오지 마!",
-      "엄마, 나 물렸어. " + area + "이야. 여기서 어떻게 나가?",
-      area + "에서도 감염자가 늘고 있어. 지나갈 수 있는 길을 알려 줘."];
-    postReport(false, chatter[Math.min(reports.stage++, chatter.length - 1)]);
-    reports.lastInfections = state.infections;
-    reports.nextAlert = t + 10;
-  }
+  for(const m of dispatchChat.step())postReport(false,m.text,m);
+  refreshUrgent();
   for (const unit of state.units) {
     if (unit.progress < 1 || reports.active.has(unit)) continue;
     reports.active.add(unit);
     const area = unitArea(unit);
     if (unit.capacity) {
-      postReport(true, area + "에 " + unitNames[unit.type] + "를 열었습니다. 시민들은 이쪽으로 대피하십시오.");
+      postReport(true, area + "에 " + unitNames[unit.type] + "를 열었습니다. 시민들은 이쪽으로 대피하십시오.",{point:map.nodes[unit.n]});
     } else if (unit.type === "wall") {
       postReport(true, area + " 방어벽이 완성됐습니다. 차단된 도로는 우회하십시오.");
     } else {
@@ -175,10 +177,10 @@ function updateReports() {
   }
   if (state.transportStops > reports.transportStops) {
     reports.transportStops = state.transportStops;
-    postReport(true, areaName(state.lastTransportStop) + " 구조차가 차단 도로 때문에 멈췄습니다. 헬기 출동을 검토하십시오.");
+    postReport(true, areaName(state.lastTransportStop) + " 구조차가 차단 도로 때문에 멈췄습니다. 헬기 출동을 검토하십시오.",{point:state.lastTransportStop,urgent:true});
   }
   if (state.rescued - reports.lastRescued >= Math.max(5, Math.floor(state.total / 35))) {
-    postReport(false, "대피 구역에 도착했어. 지금까지 " + number(state.rescued) + "명이 들어왔대.");
+    postReport(true, "현재까지 " + number(state.rescued) + "명이 대피를 완료했습니다.");
     reports.lastRescued = state.rescued;
   }
   if (!reports.goal && state.target && state.rescued >= state.target) {
@@ -647,6 +649,7 @@ function draw() {
     if(!cityRenderer)unitMarker(vehicle.type,E.vehiclePosition(state,vehicle),vehicle.cargo.length?String(vehicle.cargo.length):"");
     else if(vehicle.cargo.length){const pose=CityEffects.vehiclePose(state,vehicle),screen=CityCamera.project(v,pose);ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#fff";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText(String(vehicle.cargo.length),screen.x,screen.y-v.k*Math.sin(v.pitch)*pose.elevation-10);ctx.restore();}
   }
+  if(reportFocus&&performance.now()<reportFocus.until){const p=reportFocus.point;ctx.save();ctx.strokeStyle="#ffe1a1";ctx.lineWidth=3;ctx.beginPath();circle(ctx,p,18+4*Math.sin(performance.now()/170));ctx.stroke();ctx.fillStyle="#ffe1a1";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText("제보 위치",p.x,p.y-24);ctx.restore();}
   ctx.restore();
 }
 
@@ -924,7 +927,7 @@ canvas.addEventListener("pointerup", event => {
     if (unitNames[selected] && unit?.type === selected) {
       postReport(true, unitArea(unit) + "에 " + unitNames[selected] + " 배치. " + state.deploySeconds + "초에 걸쳐 전개됩니다.");
     } else if (selected === "truck" || selected === "helicopter") {
-      postReport(true, areaName(map.nodes[state.vehicles.at(-1).target]) + "에 " + (selected === "truck" ? "구조차" : "헬기") + "를 보냈습니다.");
+      postReport(true, areaName(map.nodes[state.vehicles.at(-1).target]) + "에 " + (selected === "truck" ? "구조차" : "헬기") + "를 보냈습니다.",{point:map.nodes[state.vehicles.at(-1).target]});
     } else if (selected === "remove") postReport(true, "시설 한 곳의 배치를 취소했습니다.");
     else if (selected === "pulse") postReport(true, "치료 지원팀을 투입했습니다.");
   } else if (E.costs[selected] > state.budget) notify("남은 예산이 부족합니다.");
