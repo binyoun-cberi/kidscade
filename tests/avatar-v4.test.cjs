@@ -10,6 +10,8 @@ const root = path.resolve(__dirname,'..');
 const page = 'avatar-v4.html';
 const sprite = 'assets/avatar-v4/seed-pair.png';
 const html = fs.readFileSync(path.join(root,page),'utf8');
+const runtimePath='app/features/avatar/avatar-v4-runtime.js';
+const runtimeSource=fs.readFileSync(path.join(root,runtimePath),'utf8');
 const png = fs.readFileSync(path.join(root,sprite));
 const win = process.platform === 'win32';
 const chrome = process.env.CHROME_BIN || (win ?
@@ -17,6 +19,7 @@ const chrome = process.env.CHROME_BIN || (win ?
 
 test('V4 standalone assets and published paths', () => {
   assert.ok(html.includes(sprite));
+  assert.ok(html.includes(runtimePath));
   assert.equal(png.readUInt32BE(16),1024);
   assert.equal(png.readUInt32BE(20),1536);
   assert.equal(png[25],6,'expected RGBA');
@@ -33,6 +36,7 @@ test('V4 standalone assets and published paths', () => {
   if (process.env.GITHUB_ACTIONS) {
     assert.ok(fs.readFileSync(path.join(root,'dist',page),'utf8').includes(sprite));
     assert.ok(fs.readFileSync(path.join(root,'dist',sprite)).equals(png));
+    assert.equal(fs.readFileSync(path.join(root,'dist',runtimePath),'utf8'),runtimeSource);
   }
 });
 
@@ -176,6 +180,16 @@ function check() {
       frames.add(hero.toDataURL());
     }
     expect(frames.size===5,'motion frames');
+    const api=window.KidscadeAvatarV4;
+    expect(api.encode(api.decode('1101'))==='110001000','legacy code');
+    expect(api.encode(api.decode('abcdef012'))==='abcdef012','hex code');
+    expect(api.decode('bad')===null&&api.encode([16])===null,'invalid code');
+    const stand=api.frame('000000000','stand',0);
+    expect(stand.startsWith('data:image/png'),'public static frame');
+    expect(stand===api.frame('000000000','stand',1),'static cache');
+    expect(stand!==api.frame('111111111','stand',0),'public outfit frame');
+    expect(stand!==api.frame('000000000','jump',.5),'public jump frame');
+    expect(stand===api.frame('000000000','walk',.5),'unsupported walk stays V4');
     document.title='V4_PASS';
   } catch (e) { document.title='V4_FAIL '+e.message; }
 }
@@ -185,7 +199,7 @@ test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:900
   try {
     const file=path.join(tmp,'avatar-v4.html');
     // A file: canvas needs an embedded image to stay origin-clean.
-    fs.writeFileSync(file,html.replace(sprite,'data:image/png;base64,'+png.toString('base64'))
+    fs.writeFileSync(file,html.replace('<script src="'+runtimePath+'?v=1"></script>',()=>'<script>'+runtimeSource+'</script>').replace("src.src='"+sprite+"'","src.src='data:image/png;base64,"+png.toString('base64')+"'")
       + '<script>addEventListener("load",'+check.toString()+')</script>');
     for (const size of ['1024,720','600,960']) {
       const result=spawnSync(chrome,['--headless=new','--no-first-run','--disable-gpu',
