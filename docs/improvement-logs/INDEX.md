@@ -39,3 +39,7 @@
 - [20분 이내 복귀 시 ▶ 계속하기, 구글 한국어 음성 우선·환영 화면 및 60초 퍼센트 바](./PLATFORM_RETURN_NUDGE.md) — 로비/iframe 공통, 진행률 0~100% 및 브라우저 감사 추가 · 갤럭시탭 실기기 검증 대기
 
 - [플랫폼 안정화 — 자동 업데이트](./PLATFORM_STABILITY.md) — 예약 경쟁/중복 초기화 검증; PR CI 및 배포 순서·추천 홈 복구 검증 대기
+
+## 공통 검사
+
+[PR 검사 선택 및 수동 실행](./ci-scope.md) · [#793](https://github.com/binyoun-cberi/kidscade/pull/793)
