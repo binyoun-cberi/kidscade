@@ -7,10 +7,10 @@ import {fileURLToPath} from 'node:url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=rel=>fs.readFileSync(path.join(ROOT,rel),'utf8');
 
-test('global admin exposes the Chibi-only 3D avatar studio',()=>{
+test('admin hides the archived 3D editor and keeps the 2D editor',()=>{
   const admin=read('teacher/index.html');
   const html=read('teacher/character-3d-studio.html');
-  assert.match(admin,/\/teacher\/character-3d-studio\.html/);
+  assert.doesNotMatch(admin,/character-3d-studio/);
   assert.match(html,/3D 아바타 제작실/);
   assert.match(html,/Styloo Chibi Characters v1\.2/);
   assert.match(html,/전역 관리자/);
@@ -194,7 +194,7 @@ test('left rail v2 forces a wide non-scrolling desktop column',()=>{
   assert.match(html,/grid-template-columns:370px minmax\(560px,1fr\) 300px/);
   assert.match(html,/\.left-rail\{[^}]*width:370px;max-width:370px;[^}]*overflow:clip/);
   assert.match(html,/data-layout-version="left-rail-no-scroll-v4"/);
-  assert.match(admin,/character-3d-studio\.html\?v=20261007-noscroll4/);
+  assert.doesNotMatch(admin,/character-3d-studio/);
 });
 
 test('left rail never inherits side scrolling',()=>{
@@ -205,9 +205,9 @@ test('left rail never inherits side scrolling',()=>{
   assert.match(html,/data-layout-version="left-rail-no-scroll-v4"/);
 });
 
-test('admin navigation cache-busts the no-scroll layout',()=>{
+test('admin navigation still opens the pixel clothing editor',()=>{
   const admin=read('teacher/index.html');
-  assert.match(admin,/character-3d-studio\.html\?v=20261007-noscroll4/);
+  assert.match(admin,/avatar-clothing-studio/);
 });
 
 
