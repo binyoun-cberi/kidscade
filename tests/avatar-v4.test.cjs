@@ -69,6 +69,26 @@ function check() {
       outputs.add(hero.toDataURL());
     }
     expect(outputs.size===16,'distinct outfits');
+    const face = () => buttons[3].firstChild.toDataURL();
+    const longHair = face();
+    buttons[0].click();
+    expect(face()!==longHair,'expression preview follows haircut');
+    $('undo').click();
+    expect(face()===longHair,'restore expression preview');
+    paused=true;
+    for(const shirt of [0,1]){
+      state=[1,0,shirt,shirt];
+      action='bow';start=0;
+      for(const time of [0,238,475,712]){
+        paint(time);
+        const bend=pose(time).bow;
+        // At atlas (700,477) the chin outline must stay in front of either collar.
+        const x=Math.round(344-30*bend-38*Math.cos(.21*bend)-3*Math.sin(.21*bend));
+        const y=Math.round(610+27*bend+38*Math.sin(.21*bend)-3*Math.cos(.21*bend));
+        const pixel=ctx.getImageData(x,y+2,1,1).data;
+        expect(pixel[3]>240 && pixel[0]<110 && pixel[2]<110,'chin over collar '+shirt+' '+time);
+      }
+    }
     const frames = new Set();
     $('a').click();
     paint(1500);
