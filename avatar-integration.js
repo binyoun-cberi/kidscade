@@ -3,6 +3,8 @@
   'use strict';
 
   const STUDIO_URL = 'avatar-studio.html';
+  const V4_STUDIO_URL = 'avatar-v4.html?mode=account';
+  const V4_CODE_KEY = 'kidscade_avatar_v4';
   const CHIBI_STUDIO_URL = '/teacher/character-3d-studio.html?mode=account';
   let activeStudioMode = '2d';
   const canUseChibi = () => window.KidscadeAccount?.account?.role === 'teacher';
@@ -141,12 +143,50 @@
     }
   }
 
+  function v4Code() {
+    try {
+      const code=localStorage.getItem(V4_CODE_KEY);
+      return typeof code==='string'&&/^[0-9a-f]{9}$/.test(code)?code:'';
+    } catch (_) { return ''; }
+  }
+  const v4Version=code=>'pixel-v4.3:'+code;
+  const v4Shop=Object.freeze({
+    version:'pixel-v4.3',
+    getPreviewDataURL:()=>window.KidscadeAvatarV4?.frame(v4Code(),'stand',0)||'',
+    renderPreviewFrame:(mode,time)=>window.KidscadeAvatarV4?.frame(v4Code(),mode,time)||''
+  });
+  async function refreshV4Preview() {
+    const code=v4Code(),runtime=window.KidscadeAvatarV4;
+    if(!code){
+      if(window.KidscadeAvatarShop===v4Shop)delete window.KidscadeAvatarShop;
+      try{
+        if(localStorage.getItem(PREVIEW_VERSION_KEY)?.startsWith('pixel-v4.3:')){
+          localStorage.removeItem(PREVIEW_KEY);localStorage.removeItem(PREVIEW_VERSION_KEY);
+        }
+      }catch(_){}
+      return '';
+    }
+    if(!runtime)return '';
+    try{
+      await runtime.init();
+      if(v4Code()!==code)return '';
+      const data=runtime.frame(code,'stand',0);
+      if(!isPreviewData(data))return '';
+      window.KidscadeAvatarShop=v4Shop;
+      if(localStorage.getItem(PREVIEW_KEY)!==data)localStorage.setItem(PREVIEW_KEY,data);
+      if(localStorage.getItem(PREVIEW_VERSION_KEY)!==v4Version(code))localStorage.setItem(PREVIEW_VERSION_KEY,v4Version(code));
+      ensurePreviewLayer();
+      return data;
+    }catch(_){return ''}
+  }
   function ownedSummary() {
-    return '학교 탐험가 · v3 파츠';
+    return v4Code()?'새싹 옷장 V4.3 · 141종':'학교 탐험가 · v3 파츠';
   }
 
   function equippedSummary() {
-    return '교복 · 운동화 · 자 · 교과서';
+    const code=v4Code(),runtime=window.KidscadeAvatarV4;
+    const parts=code&&runtime?.decode(code);
+    return parts?runtime.groups[3][parts[3]+1]+' · '+runtime.groups[5][parts[5]+1]:'교복 · 운동화 · 자 · 교과서';
   }
 
   function isPreviewData(data) {
@@ -157,7 +197,8 @@
     try {
       const data = localStorage.getItem(PREVIEW_KEY) || '';
       if (!isPreviewData(data)) return '';
-      if (localStorage.getItem(PREVIEW_VERSION_KEY) !== PREVIEW_VERSION) return '';
+      const code=v4Code();
+      if (localStorage.getItem(PREVIEW_VERSION_KEY) !== (code?v4Version(code):PREVIEW_VERSION)) return '';
       return data;
     } catch (_) {
       return '';
@@ -165,6 +206,7 @@
   }
 
   function ensureGuestDefaultPreview() {
+    if(v4Code())return refreshV4Preview();
     const saved = storedPreview();
     if (saved) return Promise.resolve(saved);
     if (guestDefaultPreviewPromise) return guestDefaultPreviewPromise;
@@ -187,7 +229,7 @@
         schoolCtx.imageSmoothingEnabled = false;
         schoolCtx.drawImage(image, 0, 0);
         const data = schoolCanvas.toDataURL('image/png');
-        if (isPreviewData(data)) {
+        if (isPreviewData(data) && !v4Code()) {
           localStorage.setItem(PREVIEW_KEY, data);
           localStorage.setItem(PREVIEW_VERSION_KEY, PREVIEW_VERSION);
           return data;
@@ -329,6 +371,7 @@
   }
 
   function snapshotFromStudio() {
+    if(v4Code()){void refreshV4Preview();return storedPreview()}
     try {
       const api = frame?.contentWindow?.KidscadeAvatarShop;
       const data = api?.getPreviewDataURL?.();
@@ -350,9 +393,10 @@
   function closeStudio() {
     if (activeStudioMode === '2d') snapshotFromStudio();
     if (!overlay) return;
-    if (activeStudioMode === '3d') {
+    if (activeStudioMode === '3d' || activeStudioMode === 'v4') {
       // Reclaim the 3D WebGL context immediately on close (shared iPads).
       frame?.setAttribute('src','about:blank');
+      frameLoaded = false;
       activeStudioMode = '2d';
       overlay.querySelectorAll('[data-kc-avatar-mode]').forEach(button=>
         button.setAttribute('aria-pressed',String(button.dataset.kcAvatarMode==='2d'))
@@ -365,7 +409,7 @@
   }
 
   function syncFrameReady(attempt = 0) {
-    if (!frame || activeStudioMode === '3d') return;
+    if (!frame || activeStudioMode !== '2d') return;
     const src = frame.getAttribute('src') || '';
     const deferred = frame.dataset.kidscadeDeferred === '1';
     if (deferred || !src || src === 'about:blank' || src.startsWith('about:blank#')) {
@@ -402,9 +446,10 @@
     overlay.setAttribute('aria-hidden', 'true');
     overlay.innerHTML = `
       <div id="kidscade-avatar-studio-bar">
-        <div><strong>내 캐릭터 꾸미기</strong><span>나만의 캐릭터를 꾸며요</span></div>
+        <div><strong>내 캐릭터 꾸미기</strong><span>새싹 옷장과 기존 캐릭터를 꾸며요</span></div>
         <div class="kc-avatar-mode-nav" role="group" aria-label="캐릭터 종류">
-          <button type="button" data-kc-avatar-mode="2d" aria-pressed="true">2D 픽셀</button>
+          <button type="button" data-kc-avatar-mode="v4" aria-pressed="false">새싹 V4</button>
+          <button type="button" data-kc-avatar-mode="2d" aria-pressed="true">기존 2D</button>
           <button type="button" data-kc-avatar-mode="3d" aria-pressed="false" hidden style="display:none">3D Chibi</button>
         </div>
         <button id="kidscade-avatar-studio-close" type="button">닫기 ✕</button>
@@ -426,14 +471,14 @@
     const allowed = canUseChibi();
     if (button) { button.hidden = !allowed; button.style.display = allowed ? '' : 'none'; }
     if (!allowed && activeStudioMode === '3d') {
-      changeStudioMode('2d');
+      changeStudioMode(v4Code()?'v4':'2d');
       closeStudio();
     }
   }
   document.addEventListener('kidscade:account-changed', syncChibiAccess);
 
   function changeStudioMode(mode) {
-    if (mode !== '2d' && mode !== '3d') return false;
+    if (mode !== '2d' && mode !== '3d' && mode !== 'v4') return false;
     if (mode === '3d' && !canUseChibi()) return false;
     buildOverlay();
     const src=frame?.getAttribute('src')||'';
@@ -442,7 +487,7 @@
       if (activeStudioMode === '2d' && src && !src.startsWith('about:blank')) snapshotFromStudio();
       activeStudioMode = mode;
       frameLoaded = false;
-      const nextSrc=mode === '3d' ? CHIBI_STUDIO_URL : STUDIO_URL;
+      const nextSrc=mode === '3d' ? CHIBI_STUDIO_URL : mode === 'v4' ? V4_STUDIO_URL : STUDIO_URL;
       // The original pixel avatar lazy-loader may still own initial iframe
       // activation. Point its deferred source at the requested mode too.
       if(frame.dataset.kidscadeDeferred==='1')frame.dataset.kidscadeDeferredSrc=nextSrc;
@@ -456,12 +501,12 @@
       button.setAttribute('aria-pressed',String(chosen));
       button.classList.toggle('active',chosen);
     });
-    frame.title=mode==='3d'?'3D Chibi 캐릭터 꾸미기':'2D 픽셀 캐릭터 꾸미기';
+    frame.title=mode==='3d'?'3D Chibi 캐릭터 꾸미기':mode==='v4'?'새싹 옷장 V4':'2D 픽셀 캐릭터 꾸미기';
     return true;
   }
 
-  function openStudio(mode='2d') {
-    if (mode === '3d' && !canUseChibi()) mode = '2d';
+  function openStudio(mode=(v4Code()?'v4':'2d')) {
+    if (mode === '3d' && !canUseChibi()) mode = v4Code()?'v4':'2d';
     buildOverlay();
     if (!changeStudioMode(mode)) return;
     setPreviewSuspended(false);
@@ -635,6 +680,25 @@
       changeStudioMode(event.data.mode);
       return;
     }
+    if (activeStudioMode === 'v4' && event.data?.type === 'kidscade:avatar-v4-save') {
+      const code=event.data.code,source=event.source;
+      if(typeof code!=='string'||!/^[0-9a-f]{9}$/.test(code)||!overlay?.classList.contains('open'))return;
+      const runtime=window.KidscadeAvatarV4;
+      const identity=()=>{const a=window.KidscadeAccount?.account;return a?a.role+':'+a.loginId:''};
+      const owner=identity();
+      // Render before persisting; a failed atlas must not replace the old preview.
+      Promise.resolve().then(async()=>{
+        await runtime.init();
+        if(source!==frame?.contentWindow||activeStudioMode!=='v4'||!overlay?.classList.contains('open')||identity()!==owner)return;
+        if(!isPreviewData(runtime.frame(code,'stand',0)))throw new Error('V4 render failed');
+        const storage=window.KidscadeStorage;
+        if(storage){if(!storage.setRaw('avatarV4',code))throw new Error('save unavailable')}
+        else localStorage.setItem(V4_CODE_KEY,code);
+        const data=await refreshV4Preview();
+        source.postMessage({type:'kidscade:avatar-v4-result',ok:!!data},location.origin);
+      }).catch(()=>{try{source.postMessage({type:'kidscade:avatar-v4-result',ok:false},location.origin)}catch(_){}});
+      return;
+    }
     if (activeStudioMode !== '2d') return;
     if (event.data?.type === 'kidscade-avatar-purchase-request') {
       const requestId = String(event.data.requestId || '');
@@ -666,7 +730,15 @@
     get frame(){return frame;}
   });
 
+  function onV4StorageChange(){
+    if(v4Code())void refreshV4Preview().then(ensurePreviewLayer);
+    else void refreshV4Preview().then(()=>ensureGuestDefaultPreview()).then(ensurePreviewLayer);
+  }
+  document.addEventListener('kidscade:storage-changed',event=>{
+    if(event.detail?.key===V4_CODE_KEY)onV4StorageChange();
+  });
   window.addEventListener('storage', event => {
+    if(event.key===V4_CODE_KEY){onV4StorageChange();return}
     if (event.key === PIXEL_STATE_KEY || event.key === PREVIEW_KEY || event.key === PREVIEW_VERSION_KEY) ensurePreviewLayer();
   });
 

@@ -236,7 +236,9 @@ test('composed page has exactly one card per catalog entry, including injected l
       write(value) { gardenWrites.push(String(value)); }
     }
   }));
-  assert.equal(gardenWrites.length, 4);
+  assert.equal(gardenWrites.length, 5);
+  assert.match(gardenWrites[0], /app\/features\/avatar\/avatar-v4-runtime\.js/);
+  assert.match(gardenWrites[1], /avatar-integration\.js/);
   for (const markup of gardenWrites) {
     assert.match(markup, /^<script src="[^"]+\?v=test-build"><\/script>$/);
     assert.doesNotMatch(markup, /<\\\/script>/);

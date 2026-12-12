@@ -1,93 +1,98 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>새싹 옷장 · Kidscade V4</title>
+<title>새싹 옷장 · Kidscade V4.3</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f6eb;color:#253b39;font:600 16px 'Malgun Gothic',sans-serif}button{font:inherit;cursor:pointer;color:inherit;background:#fffef9;border:2px solid #e0e5da;border-radius:15px;min-height:44px;touch-action:manipulation}button:hover{border-color:#73ae94}button:focus-visible{outline:3px solid #e47844;outline-offset:2px}button:active{transform:translateY(2px)}
 main{width:min(1060px,96%);margin:0 auto;padding:clamp(10px,2vh,24px) 0}header,.bar,footer,.poses,.pair{display:flex;align-items:center;gap:8px}header,.bar,footer{justify-content:space-between}header{margin:0 4px 12px}h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:-1.6px}small{font-size:12px;color:#536e63}header small{font:bold 12px monospace;letter-spacing:2px;color:#187853}header button{padding:0 14px;font-size:14px}
 .layout{display:grid;grid-template-columns:43% 1fr;gap:18px}.stage,.wardrobe{border:2px solid #254b41;border-radius:26px;box-shadow:0 5px #254b41;overflow:hidden}.stage{position:relative;display:flex;flex-direction:column;padding:16px;background:radial-gradient(#fff9 1.5px,transparent 2px) 0 0/18px 18px,linear-gradient(#b7e9e3,#e5f6cd 81%,#b3df9d 81%);isolation:isolate}.bar{position:relative;z-index:1}.tag{padding:8px 12px;border-radius:10px;background:#fffef5;color:#28614e;font-size:13px}.stage .bar button{width:46px;font-size:22px;border-color:#48876a}.doll{flex:1;min-height:0;display:grid;place-items:center;position:relative}.doll:before{content:'';width:70%;height:12%;background:#fff9d7;border:3px solid #407861;border-radius:50%;position:absolute;bottom:4%;box-shadow:0 7px #78b789;z-index:-1}.doll:after{content:'✦';position:absolute;top:24%;left:10%;color:white;font-size:29px;text-shadow:12px 30px 0 #f1b543, 275px 125px 0 white;z-index:-1}
-canvas{display:block;max-width:100%;object-fit:contain}.doll canvas{position:absolute;width:100%;height:100%;bottom:6%}.poses{justify-content:center;z-index:1}.poses button{flex:1;font-size:14px;border-color:#548366;border-radius:12px}
-.wardrobe{padding:clamp(14px,2vw,25px);background:#fffef9}h2{font-size:21px;margin:0}.pair button{white-space:nowrap;font-size:14px;padding:0 12px}#rows{margin:15px 0;display:grid;gap:10px}.row{display:grid;grid-template-columns:54px 1fr 1fr;align-items:center;gap:10px}.row b{font-size:15px}.choice{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;height:clamp(82px,12.6vh,112px);font-size:14px;background:#f8f7ef}.choice canvas{width:45%;height:90%}.choice[aria-pressed=true]{border-color:#198261;background:#dcf5e7;box-shadow:inset 0 0 0 1px #198261}.choice[aria-pressed=true]:after{content:'✓';background:#198261;color:white;border-radius:50%;position:absolute;right:5px;top:5px;width:19px;font:700 13px/19px sans-serif}.choice span{white-space:nowrap}
+canvas{display:block;max-width:100%;object-fit:contain}
+#hero{object-position:center bottom}.doll canvas{position:absolute;width:100%;height:100%;bottom:6%}.poses{justify-content:center;z-index:1}.poses button{flex:1;padding:0 2px;white-space:nowrap;font-size:14px;border-color:#548366;border-radius:12px}
+.wardrobe{padding:clamp(14px,2vw,25px);background:#fffef9}h2{font-size:21px;margin:0}.pair button{white-space:nowrap;font-size:14px;padding:0 12px}#rows{margin:15px 0;display:grid;gap:10px}.row{display:grid;grid-template-columns:54px 1fr 1fr;align-items:center;gap:10px}.row b{font-size:15px}.choice{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;height:clamp(56px,8.3vh,88px);font-size:14px;background:#f8f7ef}.choice canvas{width:45%;height:90%}.choice[aria-pressed=true]{border-color:#198261;background:#dcf5e7;box-shadow:inset 0 0 0 1px #198261}.choice[aria-pressed=true]:after{content:'✓';background:#198261;color:white;border-radius:50%;position:absolute;right:5px;top:5px;width:19px;font:700 13px/19px sans-serif}.choice span{white-space:nowrap}
 footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49}footer small{max-width:58%;word-break:keep-all}#message{font-size:13px;text-align:center;margin:14px 0 0;color:#46685f}
-@media(max-width:920px){.choice{flex-direction:column;gap:0;font-size:13px;height:clamp(76px,13vh,99px)}.choice canvas{height:70%;width:90%}.layout{gap:12px}.row{grid-template-columns:44px 1fr 1fr;gap:6px}}
+@media(max-width:920px){.choice{flex-direction:column;gap:0;font-size:13px;height:clamp(67px,9vh,88px)}.choice canvas{height:70%;width:90%}.layout{gap:12px}.row{grid-template-columns:44px 1fr 1fr;gap:6px}}
 @media(max-width:680px){.layout{display:block}.stage{height:clamp(270px,42svh,420px);padding:9px;position:sticky;top:0;z-index:3}.doll{margin-top:-34px}.wardrobe{margin-top:14px;padding:12px}.choice{height:82px}.row{grid-template-columns:37px 1fr 1fr}.row b{font-size:13px}.bar h2{font-size:17px}header{margin-bottom:10px}header button,.pair button{padding:0 9px;font-size:13px}#rows{gap:6px;margin:9px 0}.tag{font-size:11px;padding:6px}footer button{padding:0 10px}.stage,.wardrobe{border-radius:18px}}
-</style>
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:12px 0}
+#tabs button{font-size:14px;border-radius:12px;min-height:40px}
+#tabs [aria-pressed=true]{background:#245c4a;color:white;border-color:#245c4a}
+#selected{color:#267352;font-size:14px}
+.row[hidden],.row b{display:none}.row{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#rows{margin:8px 0 15px}.choice{height:clamp(96px,15vh,145px);padding:3px 0 6px;font-size:13px;flex-direction:column}
+.choice canvas{width:94%;height:72%}.choice[aria-pressed=true]:after{right:2px;top:2px}
+@media(max-width:920px){.choice{font-size:12px;height:95px}.row{gap:4px}.choice span{white-space:normal;word-break:keep-all}}
+@media(max-width:680px){#tabs button{min-height:38px}.choice{height:84px}#tabs{margin:8px 0}}
+.choice[hidden]{display:none}</style>
 <main>
-<header><div><small>KIDSCADE / V4</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>↶ 이전</button><button id="random">랜덤 코디</button></div></header>
+<header><div><small>KIDSCADE / V4.3</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>↶ 이전</button><button id="random">랜덤 코디</button></div></header>
 <div class="layout">
 <section class="stage" aria-label="캐릭터 미리보기">
-<div class="bar"><span class="tag">미리 입어보기</span><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
+<div class="bar"><span class="tag">아이템 141종</span><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
 <div class="doll"><canvas id="hero" width="688" height="1080" role="img"></canvas></div>
-<div class="poses"><button id="bow">인사하기</button><button id="jump">폴짝!</button><button id="wink">윙크</button></div>
+<div class="poses"><button id="wave">손 흔들기</button><button id="bow">인사</button><button id="jump">폴짝!</button><button id="wink">윙크</button></div>
 </section>
 <section class="wardrobe">
 <div class="bar"><h2>오늘의 코디</h2><div class="pair"><button id="a">A 후드</button><button id="b">B 니트</button></div></div>
-<div id="rows"></div>
+<div id="tabs" role="group" aria-label="꾸미기 부위"></div><div class="bar"><span id="selected"></span><button id="more" style="font-size:13px;padding:0 12px;min-height:36px"></button></div><div id="rows"></div>
 <footer><small>씨앗 차감 없이 자유롭게 입어 보세요.</small><button id="save">코디 저장</button></footer>
 </section></div>
 <p id="message" role="status">그림을 불러오고 있어요.</p></main>
+<script src="app/features/avatar/avatar-v4-runtime.js?v=1"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), hero=$('hero'), ctx=hero.getContext('2d');
-const src=new Image(), atlas=document.createElement('canvas'), key='kidscade-v4-fitting-v1';
-const groups=[['머리','새싹 숏컷','리본 웨이브'],['얼굴','반짝 눈','눈웃음'],['옷','파란 후드','분홍 니트'],['신발','운동화','로퍼']];
-let state=[0,0,0,0],historyList=[],paused=matchMedia('(prefers-reduced-motion: reduce)').matches,action='',start=0,raf=0;
+const runtime=window.KidscadeAvatarV4;
+const {groups,blank,atlas,boxes,dyed,hair,portrait,facewear,hat,wings,upperGarment,bottom,shoes}=runtime;
+const src=new Image(), key='kidscade-v4-fitting-v1';
+const connected=new URLSearchParams(location.search).get('mode')==='account'&&window.parent!==window;
+let category=0,page=0;
+let state=blank(),historyList=[],paused=matchMedia('(prefers-reduced-motion: reduce)').matches,action='',start=0,raf=0;
 const msg=t=>$('message').textContent=t;
-const boxes={hair:[[20,103,490,410],[496,94,516,562]],body:[[80,720,376,430],[551,720,382,434]],shoes:[[104,1254,326,146],[573,1255,322,144]]};
-function piece(c,box,x,y,w,h){
- if(box===boxes.hair[0]||box===boxes.hair[1]){
-  c.save();c.translate(x,y);c.scale(w/box[2],h/box[3]);c.translate(-box[0],-box[1]);
-  c.beginPath();
-  if(box===boxes.hair[0]){c.rect(20,103,490,307);c.rect(20,410,475,103)}
-  else{c.rect(516,94,496,316);c.rect(496,410,516,246)}
-  c.clip();c.drawImage(atlas,...box,...box);c.restore();return
- }
- c.drawImage(atlas,...box,x,y,w,h)
-}
-// All anchors use the original atlas coordinate system. Split the long hair at the jaw.
-function expression(c,h,closed,wink){
- const eyes=h?[[643,398,19,31],[751,395,26,33]]:[[165,413,21,33],[276,411,29,35]];
- eyes.forEach(([x,y,w,r],i)=>{
-  if(wink ? !i : !closed)return;
-  c.save();c.translate(x,y);const shade=c.createLinearGradient(0,-r,0,r);shade.addColorStop(0,'#ffd3be');shade.addColorStop(.55,'#ffe3d1');shade.addColorStop(1,'#ffcfbc');c.fillStyle=shade;
-  c.beginPath();c.roundRect(-w-4,-r-5,2*w+10,2*r+10,19);c.fill();
-  c.lineWidth=8;c.lineCap='round';c.strokeStyle='#46182b';c.beginPath();
-  c.moveTo(-w*.8,6);c.quadraticCurveTo(0,-16,w*.8,6);c.stroke();c.restore()
- })
-}
-function head(c,h,back,closed,wink){
- c.save();c.translate(h?-738:-268,h?-475:-500);
- const box=boxes.hair[h];
- c.beginPath();c.rect(box[0],back?474:0,box[2],back?200:(h?474:520));c.clip();
- piece(c,box,...box);if(!back)expression(c,h,closed,wink);c.restore()
-}
-function shoes(c,i){piece(c,boxes.shoes[i],-113,0,226,99)}
-// A pose controls head rotation, neck height and whole-body elevation independently.
 function pose(t){
- const elapsed=t-start, phase=Math.max(0,elapsed)/(action==='bow'?950:640);
+ const elapsed=t-start, phase=Math.max(0,elapsed)/(action==='wave'?1500:action==='bow'?950:640);
  if(phase>=1)action='';
  const wave=action?Math.sin(Math.PI*phase):0;
- return {breath:paused?0:4*Math.sin(t/490),bow:action==='bow'?wave*wave:0,
+ const ramp=Math.min(1,phase*4,(1-phase)*4);
+ const raise=action==='wave'?ramp*ramp*(3-2*ramp):0;
+ return {raise,swing:raise*.4*Math.sin(phase*Math.PI*8),breath:paused?0:4*Math.sin(t/490),bow:action==='bow'?wave*wave:0,
  lift:action==='jump'?110*4*phase*(1-phase):0,blink:!paused&&t%3600<125,wink:action==='wink'};
 }
-function paint(t){
- const [h,f,b,s]=state,p=pose(t);
- ctx.clearRect(0,0,688,1080);ctx.save();ctx.translate(344,1056);
- ctx.fillStyle='#56372133';ctx.beginPath();ctx.ellipse(0,0,146-p.lift*.4,15,0,0,7);ctx.fill();
- ctx.translate(0,-p.lift);
- const neck=-446+p.breath+19*p.bow;
- function drawHead(back){
-  ctx.save();ctx.translate(-35*p.bow,neck+28*p.bow);ctx.rotate(-.27*p.bow);
-  head(ctx,h,back,!!f||p.blink,p.wink);ctx.restore()
- }
- if(h)drawHead(true);
- piece(ctx,boxes.body[b],-boxes.body[b][2]/2,neck-37,boxes.body[b][2],-neck-17);
- ctx.save();ctx.translate(0,-94);shoes(ctx,s);ctx.restore();
- drawHead(false);ctx.restore()
-}
+function paint(t){runtime.render(ctx,state,pose(t),true)}
 function tick(t){paint(t);raf=(!paused||action)?requestAnimationFrame(tick):0}
+function preview(c,i,j){
+ const [h,f,m]=state;
+ c.save();c.clearRect(0,0,230,180);c.translate(115,90);
+ if(i===0){
+  const z=j%2 ? .30 : .40;c.scale(z,z);c.translate(0,j%2?108:201);
+  dyed(c,j,k=>hair(c,k,true));portrait(c,j,f,m,false,false)
+ }else if(i===1||i===2||i===7){
+  c.scale(.74,.74);c.translate(28,i===2?52:79);portrait(c,h,i===1?j:f,i===2?j:m,false,false);
+  if(i===7)facewear(c,j)
+ }else if(i===3){c.scale(.55,.55);c.translate(0,-145);dyed(c,j,k=>upperGarment(c,k))}
+ else if(i===4){c.scale(.74,.74);c.translate(0,-275);dyed(c,j,k=>bottom(c,k))}
+ else if(i===5){c.translate(8,-49);dyed(c,j,k=>shoes(c,k))}
+ else if(i===6){c.scale(.36,.36);c.translate(0,226);portrait(c,h,f,m,false,false);hat(c,j)}
+ else{c.scale(.36,.36);c.translate(0,-174);wings(c,j)}
+ if(i>=6&&!j){
+  c.resetTransform();c.clearRect(0,0,230,180);c.translate(115,90);
+  c.beginPath();c.arc(0,0,44,0,7);c.moveTo(-31,31);c.lineTo(31,-31);
+  c.lineWidth=8;c.strokeStyle='#78968a';c.stroke()
+ }
+ c.restore()
+}
+$('more').onclick=()=>{page=1-page;refresh()};
 function refresh(){
- document.querySelectorAll('.choice').forEach((el,i)=>el.setAttribute('aria-pressed',String(state[i>>1]===i%2)));
+ $('more').textContent=page?'← 기본  2/2':'신상 →  1/2';
+ document.querySelectorAll('.row').forEach((r,i)=>{
+  r.hidden=i!==category;
+  const tab=$('tabs').children[i];tab.setAttribute('aria-pressed',String(!r.hidden));
+  tab.title=groups[i][state[i]+1];
+  r.querySelectorAll('button').forEach((el,j)=>{
+   el.setAttribute('aria-pressed',String(state[i]===j));
+   el.hidden=(j>>3)!==page;
+   if(!el.hidden&&!r.hidden)preview(el.firstChild.getContext('2d'),i,j)
+  })
+ });
+ $('selected').textContent=groups[category][0]+' · '+groups[category][state[category]+1];
  hero.setAttribute('aria-label',state.map((v,i)=>groups[i][v+1]).join(', '));
  $('undo').disabled=!historyList.length;
  $('pause').textContent=paused?'▶':'Ⅱ';
@@ -98,33 +103,41 @@ function refresh(){
 function choose(next){
  if(String(next)===String(state))return;
  historyList.push(state);if(historyList.length>30)historyList.shift();
- state=next;action='';refresh();msg('이 기기의 V4 옷장에만 저장할 수 있어요.')
+ state=next;page=state[category]>>3;action='';refresh();msg(connected?'저장하면 프로필과 연동 게임에 적용돼요.':'이 기기의 V4.3 옷장에만 저장할 수 있어요.')
 }
 function options(){
  groups.forEach(([name,...labels],i)=>{
+  const tab=document.createElement('button');tab.textContent=name;
+  tab.onclick=()=>{category=i;page=state[i]>>3;refresh()};$('tabs').append(tab);
   const row=document.createElement('div');row.className='row';row.setAttribute('role','group');row.setAttribute('aria-label',name);row.innerHTML='<b>'+name+'</b>';
   labels.forEach((label,j)=>{
    const btn=document.createElement('button');btn.className='choice';btn.innerHTML='<canvas width="230" height="180" aria-hidden="true"></canvas><span>'+label+'</span>';
-   const c=btn.firstChild.getContext('2d');c.translate(115,90);
-   if(i===1){c.scale(.43,.43);c.translate(0,110);head(c,0,false,!!j,false)}
-   else{const box=[boxes.hair,null,boxes.body,boxes.shoes][i][j],z=Math.min(218/box[2],172/box[3]);piece(c,box,-box[2]*z/2,-box[3]*z/2,box[2]*z,box[3]*z)}
    btn.onclick=()=>choose(state.map((v,k)=>i===k?j:v));row.append(btn)
   });$('rows').append(row)
  })
 }
 src.onload=()=>{
- atlas.width=1024;atlas.height=1536;const c=atlas.getContext('2d');c.drawImage(src,0,0);
- const pix=c.getImageData(0,0,1024,1536);for(let i=3;i<pix.data.length;i+=4)if(pix.data[i]<125)pix.data[i]=0;c.putImageData(pix,0,0);
- // The two silhouettes cross the rectangular crop boundaries at different heights.
-c.clearRect(0,0,0,0);
- try{const saved=localStorage.getItem(key);if(/^[01]{4}$/.test(saved))state=saved.split('').map(Number)}catch{}
- options();refresh();msg('기존 캐릭터와 구매 기록은 바뀌지 않아요.');
- $('a').onclick=()=>choose([0,0,0,0]);$('b').onclick=()=>choose([1,0,1,1]);
- $('random').onclick=()=>choose(((parseInt(state.join(''),2)+1+Math.floor(Math.random()*15))%16).toString(2).padStart(4,'0').split('').map(Number));
- $('undo').onclick=()=>{if(historyList.length){state=historyList.pop();refresh();msg('이전 코디로 돌아왔어요.')}};
+ runtime.prepare(src);
+ try{state=runtime.decode(localStorage.getItem(connected?runtime.CODE_KEY:key))||blank()}catch{}
+ page=state[0]>>3;options();refresh();msg(connected?'코디를 저장하면 새 아바타로 전환돼요. 기존 구매 내역은 보존해요.':'기존 캐릭터와 구매 기록은 바뀌지 않아요.');
+ $('a').onclick=()=>choose(blank());$('b').onclick=()=>choose([1,0,0,1,1,1,0,0,0]);
+ $('random').onclick=()=>{
+  const next=groups.map(()=>Math.floor(Math.random()*16));
+  if(String(next)===String(state))next[category]=(next[category]+1)%16;
+  choose(next)
+ };
+ $('undo').onclick=()=>{if(historyList.length){state=historyList.pop();page=state[category]>>3;refresh();msg('이전 코디로 돌아왔어요.')}};
  $('pause').onclick=()=>{paused=!paused;action='';refresh()};
- for(const id of ['bow','jump','wink'])$(id).onclick=()=>{action=id;start=performance.now();if(!raf)tick(start)};
- $('save').onclick=()=>{try{localStorage.setItem(key,state.join(''));msg('이 기기에 코디를 저장했어요.')}catch{msg('이 브라우저에서는 저장할 수 없어요.')}};
+ for(const id of ['bow','jump','wink','wave'])$(id).onclick=()=>{action=id;start=performance.now();if(!raf)tick(start)};
+ $('save').onclick=()=>{
+  const code=runtime.encode(state);
+  if(connected){window.parent.postMessage({type:'kidscade:avatar-v4-save',code},location.origin);msg('새 아바타를 적용하고 있어요.');return}
+  try{localStorage.setItem(key,code);msg('이 기기에 코디를 저장했어요.')}catch{msg('이 브라우저에서는 저장할 수 없어요.')}
+ };
+ if(connected)window.addEventListener('message',event=>{
+  if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='kidscade:avatar-v4-result')return;
+  msg(event.data.ok?'새 코디를 적용했어요!':'코디를 적용하지 못했어요. 다시 시도해 주세요.')
+ });
 };
 src.onerror=()=>msg('캐릭터 그림을 불러오지 못했어요. 페이지를 다시 열어 주세요.');
 src.src='assets/avatar-v4/seed-pair.png';

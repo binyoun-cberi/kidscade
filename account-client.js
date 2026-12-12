@@ -107,6 +107,8 @@
     return task();
   }
 
+  function cleanAvatarV4(code) { return typeof code==='string'&&/^[0-9a-f]{9}$/.test(code)?code:null; }
+
   function collectState() {
     const s = store();
     const p = profileApi();
@@ -118,6 +120,7 @@
       avatarInventory: s?.getJson?.('avatarInventory', []) || [],
       avatarEquipped: s?.getJson?.('avatarEquipped', {}) || {},
       chibiAvatar: s?.getJson?.('chibiAvatar', null) || null,
+      avatarV4: cleanAvatarV4(s?.getRaw?.('avatarV4',null)),
       playHistory: p?.loadHistory?.() || s?.getJson?.('playHistory', {}) || {},
       inventory: s?.getJson?.('inventory', {}) || {},
       equipped: s?.getJson?.('equipped', {}) || {}
@@ -132,6 +135,7 @@
     if (Object.keys(state.playHistory?.games || {}).length > 0) return true;
     if (Array.isArray(state.avatarInventory) && state.avatarInventory.length > 0) return true;
     if (state.chibiAvatar?.parts?.top && state.chibiAvatar?.parts?.bottom) return true;
+    if (cleanAvatarV4(state.avatarV4)) return true;
     if (Object.keys(state.gardenState || {}).length > 0) return true;
     if (Object.keys(state.pet || {}).length > 0) return true;
     return false;
@@ -150,6 +154,8 @@
       s.setJson('avatarEquipped', state.avatarEquipped || {});
       if (state.chibiAvatar) s.setJson('chibiAvatar', state.chibiAvatar);
       else s.remove('chibiAvatar');
+      if(cleanAvatarV4(state.avatarV4))s.setRaw('avatarV4',state.avatarV4);
+      else s.remove('avatarV4');
       if (state.playHistory) p?.saveHistory?.(state.playHistory) || s.setJson('playHistory', state.playHistory);
       s.setJson('inventory', state.inventory || {});
       s.setJson('equipped', state.equipped || {});
@@ -626,7 +632,7 @@
     const s = store();
     if (!s) return;
     [
-      'profile','playHistory','seeds','sproutPower','avatarInventory','avatarEquipped','chibiAvatar','inventory','equipped',
+      'profile','playHistory','seeds','sproutPower','avatarInventory','avatarEquipped','chibiAvatar','avatarV4','inventory','equipped',
       'pet','petItems','gardenState','recents','favorites','dailyMissions','dailyRewardClaimed','attendance'
     ].forEach(key => { try { s.remove(key); } catch (_) {} });
     writeMeta({});

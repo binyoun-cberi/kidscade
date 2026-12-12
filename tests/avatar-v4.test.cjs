@@ -10,6 +10,8 @@ const root = path.resolve(__dirname,'..');
 const page = 'avatar-v4.html';
 const sprite = 'assets/avatar-v4/seed-pair.png';
 const html = fs.readFileSync(path.join(root,page),'utf8');
+const runtimePath='app/features/avatar/avatar-v4-runtime.js';
+const runtimeSource=fs.readFileSync(path.join(root,runtimePath),'utf8');
 const png = fs.readFileSync(path.join(root,sprite));
 const win = process.platform === 'win32';
 const chrome = process.env.CHROME_BIN || (win ?
@@ -17,6 +19,7 @@ const chrome = process.env.CHROME_BIN || (win ?
 
 test('V4 standalone assets and published paths', () => {
   assert.ok(html.includes(sprite));
+  assert.ok(html.includes(runtimePath));
   assert.equal(png.readUInt32BE(16),1024);
   assert.equal(png.readUInt32BE(20),1536);
   assert.equal(png[25],6,'expected RGBA');
@@ -33,6 +36,7 @@ test('V4 standalone assets and published paths', () => {
   if (process.env.GITHUB_ACTIONS) {
     assert.ok(fs.readFileSync(path.join(root,'dist',page),'utf8').includes(sprite));
     assert.ok(fs.readFileSync(path.join(root,'dist',sprite)).equals(png));
+    assert.equal(fs.readFileSync(path.join(root,'dist',runtimePath),'utf8'),runtimeSource);
   }
 });
 
@@ -41,43 +45,151 @@ function check() {
   try {
     const expect = (ok,why) => { if (!ok) throw Error(why); };
     const buttons = document.querySelectorAll('.choice');
-    expect(buttons.length === 8,'wardrobe options');
+    expect(buttons.length === 144,'wardrobe options');
     if (!sessionStorage.getItem('restore')) {
-      $('b').click(); buttons[3].click(); $('save').click();
+      localStorage.setItem(key,'1101');
       sessionStorage.setItem('restore','1');
       location.reload();
       return;
     }
-    expect(state.join('') === '1111','restore');
+    if(sessionStorage.getItem('restore')==='1'){
+      expect(state.join('')==='110001000','legacy outfit');
+      localStorage.setItem(key,'111101');
+      sessionStorage.setItem('restore','2');location.reload();return;
+    }
+    if(sessionStorage.getItem('restore')==='2'){
+      expect(state.join('')==='111101000','six-slot restore');
+      for(let j=0;j<9;j++)buttons[j*16+15].click();
+      $('save').click();sessionStorage.setItem('restore','3');location.reload();return
+    }
+    expect(state.join('')==='151515151515151515','restore');
     $('random').click();
-    expect(state.join('') !== '1111','random');
+    expect(state.join('') !== '151515151515151515','random');
     $('undo').click();
-    expect(state.join('') === '1111','undo');
+    expect(state.join('') === '151515151515151515','undo');
     expect(document.documentElement.scrollWidth <= innerWidth,'horizontal overflow');
     for (const [part, variants] of Object.entries(boxes)) {
       for (const [x,y,w,h] of variants)
         expect(x>=0 && y>=0 && w>0 && h>0 && x+w<=atlas.width && y+h<=atlas.height,part+' crop');
     }
+    paused=true;
+    const tabs=$('tabs').children;
+    for(let j=0;j<9;j++){
+      tabs[j].click();
+      const looks=new Set();
+      for(let k=0;k<16;k++){
+        if(k===0||k===8){if(buttons[j*16+k].hidden)$('more').click()}
+        const btn=buttons[j*16+k];btn.click();paint(1500);
+        expect(btn.getAttribute('aria-pressed')==='true'&&!btn.parentElement.hidden,'selected item');
+        const pixels=ctx.getImageData(0,0,688,1080).data;
+        let hash=2166136261;
+        for(const v of new Uint32Array(pixels.buffer))hash=Math.imul(hash^v,16777619);
+        looks.add(hash);
+      }
+      expect(looks.size===16,'distinct items '+j);
+    }
+    $('a').click();
     const outputs = new Set();
-    for (let i=0;i<16;i++) {
-      for (let j=0;j<4;j++) buttons[2*j+((i>>j)&1)].click();
+    for (let i=0;i<64;i++) {
+      for (let j=0;j<6;j++) buttons[16*j+((i>>j)&1)].click();
       paint(1500);
       const pixels=hero.getContext('2d').getImageData(0,0,hero.width,hero.height).data;
       for (const y of [0,hero.height-1]) {
         for (let x=0;x<hero.width;x++) expect(pixels[4*(y*hero.width+x)+3]===0,'vertical clipping');
       }
-      outputs.add(hero.toDataURL());
+      let hash=2166136261;
+      for(const pixel of new Uint32Array(pixels.buffer))hash=Math.imul(hash^pixel,16777619);
+      outputs.add(hash);
     }
-    expect(outputs.size===16,'distinct outfits');
+    expect(outputs.size===64,'distinct outfits');
+    tabs[1].click();
+    const face = () => buttons[17].firstChild.toDataURL();
+    const longHair = face();
+    buttons[0].click();
+    expect(face()!==longHair,'expression preview follows haircut');
+    $('undo').click();
+    expect(face()===longHair,'restore expression preview');
+    paused=true;
+    for(const shirt of [0,1]){
+      state=[1,0,0,shirt,shirt,shirt,0,0,0];
+      action='bow';start=0;
+      for(const time of [0,238,475,712]){
+        paint(time);
+        const bend=pose(time).bow;
+        // At atlas (700,477) the chin outline must stay in front of either collar.
+        const x=Math.round(344-18*bend-38*Math.cos(.12*bend)-3*Math.sin(.12*bend));
+        const y=Math.round(610+33*bend+38*Math.sin(.12*bend)-3*Math.cos(.12*bend));
+        const pixel=ctx.getImageData(x,y+2,1,1).data;
+        expect(pixel[3]>240 && pixel[0]<110 && pixel[2]<110,'chin over collar '+shirt+' '+time);
+      }
+    }
+    for(const shirt of [0,1]){
+      state=[1,0,0,shirt,1-shirt,0,0,0,0];
+      $('wave').click();
+      const sample=(x,y,w,h)=>ctx.getImageData(x,y,w,h).data.join(',');
+      paint(start+470);
+      const resting=sample(156,787,95,82), palm=sample(530,506,158,130);
+      paint(start+655);
+      expect(sample(156,787,95,82)===resting,'stationary opposite hand');
+      expect(sample(530,506,158,130)!==palm,'wrist swings with shoulder held');
+      for(const ms of [0,210,375,470,655,1125,1290,1500]){
+        paint(start+ms);
+        const edge=ctx.getImageData(hero.width-1,0,1,hero.height).data;
+        expect(!edge.some(v=>v),'wave clipped '+shirt+' '+ms);
+      }
+      expect(!action,'wave completes');
+    }
+    for(const style of [0,1]){
+      state=[style,0,0,style,style,style,0,0,0];
+      action='bow';start=0;
+      for(const time of [0,238,475]){
+        paint(time);
+        const pixels=ctx.getImageData(0,0,688,1080).data;
+        const solid=(x,y)=>pixels[4*(Math.round(y)*688+Math.round(x))+3]>220;
+        for(const x of [292,396]){
+          for(let y=910;y<1020;y++)expect(solid(x,y),'ankle gap '+style+' '+time);
+        }
+        const bend=pose(time).bow;
+        for(const dx of [-112,117]){
+          const angle=-.12*bend;
+          for(let dy=-135;dy<=-74;dy+=2){
+            expect(solid(344-18*bend+dx*Math.cos(angle)-dy*Math.sin(angle),
+              610+33*bend+dx*Math.sin(angle)+dy*Math.cos(angle)),'hair gap '+style+' '+time);
+          }
+        }
+      }
+    }
+    for(const shoe of [0,1]){
+      state=[shoe,0,0,shoe,shoe,shoe,0,0,0];
+      action='jump';start=0;
+      for(const time of [0,160,320,480,640]){
+        paint(time);
+        const lift=pose(time).lift;
+        for(const side of [-1,1]){
+          const strip=ctx.getImageData(344+side*58,Math.round(910-lift),1,108).data;
+          for(let a=3;a<strip.length;a+=4)expect(strip[a]>210,'jump shin gap '+shoe+' '+time);
+        }
+      }
+    }
     const frames = new Set();
     $('a').click();
     paint(1500);
     frames.add(hero.toDataURL());
-    for (const id of ['jump','bow','wink']) {
+    for (const id of ['jump','bow','wink','wave']) {
       $(id).click(); paint(start + 310);
       frames.add(hero.toDataURL());
     }
-    expect(frames.size===4,'motion frames');
+    expect(frames.size===5,'motion frames');
+    const api=window.KidscadeAvatarV4;
+    expect(api.encode(api.decode('1101'))==='110001000','legacy code');
+    expect(api.encode(api.decode('abcdef012'))==='abcdef012','hex code');
+    expect(api.decode('bad')===null&&api.encode([16])===null,'invalid code');
+    const stand=api.frame('000000000','stand',0);
+    expect(stand.startsWith('data:image/png'),'public static frame');
+    expect(stand===api.frame('000000000','stand',1),'static cache');
+    expect(stand!==api.frame('111111111','stand',0),'public outfit frame');
+    expect(stand!==api.frame('000000000','jump',.5),'public jump frame');
+    expect(stand===api.frame('000000000','walk',.5),'unsupported walk stays V4');
     document.title='V4_PASS';
   } catch (e) { document.title='V4_FAIL '+e.message; }
 }
@@ -87,7 +199,7 @@ test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:900
   try {
     const file=path.join(tmp,'avatar-v4.html');
     // A file: canvas needs an embedded image to stay origin-clean.
-    fs.writeFileSync(file,html.replace(sprite,'data:image/png;base64,'+png.toString('base64'))
+    fs.writeFileSync(file,html.replace('<script src="'+runtimePath+'?v=1"></script>',()=>'<script>'+runtimeSource+'</script>').replace("src.src='"+sprite+"'","src.src='data:image/png;base64,"+png.toString('base64')+"'")
       + '<script>addEventListener("load",'+check.toString()+')</script>');
     for (const size of ['1024,720','600,960']) {
       const result=spawnSync(chrome,['--headless=new','--no-first-run','--disable-gpu',

@@ -36,8 +36,8 @@ test('unknown changes, missing diff and shared runtime take the full path', () =
   assert.match(workflow,/workflow_dispatch:/);
   for(const key of plan(null,files).audits) assert.ok(workflow.includes('steps.scope.outputs.'+key+' =='));
 });
-test('V4 keeps the common checks, its own browser test and no unrelated game audits',()=>{
-  const page=fs.readFileSync('avatar-v4.html','utf8');
+test('isolated V4 fixture keeps common checks and its browser test',()=>{
+  const page='<canvas></canvas><script>const src=new Image();src.src="assets/avatar-v4/seed-pair.png";</script>';
   const common=plan(['README.md'],files).files;
   for(const path of ['avatar-v4.html','assets/avatar-v4/seed-pair.png','app/avatar-v4/motion.js','tests/avatar-v4.test.cjs']){
     const scope=plan([path,'docs/change.md'],files,()=>page);
@@ -75,8 +75,15 @@ test('deploy scope requires a live first parent and exact push checkout',()=>{
   } finally { fs.rmSync(tmp,{recursive:true,force:true}); }
 });
 
-test('actual standalone editor has no unclassified consumers',()=>{
-  const scope=plan(['avatar-v4.html'],files);
-  assert.equal(scope.full,false,'review new consumers before declaring the editor isolated');
-  assert.ok(scope.files.includes('tests/avatar-v4.test.cjs'));
+test('actual V4 platform editor, runtime and atlas require the full suite',()=>{
+  const page=fs.readFileSync('avatar-v4.html','utf8');
+  assert.match(page,/avatar-v4-runtime\.js/);
+  assert.match(page,/postMessage/);
+  for(const changed of ['avatar-v4.html','assets/avatar-v4/seed-pair.png','app/features/avatar/avatar-v4-runtime.js']){
+    const scope=plan([changed],files);
+    assert.equal(scope.full,true,'shared V4 must not skip platform/game tests');
+    assert.ok(scope.files.includes('tests/avatar-v4.test.cjs'));
+    assert.ok(scope.files.includes('tests/chibi-account.test.mjs'));
+    assert.equal(scope.audits.length,8);
+  }
 });
