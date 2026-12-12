@@ -40,7 +40,7 @@
 
 - [플랫폼 안정화 — 자동 업데이트](./PLATFORM_STABILITY.md) — 예약 경쟁/중복 초기화 검증; PR CI 및 배포 순서·추천 홈 복구 검증 대기
 
-- [새싹 옷장 V4](./PLATFORM_AVATAR_V4.md) — [#796](https://github.com/binyoun-cberi/kidscade/pull/796) V4.1 주먹·두상·신발 연결 · 태블릿 확인
+- [새싹 옷장 V4](./PLATFORM_AVATAR_V4.md) — [#796](https://github.com/binyoun-cberi/kidscade/pull/796) V4.1 앞머리·양말·관절 · 태블릿 확인
 
 ## 공통 검사
 

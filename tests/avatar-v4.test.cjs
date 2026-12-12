@@ -91,8 +91,8 @@ function check() {
         paint(time);
         const bend=pose(time).bow;
         // At atlas (700,477) the chin outline must stay in front of either collar.
-        const x=Math.round(344-30*bend-38*Math.cos(.21*bend)-3*Math.sin(.21*bend));
-        const y=Math.round(610+27*bend+38*Math.sin(.21*bend)-3*Math.cos(.21*bend));
+        const x=Math.round(344-18*bend-38*Math.cos(.12*bend)-3*Math.sin(.12*bend));
+        const y=Math.round(610+33*bend+38*Math.sin(.12*bend)-3*Math.cos(.12*bend));
         const pixel=ctx.getImageData(x,y+2,1,1).data;
         expect(pixel[3]>240 && pixel[0]<110 && pixel[2]<110,'chin over collar '+shirt+' '+time);
       }
@@ -125,11 +125,23 @@ function check() {
         }
         const bend=pose(time).bow;
         for(const dx of [-112,117]){
-          const angle=-.21*bend;
+          const angle=-.12*bend;
           for(let dy=-135;dy<=-74;dy+=2){
-            expect(solid(344-30*bend+dx*Math.cos(angle)-dy*Math.sin(angle),
-              610+27*bend+dx*Math.sin(angle)+dy*Math.cos(angle)),'hair gap '+style+' '+time);
+            expect(solid(344-18*bend+dx*Math.cos(angle)-dy*Math.sin(angle),
+              610+33*bend+dx*Math.sin(angle)+dy*Math.cos(angle)),'hair gap '+style+' '+time);
           }
+        }
+      }
+    }
+    for(const shoe of [0,1]){
+      state=[shoe,0,0,shoe,shoe,shoe];
+      action='jump';start=0;
+      for(const time of [0,160,320,480,640]){
+        paint(time);
+        const lift=pose(time).lift;
+        for(const side of [-1,1]){
+          const strip=ctx.getImageData(344+side*58,Math.round(910-lift),1,108).data;
+          for(let a=3;a<strip.length;a+=4)expect(strip[a]>210,'jump shin gap '+shoe+' '+time);
         }
       }
     }
