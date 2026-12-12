@@ -1,3 +1,4 @@
+import { cleanAvatarInventory, matchesSnapshot } from './account-state.mjs';
 import { sanitizeChibiAccountAvatar } from '../chibi/account-avatar-policy.mjs';
 import { authorizeGlobalAdmin, authorizeTeacherForClass, ensureTeacherCredential } from './teacher-auth.mjs';
 import { createQrCredential, hashQrToken, isValidQrToken, ensureStudentQrColumns } from './qr-login.mjs';
@@ -225,16 +226,6 @@ function safeObject(value) {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 }
 
-function safeArray(value, limit = 400) {
-  return Array.isArray(value) ? value.slice(0, limit) : [];
-}
-
-function cleanStringArray(value, limit = 400) {
-  return safeArray(value, limit)
-    .map(item => String(item || '').trim().slice(0, 100))
-    .filter(Boolean);
-}
-
 function cleanStringMap(value, maxEntries = 80) {
   const input = safeObject(value);
   const out = {};
@@ -268,7 +259,7 @@ export function sanitizeSyncState(input) {
     },
     seeds: clampInt(state.seeds, 0, 1_000_000_000),
     sproutPower: clampInt(state.sproutPower, 0, 1_000_000_000),
-    avatarInventory: cleanStringArray(state.avatarInventory, 500),
+    avatarInventory: cleanAvatarInventory(state.avatarInventory),
     avatarEquipped: cleanStringMap(state.avatarEquipped, 40),
     chibiAvatar: sanitizeChibiAccountAvatar(state.chibiAvatar),
     playHistory: boundedJsonObject(state.playHistory, 56 * 1024),
@@ -461,23 +452,28 @@ async function syncState(request, env) {
   if (auth.response) return auth.response;
   let body;
   try { body = await parseJson(request); } catch (_) { return json({ ok: false, error: 'invalid_json' }, 400); }
+  if (!matchesSnapshot(body, auth.row.login_id, auth.row.state_revision)) {
+    return json({ok:false, error:'state_conflict'}, 409);
+  }
   let state;
   try { state = sanitizeSyncState(body?.state); } catch (error) {
     return json({ ok: false, error: error?.message === 'state-too-large' ? 'state_too_large' : 'invalid_state' }, 400);
   }
   const nickname = sanitizeNickname(state.profile?.nickname);
   const now = nowIso();
-  await env.DB.prepare(`
+  const write = await env.DB.prepare(`
     UPDATE student_accounts
     SET state_json = ?, state_revision = state_revision + 1, nickname = ?, updated_at = ?
-    WHERE id = ?
-  `).bind(JSON.stringify(state), nickname, now, auth.row.student_id).run();
+    WHERE id = ? AND state_revision = ?
+  `).bind(JSON.stringify(state), nickname, now, auth.row.student_id, body.revision).run();
+  if (write.meta.changes !== 1) return json({ok:false,error:'state_conflict'},409);
   const updated = await env.DB.prepare(`
     SELECT a.*, c.name AS class_name, c.class_code
     FROM student_accounts a
     JOIN kidscade_classes c ON c.id = a.class_id
     WHERE a.id = ?
   `).bind(auth.row.student_id).first();
+  if (updated?.state_revision !== body.revision + 1) return json({ok:false,error:'state_conflict'},409);
   return json({ ok: true, ...accountPayload(updated) });
 }
 
