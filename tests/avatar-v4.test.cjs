@@ -97,15 +97,31 @@ function check() {
         expect(pixel[3]>240 && pixel[0]<110 && pixel[2]<110,'chin over collar '+shirt+' '+time);
       }
     }
+    for(const shirt of [0,1]){
+      state=[1,0,0,shirt,1-shirt,0];
+      $('wave').click();
+      const sample=(x,y,w,h)=>ctx.getImageData(x,y,w,h).data.join(',');
+      paint(start+470);
+      const resting=sample(156,787,95,82), palm=sample(530,506,158,130);
+      paint(start+655);
+      expect(sample(156,787,95,82)===resting,'stationary opposite hand');
+      expect(sample(530,506,158,130)!==palm,'wrist swings with shoulder held');
+      for(const ms of [0,210,375,470,655,1125,1290,1500]){
+        paint(start+ms);
+        const edge=ctx.getImageData(hero.width-1,0,1,hero.height).data;
+        expect(!edge.some(v=>v),'wave clipped '+shirt+' '+ms);
+      }
+      expect(!action,'wave completes');
+    }
     const frames = new Set();
     $('a').click();
     paint(1500);
     frames.add(hero.toDataURL());
-    for (const id of ['jump','bow','wink']) {
+    for (const id of ['jump','bow','wink','wave']) {
       $(id).click(); paint(start + 310);
       frames.add(hero.toDataURL());
     }
-    expect(frames.size===4,'motion frames');
+    expect(frames.size===5,'motion frames');
     document.title='V4_PASS';
   } catch (e) { document.title='V4_FAIL '+e.message; }
 }
