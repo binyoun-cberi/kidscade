@@ -40,7 +40,7 @@
 
 - [플랫폼 안정화 — 자동 업데이트](./PLATFORM_STABILITY.md) — 예약 경쟁/중복 초기화 검증; PR CI 및 배포 순서·추천 홈 복구 검증 대기
 
-- [새싹 옷장 V4](./PLATFORM_AVATAR_V4.md) — [#796](https://github.com/binyoun-cberi/kidscade/pull/796) V4.3 141종 · 플랫폼 선택 전환·걷기·태블릿 검증 필요
+- [새싹 옷장 V4](./PLATFORM_AVATAR_V4.md) — 학생 3D 퇴역 보존 · V4 통합 PR #797 전체 CI, 동작/장비 및 태블릿 검증
 
 ## 공통 검사
 

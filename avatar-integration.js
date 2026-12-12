@@ -7,6 +7,7 @@
   const V4_CODE_KEY = 'kidscade_avatar_v4';
   const CHIBI_STUDIO_URL = '/teacher/character-3d-studio.html?mode=account';
   let activeStudioMode = '2d';
+  const canUseChibi = () => window.KidscadeAccount?.account?.role === 'teacher';
   const PREVIEW_KEY = 'kidscade-avatar-studio-preview';
   const PREVIEW_VERSION_KEY = 'kidscade-avatar-studio-preview-version';
   const PREVIEW_VERSION = 'pixel-v3-school-starter-29';
@@ -395,6 +396,7 @@
     if (activeStudioMode === '3d' || activeStudioMode === 'v4') {
       // Reclaim the 3D WebGL context immediately on close (shared iPads).
       frame?.setAttribute('src','about:blank');
+      frameLoaded = false;
       activeStudioMode = '2d';
       overlay.querySelectorAll('[data-kc-avatar-mode]').forEach(button=>
         button.setAttribute('aria-pressed',String(button.dataset.kcAvatarMode==='2d'))
@@ -448,7 +450,7 @@
         <div class="kc-avatar-mode-nav" role="group" aria-label="캐릭터 종류">
           <button type="button" data-kc-avatar-mode="v4" aria-pressed="false">새싹 V4</button>
           <button type="button" data-kc-avatar-mode="2d" aria-pressed="true">기존 2D</button>
-          <button type="button" data-kc-avatar-mode="3d" aria-pressed="false">3D Chibi</button>
+          <button type="button" data-kc-avatar-mode="3d" aria-pressed="false" hidden style="display:none">3D Chibi</button>
         </div>
         <button id="kidscade-avatar-studio-close" type="button">닫기 ✕</button>
       </div>
@@ -461,14 +463,23 @@
     );
     overlay.addEventListener('pointerdown', e => { if (e.target === overlay) closeStudio(); });
     frame.addEventListener('load', () => { mediaGuardDoc = null; syncFrameReady(0); });
+    syncChibiAccess();
   }
+
+  function syncChibiAccess() {
+    const button = overlay?.querySelector('[data-kc-avatar-mode="3d"]');
+    const allowed = canUseChibi();
+    if (button) { button.hidden = !allowed; button.style.display = allowed ? '' : 'none'; }
+    if (!allowed && activeStudioMode === '3d') {
+      changeStudioMode(v4Code()?'v4':'2d');
+      closeStudio();
+    }
+  }
+  document.addEventListener('kidscade:account-changed', syncChibiAccess);
 
   function changeStudioMode(mode) {
     if (mode !== '2d' && mode !== '3d' && mode !== 'v4') return false;
-    if (mode === '3d' && !window.KidscadeAccount?.account) {
-      window.KidscadeAccount?.login?.();
-      return false;
-    }
+    if (mode === '3d' && !canUseChibi()) return false;
     buildOverlay();
     const src=frame?.getAttribute('src')||'';
     if (mode !== activeStudioMode ||
@@ -495,6 +506,7 @@
   }
 
   function openStudio(mode=(v4Code()?'v4':'2d')) {
+    if (mode === '3d' && !canUseChibi()) mode = v4Code()?'v4':'2d';
     buildOverlay();
     if (!changeStudioMode(mode)) return;
     setPreviewSuspended(false);
