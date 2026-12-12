@@ -338,7 +338,7 @@ test('infected speakers stop reporting and recover only after actual treatment',
  const {s,chat}=chatFixture();const [first]=chat.step();const person=chat.roster.find(p=>p.name===first.speaker);
  person.agent.kind='z';s.time=1.1;assert(!chat.step().length);assert.equal(chat.active().length,0);
  for(let i=2;i<80;i++){s.time=i;assert(!chat.step().some(m=>m.speaker===first.speaker))}
- person.agent.kind='c';s.time=80.1;assert(chat.step().some(m=>m.speaker===first.speaker));
+ person.agent.kind='c';s.time=80.1;assert(!chat.step().some(m=>m.speaker===first.speaker&&m.text.includes('회복')));s.time=85.2;assert(chat.step().some(m=>m.speaker===first.speaker));
 });
 test('calm citizens never file fictitious nearby infection requests; no reports during planning',()=>{
  const {s,chat}=chatFixture();for(const a of s.agents)if(a.kind==='z')a.x=900;
@@ -353,4 +353,11 @@ test('chat RNG is independent and same seed generates same dialogue',()=>{
  const live=DispatchChat.create(x,E.pos,()=> '중앙 구역',83);
  for(let i=0;i<40;i++){E.tick(x,.1);live.step();E.tick(y,.1)}
  assert.deepEqual(x.agents,y.agents);assert.deepEqual(x.eventLog,y.eventLog);
+});
+
+test('rapid infection-treatment cycling does not spam recovery reports',()=>{
+ const {s,chat}=chatFixture();const [first]=chat.step();const person=chat.roster.find(p=>p.name===first.speaker);
+ let recoveries=0;for(let i=0;i<20;i++){person.agent.kind=i%2?'c':'z';s.time=1.1+i*.2;recoveries+=chat.step().filter(m=>m.speaker===first.speaker&&/치료|회복|다시 이동/.test(m.text)).length}
+ assert.equal(recoveries,0);person.agent.kind='c';s.time=11;assert(chat.step().some(m=>m.speaker===first.speaker&&/치료|회복|다시 이동/.test(m.text)));
+ person.agent.kind='z';s.time=12;chat.step();person.agent.kind='c';s.time=13;chat.step();s.time=19;assert(!chat.step().some(m=>m.speaker===first.speaker&&/치료|회복|다시 이동/.test(m.text)));
 });
