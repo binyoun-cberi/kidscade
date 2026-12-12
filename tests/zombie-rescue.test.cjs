@@ -303,3 +303,20 @@ test('emergency aid expands actual capacity or budget and is not repeated',()=>{
  const map=randomOpsMap(),s=E.make(map,1,E.seededRandom(12));assert(E.place(s,'shelter',60));const budget=s.budget;
  s.events=[{type:'shelter',at:.1,n:60,lead:0,limit:0},{type:'support',at:.1,n:60,lead:0,limit:0}];s.phase='run';E.tick(s,.1);assert.equal(s.units[0].capacity,120);assert.equal(s.budget,budget+220);E.tick(s,.1);assert.equal(s.units[0].capacity,120);assert.equal(s.budget,budget+220);
 });
+
+test('late outbreak cannot infect protected or evacuated citizens and replay stays deterministic',()=>{
+ const map=randomOpsMap(),s=E.make(map,2,E.seededRandom(7));const node=60;
+ s.agents=[{kind:'c',n:node,next:node,t:0},{kind:'safe',n:node,next:node,t:0},{kind:'z',n:0,next:0,t:0}];s.total=3;s.target=1;
+ assert(E.place(s,'beacon',node));s.units[0].progress=1;
+ s.events=[{type:'outbreak',at:.1,n:node,lead:0,limit:10}];s.phase='run';E.tick(s,.1);
+ assert.equal(s.eventLog.at(-1).value,0);assert.equal(s.agents[0].kind,'c');assert.equal(s.agents[1].kind,'safe');
+ const a=E.make(map,1,E.seededRandom(991)),b=E.make(map,1,E.seededRandom(991));
+ for(const x of [a,b]){assert(E.place(x,'shelter',59));x.phase='run';for(let i=0;i<30;i++)E.tick(x,.1)}
+ assert.deepEqual(a.agents,b.agents);assert.deepEqual(a.eventLog,b.eventLog);assert.equal(a.time,b.time);
+});
+test('pending outbreak prevents premature victory but never creates additional population',()=>{
+ const map=randomOpsMap(),s=E.make(map,2,E.seededRandom(3));s.agents=[{kind:'c',n:60,next:60,t:0},{kind:'safe',n:0,next:0,t:0}];s.total=2;s.target=1;s.phase='run';
+ s.events=[{type:'outbreak',at:.2,n:60,lead:.1,limit:1}];
+ E.tick(s,.1);assert.equal(s.phase,'run');assert.equal(s.eventLog[0].kind,'warning');
+ E.tick(s,.1);assert(s.events[0].done);assert.equal(E.count(s).c+E.count(s).z+E.count(s).safe,2);
+});
