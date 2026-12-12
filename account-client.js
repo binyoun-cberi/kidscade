@@ -16,6 +16,34 @@
   let applyingCloud = false;
   let syncTimer = 0;
   let syncing = false;
+  let loggingOut = false;
+  let conflict = false;
+  const OWNER_KEY = 'kc_progress_owner_v1';
+
+  function owner() {
+    try { return localStorage.getItem(OWNER_KEY) || readSharedSyncMeta().loginId || readMeta().loginId; }
+    catch (_) { return readMeta().loginId; }
+  }
+
+  function bindOwner(loginId) {
+    const previous = owner();
+    const switched = Boolean(previous && previous !== loginId);
+    if (switched) clearLocalAccountProgress();
+    try { localStorage.setItem(OWNER_KEY, loginId); } catch (_) {}
+    return switched;
+  }
+
+  function wardrobe(value) {
+    if (!Array.isArray(value)) return value && typeof value === 'object' ? value : {};
+    // Arrays cannot persist named properties. Resolve old IDs against the lobby catalog.
+    const grouped = {};
+    if (typeof avatarDB !== 'undefined') {
+      for (const [category, items] of Object.entries(avatarDB)) {
+        grouped[category] = items.filter(item => value.includes(item.id)).map(item => item.id);
+      }
+    }
+    return grouped;
+  }
   let economySummary = null;
   let economySummaryLoaded = false;
   let economySummaryLoading = false;
@@ -107,6 +135,11 @@
     return task();
   }
 
+  function pixelState() {
+    try { return JSON.parse(localStorage.getItem('kidscade-avatar-v3') || 'null'); }
+    catch (_) { return null; }
+  }
+
   function collectState() {
     const s = store();
     const p = profileApi();
@@ -115,8 +148,9 @@
       profile: p?.loadProfile?.() || s?.getJson?.('profile', {}) || {},
       seeds: s?.getInt?.('seeds', 0) || 0,
       sproutPower: s?.getInt?.('sproutPower', 0) || 0,
-      avatarInventory: s?.getJson?.('avatarInventory', []) || [],
+      avatarInventory: wardrobe(s?.getJson?.('avatarInventory', {})),
       avatarEquipped: s?.getJson?.('avatarEquipped', {}) || {},
+      pixelAvatar: pixelState(),
       chibiAvatar: s?.getJson?.('chibiAvatar', null) || null,
       playHistory: p?.loadHistory?.() || s?.getJson?.('playHistory', {}) || {},
       inventory: s?.getJson?.('inventory', {}) || {},
@@ -131,6 +165,10 @@
     if (state.profile?.nickname && state.profile.nickname !== defaultName) return true;
     if (Object.keys(state.playHistory?.games || {}).length > 0) return true;
     if (Array.isArray(state.avatarInventory) && state.avatarInventory.length > 0) return true;
+    if (typeof avatarDB !== 'undefined' && Object.entries(state.avatarInventory || {}).some(
+      ([key, ids]) => Array.isArray(ids) && avatarDB[key]?.some(item => item.price > 0 && ids.includes(item.id))
+    )) return true;
+    if (state.pixelAvatar?.avatarPurchaseCount > 0) return true;
     if (state.chibiAvatar?.parts?.top && state.chibiAvatar?.parts?.bottom) return true;
     if (Object.keys(state.gardenState || {}).length > 0) return true;
     if (Object.keys(state.pet || {}).length > 0) return true;
@@ -146,8 +184,13 @@
       if (state.profile) p?.saveProfile?.(state.profile) || s.setJson('profile', state.profile);
       s.setRaw('seeds', Math.max(0, Math.floor(Number(state.seeds || 0))));
       s.setRaw('sproutPower', Math.max(0, Math.floor(Number(state.sproutPower || 0))));
-      s.setJson('avatarInventory', Array.isArray(state.avatarInventory) ? state.avatarInventory : []);
+      s.setJson('avatarInventory', wardrobe(state.avatarInventory));
       s.setJson('avatarEquipped', state.avatarEquipped || {});
+      if (state.pixelAvatar?.version === 3) {
+        localStorage.setItem('kidscade-avatar-v3', JSON.stringify(state.pixelAvatar));
+        localStorage.removeItem('kidscade-avatar-studio-preview');
+        localStorage.removeItem('kidscade-avatar-studio-preview-version');
+      }
       if (state.chibiAvatar) s.setJson('chibiAvatar', state.chibiAvatar);
       else s.remove('chibiAvatar');
       if (state.playHistory) p?.saveHistory?.(state.playHistory) || s.setJson('playHistory', state.playHistory);
@@ -394,6 +437,13 @@
   async function completeLogin(body) {
     account = body.account;
     emitAccountChanged();
+    const switched = bindOwner(account.loginId);
+    if (switched && !Number(account.revision)) {
+      writeMeta({ loginId:account.loginId, revision:0 });
+      location.reload();
+      return;
+    }
+    conflict = false;
     const localState = collectState();
     if (Number(account.revision || 0) === 0 && hasMeaningfulProgress(localState)) {
       await syncNow(localState);
@@ -582,20 +632,33 @@
   }
 
   async function syncNow(forcedState = null) {
-    if (!account || syncing || applyingCloud) return false;
+    if (!account || syncing || applyingCloud || conflict || owner() !== account.loginId) return false;
+    const revision = Number(account.revision || 0);
     const state = forcedState || collectState();
     const signature = stateSignature(state);
     const loginId = account.loginId;
     const isAlreadySynced = () => {
       if (forcedState) return false;
       const shared = readSharedSyncMeta();
-      return shared.loginId === loginId && shared.signature === signature;
+      if (shared.loginId !== loginId || shared.signature !== signature || shared.revision < revision) return false;
+      if (shared.revision > revision && account?.loginId === loginId) {
+        account.revision = shared.revision;
+        writeMeta({loginId, revision:shared.revision});
+      }
+      return true;
     };
     syncing = true;
     try {
       return await runCoordinatedSync(isAlreadySynced, async () => {
+        if (account?.loginId !== loginId || owner() !== loginId) return false;
         const syncPath = account.role === 'teacher' ? '/api/teacher/auth/sync' : '/api/account/sync';
-        const { response, body } = await api(syncPath, { method:'POST', body:JSON.stringify({ state }) });
+        const { response, body } = await api(syncPath, { method:'POST', body:JSON.stringify({ state, loginId, revision }) });
+        if (owner() !== loginId || account?.loginId !== loginId) return false;
+        if (response.status === 409) {
+          conflict = true;
+          window.alert('다른 기기에서 기록이 바뀌어 저장을 멈췄어요. 새로고침하면 서버 기록이 열리고 이 화면의 변경은 사라져요.');
+          return false;
+        }
         if (!response.ok || !body.ok) return false;
         account = body.account;
         emitAccountChanged();
@@ -617,36 +680,55 @@
   }
 
   function scheduleSync() {
-    if (!account || applyingCloud) return;
+    if (!account || applyingCloud || loggingOut || conflict) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => syncNow(), SYNC_DEBOUNCE_MS);
   }
 
   function clearLocalAccountProgress() {
     const s = store();
-    if (!s) return;
     [
       'profile','playHistory','seeds','sproutPower','avatarInventory','avatarEquipped','chibiAvatar','inventory','equipped',
-      'pet','petItems','gardenState','recents','favorites','dailyMissions','dailyRewardClaimed','attendance'
-    ].forEach(key => { try { s.remove(key); } catch (_) {} });
+      'pet','petItems','gardenState','recents','favorites','dailyMissions','dailyRewardClaimed','attendance','playtimeSeconds','legacyPlaytimeMinutes','claimedRanks'
+    ].forEach(key => { try { s?.remove(key); } catch (_) {} });
+    try {
+      localStorage.removeItem('kidscade-pixel-avatar-v1');
+      localStorage.removeItem('kidscade-avatar-v3');
+      localStorage.removeItem('kidscade-avatar-studio-preview');
+      localStorage.removeItem('kidscade-avatar-studio-preview-version');
+    } catch (_) {}
     writeMeta({});
     try {
+      localStorage.removeItem(OWNER_KEY);
       localStorage.removeItem(SHARED_SYNC_META_KEY);
       localStorage.removeItem(SYNC_LEASE_KEY);
     } catch (_) {}
   }
 
   async function logout() {
-    if (!account) return;
-    await syncNow();
-    const logoutPath = account.role === 'teacher' ? '/api/teacher/auth/logout' : '/api/account/logout';
-    try { await api(logoutPath, { method:'POST', body:'{}' }); } catch (_) {}
-    account = null;
-    emitAccountChanged();
-    economySummary = null;
-    economySummaryLoaded = false;
-    clearLocalAccountProgress();
-    location.reload();
+    if (!account || loggingOut) return;
+    loggingOut = true;
+    clearTimeout(syncTimer);
+    const loginId = account.loginId;
+    try {
+      if (owner() !== loginId) { location.reload(); return; }
+      if (!await syncNow()) {
+        if (!conflict) return window.alert('기록을 저장하지 못했어요. 잠시 후 다시 로그아웃해 주세요.');
+        if (!window.confirm('이 화면의 미저장 변경을 버리고 로그아웃할까요?')) return;
+      }
+      if (owner() !== loginId || account?.loginId !== loginId) { location.reload(); return; }
+      const path = account.role === 'teacher' ? '/api/teacher/auth/logout' : '/api/account/logout';
+      const {response, body} = await api(path, {method:'POST', body:'{}'});
+      if (!response.ok || !body.ok) throw new Error('logout_failed');
+      account = null;
+      if (owner() === loginId) clearLocalAccountProgress();
+      emitAccountChanged();
+      location.reload();
+    } catch (_) {
+      window.alert('로그아웃이 완료되지 않았어요. 연결을 확인하고 다시 시도해 주세요.');
+    } finally {
+      loggingOut = false;
+    }
   }
 
   async function checkSession() {
@@ -654,6 +736,11 @@
       let { response, body } = await api('/api/account/me');
       if (!response.ok || !body.ok) {
         const teacherSession = await api('/api/teacher/auth/me');
+        if (response.status === 401 && teacherSession.response.status === 401 && owner()) {
+          clearLocalAccountProgress();
+          location.reload();
+          return;
+        }
         if (teacherSession.response.ok && teacherSession.body.ok && teacherSession.body.account) {
           response = teacherSession.response;
           body = teacherSession.body;
@@ -673,6 +760,7 @@
       }
       account = body.account;
       emitAccountChanged();
+      const switched = bindOwner(account.loginId);
       const meta = readMeta();
       const revision = Number(account.revision || 0);
       if (revision > 0 && (meta.loginId !== account.loginId || Number(meta.revision || -1) !== revision)) {
@@ -681,6 +769,7 @@
         location.reload();
         return;
       }
+      if (switched && revision === 0) { location.reload(); return; }
       if (revision === 0 && hasMeaningfulProgress()) await syncNow();
       renderSlot();
       if (account.role !== 'teacher') loadEconomySummary();
@@ -709,8 +798,18 @@
     document.addEventListener('kidscade:profile-history-changed', scheduleSync);
     document.addEventListener('kidscade:storage-changed', scheduleSync);
     window.addEventListener('storage', event => {
+      if (event.key === OWNER_KEY && account && event.newValue !== account.loginId) {
+        account = null;
+        clearTimeout(syncTimer);
+        location.reload();
+        return;
+      }
       if (event.key === SHARED_SYNC_META_KEY || event.key === SYNC_LEASE_KEY) return;
       scheduleSync();
+    });
+    window.addEventListener('message', event => {
+      if (event.origin === location.origin && event.data?.type === 'kidscade-avatar-change'
+          && event.source === window.KidscadeAvatarStudio?.frame?.contentWindow) scheduleSync();
     });
     window.addEventListener('online', scheduleSync);
   }

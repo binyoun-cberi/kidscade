@@ -1,3 +1,4 @@
+import { cleanAvatarInventory, cleanPixelAvatar, matchesSnapshot } from './account-state.mjs';
 import { sanitizeChibiAccountAvatar } from '../chibi/account-avatar-policy.mjs';
 const SESSION_COOKIE = 'kc_teacher_session';
 const SESSION_MAX_AGE_SEC = 12 * 60 * 60;
@@ -127,10 +128,6 @@ function clampInt(value,min,max){
   return Math.min(max,Math.max(min,number));
 }
 function safeObject(value){return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}
-function safeArray(value,limit=400){return Array.isArray(value)?value.slice(0,limit):[]}
-function cleanStringArray(value,limit=400){
-  return safeArray(value,limit).map(item=>String(item||'').trim().slice(0,100)).filter(Boolean);
-}
 function cleanStringMap(value,maxEntries=80){
   const out={};
   Object.entries(safeObject(value)).slice(0,maxEntries).forEach(([key,entry])=>{
@@ -161,8 +158,9 @@ function sanitizeTeacherState(input){
     },
     seeds:clampInt(state.seeds,0,1_000_000_000),
     sproutPower:clampInt(state.sproutPower,0,1_000_000_000),
-    avatarInventory:cleanStringArray(state.avatarInventory,500),
+    avatarInventory:cleanAvatarInventory(state.avatarInventory),
     avatarEquipped:cleanStringMap(state.avatarEquipped,40),
+    pixelAvatar: cleanPixelAvatar(state.pixelAvatar),
     chibiAvatar:sanitizeChibiAccountAvatar(state.chibiAvatar),
     playHistory:boundedJsonObject(state.playHistory,56*1024),
     inventory:boundedJsonObject(state.inventory,16*1024),
@@ -412,18 +410,23 @@ async function teacherSync(request,env){
   if(auth.global)return json({ok:false,error:'class_teacher_required'},403);
   let body;
   try{body=await parseJson(request)}catch(_){return json({ok:false,error:'invalid_json'},400)}
+  if (!matchesSnapshot(body, auth.loginId, auth.state_revision)) {
+    return json({ok:false, error:'state_conflict'}, 409);
+  }
   let state;
   try{state=sanitizeTeacherState(body?.state)}catch(error){
     return json({ok:false,error:error?.message==='state-too-large'?'state_too_large':'invalid_state'},400);
   }
   const now=nowIso();
-  await env.DB.prepare(
-    'UPDATE class_teacher_accounts SET state_json=?,state_revision=state_revision+1,updated_at=? WHERE class_id=?'
-  ).bind(JSON.stringify(state),now,auth.classId).run();
+  const write = await env.DB.prepare(
+    'UPDATE class_teacher_accounts SET state_json=?,state_revision=state_revision+1,updated_at=? WHERE class_id=? AND state_revision=?'
+  ).bind(JSON.stringify(state),now,auth.classId,body.revision).run();
+  if (write.meta.changes !== 1) return json({ok:false,error:'state_conflict'},409);
   const row=await env.DB.prepare(
     'SELECT t.*,c.name AS class_name,c.class_code FROM class_teacher_accounts t '+
     'JOIN kidscade_classes c ON c.id=t.class_id WHERE t.class_id=?'
   ).bind(auth.classId).first();
+  if (row?.state_revision !== body.revision + 1) return json({ok:false,error:'state_conflict'},409);
   return json({ok:true,...teacherAccountPayload(row)});
 }
 

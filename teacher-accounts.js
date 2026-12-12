@@ -29,7 +29,28 @@
     } catch (_) {}
   }
 
+  let managementEpoch = 0;
+  let retryTeacherLogout = false;
+
+  function clearManagementView() {
+    managementEpoch++;
+    retryTeacherLogout = false;
+    lastCredentials = [];
+    lastCredentialClass = null;
+    overviewData = {classes:[], students:[], scope:'none'};
+    authMode = 'none';
+    saveKey('');
+    $('credential-card')?.classList.add('hidden');
+    for (const id of ['credentials','classes','management-scope','create-status']) {
+      if ($(id)) $(id).textContent = '';
+    }
+    if ($('student-search')) $('student-search').value = '';
+    renderMetrics();
+    showManagement(false);
+  }
+
   async function api(path, options = {}) {
+    const epoch = managementEpoch;
     const response = await fetch(path, {
       ...options,
       credentials: 'same-origin',
@@ -41,6 +62,7 @@
     });
     let body = {};
     try { body = await response.json(); } catch (_) {}
+    if (epoch !== managementEpoch) throw new Error('management_changed');
     return { response, body };
   }
 
@@ -76,6 +98,8 @@
       setStatus('auth-status', '관리 코드를 입력해 주세요.', 'error');
       return;
     }
+    clearManagementView();
+    if ($('teacher-login-password')) $('teacher-login-password').value = '';
     adminKey = key;
     setStatus('auth-status', '확인 중...');
     try {
@@ -97,17 +121,27 @@
   }
 
   async function endManagement() {
-    if (authMode === 'class') {
-      try { await api('/api/teacher/auth/logout', { method:'POST' }); } catch (_) {}
-    }
+    const teacher = authMode === 'class' || retryTeacherLogout;
     adminKey = '';
-    authMode = 'none';
-    saveKey('');
-    overviewData = { classes: [], students: [], scope:'none' };
-    if ($('admin-key')) $('admin-key').value = '';
-    if ($('teacher-login-password')) $('teacher-login-password').value = '';
-    showManagement(false);
-    setStatus('auth-status', '교사 관리가 종료되었습니다.');
+    clearManagementView();
+    for (const id of ['admin-key','teacher-login-password','teacher-login-id']) {
+      if ($(id)) $(id).value = '';
+    }
+    const epoch = managementEpoch;
+    if (teacher) {
+      try {
+        const {response, body} = await api('/api/teacher/auth/logout', { method:'POST' });
+        if (!response.ok || !body.ok) throw new Error('logout_failed');
+      } catch (_) {
+        if (epoch === managementEpoch) {
+          $('admin-logout')?.classList.remove('hidden');
+          retryTeacherLogout = true;
+          setStatus('auth-status', '화면은 닫았지만 로그아웃에 실패했습니다. 관리 종료를 다시 눌러 주세요.', 'error');
+        }
+        return;
+      }
+    }
+    if (epoch === managementEpoch) setStatus('auth-status', '교사 관리가 종료되었습니다.');
   }
 
   async function authenticateTeacher() {
@@ -118,7 +152,8 @@
       return;
     }
     adminKey = '';
-    saveKey('');
+    clearManagementView();
+    if ($('admin-key')) $('admin-key').value = '';
     setStatus('auth-status','교사 계정을 확인하고 있습니다...');
     try {
       const { response, body } = await api('/api/teacher/auth/login', {
@@ -132,7 +167,9 @@
       }
       authMode = 'class';
       if ($('teacher-login-password')) $('teacher-login-password').value = '';
+      const epoch = managementEpoch;
       await refreshOverview();
+      if (epoch !== managementEpoch || authMode !== 'class') return false;
       setStatus('auth-status',(body.teacher?.className || '우리 반') + ' 교사 관리가 열렸습니다.','success');
     } catch (_) {
       setStatus('auth-status','네트워크 연결을 확인해 주세요.','error');
@@ -145,7 +182,9 @@
       const { response, body } = await api('/api/teacher/auth/me');
       if (!response.ok || !body.ok || body.scope !== 'class') return false;
       authMode = 'class';
+      const epoch = managementEpoch;
       await refreshOverview();
+      if (epoch !== managementEpoch || authMode !== 'class') return false;
       setStatus('auth-status',(body.teacher?.className || '우리 반') + ' 교사 로그인 유지 중','success');
       return true;
     } catch (_) {
@@ -187,6 +226,7 @@
   }
 
   function setCredentials(classroom, credentials) {
+    if (authMode === 'none') return;
     lastCredentialClass = classroom || null;
     lastCredentials = Array.isArray(credentials) ? credentials : [];
     renderCredentials(lastCredentialClass, lastCredentials);
@@ -331,6 +371,7 @@
         ? '전역 관리자 · 모든 학급과 교사 계정을 관리합니다.'
         : ((overviewData?.teacher?.className || '우리 반') + ' 전용 관리 · 이 학급만 표시됩니다.');
     }
+    showManagement(true);
     renderMetrics();
     renderClasses();
   }
