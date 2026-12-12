@@ -74,11 +74,11 @@ test('UI uses same strict policy and does not replace the existing pixel avatar'
  assert.match(entry,/event\.source!==studio\.frame\.contentWindow/);
  assert.match(entry,/KidscadeAccount\?\.sync/);
  assert.match(entry,/3D 캐릭터 만들기/);
- assert.match(index,/chibi-account-entry\.js/);
+ assert.doesNotMatch(index,/chibi-account-entry\.js/);
  assert.match(index,/id="avatar-plaza-preview"/);
 });
 
-test('2D and 3D account atelier modes coexist in one overlay without overwriting pixel state',()=>{
+test('only pixel editing is reachable from the lobby and studio',()=>{
   const pixel=read('avatar-studio.html');
   const integration=read('avatar-integration.js');
   const studio=read('teacher/character-3d-studio.html');
@@ -86,16 +86,13 @@ test('2D and 3D account atelier modes coexist in one overlay without overwriting
   const account=read('app/features/avatar/chibi-account-entry.js');
   const css=read('chibi/account-studio.css');
   const lazyBoot=read('avatar-preview-boot-fix.js');
-  assert.match(pixel,/id="switchToChibi"/);
-  assert.match(pixel,/kidscade:avatar-switch-mode/);
+  assert.doesNotMatch(pixel,/switchToChibi|character-3d-studio|avatar-switch-mode/);
+  assert.doesNotMatch(integration,/character-3d-studio|avatar-switch-mode|data-kc-avatar-mode/);
+  assert.match(integration,/kidscadeDeferredSrc = STUDIO_URL/);
+  assert.match(integration,/if \(mode !== '2d'\) return/);
   assert.match(studio,/class="kc3d-mode-nav"/);
   assert.match(studio,/data-kc3d-switch-2d/);
-  assert.match(integration,/function changeStudioMode\(mode\)/);
-  assert.match(integration,/data-kc-avatar-mode="2d"/);
-  assert.match(integration,/data-kc-avatar-mode="3d"/);
   assert.match(integration,/window\.KidscadeAvatarStudio = Object\.freeze/);
-  assert.match(integration,/if \(mode === '3d' && !window\.KidscadeAccount\?\.account\)/);
-  assert.match(integration,/if \(activeStudioMode === '2d'\) snapshotFromStudio\(\)/);
   assert.match(three,/function prepareAccountStudioLayout\(\)/);
   assert.match(three,/const showTiles=\(accountStudio&&!accountPreview\)\|\|/);
   assert.match(three,/window\.parent\.postMessage\(\{/);
@@ -104,7 +101,6 @@ test('2D and 3D account atelier modes coexist in one overlay without overwriting
   assert.match(account,/KidscadeAvatarStudio\?\.open\?\.\('3d'\)/);
   assert.match(account,/event\.source!==studio\.frame\.contentWindow/);
   assert.match(account,/const previous=store\(\)\?\.getJson/);
-  assert.match(integration,/frame\.dataset\.kidscadeDeferredSrc=nextSrc/);
   assert.match(lazyBoot,/frame\.getAttribute\('src'\)/);
   assert.match(lazyBoot,/current\.startsWith\('about:blank'\)/);
   // The pixel avatar is independently loaded in its original studio.
