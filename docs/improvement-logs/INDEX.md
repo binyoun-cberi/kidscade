@@ -7,7 +7,7 @@
 새 게임별 로그를 작성할 때 아래 표에 추가합니다.
 | 게임 ID | 게임명 | 이력 파일 | 다음 시작점 |
 | --- | --- | --- | --- |
-| `matter_playground` | 물질 놀이터 | [개선 이력](./matter_playground.md) | 관절·스프링·연결봉 추가 · 실제 엔진 및 갤럭시탭 검증 |
+| `matter_playground` | 물질 놀이터 | [개선 이력](./matter_playground.md) | 기어·피스톤 및 실제 WASM 회귀 검사 추가 · CI 확인 |
 | `hell_departure` | 지옥출발 | [개선 이력](./hell_departure.md) | 운영 카탈로그 및 실제 조작 확인 |
 | `picture_slide` | 그림 조각 탐험 | [개선 이력](./picture_slide.md) | PR CI와 교실 태블릿 터치 검증 |
 | `tod_mot_chatgetda_kkwaekkori` | 못 찾겠다 꾀꼬리 | [개선 이력](./tod_mot_chatgetda_kkwaekkori.md) | PR #757 병합 완료 · 소도시 버스 플랫폼 대기·실기기 FPS·시각 검수 |

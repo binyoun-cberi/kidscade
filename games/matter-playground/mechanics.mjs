@@ -1,12 +1,12 @@
 import factory from './vendor/Box2D.js';
-import {LINK_LIMIT,makeLink,validateLinks,worldPoint} from './links.mjs';
+import {LINK_LIMIT,makeLink,validateLinks,worldPoint,gearRadius,wrapAngle} from './links.mjs';
 
 const X=16,Y=10,LIMIT=2200,BODY_LIMIT=75;
 const clamp=(a,l,h)=>Math.max(l,Math.min(a,h));
 const finite=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 
-export async function makeWorkshop(canvas) {
-  const b=await factory({locateFile:f=>new URL('./vendor/'+f,import.meta.url).href});
+export async function makeWorkshop(canvas,engineOptions={}) {
+  const b=await factory({locateFile:f=>new URL('./vendor/'+f,import.meta.url).href,...engineOptions});
   const ctx=canvas.getContext('2d');
   let world, tank, ground, things=[], links=[], pending=null, grab=null;
   const vec=new b.b2Vec2();
@@ -26,10 +26,16 @@ export async function makeWorkshop(canvas) {
       const f=body.CreateFixture(shape,key==='float'?.23:2.1);
       f.SetFriction(.38);forget(f);
     };
-    if(key==='wheel'){
-      fixture(w,h);fixture(h,w);
+    if(gearRadius(key)){
+      if(key==='wheel'){fixture(w,h);fixture(h,w);}
+      else{
+        const circle=new b.b2CircleShape();circle.m_radius=gearRadius(key);
+        const f=body.CreateFixture(circle,1.5);f.SetFriction(.38);forget(f);b.destroy(circle);
+      }
       const pin=new b.b2RevoluteJointDef();
-      pin.Initialize(ground,body,vector(x,y));pivot=world.CreateJoint(pin);b.destroy(pin);
+      pin.Initialize(ground,body,vector(x,y));
+      if(key==='motor'){pin.enableMotor=true;pin.motorSpeed=1.5;pin.maxMotorTorque=18;}
+      pivot=world.CreateJoint(pin);b.destroy(pin);
     }else fixture(w,h);
     if(def.type===b.b2_dynamicBody){
       body.SetLinearVelocity(vector(vx,vy));body.SetAngularVelocity(av);
@@ -47,7 +53,8 @@ export async function makeWorkshop(canvas) {
   function reset(){
     release();
     if(world){
-      for(const l of links)forget(l.joint);
+      // Gear joints depend on the wheel pivots; remove all explicit joints first.
+      for(let i=links.length-1;i>=0;i--)removeLink(i);
       for(const t of things){forget(t.pos);forget(t.pivot);forget(t.body);}
       forget(ground);forget(tank);b.destroy(world);
     }
@@ -125,6 +132,7 @@ export async function makeWorkshop(canvas) {
       if(movable&&t.key==='wall')continue;
       const dx=x-t.pos.x,dy=y-t.pos.y,a=t.body.GetAngle(),c=Math.cos(a),s=Math.sin(a);
       const lx=Math.abs(dx*c+dy*s),ly=Math.abs(-dx*s+dy*c);
+      if(t.key!=='wheel'&&gearRadius(t.key)){if(Math.hypot(dx,dy)<=gearRadius(t.key)+.12)return i;continue;}
       if((lx<=t.w+.12&&ly<=t.h+.12)||(t.key==='wheel'&&lx<=t.h+.12&&ly<=t.w+.12))return i;
     }
     return -1;
@@ -134,11 +142,24 @@ export async function makeWorkshop(canvas) {
     const A=things[spec.a],B=things[spec.b];
     if(!A||!B||links.length>=LINK_LIMIT)return false;
     if(links.some(l=>(l.A===A&&l.B===B)||(l.A===B&&l.B===A)))return false;
-    const def=spec.type==='hinge'?new b.b2RevoluteJointDef():new b.b2DistanceJointDef();
+    if(spec.type==='gear'){
+      if(!A.pivot||!B.pivot)return false;
+      try{validateLinks([...links.map(l=>({...l.spec,a:things.indexOf(l.A),b:things.indexOf(l.B)})),spec],things.map(bodyGeometry));}
+      catch{return false;}
+      const def=new b.b2GearJointDef();
+      def.bodyA=A.body;def.bodyB=B.body;def.joint1=A.pivot;def.joint2=B.pivot;def.ratio=spec.ratio;
+      const joint=world.CreateJoint(def);b.destroy(def);
+      A.body.SetAwake(true);B.body.SetAwake(true);links.push({A,B,spec,joint});return true;
+    }
+    const def=spec.type==='hinge'?new b.b2RevoluteJointDef():spec.type==='slider'?new b.b2PrismaticJointDef():new b.b2DistanceJointDef();
     def.bodyA=A.body;def.bodyB=B.body;def.collideConnected=false;
     def.localAnchorA.Set(spec.ax,spec.ay);def.localAnchorB.Set(spec.bx,spec.by);
     if(spec.type==='hinge')def.referenceAngle=spec.angle;
-    else{
+    else if(spec.type==='slider'){
+      def.localAxisA.Set(spec.ux,spec.uy);def.referenceAngle=spec.angle;
+      def.enableLimit=true;def.lowerTranslation=-1.5;def.upperTranslation=1.5;
+      forget(def.localAxisA);
+    }else{
       def.length=spec.length;
       def.minLength=spec.type==='rod'?spec.length:.05;
       def.maxLength=spec.type==='rod'?spec.length:25;
@@ -159,17 +180,23 @@ export async function makeWorkshop(canvas) {
     if(!t){pending=null;return '연결할 블록이나 받침대를 눌러 주세요.';}
     if(!pending||pending.tool!==tool){pending={tool,t};return '첫 번째 부품 선택! 연결할 다른 부품을 눌러 주세요.';}
     if(pending.t===t){pending=null;return '연결 선택을 취소했어요.';}
+    if(tool==='unlink'){
+      const i=links.findIndex(l=>(l.A===pending.t&&l.B===t)||(l.B===pending.t&&l.A===t));pending=null;
+      if(i<0)return '두 부품 사이에 연결이 없어요.';
+      removeLink(i);return '부품은 남겨 두고 연결만 지웠어요.';
+    }
     const spec=makeLink(tool,things.indexOf(pending.t),things.indexOf(t),things.map(bodyGeometry));
     pending=null;
     return spec&&attach(spec)?'두 부품을 연결했어요. 움직여 보세요.':'연결할 수 없어요. 다른 부품을 골라 주세요.';
   }
   function action(tool,x,y,x0=x,y0=y){
     x=clamp(x,.24,15.76);y=clamp(y,.24,9.76);
-    if(['hinge','spring','rod'].includes(tool))return selectLink(tool,x,y);
+    if(['hinge','spring','rod','slider','gear','unlink'].includes(tool))return selectLink(tool,x,y);
     pending=null;
     if(tool==='water')return sprinkle(x,y);
     if(tool==='gel')return gel(x,y);
     if(tool==='wheel')return block({key:tool,x,y,w:1.12,h:.12});
+    if(gearRadius(tool))return block({key:tool,x,y,w:gearRadius(tool),h:gearRadius(tool)});
     if(tool==='float'||tool==='weight')return block({key:tool,x,y});
     if(tool==='wall'){
       const dx=x-x0,dy=y-y0,len=Math.hypot(dx,dy);
@@ -219,6 +246,16 @@ export async function makeWorkshop(canvas) {
     forget(pos);
     for(const {key,w,h,body,pos:p} of things){
       ctx.save();ctx.translate(p.x,p.y);ctx.rotate(body.GetAngle());
+      if(key!=='wheel'&&gearRadius(key)){
+        const r=gearRadius(key),n=key==='gearLarge'?16:8;
+        ctx.fillStyle=key==='motor'?'#78d6a9':'#b1c5d8';
+        ctx.beginPath();for(let i=0;i<n*4;i++){
+          const a=i*Math.PI*2/(n*4),rr=r*(i%4===1||i%4===2?1:.84);
+          if(i===0)ctx.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);else ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);
+        }ctx.closePath();ctx.fill();ctx.strokeStyle='#e9faff';ctx.lineWidth=.03;ctx.stroke();
+        ctx.beginPath();ctx.arc(0,0,r*.26,0,Math.PI*2);ctx.fillStyle='#23394a';ctx.fill();
+        ctx.fillStyle='#23394a';ctx.fillRect(r*.3,-.055,r*.45,.11);ctx.restore();continue;
+      }
       ctx.fillStyle={wall:'#728da1',float:'#f7ce8d',weight:'#87d9b5',wheel:'#ec9e63'}[key];
       ctx.fillRect(-w,-h,w*2,h*2);ctx.strokeStyle='#e9faff';ctx.lineWidth=.025;ctx.strokeRect(-w,-h,w*2,h*2);
       if(key==='wheel'){
@@ -229,10 +266,10 @@ export async function makeWorkshop(canvas) {
     }
     for(const {A,B,spec} of links){
       const [ax,ay]=worldPoint(spec.ax,spec.ay,bodyGeometry(A)),[bx,by]=worldPoint(spec.bx,spec.by,bodyGeometry(B));
-      ctx.strokeStyle=spec.type==='spring'?'#d5a5ff':spec.type==='rod'?'#b6e9f5':'#f9cf79';ctx.lineWidth=.09;
+      ctx.strokeStyle=spec.type==='spring'?'#d5a5ff':spec.type==='rod'?'#b6e9f5':spec.type==='slider'?'#84d9ae':spec.type==='gear'?'#b1c5d8':'#f9cf79';ctx.lineWidth=.09;
       ctx.beginPath();
-      if(spec.type==='hinge'){
-        ctx.moveTo(A.pos.x,A.pos.y);ctx.lineTo(ax,ay);ctx.lineTo(B.pos.x,B.pos.y);
+      if(spec.type==='hinge'||spec.type==='gear'||spec.type==='slider'){
+        ctx.moveTo(A.pos.x,A.pos.y);if(spec.type==='hinge')ctx.lineTo(ax,ay);ctx.lineTo(B.pos.x,B.pos.y);
       }else{
         ctx.moveTo(ax,ay);
         if(spec.type==='spring'){
@@ -269,6 +306,12 @@ export async function makeWorkshop(canvas) {
       action('wall',7.8,3.2,3,2.2);
       action('wall',9.7,8.4,13,7.9);
       for(let y=1;y<4;y+=.49)for(let x=8.45;x<9.15;x+=.28)sprinkle(x,y);
+    }else if(key==='gears'){
+      block({key:'motor',x:4,y:4,w:.65,h:.65});block({key:'gearLarge',x:6.1,y:4,w:1.3,h:1.3});
+      block({key:'gearSmall',x:8.2,y:4,w:.65,h:.65});
+      for(const [a,b] of [[0,1],[1,2]])attach(makeLink('gear',a,b,things.map(bodyGeometry)));
+      block({key:'wall',x:12,y:2,w:.65,h:.22});block({key:'weight',x:12,y:4});
+      attach(makeLink('slider',3,4,things.map(bodyGeometry)));
     }else if(key==='joints'){
       block({key:'wall',x:4,y:2,w:.65,h:.22});block({key:'weight',x:5.8,y:4});
       block({key:'wall',x:8,y:2,w:.65,h:.22});block({key:'weight',x:8,y:4});
@@ -282,7 +325,7 @@ export async function makeWorkshop(canvas) {
   function snapshot(){
     const bodies=things.map(({key,w,h,body,pos})=>{
       const v=body.GetLinearVelocity();
-      const values=[key,pos.x,pos.y,body.GetAngle(),w,h,v.x,v.y,body.GetAngularVelocity()];forget(v);
+      const values=[key,pos.x,pos.y,wrapAngle(body.GetAngle()),w,h,v.x,v.y,body.GetAngularVelocity()];forget(v);
       return values;
     });
     const particles=[],groups=[],pos=tank.GetPositionBuffer(),offset=b.getPointer(pos)/4;
@@ -296,12 +339,12 @@ export async function makeWorkshop(canvas) {
       if(c)groups.push(Array.from(b.HEAPF32.subarray(start,start+c*2)));
       forget(g);g=next;
     }
-    forget(pos);return {bodies,particles,groups,links:links.map(({A,B,spec})=>({...spec,a:things.indexOf(A),b:things.indexOf(B)}))};
+    forget(pos);return {bodies,particles,groups,links:links.map(({A,B,spec})=>{const a=things.indexOf(A),b=things.indexOf(B);return {...spec,a,b,angle:spec.type==='slider'?bodies[b][3]-bodies[a][3]:wrapAngle(spec.angle)};})};
   }
   function validate(data) {
     const {bodies,particles,groups}=data||{};
     const positions=a=>Array.isArray(a)&&a.length%2===0&&a.length<=LIMIT*2&&a.every(n=>finite(n,-2,18));
-    if(!Array.isArray(bodies)||bodies.length>BODY_LIMIT || !bodies.every(a=>Array.isArray(a)&&a.length===9&&['wall','weight','float','wheel'].includes(a[0])&&a.slice(1).every((v,i)=>i===3||i===4?finite(v,.05,12):finite(v,-150,150)))||
+    if(!Array.isArray(bodies)||bodies.length>BODY_LIMIT || !bodies.every(a=>Array.isArray(a)&&a.length===9&&['wall','weight','float','wheel','gearSmall','gearLarge','motor'].includes(a[0])&&a.slice(1).every((v,i)=>i===3||i===4?finite(v,.05,12):finite(v,-150,150)))||
        !positions(particles)||!Array.isArray(groups)||groups.length>LIMIT||!groups.every(positions)||particles.length+groups.reduce((n,g)=>n+g.length,0)>LIMIT*2)throw Error('invalid workshop');
     return {bodies,particles,groups,links:validateLinks(data?.links,bodies)};
   }

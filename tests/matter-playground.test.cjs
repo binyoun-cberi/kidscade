@@ -231,3 +231,47 @@ test('joint geometry and saved links are bounded and backward compatible',async(
   assert.equal(makeLink('rod',1,1,bodies),null);
   for(const links of [[h,{...h,a:1,b:0}],[{...s,b:5}],[{...s,length:0}],[{...s,angle:Infinity}],Array(101).fill(h)])assert.throws(()=>validateLinks(links,bodies));
 });
+
+
+test('gear ratio, slider axis, and save validation use the bundled joint model',async()=>{
+  const {makeLink,validateLinks,worldPoint,wrapAngle}=await import('../games/matter-playground/links.mjs');
+  const bodies=[['motor',3,3,0],['gearLarge',5,3,0],['gearSmall',7,3,0],['wall',10,2,.4],['weight',10,4,0]];
+  const a=makeLink('gear',0,1,bodies),b=makeLink('gear',1,2,bodies),s=makeLink('slider',3,4,bodies);
+  assert.equal(a.ratio,2);assert.equal(b.ratio,.5);
+  assert.ok(Math.abs(Math.hypot(s.ux,s.uy)-1)<1e-9);
+  const p=worldPoint(s.ax,s.ay,bodies[3]),q=worldPoint(s.bx,s.by,bodies[4]);assert.ok(Math.hypot(p[0]-q[0],p[1]-q[1])<1e-9);
+  assert.equal(makeLink('gear',0,4,bodies),null);
+  assert.equal(validateLinks(JSON.parse(JSON.stringify([a,b,s])),bodies).length,3);
+  assert.throws(()=>validateLinks([a,b,makeLink('gear',2,0,bodies)],bodies),/cycle/);
+  assert.throws(()=>validateLinks([{...a,ratio:1}],bodies),/ratio/);
+  assert.throws(()=>validateLinks([{...s,ux:0,uy:0}],bodies),/axis/);
+  assert.ok(Math.abs(wrapAngle(10000))<=Math.PI);
+});
+
+// Run the real bundled WASM without a browser or network in the existing Node CI.
+// The Emscripten ESM bundle's Node branch expects CommonJS globals, so supply the
+// bytes and temporarily select its platform-neutral initialization branch.
+test('LiquidFun real WASM: gears, slider, unlink, restore and water packet',async()=>{
+  const {makeWorkshop}=await import('../games/matter-playground/mechanics.mjs');
+  const wasmBinary=fs.readFileSync(path.join(base,'vendor/Box2D.wasm'));
+  const savedProcess=globalThis.process;
+  let w;
+  try{globalThis.process=undefined;w=await makeWorkshop({getContext:()=>({})},{wasmBinary});}
+  finally{globalThis.process=savedProcess;}
+  w.example('gears');w.advance(120);
+  let snap=w.snapshot();
+  assert.equal(snap.links.length,3);
+  assert.ok(snap.bodies[0][8]>.1);
+  assert.ok(snap.bodies[1][8]<-.05);
+  assert.ok(Math.abs(snap.bodies[0][8]+2*snap.bodies[1][8])<.15);
+  assert.ok(Math.abs(snap.bodies[4][1]-12)<.1);
+  assert.ok(snap.bodies[4][2]<=5.6);
+  w.restore(JSON.parse(JSON.stringify(snap)));w.advance(60);
+  assert.equal(w.info().links,3);
+  w.action('unlink',4,4);w.action('unlink',6.1,4);assert.equal(w.info().links,2);
+  w.action('erase',6.1,4);assert.equal(w.info().links,1);
+  w.reset();assert.equal(w.info().links,0);
+  assert.equal(w.acceptWater(4,4,9),true);
+  assert.equal(w.moveWater(4,4,9,()=>true),true);
+  w.advance(1);assert.equal(w.info().particles,0);
+});

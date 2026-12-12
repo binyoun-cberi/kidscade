@@ -3,10 +3,10 @@
 - 게임 ID: `matter_playground`
 - 주요 코드: `games/matter-playground/`
 - 시작 기준: `main` 0d7b215a2ead0b8840b618e786eb11e8964b6c93
-- 최신 상태: **부분 검증** (관절 기하·저장 검증 JS 9개 통과, 이전 head CI 성공, 실제 WASM·브라우저 미검증)
+- 최신 상태: **미검증** (기어·피스톤 코드 및 실제 WASM 회귀 테스트 추가, 이번 head CI 결과 확인 필요)
 - 마지막 갱신일: 2026-12-12
 - 확정된 요구: 점수·제한 시간·미션이 없는 한글 자유 실험장. 기존 공개 엔진 재사용, 브라우저 안에서만 계산, 모드 간 연결은 별도로 검증.
-- 다음 시작점: 실제 LiquidFun 관절·스프링·연결봉 작동, 삭제 및 저장 복원과 기존 발전·펌프 연동 검증. 이후 피스톤·톱니바퀴. 갤럭시탭 실측 필요.
+- 다음 시작점: 신규 실제 WASM 테스트의 CI 결과 확인 및 실패 수정. 이후 물질 다양성·생태계 확장, 갤럭시탭 실측.
 
 ## 현재 남은 문제
 
@@ -85,3 +85,10 @@
 - LiquidFun 번들의 b2RevoluteJointDef 및 b2DistanceJointDef와 앵커·길이·탄성·감쇠 바인딩 존재를 확인. 두 부품을 차례로 눌러 회전 관절(중간 축), 스프링, 고정 길이 연결봉을 생성하도록 연결. 연결 상태 표시, 첫 선택 취소, 부품 삭제 시 관련 관절 해제, 최대 100개·중복/자기/고정-고정 연결 방지. 기존 저장은 links 생략 허용; 신규는 로컬 앵커와 길이 등을 저장. 예제 11개. 실제 톱니바퀴와 피스톤은 미구현.
 - 검증: 연결 모듈 파일을 생성하는 동일 함수들을 JS 실행 환경에서 직접 9개 검사(구형 저장, 회전 앵커 일치, 스프링 길이, JSON 왕복, 고정/자기 연결, 중복, 잘못된 인덱스, 비정상값, 개수 제한), 모두 통과. Node v22.16.0 확인, git ls-remote는 DNS 실패. 실제 WASM/브라우저/실기기 및 실제 엔진 저장 복원은 실행하지 못함. 기존 Node 회귀 테스트에 기하 검사를 추가(원격 CI 확인 전). 엔진 번들 자체 미변경.
 - 변경: mechanics.mjs, links.mjs, app.mjs, tests/matter-playground.test.cjs, 로그 및 INDEX. [PR #782](https://github.com/binyoun-cberi/kidscade/pull/782), main 병합 및 배포 없음. 다음: 실제 WASM에서 작동과 삭제 검증 후 피스톤/톱니바퀴. 학생 기록, 운영 설정, 비용 변경 없음.
+
+### 2026-12-12 — 기어와 피스톤
+
+- 요청: 계속. PR #782 head `d65935dee05e977ec525741611e7b88e8422d645`, main `7f9d40799b0dc66a76c9a2f65006ed9d74e8cfce`. 이전 head architecture/quality audit/Destiny Dice smoke 모두 성공 확인. 기존 PR 브랜치 유지.
+- 번들의 b2GearJointDef, b2PrismaticJointDef, b2RevoluteJointDef 모터, 원형 fixture API를 확인해 재사용. 작은/큰 기어, 모터, 기어 연결, 피스톤 관절, 연결만 삭제하는 도구 추가. 기어비는 반지름 비례(2:1), 연결된 회전축의 기어 제약 사용. 실제 톱니 충돌이나 전기 모터의 에너지 모델은 아님. 피스톤은 수동 직선 이동 관절이며 유압 실린더 아님. 순환 기어 연결 및 잘못된 저장 제약 검증, 회전 각도 정규화, 기존 저장 호환, 예제 12종.
+- 실제 WASM으로 기어 회전비·피스톤 이동 제한·저장 복원·연결 삭제·역방향 물 제거를 검증하는 Node CI 테스트를 추가. 이번 작업에서 로컬 Node v22.16.0 확인, raw.githubusercontent.com 접속 DNS 실패로 전체 엔진 파일 로컬 확보 불가. 테스트 실행 결과는 아직 없음. UI/브라우저·갤럭시탭 미검증. 기존 엔진 번들 변경 없음.
+- 변경: links.mjs, mechanics.mjs, app.mjs, tests/matter-playground.test.cjs, 로그/INDEX. [PR #782](https://github.com/binyoun-cberi/kidscade/pull/782), main 병합 및 배포 없음. 다음: WASM CI 확인 후 실패 보완, 이후 물질·생태계 확장. 학생 기록·운영 설정·비용 미변경.
