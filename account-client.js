@@ -135,6 +135,11 @@
     return task();
   }
 
+  function pixelState() {
+    try { return JSON.parse(localStorage.getItem('kidscade-avatar-v3') || 'null'); }
+    catch (_) { return null; }
+  }
+
   function collectState() {
     const s = store();
     const p = profileApi();
@@ -145,6 +150,7 @@
       sproutPower: s?.getInt?.('sproutPower', 0) || 0,
       avatarInventory: wardrobe(s?.getJson?.('avatarInventory', {})),
       avatarEquipped: s?.getJson?.('avatarEquipped', {}) || {},
+      pixelAvatar: pixelState(),
       chibiAvatar: s?.getJson?.('chibiAvatar', null) || null,
       playHistory: p?.loadHistory?.() || s?.getJson?.('playHistory', {}) || {},
       inventory: s?.getJson?.('inventory', {}) || {},
@@ -162,6 +168,7 @@
     if (typeof avatarDB !== 'undefined' && Object.entries(state.avatarInventory || {}).some(
       ([key, ids]) => Array.isArray(ids) && avatarDB[key]?.some(item => item.price > 0 && ids.includes(item.id))
     )) return true;
+    if (state.pixelAvatar?.avatarPurchaseCount > 0) return true;
     if (state.chibiAvatar?.parts?.top && state.chibiAvatar?.parts?.bottom) return true;
     if (Object.keys(state.gardenState || {}).length > 0) return true;
     if (Object.keys(state.pet || {}).length > 0) return true;
@@ -179,6 +186,11 @@
       s.setRaw('sproutPower', Math.max(0, Math.floor(Number(state.sproutPower || 0))));
       s.setJson('avatarInventory', wardrobe(state.avatarInventory));
       s.setJson('avatarEquipped', state.avatarEquipped || {});
+      if (state.pixelAvatar?.version === 3) {
+        localStorage.setItem('kidscade-avatar-v3', JSON.stringify(state.pixelAvatar));
+        localStorage.removeItem('kidscade-avatar-studio-preview');
+        localStorage.removeItem('kidscade-avatar-studio-preview-version');
+      }
       if (state.chibiAvatar) s.setJson('chibiAvatar', state.chibiAvatar);
       else s.remove('chibiAvatar');
       if (state.playHistory) p?.saveHistory?.(state.playHistory) || s.setJson('playHistory', state.playHistory);
@@ -675,11 +687,10 @@
 
   function clearLocalAccountProgress() {
     const s = store();
-    if (!s) return;
     [
       'profile','playHistory','seeds','sproutPower','avatarInventory','avatarEquipped','chibiAvatar','inventory','equipped',
       'pet','petItems','gardenState','recents','favorites','dailyMissions','dailyRewardClaimed','attendance','playtimeSeconds','legacyPlaytimeMinutes','claimedRanks'
-    ].forEach(key => { try { s.remove(key); } catch (_) {} });
+    ].forEach(key => { try { s?.remove(key); } catch (_) {} });
     try {
       localStorage.removeItem('kidscade-pixel-avatar-v1');
       localStorage.removeItem('kidscade-avatar-v3');
@@ -725,6 +736,11 @@
       let { response, body } = await api('/api/account/me');
       if (!response.ok || !body.ok) {
         const teacherSession = await api('/api/teacher/auth/me');
+        if (response.status === 401 && teacherSession.response.status === 401 && owner()) {
+          clearLocalAccountProgress();
+          location.reload();
+          return;
+        }
         if (teacherSession.response.ok && teacherSession.body.ok && teacherSession.body.account) {
           response = teacherSession.response;
           body = teacherSession.body;
@@ -782,7 +798,7 @@
     document.addEventListener('kidscade:profile-history-changed', scheduleSync);
     document.addEventListener('kidscade:storage-changed', scheduleSync);
     window.addEventListener('storage', event => {
-      if (event.key === OWNER_KEY && account && owner() !== account.loginId) {
+      if (event.key === OWNER_KEY && account && event.newValue !== account.loginId) {
         account = null;
         clearTimeout(syncTimer);
         location.reload();
@@ -790,6 +806,10 @@
       }
       if (event.key === SHARED_SYNC_META_KEY || event.key === SYNC_LEASE_KEY) return;
       scheduleSync();
+    });
+    window.addEventListener('message', event => {
+      if (event.origin === location.origin && event.data?.type === 'kidscade-avatar-change'
+          && event.source === window.KidscadeAvatarStudio?.frame?.contentWindow) scheduleSync();
     });
     window.addEventListener('online', scheduleSync);
   }

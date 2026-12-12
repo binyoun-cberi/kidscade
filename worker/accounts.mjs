@@ -1,4 +1,4 @@
-import { cleanAvatarInventory, matchesSnapshot } from './account-state.mjs';
+import { cleanAvatarInventory, cleanPixelAvatar, matchesSnapshot } from './account-state.mjs';
 import { sanitizeChibiAccountAvatar } from '../chibi/account-avatar-policy.mjs';
 import { authorizeGlobalAdmin, authorizeTeacherForClass, ensureTeacherCredential } from './teacher-auth.mjs';
 import { createQrCredential, hashQrToken, isValidQrToken, ensureStudentQrColumns } from './qr-login.mjs';
@@ -261,6 +261,7 @@ export function sanitizeSyncState(input) {
     sproutPower: clampInt(state.sproutPower, 0, 1_000_000_000),
     avatarInventory: cleanAvatarInventory(state.avatarInventory),
     avatarEquipped: cleanStringMap(state.avatarEquipped, 40),
+    pixelAvatar: cleanPixelAvatar(state.pixelAvatar),
     chibiAvatar: sanitizeChibiAccountAvatar(state.chibiAvatar),
     playHistory: boundedJsonObject(state.playHistory, 56 * 1024),
     inventory: boundedJsonObject(state.inventory, 16 * 1024),

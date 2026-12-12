@@ -99,6 +99,7 @@
       return;
     }
     clearManagementView();
+    if ($('teacher-login-password')) $('teacher-login-password').value = '';
     adminKey = key;
     setStatus('auth-status', '확인 중...');
     try {
@@ -152,6 +153,7 @@
     }
     adminKey = '';
     clearManagementView();
+    if ($('admin-key')) $('admin-key').value = '';
     setStatus('auth-status','교사 계정을 확인하고 있습니다...');
     try {
       const { response, body } = await api('/api/teacher/auth/login', {
@@ -165,7 +167,9 @@
       }
       authMode = 'class';
       if ($('teacher-login-password')) $('teacher-login-password').value = '';
+      const epoch = managementEpoch;
       await refreshOverview();
+      if (epoch !== managementEpoch || authMode !== 'class') return false;
       setStatus('auth-status',(body.teacher?.className || '우리 반') + ' 교사 관리가 열렸습니다.','success');
     } catch (_) {
       setStatus('auth-status','네트워크 연결을 확인해 주세요.','error');
@@ -178,7 +182,9 @@
       const { response, body } = await api('/api/teacher/auth/me');
       if (!response.ok || !body.ok || body.scope !== 'class') return false;
       authMode = 'class';
+      const epoch = managementEpoch;
       await refreshOverview();
+      if (epoch !== managementEpoch || authMode !== 'class') return false;
       setStatus('auth-status',(body.teacher?.className || '우리 반') + ' 교사 로그인 유지 중','success');
       return true;
     } catch (_) {

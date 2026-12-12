@@ -1,4 +1,4 @@
-import { cleanAvatarInventory, matchesSnapshot } from './account-state.mjs';
+import { cleanAvatarInventory, cleanPixelAvatar, matchesSnapshot } from './account-state.mjs';
 import { sanitizeChibiAccountAvatar } from '../chibi/account-avatar-policy.mjs';
 const SESSION_COOKIE = 'kc_teacher_session';
 const SESSION_MAX_AGE_SEC = 12 * 60 * 60;
@@ -160,6 +160,7 @@ function sanitizeTeacherState(input){
     sproutPower:clampInt(state.sproutPower,0,1_000_000_000),
     avatarInventory:cleanAvatarInventory(state.avatarInventory),
     avatarEquipped:cleanStringMap(state.avatarEquipped,40),
+    pixelAvatar: cleanPixelAvatar(state.pixelAvatar),
     chibiAvatar:sanitizeChibiAccountAvatar(state.chibiAvatar),
     playHistory:boundedJsonObject(state.playHistory,56*1024),
     inventory:boundedJsonObject(state.inventory,16*1024),

@@ -20,3 +20,23 @@ export function matchesSnapshot(body, loginId, revision) {
   return body?.loginId === loginId && Number.isSafeInteger(body?.revision)
     && body.revision >= 0 && body.revision === Number(revision);
 }
+
+// Sync catalog IDs only. Preview images are rebuilt on the device.
+export function cleanPixelAvatar(value) {
+  if (value?.version !== 3 || typeof value.setId !== 'string' || !value.setId) return null;
+  const id = v => typeof v === 'string' && /^[a-zA-Z0-9_.:-]{1,160}$/.test(v) ? v : '';
+  if (!id(value.setId)) return null;
+  const entries = obj => Object.entries(obj || {}).filter(([key]) =>
+    /^[a-zA-Z][a-zA-Z0-9_-]{0,48}$/.test(key) && !['constructor','prototype'].includes(key));
+  const assetIds = Object.fromEntries(entries(value.assetIds).map(([k,v])=>[k,id(v)]));
+  const ownedAssets = Object.fromEntries(entries(value.ownedAssets)
+    .filter(([,items])=>Array.isArray(items))
+    .map(([k,items])=>[k,[...new Set(items.map(id).filter(Boolean))]]));
+  return {
+    version:3, setId:value.setId, assetIds, ownedAssets,
+    skinColor:/^#[a-f0-9]{6}$/i.test(value.skinColor) ? value.skinColor : '',
+    hairColorId:id(value.hairColorId),
+    economyVersion:1,
+    avatarPurchaseCount:Math.min(1000000,Math.max(0,Math.trunc(Number(value.avatarPurchaseCount)||0)))
+  };
+}
