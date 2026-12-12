@@ -1,4 +1,7 @@
 # 새싹 옷장 V4
+
+현재 상태 · [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796) V4.3 착용 141종, 9부위. 다음은 태블릿 성능과 장식 겹침 확인.
+
 2026-12-12 · 공통 기능 · 기존 V4 로그 없음 · 부분 검증
 - 기준 main 7ac180435c3e76c5a3601808c779f92dc1688d70 / feature/pixel-v4-fitting-room-7ac18 / [PR #794](https://github.com/binyoun-cberi/kidscade/pull/794)
 - 승인한 A/B 코디를 독립 원형으로 구현. 기존 게임, 계정과 구매 정보 변경 없음.
@@ -14,3 +17,43 @@
 - #794 병합 및 Cloudflare 배포 성공. 실서비스에서 니트와 눈웃음, 저장·새로고침, 랜덤·이전 및 동작 버튼 확인.
 - 독립 제작실 전용 tests/avatar-v4.test.cjs 추가. Edge 원화 내장본으로 node --test tests/avatar-v4.test.cjs 2/2. 16조합, 세 동작, 구매 없이 저장·복원, 좌표·넘침 확인. 화면 디자인 및 운영 코드는 그대로 유지.
 - 다음은 전용 걷기 프레임과 실기기 검수. 전체 워크플로 결과는 ci-scope.md 참조.
+
+## 2026-12-12 · [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796)
+- 기준 main a63a94f98404ed8a63dce572a26581df76ee3ee6 · fix/avatar-v4-jaw-anchor-a63a9 · 파츠가 따로 보이는 현상 개선.
+- 1차 Edge 대표 장면 8개 비교. 긴 머리 턱의 수평 잘림과 눈웃음 사각 패치 확인. avatar-v4.html에서 턱선과 옆머리 마스크, 상체와 목 기준점, 신발 위치와 표정 미리보기 조정. 인사 시 잘림 해소, 눈꼬리 잔선 일부 발견.
+- 2차 눈 주변 경계와 홍조 조정. tests/avatar-v4.test.cjs에 두 옷의 인사 4시점 턱선과 표정 미리보기 변경·복원 검사 추가. node --test tests/avatar-v4.test.cjs 2/2 통과(Edge 1024×720, 600×960, 16조합). 실기기 및 운영 반영 미확인. 전용 걷기 프레임은 별도 작업.
+
+## 2026-12-12 · V4.1 [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796)
+- main a63a94f98404ed8a63dce572a26581df76ee3ee6 / fix/avatar-v4-jaw-anchor-a63a9 / 직전 fa992f7dd2b5ea952ed43429e4ad673b7615ee67. 기존 PR에서 계속 작업. 미병합·미배포.
+- 1차 avatar-v4.html의 공통 머리·몸과 헤어, 눈, 입, 상의, 하의, 신발을 분리. 브라우저 top 이름 충돌로 초기화 실패 후 upperGarment로 수정. Edge 조합 화면에서 치마에 남은 니트와 손 경계 확인.
+- 2차 허리 마스크 수정, tests/avatar-v4.test.cjs에서 4자리 이전과 6자리 저장 복원 및 64개 픽셀 해시 검사. 반바지의 후드 잔상과 단색 치마 허리 확인.
+- 3차 허리 주름과 손, 숏컷 경계 보정. node --test tests/avatar-v4.test.cjs 2/2 통과(Edge 1024×720, 600×960). node check.cjs 임시 렌더 8장 육안 비교. 전체 64개는 자동 구분 검사. 원본 PNG 기반 마스크와 Canvas 공통 도형 사용. 손은 소매에 포함, 전용 걷기 및 실기기 미검증. 다음은 독립 손과 팔 관절 검토.
+
+## 2026-12-12 · 양손 분리 [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796)
+- main a63a94f98404ed8a63dce572a26581df76ee3ee6 / fix/avatar-v4-jaw-anchor-a63a9 @ 6ec21512d31f55e5214349a3bd2e3d1a298573eb에서 계속. 미병합·미배포.
+- 1차 avatar-v4.html에 양손과 옷별 손목, 화면 오른팔 손 흔들기 추가. Edge에서 긴 머리가 손을 덮고 몸 옆에 피부색 선이 보임.
+- 2차 들어 올린 팔을 앞에 합성. 확대 확인 후 몸 너비와 소맷단, 반바지 경계 조정.
+- 3차 node hands.cjs 및 node screen.cjs 임시 Edge 캡처로 인사·점프·손목 양 끝 8장과 기본 화면 육안 확인. node --test tests/avatar-v4.test.cjs 2/2 통과. 64조합, 두 상의의 손목 변화와 반대 손 유지, 오른쪽 잘림 및 복귀 검사. 실기기 및 연속 재생 육안 평가는 미실시. 다음은 팔꿈치 굽힘과 손 펼침 중간 자세.
+
+## 2026-12-12 · 두상과 신발 연결 [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796)
+- main a63a94f98404ed8a63dce572a26581df76ee3ee6 / fix/avatar-v4-jaw-anchor-a63a9 @ 96e79636ca280f6df9150734ff447f30bb79b322. 미병합·미배포.
+- 1차 첨부 WebP 열람 실패로 동일 버전 Edge를 확대해 숏컷 귀 위 빈틈과 로퍼의 빈 입구 확인. avatar-v4.html에서 옆머리와 두상 경계 수정, 주먹 고정 및 양말과 신발 앞뒤 합성.
+- 2차 확대 시 양말 옆에 남은 외곽선 정리. 3차 다리 길이에 맞춰 양말 위쪽 위치를 계산. node hands.cjs 임시 렌더로 인사·점프·손 흔들기 8장 확인.
+- tests/avatar-v4.test.cjs에 양쪽 관자놀이와 발목의 세 시점 불투명도 검사 추가. node --test tests/avatar-v4.test.cjs 2/2 통과. 자동 검사는 지정 지점에 한정. 헤어 관성과 새 관절은 제외. 다음은 태블릿에서 접합부 확인 후 팔꿈치 필요성 검토.
+
+## 2026-12-12 · 접합부와 관절 [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796)
+- main a63a94f98404ed8a63dce572a26581df76ee3ee6 / fix/avatar-v4-jaw-anchor-a63a9 @ 8d62a7a3ace08aa6cc30402d5b7fffc4106f1281. 미병합·미배포.
+- 1차 avatar-v4.html에서 숏컷 앞머리 원본 조각 합성, 귀와 주먹 음영, 양말 입구와 신발 분리. 확대 시 종아리 잔상 확인.
+- 2차 종아리 좌우 분리, 인사 좌우 기울기 완화, 팔꿈치 굽힘. 점프 때 양말이 기울며 경계 어긋남 확인.
+- 3차 무릎 회전을 신발에 공유. tests/avatar-v4.test.cjs에 두 신발의 점프 5시점 검사 추가, 인사 기준점 갱신. node --test tests/avatar-v4.test.cjs 2/2 통과(Edge 1024×720, 600×960). node detail2.cjs, node poses2.cjs 임시 렌더로 확대와 8장면 비교. 실기기 미확인. 다음은 태블릿에서 팔꿈치 주름 및 연속 동작 확인.
+
+## 2026-12-12 · V4.2 옷장 [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796)
+- main a63a94f98404ed8a63dce572a26581df76ee3ee6 / fix/avatar-v4-jaw-anchor-a63a9 @ 9ddbd1709d7ae20534ee5e8b5605b06cab0d655e. 미병합·미배포.
+- 1차 avatar-v4.html의 6부위를 각 8종으로 확장하고 머리·얼굴·등 장식 각 7종과 벗기 추가. 9부위 탭과 색상 시트 3개 캐시. 원본 PNG 재사용. 왕관이 뜨고 귀와 소맷단에 염색 오류 발견.
+- 2차 왕관과 색 경계 조정, 체크·배지·신발 별 추가. node items.cjs, node looks.cjs 임시 Edge 렌더로 16장면 비교.
+- 3차 tests/avatar-v4.test.cjs에서 4/6자리 이전, 9자리 저장과 복원, 72칸의 부위별 구분, 기존 64조합 확인. node --test tests/avatar-v4.test.cjs 2/2 통과(1024×720, 600×960). 작은 브라우저 창 캡처가 잘려 node frame.cjs 390px iframe 재확인. 전체 조합 및 실기기 미검증. 색상 변형 포함, 헤어 기본 실루엣은 2종. 다음은 실기기 메모리와 헤어·장식 조합 검토.
+
+## 2026-12-12 · V4.3 [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796)
+- main a63a94f98404ed8a63dce572a26581df76ee3ee6 / fix/avatar-v4-jaw-anchor-a63a9 @ dc6a613ef51fd00ec2a5b2707ea4e50c05e8222d. 미병합·미배포.
+- 1차 avatar-v4.html에 각 부위 8종씩 추가. 색상 변형 포함 141종, 2페이지, 기존 9자리 호환 16진 저장. 게임 연동 변경 없음.
+- tests/avatar-v4.test.cjs 갱신. node --test tests/avatar-v4.test.cjs 2/2 Edge 통과. 144칸 부위별 구분 및 저장 복원. node newitems.cjs 임시 캡처로 신규 8코디 확인. 다음은 태블릿 색상 시트 메모리와 동작 중 장식 검수.
