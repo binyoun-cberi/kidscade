@@ -7,6 +7,8 @@
 새 게임별 로그를 작성할 때 아래 표에 추가합니다.
 | 게임 ID | 게임명 | 이력 파일 | 다음 시작점 |
 | --- | --- | --- | --- |
+| `high_story_builder` | 이야기 만들기 | [개선 이력](./high_story_builder.md) | 문맥별 오검출 점검 |
+| `swipe_spelling` | 마춤뻡 뀌주 | [개선 이력](./swipe_spelling.md) | 실기기 스와이프 및 복수 정답 검수 |
 | `matter_playground` | 물질 놀이터 | [개선 이력](./matter_playground.md) | 기어·피스톤 및 실제 WASM 회귀 검사 추가 · CI 확인 |
 | `hell_departure` | 지옥출발 | [개선 이력](./hell_departure.md) | 운영 카탈로그 및 실제 조작 확인 |
 | `picture_slide` | 그림 조각 탐험 | [개선 이력](./picture_slide.md) | PR CI와 교실 태블릿 터치 검증 |
