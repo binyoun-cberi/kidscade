@@ -465,7 +465,7 @@ function decode(code){
  if(/^[0-9a-f]{9}$/.test(code))return Array.from(code,x=>parseInt(x,16));
  return null;
 }
-function encode(state){return Array.isArray(state)&&state.length===9&&state.every(n=>Number.isInteger(n)&&n>=0&&n<16)?state.map(n=>n.toString(16)).join(''):null}
+function encode(state){return Array.isArray(state)&&state.length===9&&Array.from(state).every(n=>Number.isInteger(n)&&n>=0&&n<16)?state.map(n=>n.toString(16)).join(''):null}
 function prepare(image){
  if(loaded)return;
  atlas.width=1024;atlas.height=1536;
