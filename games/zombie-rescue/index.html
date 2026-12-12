@@ -30,7 +30,7 @@
 <symbol id="icon-pulse" viewBox="0 0 24 24"><path d="M12 20S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 11-9 11zM9 11h6m-3-3v6"/></symbol>
 <symbol id="icon-remove" viewBox="0 0 24 24"><path d="M3 12l7-7h6l5 5-8 8H9zM7 9l8 8m-2 3h8"/></symbol>
   </svg>
-  <main class="map" aria-label="작전 지도"><canvas id="map" width="1160" height="800" aria-label="도로를 눌러 시설을 놓고, 두 손가락으로 지도를 확대하거나 축소합니다. 대피 구역과 방어벽은 손가락으로 그립니다."></canvas></main>
+  <main class="map" aria-label="작전 지도"><canvas id="city-layer" aria-hidden="true" hidden></canvas><canvas id="map" width="1160" height="800" aria-label="도로를 눌러 시설을 놓고, 두 손가락으로 지도를 확대하거나 축소합니다. 대피 구역과 방어벽은 손가락으로 그립니다."></canvas></main>
   <header class="hud">
     <div class="location">
       <button id="settings-toggle" class="round" aria-controls="settings" aria-expanded="false" aria-label="지도 및 설정" title="지도 및 설정"><svg class="icon" aria-hidden="true"><use href="#icon-map"></use></svg></button>
@@ -85,23 +85,31 @@
     </div>
     <div class="controls">
       <label>난이도 <select id="difficulty"><option value="0">쉬움</option><option value="1" selected>보통</option><option value="2">어려움</option></select></label>
+      <label>군중 규모 <select id="crowd-size"><option value="standard">기본 (태블릿)</option><option value="large">대규모</option><option value="massive">초대규모</option></select></label>
+      <span id="crowd-note" aria-live="polite"></span>
       <label>속도 <select id="speed"><option value="1">1배</option><option value="2">2배</option><option value="4">4배</option></select></label>
-      <button id="reset">다시 준비</button>
+      <label>작전 번호 <input id="mission-seed" type="number" min="0" max="4294967295" step="1" inputmode="numeric" placeholder="자동 생성"></label>
+      <small id="seed-note"></small>
+      <button id="new-mission">새 무작위 작전</button>
+      <button id="reset">같은 작전 다시 준비</button>
     </div>
     <div class="mission"><strong id="mission-title"></strong><p id="mission-detail"></p></div>
   <footer>
     지도 데이터 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
-    · <a href="maps/jeungpyeong.json">증평 지도 데이터 (ODbL)</a> · <a href="maps/places-ko.json">한국 지명 데이터 (ODbL)</a> · 인구와 감염은 모두 가상입니다.
+    · <a href="maps/jeungpyeong.json">증평 지도 데이터 (ODbL)</a> · <a href="maps/places-ko.json">한국 지명 데이터 (ODbL)</a> · 인구와 감염은 모두 가상입니다. 붉은 건물은 주변 감염자 밀집 위험을 나타냅니다. 연기는 위험 연출이며 실제 화재가 아닙니다.
   </footer>
   </section>
   <p id="status" role="status">증평읍 기본 지도를 준비하고 있습니다.</p>
   <details class="reports" open>
-    <summary>상황 채팅 <span id="report-count"></span></summary>
-    <ol id="reports" class="report-log" role="log" aria-label="시민 제보와 정부 안내" aria-live="polite"></ol>
+    <summary>주민 채팅 · 상황실 <span id="report-count"></span></summary>
+    <div id="urgent-reports" class="urgent-reports" aria-label="현재 구조 요청" hidden></div>
+    <ol id="reports" class="report-log" role="log" aria-label="가상 주민 제보와 정부 안내" aria-live="polite"></ol>
   </details>
   <nav class="camera" aria-label="지도 시야">
     <button class="round" id="plus" aria-label="확대" title="확대"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg></button>
     <button class="round" id="minus" aria-label="축소" title="축소"><svg class="icon" aria-hidden="true"><use href="#icon-minus"></use></svg></button>
+    <button class="round" id="tilt" aria-label="카메라 기울이기" aria-pressed="false" title="2D · 3D 시점 전환" disabled>2D</button>
+    <button class="round" id="turn" aria-label="지도 45도 회전" title="지도 회전" disabled>↻</button>
     <button class="round" id="center" aria-label="지도 중앙" title="지도 중앙"><svg class="icon" aria-hidden="true"><use href="#icon-center"></use></svg></button>
     <button class="round" data-short="이동" data-tool="pan" aria-pressed="false" aria-label="지도 이동" title="지도 이동"><svg class="icon" aria-hidden="true"><use href="#icon-pan"></use></svg></button>
   </nav>
@@ -123,7 +131,10 @@
   <p id="tool-help" class="tool-help"></p>
   <div id="result" class="result" hidden role="status"></div>
   <script src="../../audio-manager.js?v=20261206-growl"></script>
+  <script src="city-camera.js"></script>
+  <script src="city-effects.js"></script>
   <script src="engine.js"></script>
+  <script src="dispatch-chat.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
