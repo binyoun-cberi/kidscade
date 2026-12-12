@@ -101,8 +101,9 @@
   </section>
   <p id="status" role="status">증평읍 기본 지도를 준비하고 있습니다.</p>
   <details class="reports" open>
-    <summary>상황 채팅 <span id="report-count"></span></summary>
-    <ol id="reports" class="report-log" role="log" aria-label="시민 제보와 정부 안내" aria-live="polite"></ol>
+    <summary>주민 채팅 · 상황실 <span id="report-count"></span></summary>
+    <div id="urgent-reports" class="urgent-reports" aria-label="현재 구조 요청" hidden></div>
+    <ol id="reports" class="report-log" role="log" aria-label="가상 주민 제보와 정부 안내" aria-live="polite"></ol>
   </details>
   <nav class="camera" aria-label="지도 시야">
     <button class="round" id="plus" aria-label="확대" title="확대"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg></button>
@@ -133,6 +134,7 @@
   <script src="city-camera.js"></script>
   <script src="city-effects.js"></script>
   <script src="engine.js"></script>
+  <script src="dispatch-chat.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
