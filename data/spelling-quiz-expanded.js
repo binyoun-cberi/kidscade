@@ -1,5 +1,5 @@
 window.KIDSCADE_SPELLING_EXTRA=[
-{"c":"며칠","w":"몇일","category":"자주 틀리는 말","difficulty":"기초","explain":"날짜를 묻거나 날의 수를 셀 때 모두 ‘며칠’을 써요.","kind":"blank","prompt":"오늘은 몇 월 ~이야?","variant":1},
+{"c":"며칠","w":"몇일","category":"자주 틀리는 말","difficulty":"기초","explain":"날짜를 묻거나 날의 수를 셀 때 모두 ‘며칠’을 써요.","kind":"blank","prompt":"소풍까지 ~ 남았을까?","variant":1},
 {"c":"며칠","w":"몇일","category":"자주 틀리는 말","difficulty":"기본","explain":"날짜를 묻거나 날의 수를 셀 때 모두 ‘며칠’을 써요.","kind":"blank","prompt":"방학까지 ~ 남았니?","variant":2},
 {"c":"금세","w":"금새","category":"자주 틀리는 말","difficulty":"기초","explain":"‘금시에’가 줄어 ‘금세’가 됐어요.","kind":"blank","prompt":"아이스크림이 ~ 녹았다.","variant":1},
 {"c":"금세","w":"금새","category":"자주 틀리는 말","difficulty":"기본","explain":"‘금시에’가 줄어 ‘금세’가 됐어요.","kind":"blank","prompt":"뛰었더니 ~ 땀이 났다.","variant":2},
