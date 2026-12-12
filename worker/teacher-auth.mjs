@@ -164,6 +164,7 @@ function sanitizeTeacherState(input){
     avatarInventory:cleanStringArray(state.avatarInventory,500),
     avatarEquipped:cleanStringMap(state.avatarEquipped,40),
     chibiAvatar:sanitizeChibiAccountAvatar(state.chibiAvatar),
+    avatarV4:typeof state.avatarV4==='string'&&/^[0-9a-f]{9}$/.test(state.avatarV4)?state.avatarV4:null,
     playHistory:boundedJsonObject(state.playHistory,56*1024),
     inventory:boundedJsonObject(state.inventory,16*1024),
     equipped:cleanStringMap(state.equipped,80)

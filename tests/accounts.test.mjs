@@ -186,3 +186,14 @@ test('student sessions renew lazily and account sync is deduplicated across open
   assert.match(client, /stateSignature/);
 });
 
+
+
+test('V4 account state accepts only nine lowercase hex slots and leaves legacy data intact', () => {
+  const input={avatarV4:'0123456af',avatarInventory:['hat_1'],avatarEquipped:{hair:'hair_1'},seeds:123};
+  const state=sanitizeSyncState(input);
+  assert.equal(state.avatarV4,'0123456af');
+  assert.deepEqual(state.avatarInventory,['hat_1']);
+  assert.deepEqual(state.avatarEquipped,{hair:'hair_1'});
+  assert.equal(state.seeds,123);
+  for(const code of [null,123,[],{},'1111','0000000000','FFFFFFFFF','<script>'])assert.equal(sanitizeSyncState({avatarV4:code}).avatarV4,null);
+});

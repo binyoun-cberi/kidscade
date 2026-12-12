@@ -488,7 +488,7 @@ const rest=()=>({raise:0,swing:0,breath:0,bow:0,lift:0,blink:false,wink:false});
 function motionPose(mode,step){
  const p=rest(),phase=step/8,arc=Math.sin(Math.PI*phase);
  if(mode==='idle'){p.breath=4*Math.sin(phase*Math.PI*2);p.blink=step===7}
- else if(mode==='wave'||mode==='attack'){p.raise=arc;p.swing=arc*.4*Math.sin(phase*Math.PI*8)}
+ else if(mode==='wave'||mode==='attack'){p.raise=arc;p.swing=arc*.4*Math.sin(phase*Math.PI*6)}
  else if(mode==='jump'){p.lift=110*arc}
  else if(mode==='bow'||mode==='hurt'||mode==='pickup'||mode==='sit'){p.bow=arc*arc}
  else if(mode==='wink'||mode==='smile'){p.wink=step>=2&&step<=5}
