@@ -280,6 +280,11 @@ export function sanitizeSyncState(input) {
   return out;
 }
 
+// Student Chibi is archival only: never accept a new value from an old client.
+export function sanitizeStudentSyncState(input, storedState) {
+  return sanitizeSyncState({...safeObject(input), chibiAvatar: safeObject(storedState).chibiAvatar});
+}
+
 function accountPayload(row) {
   let state = {};
   try { state = row?.state_json ? JSON.parse(row.state_json) : {}; } catch (_) {}
@@ -462,7 +467,7 @@ async function syncState(request, env) {
   let body;
   try { body = await parseJson(request); } catch (_) { return json({ ok: false, error: 'invalid_json' }, 400); }
   let state;
-  try { state = sanitizeSyncState(body?.state); } catch (error) {
+  try { state = sanitizeStudentSyncState(body?.state, accountPayload(auth.row).state); } catch (error) {
     return json({ ok: false, error: error?.message === 'state-too-large' ? 'state_too_large' : 'invalid_state' }, 400);
   }
   const nickname = sanitizeNickname(state.profile?.nickname);

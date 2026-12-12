@@ -5,6 +5,7 @@
   const STUDIO_URL = 'avatar-studio.html';
   const CHIBI_STUDIO_URL = '/teacher/character-3d-studio.html?mode=account';
   let activeStudioMode = '2d';
+  const canUseChibi = () => window.KidscadeAccount?.account?.role === 'teacher';
   const PREVIEW_KEY = 'kidscade-avatar-studio-preview';
   const PREVIEW_VERSION_KEY = 'kidscade-avatar-studio-preview-version';
   const PREVIEW_VERSION = 'pixel-v3-school-starter-29';
@@ -401,10 +402,10 @@
     overlay.setAttribute('aria-hidden', 'true');
     overlay.innerHTML = `
       <div id="kidscade-avatar-studio-bar">
-        <div><strong>내 캐릭터 꾸미기</strong><span>2D와 3D 캐릭터를 나란히 꾸며요</span></div>
+        <div><strong>내 캐릭터 꾸미기</strong><span>나만의 캐릭터를 꾸며요</span></div>
         <div class="kc-avatar-mode-nav" role="group" aria-label="캐릭터 종류">
           <button type="button" data-kc-avatar-mode="2d" aria-pressed="true">2D 픽셀</button>
-          <button type="button" data-kc-avatar-mode="3d" aria-pressed="false">3D Chibi</button>
+          <button type="button" data-kc-avatar-mode="3d" aria-pressed="false" hidden style="display:none">3D Chibi</button>
         </div>
         <button id="kidscade-avatar-studio-close" type="button">닫기 ✕</button>
       </div>
@@ -417,14 +418,23 @@
     );
     overlay.addEventListener('pointerdown', e => { if (e.target === overlay) closeStudio(); });
     frame.addEventListener('load', () => { mediaGuardDoc = null; syncFrameReady(0); });
+    syncChibiAccess();
   }
+
+  function syncChibiAccess() {
+    const button = overlay?.querySelector('[data-kc-avatar-mode="3d"]');
+    const allowed = canUseChibi();
+    if (button) { button.hidden = !allowed; button.style.display = allowed ? '' : 'none'; }
+    if (!allowed && activeStudioMode === '3d') {
+      changeStudioMode('2d');
+      closeStudio();
+    }
+  }
+  document.addEventListener('kidscade:account-changed', syncChibiAccess);
 
   function changeStudioMode(mode) {
     if (mode !== '2d' && mode !== '3d') return false;
-    if (mode === '3d' && !window.KidscadeAccount?.account) {
-      window.KidscadeAccount?.login?.();
-      return false;
-    }
+    if (mode === '3d' && !canUseChibi()) return false;
     buildOverlay();
     const src=frame?.getAttribute('src')||'';
     if (mode !== activeStudioMode ||
@@ -451,6 +461,7 @@
   }
 
   function openStudio(mode='2d') {
+    if (mode === '3d' && !canUseChibi()) mode = '2d';
     buildOverlay();
     if (!changeStudioMode(mode)) return;
     setPreviewSuspended(false);
