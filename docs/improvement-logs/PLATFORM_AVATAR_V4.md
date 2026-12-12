@@ -1,4 +1,7 @@
 # 새싹 옷장 V4
+
+현재 상태 · [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796) 동작과 합성 수정, 로컬 검증 완료. 다음은 태블릿에서 눈꼬리와 옷깃 확인.
+
 2026-12-12 · 공통 기능 · 기존 V4 로그 없음 · 부분 검증
 - 기준 main 7ac180435c3e76c5a3601808c779f92dc1688d70 / feature/pixel-v4-fitting-room-7ac18 / [PR #794](https://github.com/binyoun-cberi/kidscade/pull/794)
 - 승인한 A/B 코디를 독립 원형으로 구현. 기존 게임, 계정과 구매 정보 변경 없음.
@@ -14,3 +17,8 @@
 - #794 병합 및 Cloudflare 배포 성공. 실서비스에서 니트와 눈웃음, 저장·새로고침, 랜덤·이전 및 동작 버튼 확인.
 - 독립 제작실 전용 tests/avatar-v4.test.cjs 추가. Edge 원화 내장본으로 node --test tests/avatar-v4.test.cjs 2/2. 16조합, 세 동작, 구매 없이 저장·복원, 좌표·넘침 확인. 화면 디자인 및 운영 코드는 그대로 유지.
 - 다음은 전용 걷기 프레임과 실기기 검수. 전체 워크플로 결과는 ci-scope.md 참조.
+
+## 2026-12-12 · [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796)
+- 기준 main a63a94f98404ed8a63dce572a26581df76ee3ee6 · fix/avatar-v4-jaw-anchor-a63a9 · 파츠가 따로 보이는 현상 개선.
+- 1차 Edge 대표 장면 8개 비교. 긴 머리 턱의 수평 잘림과 눈웃음 사각 패치 확인. avatar-v4.html에서 턱선과 옆머리 마스크, 상체와 목 기준점, 신발 위치와 표정 미리보기 조정. 인사 시 잘림 해소, 눈꼬리 잔선 일부 발견.
+- 2차 눈 주변 경계와 홍조 조정. tests/avatar-v4.test.cjs에 두 옷의 인사 4시점 턱선과 표정 미리보기 변경·복원 검사 추가. node --test tests/avatar-v4.test.cjs 2/2 통과(Edge 1024×720, 600×960, 16조합). 실기기 및 운영 반영 미확인. 전용 걷기 프레임은 별도 작업.
