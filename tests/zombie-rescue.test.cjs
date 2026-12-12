@@ -320,3 +320,37 @@ test('pending outbreak prevents premature victory but never creates additional p
  E.tick(s,.1);assert.equal(s.phase,'run');assert.equal(s.eventLog[0].kind,'warning');
  E.tick(s,.1);assert(s.events[0].done);assert.equal(E.count(s).c+E.count(s).z+E.count(s).safe,2);
 });
+
+const DispatchChat=require('../games/zombie-rescue/dispatch-chat.js');
+function chatFixture(){
+ const agents=Array.from({length:8},(_,i)=>({kind:'c',x:300+i,y:300})).concat(Array.from({length:6},(_,i)=>({kind:'z',x:320+i,y:300})));
+ const s={phase:'run',time:1,total:agents.length,initial:6,agents};const chat=DispatchChat.create(s,(_,a)=>({x:a.x,y:a.y}),()=> '중앙 구역',52);return {s,chat};
+}
+test('chat requests reference actual civilians and replies preserve identity and live location',()=>{
+ const {s,chat}=chatFixture();const [first]=chat.step();assert(first.urgent);assert(first.requestId);const person=chat.roster.find(p=>p.name===first.speaker);assert.equal(person.agent.kind,'c');
+ assert.equal(chat.active()[0].speaker,first.speaker);person.agent.x=410;assert.equal(chat.active()[0].point.x,410);
+ s.time=9;const [reply]=chat.step();assert.notEqual(reply.speaker,first.speaker);assert.equal(reply.replyTo,first.requestId);
+ person.agent.kind='aboard';s.time=9.1;const aboard=chat.step().find(m=>m.speaker===first.speaker);assert(aboard);assert.equal(aboard.replyTo,first.requestId);assert.equal(chat.active().length,0);
+ person.agent.kind='safe';s.time=9.2;assert(chat.step().some(m=>m.speaker===first.speaker));assert.equal(chat.active().length,0);
+ assert(!chat.step().length);
+});
+test('infected speakers stop reporting and recover only after actual treatment',()=>{
+ const {s,chat}=chatFixture();const [first]=chat.step();const person=chat.roster.find(p=>p.name===first.speaker);
+ person.agent.kind='z';s.time=1.1;assert(!chat.step().length);assert.equal(chat.active().length,0);
+ for(let i=2;i<80;i++){s.time=i;assert(!chat.step().some(m=>m.speaker===first.speaker))}
+ person.agent.kind='c';s.time=80.1;assert(chat.step().some(m=>m.speaker===first.speaker));
+});
+test('calm citizens never file fictitious nearby infection requests; no reports during planning',()=>{
+ const {s,chat}=chatFixture();for(const a of s.agents)if(a.kind==='z')a.x=900;
+ s.phase='plan';assert(!chat.step().length);s.phase='run';
+ for(let i=1;i<=60;i++){s.time=i;for(const m of chat.step())assert(!m.urgent);assert(!chat.active().length)}
+});
+test('chat RNG is independent and same seed generates same dialogue',()=>{
+ const a=chatFixture(),b=chatFixture();const aa=[],bb=[];
+ for(let i=1;i<=75;i++){a.s.time=b.s.time=i;aa.push(...a.chat.step());bb.push(...b.chat.step())}
+ assert.deepEqual(aa,bb);assert(a.chat.active().length<=3);
+ const map=randomOpsMap(),x=E.make(map,1,E.seededRandom(83)),y=E.make(map,1,E.seededRandom(83));x.phase=y.phase='run';
+ const live=DispatchChat.create(x,E.pos,()=> '중앙 구역',83);
+ for(let i=0;i<40;i++){E.tick(x,.1);live.step();E.tick(y,.1)}
+ assert.deepEqual(x.agents,y.agents);assert.deepEqual(x.eventLog,y.eventLog);
+});
