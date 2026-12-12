@@ -25,3 +25,7 @@
 1. 마춤뻡 뀌주.html의 세 화면을 공책, 직접 그린 SVG 연필, 교정 표시로 통일했다. Edge --screenshot으로 시작, 빈칸, 결과 화면을 확인했다. 좁은 화면은 510px 창으로 확인했다.
 2. data/spelling-quiz-expanded.js의 날짜 문항을 소풍 예시로 변경했다. tests/swipe-spelling.test.cjs에 보기 문자열 누출 검사를 추가했다. Edge --dump-dom에서 문맥 360개 모두 선택 전 질문에 두 보기가 없고 선택 후 완성 문장이 맞는지 확인했다.
 3. 채점 전후 화면에서 보기 위치 변화와 두 번 출력된 화살표를 발견했다. 해설 공간을 확보하고 중복 기호를 지웠다. 1024×768 전후 캡처 및 node --test sw12_test.cjs (로컬 파일 경로 치환) 1/1 통과. 실기기와 전체 CI는 미확인. 다음은 긴 문장과 실제 손가락 스와이프 확인.
+
+### 2026-12-12 · [PR #790](https://github.com/binyoun-cberi/kidscade/pull/790) 병합 전 호환성 수정
+
+fix/swipe-spelling-context-1212 · 공유 문제은행 변경 후 Actions 48968793532에서 tests/story-builder-spelling.test.cjs의 규칙 1300개 조건 실패. games/high_story_builder/game.js에서 빈칸을 완성 문장으로 검사하고 단어 경계를 확인한다. 기존 검사 기준 유지. 금새는 기존 별도 규칙에서도 검출되어 문맥 보호 사례로 들이키다를 검사했다. node --test tests/story-builder-spelling.test.cjs tests/swipe-spelling.test.cjs 37/37 통과, 규칙 1381개. 이야기 만들기 실기기 미검증. 다음은 기존 금새 문맥별 오검출 점검. 기록 시점 미병합·미배포.
