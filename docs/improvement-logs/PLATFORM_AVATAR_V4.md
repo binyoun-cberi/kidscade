@@ -1,6 +1,6 @@
 # 새싹 옷장 V4
 
-현재 상태 · [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796) V4.2 착용 69종, 9부위. 다음은 태블릿 성능과 장식 겹침 확인.
+현재 상태 · [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796) V4.3 착용 141종, 9부위. 다음은 태블릿 성능과 장식 겹침 확인.
 
 2026-12-12 · 공통 기능 · 기존 V4 로그 없음 · 부분 검증
 - 기준 main 7ac180435c3e76c5a3601808c779f92dc1688d70 / feature/pixel-v4-fitting-room-7ac18 / [PR #794](https://github.com/binyoun-cberi/kidscade/pull/794)
@@ -52,3 +52,8 @@
 - 1차 avatar-v4.html의 6부위를 각 8종으로 확장하고 머리·얼굴·등 장식 각 7종과 벗기 추가. 9부위 탭과 색상 시트 3개 캐시. 원본 PNG 재사용. 왕관이 뜨고 귀와 소맷단에 염색 오류 발견.
 - 2차 왕관과 색 경계 조정, 체크·배지·신발 별 추가. node items.cjs, node looks.cjs 임시 Edge 렌더로 16장면 비교.
 - 3차 tests/avatar-v4.test.cjs에서 4/6자리 이전, 9자리 저장과 복원, 72칸의 부위별 구분, 기존 64조합 확인. node --test tests/avatar-v4.test.cjs 2/2 통과(1024×720, 600×960). 작은 브라우저 창 캡처가 잘려 node frame.cjs 390px iframe 재확인. 전체 조합 및 실기기 미검증. 색상 변형 포함, 헤어 기본 실루엣은 2종. 다음은 실기기 메모리와 헤어·장식 조합 검토.
+
+## 2026-12-12 · V4.3 [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796)
+- main a63a94f98404ed8a63dce572a26581df76ee3ee6 / fix/avatar-v4-jaw-anchor-a63a9 @ dc6a613ef51fd00ec2a5b2707ea4e50c05e8222d. 미병합·미배포.
+- 1차 avatar-v4.html에 각 부위 8종씩 추가. 색상 변형 포함 141종, 2페이지, 기존 9자리 호환 16진 저장. 게임 연동 변경 없음.
+- tests/avatar-v4.test.cjs 갱신. node --test tests/avatar-v4.test.cjs 2/2 Edge 통과. 144칸 부위별 구분 및 저장 복원. node newitems.cjs 임시 캡처로 신규 8코디 확인. 다음은 태블릿 색상 시트 메모리와 동작 중 장식 검수.

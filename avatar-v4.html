@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>새싹 옷장 · Kidscade V4.2</title>
+<title>새싹 옷장 · Kidscade V4.3</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f6eb;color:#253b39;font:600 16px 'Malgun Gothic',sans-serif}button{font:inherit;cursor:pointer;color:inherit;background:#fffef9;border:2px solid #e0e5da;border-radius:15px;min-height:44px;touch-action:manipulation}button:hover{border-color:#73ae94}button:focus-visible{outline:3px solid #e47844;outline-offset:2px}button:active{transform:translateY(2px)}
 main{width:min(1060px,96%);margin:0 auto;padding:clamp(10px,2vh,24px) 0}header,.bar,footer,.poses,.pair{display:flex;align-items:center;gap:8px}header,.bar,footer{justify-content:space-between}header{margin:0 4px 12px}h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:-1.6px}small{font-size:12px;color:#536e63}header small{font:bold 12px monospace;letter-spacing:2px;color:#187853}header button{padding:0 14px;font-size:14px}
@@ -21,18 +21,18 @@ footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49
 .choice canvas{width:94%;height:72%}.choice[aria-pressed=true]:after{right:2px;top:2px}
 @media(max-width:920px){.choice{font-size:12px;height:95px}.row{gap:4px}.choice span{white-space:normal;word-break:keep-all}}
 @media(max-width:680px){#tabs button{min-height:38px}.choice{height:84px}#tabs{margin:8px 0}}
-</style>
+.choice[hidden]{display:none}</style>
 <main>
-<header><div><small>KIDSCADE / V4.2</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>↶ 이전</button><button id="random">랜덤 코디</button></div></header>
+<header><div><small>KIDSCADE / V4.3</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>↶ 이전</button><button id="random">랜덤 코디</button></div></header>
 <div class="layout">
 <section class="stage" aria-label="캐릭터 미리보기">
-<div class="bar"><span class="tag">아이템 69종</span><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
+<div class="bar"><span class="tag">아이템 141종</span><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
 <div class="doll"><canvas id="hero" width="688" height="1080" role="img"></canvas></div>
 <div class="poses"><button id="wave">손 흔들기</button><button id="bow">인사</button><button id="jump">폴짝!</button><button id="wink">윙크</button></div>
 </section>
 <section class="wardrobe">
 <div class="bar"><h2>오늘의 코디</h2><div class="pair"><button id="a">A 후드</button><button id="b">B 니트</button></div></div>
-<div id="tabs" role="group" aria-label="꾸미기 부위"></div><div id="selected"></div><div id="rows"></div>
+<div id="tabs" role="group" aria-label="꾸미기 부위"></div><div class="bar"><span id="selected"></span><button id="more" style="font-size:13px;padding:0 12px;min-height:36px"></button></div><div id="rows"></div>
 <footer><small>씨앗 차감 없이 자유롭게 입어 보세요.</small><button id="save">코디 저장</button></footer>
 </section></div>
 <p id="message" role="status">그림을 불러오고 있어요.</p></main>
@@ -52,14 +52,83 @@ const groups=[
  ['얼굴 장식','벗기','동글 안경','반창고','별 스티커','하트 볼','주근깨','냥이 수염','네모 안경'],
  ['등 장식','벗기','천사 날개','나비 날개','꼬마 악마','민트 요정','별 망토','꿀벌 날개','달빛 날개']
 ];
+[
+ '산호 숏컷|달빛 웨이브|민트 숏컷|꿀빛 웨이브|자두 숏컷|은빛 웨이브|초코 숏컷|라벤더',
+ '호박 눈|분홍 눈|은빛 눈|청록 눈|초코 눈|하트 눈|질끈|무지개 눈',
+ '헤헤|휘파람|깜짝|새침|우물우물|브이|시무룩|싱긋',
+ '포도 후드|레몬 니트|하늘 후드|산호 니트|먹물 후드|숲 니트|장미 후드|우유 니트',
+ '자주 바지|레몬 치마|바다 바지|살구 치마|먹물 바지|숲 체크|체리 바지|은빛 치마',
+ '보라 슈즈|레몬 구두|하늘 슈즈|살구 구두|검정 슈즈|숲 구두|분홍 슈즈|은빛 구두',
+ '토끼 귀|작은 악마|수박 핀|눈꽃 핀|사랑 안테나|귤 한 알|꼬마 행성|무지개',
+ '하늘 안경|선글라스|딸기 볼|물방울|달 스티커|분홍 코|번개|꽃 스티커',
+ '복숭아 날개|얼음 나비|용 날개|오로라|체리 망토|라임 나비|밤하늘|별빛 궤도'
+].forEach((row,i)=>groups[i].push(...row.split('|')));
+function extraHat(c,id){
+ c.save();c.translate(-125,-225);
+ if(id===8||id===9){
+  c.translate(125,-71);
+  for(const side of [-1,1]){
+   c.save();c.scale(side,1);c.translate(110,0);
+   if(id===8){
+    shape(c,'M-32 -4 C-64 -180 76 -160 29 12Z','#fff5e7');
+    shape(c,'M-12 -17 Q-17 -132 13 -93 Q23 -64 10 -12Z','#ff9fa9',null)
+   }else shape(c,'M-38 -4 Q6 -33 22 -84 Q53 -34 21 16Z','#e2455a');
+   c.restore()
+  }
+ }else if(id===10){
+  shape(c,'M-49 0 Q0 84 49 0Z','#73ce69');
+  shape(c,'M-39 0 Q0 62 39 0Z','#ff5265',null);
+  for(const x of [-16,0,16])dot(c,x,x?10:19,3,'#42182b')
+ }else if(id===11){
+  for(let j=0;j<6;j++){c.rotate(Math.PI/3);c.strokeStyle='#327198';c.lineWidth=9;c.stroke(new Path2D('M0 0 V39'));dot(c,0,37,8,'#caffff',3)}
+  gem(c,0,0,23,'#fff',6)
+ }else if(id===12){
+  c.translate(48,-95);c.lineWidth=7;c.strokeStyle='#582034';c.stroke(new Path2D('M0 15 L-18 -50'));
+  shape(c,'M-18 -38 C-102 -95 -29 -121 -18 -90 C9 -127 62 -86 -18 -38Z','#ff5682')
+ }else if(id===13){
+  c.translate(48,-86);dot(c,0,0,43,'#ff9429',7);dot(c,-15,-13,9,'#ffe590');
+  shape(c,'M0 -34 Q-40 -32 -44 -67 Q-2 -70 0 -34Z','#79d453','#342031',5)
+ }else if(id===14){
+  c.rotate(-.35);dot(c,0,0,32,'#9976ff',6);c.beginPath();c.ellipse(0,0,52,11,0,0,Math.PI);c.lineWidth=9;c.strokeStyle='#ffd96a';c.stroke();gem(c,43,-29,16,'#fff8af',4)
+ }else{
+  for(const [i,col] of ['#421a32','#f95878','#ffd55a','#66d9b7','#6196ff'].entries()){
+   c.beginPath();c.arc(0,0,52-8*i,Math.PI,2*Math.PI);c.strokeStyle=col;c.lineWidth=11;c.stroke()
+  }
+  for(const x of [-40,40])dot(c,x,0,17,'#fff',4)
+ }
+ c.restore()
+}
+function extraFace(c,id){
+ c.save();c.translate(35,-39);
+ if(id===8||id===9){
+  c.translate(-35,39);c.strokeStyle='#332138';c.lineWidth=7;c.stroke(new Path2D('M-54 -85 H-20'));
+  for(const x of [-94,18]){
+   c.save();c.translate(x,-83);
+   shape(c,'M-45 -27 Q0 -36 45 -27 L38 9 Q28 47 -20 31 Q-43 26 -45 -27Z',id===9?'#312d52':'#6be4ff55',id===9?'#180f28':'#296985',6);
+   c.strokeStyle='#ffffffad';c.stroke(new Path2D('M-22 2 L-8 -15 M-9 5 L3 -9'));c.restore()
+  }
+ }
+ if(id===10)for(const x of [-131,0]){dot(c,x,0,13,'#ff6279',3);gem(c,x,-11,9,'#91d66f')}
+ if(id===11)shape(c,'M9 -10 Q-15 18 8 18 Q27 17 9 -10Z','#72dcff','#357797',3);
+ if(id===12)shape(c,'M9 -15 Q-21 6 13 10 Q-22 20 -14 -5 Q-9 -17 9 -15Z','#ffdb6e','#753844',2);
+ if(id===13){dot(c,-80,-17,11,'#fc7995',3);dot(c,-83,-20,3,'white')}
+ if(id===14)shape(c,'M0 -16 H16 L5 -1 H13 L-9 17 L-4 3 H-12Z','#ffdf4b','#6f3927',2);
+ if(id===15){for(let i=0;i<5;i++){c.rotate(2*Math.PI/5);dot(c,0,10,6,'#fff',2)}dot(c,0,0,6,'#ffbd42')}
+ c.restore()
+}
 const blank=()=>groups.map(()=>0);
-let category=0;
+let category=0,page=0;
 // One shared sheet per palette pair. Keep alpha, ink, skin and the sprout intact.
 const sheets=[],baseSheet=atlas;
 const dyes=[
  ['#324578','#ea7896','#299965','#9b65cf','#416aad','#925fc7','#e44355','#36394f'],
  ['#e79735','#278bbb','#ec8127','#28ada0','#528753','#397bc3','#1caca4','#965bba'],
  ['#abb6cc','#9664b9','#cb3554','#669add','#514259','#e05376','#e99a21','#327bb1']
+,
+ ['#df5e51','#37496e','#7642aa','#dfab21','#8e426e','#e8a834','#914ae6','#eab229'],
+ ['#329a83','#cd8635','#2589bd','#f06562','#18849d','#ea8258','#309ee6','#e67c55'],
+ ['#902766','#aba6be','#383546','#317859','#2e2f45','#20654f','#343446','#23745b'],
+ ['#693c2c','#a477d1','#df477d','#c5bfc0','#a73245','#9097ad','#ee6399','#8f95a9']
 ];
 function dyed(c,id,draw){
  const original=atlas;
@@ -99,6 +168,7 @@ function dot(c,x,y,r,color,edge=0){
  if(edge){c.strokeStyle='#39172d';c.lineWidth=edge;c.stroke()}
 }
 function hat(c,id){
+ if(id>=8)return extraHat(c,id);
  if(!id)return;
  c.save();
  if(id===1){
@@ -132,6 +202,7 @@ function hat(c,id){
  c.restore()
 }
 function facewear(c,id){
+ if(id>=8)return extraFace(c,id);
  c.save();c.lineCap='round';c.strokeStyle='#361b35';c.lineWidth=6;
  if(id===1||id===7){
   c.stroke(new Path2D('M-54 -83 Q-40 -93 -26 -83 M65 -85 L90 -98'));
@@ -155,9 +226,16 @@ function facewear(c,id){
 }
 function wings(c,id){
  if(!id)return;
- const colors=['','#fffdf0','#ea91e8','#7e588e','#6fe0c8','#3d61bc','#faefb5','#98b7ff'];
+ if(id===15){
+  c.save();c.translate(0,133);c.rotate(-.23);c.beginPath();c.ellipse(0,0,284,113,0,0,7);c.strokeStyle='#ffbd56';c.lineWidth=8;c.stroke();
+  for(const x of [-266,266])gem(c,x,0,40,'#ffed75');c.restore();return
+ }
+ const variant=id>=8;
+ if(variant)id-=7;
+ const colors=variant?['','#ff9caa','#83dafa','#27997c','#b68aff','#ab2045','#b9e654','#403977']:['','#fffdf0','#ea91e8','#7e588e','#6fe0c8','#3d61bc','#faefb5','#98b7ff'];
  for(const side of [-1,1]){
   c.save();c.scale(side,1);c.translate(95,108);
+  if(variant){c.rotate(-.14);gem(c,176,-74,18,'#fff794',4)}
   const fill=colors[id];
   if(id===2||id===4||id===6){
    shape(c,'M0 78 C35 -80 228 -146 186 -5 Q171 54 109 71 C234 108 118 230 0 78Z',fill);
@@ -247,16 +325,19 @@ function mouth(c,m){
 function portrait(c,h,f,m,blink,wink){
  baseHead(c);
  if(wink||blink||f<2)eyes(c,blink||f===1,wink);
+ else if(f===14){c.strokeStyle='#461a2a';c.lineWidth=8;c.stroke(new Path2D('M-110 -99 L-80 -83 L-110 -68 M37 -99 L3 -83 L37 -68'))}
  else if(f===5||f===7){
   c.save();c.strokeStyle='#45192c';c.lineWidth=8;c.lineCap='round';
   c.stroke(new Path2D(f===5?'M-111 -90 Q-96 -65 -77 -90 M-6 -91 Q16 -62 39 -91':'M-112 -81 L-78 -80 M-5 -82 L39 -82'));c.restore()
  }else{
   eyes(c,false,false);
   for(const x of [-91,11]){
-   if(f===6)gem(c,x,-82,14,'#ffef91',4);
+   if(f===13){c.save();c.translate(x,-83);shape(c,'M0 13 C-36 -11 -8 -24 0 -10 C12 -25 33 -9 0 13Z','#ff638f',null);c.restore()}
+   else if(f===15){for(let j=0;j<3;j++)dot(c,x-7+j*7,-69,4,['#ff83a4','#ffeb85','#6cf5da'][j])}
+   else if(f===6)gem(c,x,-82,14,'#ffef91',4);
    else{
     c.beginPath();c.ellipse(x,-72,x<0?10:17,15,0,0,Math.PI);
-    c.fillStyle=['','','#408ec8','#279376','#a363cd'][f];c.fill();
+    c.fillStyle=['','','#408ec8','#279376','#a363cd','','','','#ec9836','#ed7295','#b6bacc','#14b6ac','#a85532'][f];c.fill();
     dot(c,x+3,-66,4,'#fff')
    }
   }
@@ -264,6 +345,10 @@ function portrait(c,h,f,m,blink,wink){
  if(m<2)mouth(c,m);
  else{
   c.save();c.translate(-45,-36);c.lineWidth=5;c.lineCap='round';c.strokeStyle='#ab3748';
+  if(m>=8){
+   const lips=['M-17 -6 Q-3 15 17 -7 Q3 23 -17 -6Z','M-8 -5 Q13 -12 7 5 Q-2 13 -8 -5Z','M-10 -6 Q1 -15 10 -6 V10 Q0 19 -10 10Z','M-13 2 L10 -5','M-17 -1 L-8 4 L0 -1 L9 4 L17 -1','M-13 -5 L0 7 L13 -5','M-15 6 Q0 -13 15 6','M-13 -7 Q1 9 16 -4'];
+   const line=new Path2D(lips[m-8]);if(m<11){c.fillStyle=m===10?'#853149':'#ff9b92';c.fill(line)}c.stroke(line)
+  }
   if(m===2)dot(c,0,0,9,'#a84158');
   if(m===3)c.stroke(new Path2D('M-18 -3 Q-8 10 0 -2 Q9 10 18 -3'));
   if(m===4)c.stroke(new Path2D('M-12 0 H12'));
@@ -291,7 +376,7 @@ function bottom(c,i){
    c.drawImage(atlas,602,980,280,24,-140,221,280,63);
    c.drawImage(atlas,602,1004,280,54,-140,284,280,54)
   })
-  if(atlas===sheets[0]||atlas===sheets[2]){
+  if(atlas===sheets[0]||atlas===sheets[2]||atlas===sheets[5]){
    mask(c,'M-96 258 H96 L126 308 Q0 349 -126 308Z',()=>{
     c.fillStyle='#fff2cb66';
     for(let x=-95;x<110;x+=42)c.fillRect(x,257,5,82);
@@ -328,11 +413,11 @@ function upperGarment(c,i,p={},front=false){
  const raise=p.raise||0, swing=p.swing||0, flight=(p.lift||0)/110, bow=p.bow||0;
  // Hidden fabric exposed by the lifted sleeve.
  if(!front){
-  shape(c,'M43 89 Q95 46 96 109 L99 229 Q99 248 75 242 L43 222Z',atlas===sheets[0]?(i?'#ac76ce':'#216544'):atlas===sheets[1]?(i?'#27ad9f':'#ae561a'):atlas===sheets[2]?(i?'#5585c9':'#9a2543'):i?'#ed7897':'#284db8');
+  shape(c,'M43 89 Q95 46 96 109 L99 229 Q99 248 75 242 L43 222Z',sheets.indexOf(atlas)>=3?dyes[sheets.indexOf(atlas)][2+i]:atlas===sheets[0]?(i?'#ac76ce':'#216544'):atlas===sheets[1]?(i?'#27ad9f':'#ae561a'):atlas===sheets[2]?(i?'#5585c9':'#9a2543'):i?'#ed7897':'#284db8');
   mask(c,torso,fabric);
   if(i&&atlas!==baseSheet){
    const n=sheets.indexOf(atlas);
-   gem(c,0,147,28,['#ffe067','#faf4ed','#bdefff'][n],n===2?6:5)
+   gem(c,0,147,28,['#ffe067','#faf4ed','#bdefff'][n%3],n%2?5:6)
   }
   hand(c,left,-1,.19*bow+.25*flight);
  }
@@ -347,13 +432,13 @@ function upperGarment(c,i,p={},front=false){
  }else mask(c,arm,fabric);
  c.save();c.translate(right[0],right[1]-7);c.rotate(right[2]);
  c.beginPath();c.ellipse(0,0,35,15,0,0,Math.PI*2);
- c.fillStyle=atlas===sheets[0]?(i?'#834fae':'#16633d'):atlas===sheets[1]?(i?'#168c83':'#ab5019'):atlas===sheets[2]?(i?'#416caa':'#8e1936'):i?'#ca5377':'#203b96';c.fill();c.restore();
+ c.fillStyle=sheets.indexOf(atlas)>=3?dyes[sheets.indexOf(atlas)][2+i]:atlas===sheets[0]?(i?'#834fae':'#16633d'):atlas===sheets[1]?(i?'#168c83':'#ab5019'):atlas===sheets[2]?(i?'#416caa':'#8e1936'):i?'#ca5377':'#203b96';c.fill();c.restore();
  hand(c,right,1,swing-.55*raise-.2*bow-.24*flight);
  c.restore()
 }
 function shoes(c,i){
  piece(c,boxes.shoes[i],i?-121:-118,0,226,99);
- if(atlas!==baseSheet)for(const x of [-52,52])gem(c,x+(i?-13:25),i?45:52,11,['#ffd475','#fef6de','#fff39a'][sheets.indexOf(atlas)],4)
+ if(atlas!==baseSheet)for(const x of [-52,52])gem(c,x+(i?-13:25),i?45:52,11,['#ffd475','#fef6de','#fff39a'][sheets.indexOf(atlas)%3],4)
 }
 // The sock sits inside the heel and behind the tongue. Both follow the ankle.
 function foot(c,i,ankle,x){
@@ -443,14 +528,17 @@ function preview(c,i,j){
  }
  c.restore()
 }
+$('more').onclick=()=>{page=1-page;refresh()};
 function refresh(){
+ $('more').textContent=page?'← 기본  2/2':'신상 →  1/2';
  document.querySelectorAll('.row').forEach((r,i)=>{
   r.hidden=i!==category;
   const tab=$('tabs').children[i];tab.setAttribute('aria-pressed',String(!r.hidden));
   tab.title=groups[i][state[i]+1];
   r.querySelectorAll('button').forEach((el,j)=>{
    el.setAttribute('aria-pressed',String(state[i]===j));
-   if(!r.hidden)preview(el.firstChild.getContext('2d'),i,j)
+   el.hidden=(j>>3)!==page;
+   if(!el.hidden&&!r.hidden)preview(el.firstChild.getContext('2d'),i,j)
   })
  });
  $('selected').textContent=groups[category][0]+' · '+groups[category][state[category]+1];
@@ -464,12 +552,12 @@ function refresh(){
 function choose(next){
  if(String(next)===String(state))return;
  historyList.push(state);if(historyList.length>30)historyList.shift();
- state=next;action='';refresh();msg('이 기기의 V4.2 옷장에만 저장할 수 있어요.')
+ state=next;page=state[category]>>3;action='';refresh();msg('이 기기의 V4.3 옷장에만 저장할 수 있어요.')
 }
 function options(){
  groups.forEach(([name,...labels],i)=>{
   const tab=document.createElement('button');tab.textContent=name;
-  tab.onclick=()=>{category=i;refresh()};$('tabs').append(tab);
+  tab.onclick=()=>{category=i;page=state[i]>>3;refresh()};$('tabs').append(tab);
   const row=document.createElement('div');row.className='row';row.setAttribute('role','group');row.setAttribute('aria-label',name);row.innerHTML='<b>'+name+'</b>';
   labels.forEach((label,j)=>{
    const btn=document.createElement('button');btn.className='choice';btn.innerHTML='<canvas width="230" height="180" aria-hidden="true"></canvas><span>'+label+'</span>';
@@ -485,19 +573,19 @@ src.onload=()=>{
   const saved=localStorage.getItem(key);
   if(/^[01]{4}$/.test(saved))state=[saved[0],saved[1],0,saved[2],saved[2],saved[3],0,0,0].map(Number);
   else if(/^[01]{6}$/.test(saved))state=[...saved.split('').map(Number),0,0,0];
-  else if(/^[0-7]{9}$/.test(saved))state=saved.split('').map(Number)
+  else if(/^[0-9a-f]{9}$/.test(saved))state=Array.from(saved,x=>parseInt(x,16))
  }catch{}
- options();refresh();msg('기존 캐릭터와 구매 기록은 바뀌지 않아요.');
+ page=state[0]>>3;options();refresh();msg('기존 캐릭터와 구매 기록은 바뀌지 않아요.');
  $('a').onclick=()=>choose(blank());$('b').onclick=()=>choose([1,0,0,1,1,1,0,0,0]);
  $('random').onclick=()=>{
-  const next=groups.map(()=>Math.floor(Math.random()*8));
-  if(String(next)===String(state))next[category]=(next[category]+1)%8;
+  const next=groups.map(()=>Math.floor(Math.random()*16));
+  if(String(next)===String(state))next[category]=(next[category]+1)%16;
   choose(next)
  };
- $('undo').onclick=()=>{if(historyList.length){state=historyList.pop();refresh();msg('이전 코디로 돌아왔어요.')}};
+ $('undo').onclick=()=>{if(historyList.length){state=historyList.pop();page=state[category]>>3;refresh();msg('이전 코디로 돌아왔어요.')}};
  $('pause').onclick=()=>{paused=!paused;action='';refresh()};
  for(const id of ['bow','jump','wink','wave'])$(id).onclick=()=>{action=id;start=performance.now();if(!raf)tick(start)};
- $('save').onclick=()=>{try{localStorage.setItem(key,state.join(''));msg('이 기기에 코디를 저장했어요.')}catch{msg('이 브라우저에서는 저장할 수 없어요.')}};
+ $('save').onclick=()=>{try{localStorage.setItem(key,state.map(x=>x.toString(16)).join(''));msg('이 기기에 코디를 저장했어요.')}catch{msg('이 브라우저에서는 저장할 수 없어요.')}};
 };
 src.onerror=()=>msg('캐릭터 그림을 불러오지 못했어요. 페이지를 다시 열어 주세요.');
 src.src='assets/avatar-v4/seed-pair.png';
