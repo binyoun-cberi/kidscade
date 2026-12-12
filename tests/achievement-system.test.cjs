@@ -56,18 +56,20 @@ test('Infinite Arithmetic adopts the SDK and reports match achievements', () => 
 });
 
 
-test('all active catalog games have an achievement plan or an existing pilot set', () => {
+test('all active catalog games that support achievements have a plan or pilot set', () => {
   const catalogSource = read('achievement-catalog.js');
   const raw = JSON.parse(read('data/games.json'));
   const games = (Array.isArray(raw) ? raw : raw.games || []).filter(game => !game.disabled);
+  const eligible = games.filter(game => game.achievements !== false);
+  assert.deepEqual(games.filter(game => game.achievements === false).map(game => game.id), ['matter_playground']);
   const pilotIds = new Set(['cube3d','high_micro_evolution','infinite_gugudan']);
   const planIds = new Set([...catalogSource.matchAll(/^\s{4}"([^"]+)":\[/gm)].map(match => match[1]));
   assert.ok(games.length > 0);
   assert.equal(new Set(games.map(game => game.id)).size, games.length);
   const legacyIds = new Set(['squid_survival_versus','squid_redlight','squid_tug','squid_marbles','squid_final','squid_memory_bridge','dalgona_trace']);
-  assert.equal([...planIds].filter(id => !legacyIds.has(id)).length, games.length - pilotIds.size);
-  for (const id of planIds) assert.ok(games.some(game => game.id === id) || legacyIds.has(id), 'unknown achievement plan: ' + id);
-  for (const game of games) {
+  assert.equal([...planIds].filter(id => !legacyIds.has(id)).length, eligible.length - pilotIds.size);
+  for (const id of planIds) assert.ok(eligible.some(game => game.id === id) || legacyIds.has(id), 'unknown achievement plan: ' + id);
+  for (const game of eligible) {
     if (pilotIds.has(game.id)) continue;
     assert.equal(planIds.has(game.id), true, 'missing achievement plan: ' + game.id);
   }
@@ -75,7 +77,7 @@ test('all active catalog games have an achievement plan or an existing pilot set
   assert.match(catalogSource, /metric:item\.metric/);
   assert.doesNotMatch(catalogSource, /completion_count/);
   assert.doesNotMatch(catalogSource, /first_play/);
-  for (const game of games) assert.ok(profiles.getProfile(game.id), 'missing outcome profile: ' + game.id);
+  for (const game of eligible) assert.ok(profiles.getProfile(game.id), 'missing outcome profile: ' + game.id);
 });
 
 test('achievement catalog registers planned definitions without exposing unfinished ones', () => {
@@ -97,7 +99,7 @@ test('achievement catalog registers planned definitions without exposing unfinis
   function FakeCustomEvent(type, init = {}) { this.type = type; this.detail = init.detail; }
   const run = new Function('window','document','CustomEvent','setInterval','clearInterval', catalogSource);
   run(fakeWindow, fakeDocument, FakeCustomEvent, () => 0, () => {});
-  const plannedGames = games.filter(game => !['cube3d','high_micro_evolution','infinite_gugudan'].includes(game.id));
+  const plannedGames = games.filter(game => game.achievements !== false && !['cube3d','high_micro_evolution','infinite_gugudan'].includes(game.id));
   const expectedBaseline = plannedGames.reduce((total, game) => total + profiles.getProfile(game.id).baseline.length, 0);
   const extras = fakeWindow.KidscadeAchievementCatalog.extraLive;
   const expectedExtras = plannedGames.reduce((total, game) => total + (extras[game.id] || []).length, 0);
@@ -126,6 +128,19 @@ test('achievement catalog registers planned definitions without exposing unfinis
   assert.equal(registered.find(def => def.id === 'job_scuba_diver.hadal_mission').hidden, true);
   assert.equal(registered.find(def => def.id === 'high_little_world.roads').enabled, true);
   assert.equal(events.some(event => event.type === 'kidscade:achievement-catalog-ready'), true);
+  const freePlay = games.find(game => game.id === 'matter_playground');
+  assert.ok(freePlay && !freePlay.disabled);
+  assert.equal(freePlay.achievements, false);
+  assert.equal(profiles.getProfile(freePlay.id), null);
+  assert.equal(Object.hasOwn(fakeWindow.KidscadeAchievementCatalog.plans, freePlay.id), false);
+  assert.equal(registered.some(def => def.gameId === freePlay.id), false);
+
+  // The runtime must respect the opt-out even if a plan already exists.
+  const withPlan = games.find(game => game.id === 'pixel_editor');
+  fakeWindow.KidscadeCatalog.games = [{ ...withPlan, achievements:false }];
+  registered.length = 0;
+  run(fakeWindow, fakeDocument, FakeCustomEvent, () => 0, () => {});
+  assert.equal(registered.length, 0);
 });
 
 test('common launcher records visits for analytics without first-play achievements', () => {

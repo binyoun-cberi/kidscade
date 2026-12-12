@@ -323,9 +323,9 @@
     return String(value || '').trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '');
   }
 
-  function gameExists(gameId) {
+  function gameSupportsAchievements(gameId) {
     const games = window.KidscadeCatalog?.games || [];
-    return games.some(game => game?.id === gameId && !game?.disabled);
+    return games.some(game => game?.id === gameId && !game?.disabled && game.achievements !== false);
   }
 
   function def(gameId, slot, title, description, extra = {}) {
@@ -349,7 +349,7 @@
     const defs = [];
     const profiles = window.KidscadeGameProfiles;
     Object.entries(PLANS).forEach(([gameId, values]) => {
-      if (!gameExists(gameId) || PILOT_GAME_IDS.has(gameId)) return;
+      if (!gameSupportsAchievements(gameId) || PILOT_GAME_IDS.has(gameId)) return;
       const [firstTitle, firstDesc, masteryTitle, masteryDesc, secretTitle, secretDesc] = values;
       const profile = profiles?.getProfile?.(gameId);
       const rules = LIVE_RULES[gameId] || {};
