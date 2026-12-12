@@ -3,7 +3,7 @@
 - 게임 ID: `matter_playground`
 - 주요 코드: `games/matter-playground/`
 - 시작 기준: `main` 0d7b215a2ead0b8840b618e786eb11e8964b6c93
-- 최신 상태: **미검증** (기어·피스톤 코드 및 실제 WASM 회귀 테스트 추가, 이번 head CI 결과 확인 필요)
+- 최신 상태: **부분 검증** (기어·피스톤 기하/저장 검사 10/10 통과, 실제 WASM CI 결과 확인 필요)
 - 마지막 갱신일: 2026-12-12
 - 확정된 요구: 점수·제한 시간·미션이 없는 한글 자유 실험장. 기존 공개 엔진 재사용, 브라우저 안에서만 계산, 모드 간 연결은 별도로 검증.
 - 다음 시작점: 신규 실제 WASM 테스트의 CI 결과 확인 및 실패 수정. 이후 물질 다양성·생태계 확장, 갤럭시탭 실측.
@@ -92,3 +92,5 @@
 - 번들의 b2GearJointDef, b2PrismaticJointDef, b2RevoluteJointDef 모터, 원형 fixture API를 확인해 재사용. 작은/큰 기어, 모터, 기어 연결, 피스톤 관절, 연결만 삭제하는 도구 추가. 기어비는 반지름 비례(2:1), 연결된 회전축의 기어 제약 사용. 실제 톱니 충돌이나 전기 모터의 에너지 모델은 아님. 피스톤은 수동 직선 이동 관절이며 유압 실린더 아님. 순환 기어 연결 및 잘못된 저장 제약 검증, 회전 각도 정규화, 기존 저장 호환, 예제 12종.
 - 실제 WASM으로 기어 회전비·피스톤 이동 제한·저장 복원·연결 삭제·역방향 물 제거를 검증하는 Node CI 테스트를 추가. 이번 작업에서 로컬 Node v22.16.0 확인, raw.githubusercontent.com 접속 DNS 실패로 전체 엔진 파일 로컬 확보 불가. 테스트 실행 결과는 아직 없음. UI/브라우저·갤럭시탭 미검증. 기존 엔진 번들 변경 없음.
 - 변경: links.mjs, mechanics.mjs, app.mjs, tests/matter-playground.test.cjs, 로그/INDEX. [PR #782](https://github.com/binyoun-cberi/kidscade/pull/782), main 병합 및 배포 없음. 다음: WASM CI 확인 후 실패 보완, 이후 물질·생태계 확장. 학생 기록·운영 설정·비용 미변경.
+
+- 후속 검증: Node v22.16.0 `node --test /tmp/kidscade-gear/links.test.mjs` 10/10 통과(기어비, 단위축, 앵커, 잘못된 연결, JSON 왕복, 순환, 잘못된 비율, 잘못된 축, 각도 정규화, 구버전). Git blob SHA `bab9c485037e98f87d58b0ddba296930984ced6e` 일치. 커밋 `63184ef3c9f92d43d886ca2ff64f61b62e0a1080`의 quality audit·Destiny Dice smoke 성공, architecture 진행 중으로 조회.
