@@ -214,3 +214,9 @@
 - 검증 상태: **부분 검증**. 실패한 실제 GitHub Actions 로그 조회 완료. 새로운 분리 실행의 실제 CI 결과 확인 전. 게임 소스 및 테스트 assertion 자체는 변경하지 않음.
 - 다음 시작점: PR #764의 재실행 결과에서 **Kkwaekkori full seeded-city simulations (isolated)** 그룹과 기존 회귀·스토리지 그룹을 각각 확인. 다시 시간 초과면 실제 병목 시뮬레이션을 프로파일링하고 범위를 줄이지 않는 최적화 진행.
 - GitHub/배포: 이번 요청에서 main 병합/배포·원격 D1·유료 API·비밀정보 접근 없음.
+
+
+### 2026-12-12 · [PR #795](https://github.com/binyoun-cberi/kidscade/pull/795) · 검사 범위 및 재현성
+- 기준 a0ef68aae36fa14d1bf6ab2e687f3be81eb62af9 · ci/isolated-v4-gate-a0ef68 · 부분 검증 · 미병합·미배포
+- #794 대도시 첫 클릭에서 4초 내 발견 판정 실패 후 재실행 통과. tests/kkwaekkori-real-chrome-playthrough.cjs의 도시 선택 시드를 고정하고 120ms 대신 두 렌더 프레임을 기다림. 실제 클릭 및 발견 검증 유지.
+- node --check tests/kkwaekkori-real-chrome-playthrough.cjs 통과. 로컬 브라우저 플레이 미실시. 다음은 CI의 대도시 5회 발견 결과 확인.
