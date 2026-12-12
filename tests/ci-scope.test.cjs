@@ -36,3 +36,47 @@ test('unknown changes, missing diff and shared runtime take the full path', () =
   assert.match(workflow,/workflow_dispatch:/);
   for(const key of plan(null,files).audits) assert.ok(workflow.includes('steps.scope.outputs.'+key+' =='));
 });
+test('V4 keeps the common checks, its own browser test and no unrelated game audits',()=>{
+  const page=fs.readFileSync('avatar-v4.html','utf8');
+  const common=plan(['README.md'],files).files;
+  for(const path of ['avatar-v4.html','assets/avatar-v4/seed-pair.png','app/avatar-v4/motion.js','tests/avatar-v4.test.cjs']){
+    const scope=plan([path,'docs/change.md'],files,()=>page);
+    assert.equal(scope.full,false);
+    assert.deepEqual(scope.audits,[]);
+    assert.deepEqual(scope.files.slice().sort(),[...common,'tests/avatar-v4.test.cjs'].sort());
+  }
+  for(const path of ['assets/other.png','account-client.js','worker/main.mjs','app/features/avatar/game-avatar-bridge.js',
+    '.github/workflows/deploy-cloudflare.yml','scripts/ci-scope.cjs','tests/ci-scope.test.cjs']) {
+    assert.ok(plan(['avatar-v4.html',path],files,()=>page).full);
+  }
+  for(const source of ['fetch("/api/account")','import x from "./lib"','<script src="common.js">','window.KidscadeStorage','https://example.org']){
+    assert.ok(plan(['avatar-v4.html'],files,()=>source).full);
+  }
+  assert.ok(plan(['avatar-v4.html'],files.filter(f=>!f.endsWith('avatar-v4.test.cjs')),()=>page).full);
+});
+
+test('deploy scope requires a live first parent and exact push checkout',()=>{
+  const {deploymentChanges}=require('../scripts/ci-scope.cjs');
+  const before='a'.repeat(40), after='b'.repeat(40);
+  const tmp=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'kc-event-'));
+  const env={GITHUB_EVENT_NAME:'push',GITHUB_REF:'refs/heads/main',GITHUB_SHA:after,
+    KC_LIVE_BASE:before,GITHUB_EVENT_PATH:require('node:path').join(tmp,'event.json')};
+  const git=(cmd,arg)=>cmd==='diff'?'avatar-v4.html\0':arg==='HEAD'?after:before;
+  try {
+    fs.writeFileSync(env.GITHUB_EVENT_PATH,JSON.stringify({before,after,forced:false}));
+    assert.deepEqual(deploymentChanges(env,git),['avatar-v4.html']);
+    for(const change of [{KC_LIVE_BASE:''},{KC_LIVE_BASE:after},{GITHUB_EVENT_NAME:'workflow_dispatch'},
+      {GITHUB_REF:'refs/heads/topic'},{GITHUB_SHA:before}])
+      assert.equal(deploymentChanges({...env,...change},git),null);
+    assert.equal(deploymentChanges(env,()=>after),null);
+    assert.equal(deploymentChanges(env,()=>{throw Error('missing history')}),null);
+    fs.writeFileSync(env.GITHUB_EVENT_PATH,JSON.stringify({before,after,forced:true}));
+    assert.equal(deploymentChanges(env,git),null);
+  } finally { fs.rmSync(tmp,{recursive:true,force:true}); }
+});
+
+test('actual standalone editor has no unclassified consumers',()=>{
+  const scope=plan(['avatar-v4.html'],files);
+  assert.equal(scope.full,false,'review new consumers before declaring the editor isolated');
+  assert.ok(scope.files.includes('tests/avatar-v4.test.cjs'));
+});

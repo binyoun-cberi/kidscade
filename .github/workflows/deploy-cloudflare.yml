@@ -42,6 +42,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -58,7 +60,16 @@ jobs:
         run: npm run build:cloudflare
 
       - name: Run regression tests and audits
-        run: npm run test:ci
+        shell: bash
+        run: |
+          set -euo pipefail
+          live=""
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            live="$(curl -fsS --max-time 8 -H 'Cache-Control: no-cache' \
+              "https://kidscade.binyoun.workers.dev/kidscade-version.json?base=$GITHUB_SHA" |
+              node -e 'const b=JSON.parse(require("fs").readFileSync(0,"utf8")).build; if (/^[a-f0-9]{40}$/.test(b)) process.stdout.write(b)' || true)"
+          fi
+          KC_LIVE_BASE="$live" npm run test:ci -- --deploy
 
   deploy:
     needs: quality-gate
