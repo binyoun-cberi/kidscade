@@ -41,7 +41,7 @@ function check() {
   try {
     const expect = (ok,why) => { if (!ok) throw Error(why); };
     const buttons = document.querySelectorAll('.choice');
-    expect(buttons.length === 12,'wardrobe options');
+    expect(buttons.length === 72,'wardrobe options');
     if (!sessionStorage.getItem('restore')) {
       localStorage.setItem(key,'1101');
       sessionStorage.setItem('restore','1');
@@ -49,24 +49,44 @@ function check() {
       return;
     }
     if(sessionStorage.getItem('restore')==='1'){
-      expect(state.join('')==='110001','legacy outfit');
-      $('b').click();buttons[3].click();buttons[5].click();buttons[8].click();$('save').click();
+      expect(state.join('')==='110001000','legacy outfit');
+      localStorage.setItem(key,'111101');
       sessionStorage.setItem('restore','2');location.reload();return;
     }
-    expect(state.join('')==='111101','restore');
+    if(sessionStorage.getItem('restore')==='2'){
+      expect(state.join('')==='111101000','six-slot restore');
+      for(let j=0;j<9;j++)buttons[j*8+7].click();
+      $('save').click();sessionStorage.setItem('restore','3');location.reload();return
+    }
+    expect(state.join('')==='777777777','restore');
     $('random').click();
-    expect(state.join('') !== '111101','random');
+    expect(state.join('') !== '777777777','random');
     $('undo').click();
-    expect(state.join('') === '111101','undo');
+    expect(state.join('') === '777777777','undo');
     expect(document.documentElement.scrollWidth <= innerWidth,'horizontal overflow');
     for (const [part, variants] of Object.entries(boxes)) {
       for (const [x,y,w,h] of variants)
         expect(x>=0 && y>=0 && w>0 && h>0 && x+w<=atlas.width && y+h<=atlas.height,part+' crop');
     }
     paused=true;
+    const tabs=$('tabs').children;
+    for(let j=0;j<9;j++){
+      tabs[j].click();
+      const looks=new Set();
+      for(let k=0;k<8;k++){
+        const btn=buttons[j*8+k];btn.click();paint(1500);
+        expect(btn.getAttribute('aria-pressed')==='true'&&!btn.parentElement.hidden,'selected item');
+        const pixels=ctx.getImageData(0,0,688,1080).data;
+        let hash=2166136261;
+        for(const v of new Uint32Array(pixels.buffer))hash=Math.imul(hash^v,16777619);
+        looks.add(hash);
+      }
+      expect(looks.size===8,'distinct items '+j);
+    }
+    $('a').click();
     const outputs = new Set();
     for (let i=0;i<64;i++) {
-      for (let j=0;j<6;j++) buttons[2*j+((i>>j)&1)].click();
+      for (let j=0;j<6;j++) buttons[8*j+((i>>j)&1)].click();
       paint(1500);
       const pixels=hero.getContext('2d').getImageData(0,0,hero.width,hero.height).data;
       for (const y of [0,hero.height-1]) {
@@ -77,7 +97,8 @@ function check() {
       outputs.add(hash);
     }
     expect(outputs.size===64,'distinct outfits');
-    const face = () => buttons[3].firstChild.toDataURL();
+    tabs[1].click();
+    const face = () => buttons[9].firstChild.toDataURL();
     const longHair = face();
     buttons[0].click();
     expect(face()!==longHair,'expression preview follows haircut');
@@ -85,7 +106,7 @@ function check() {
     expect(face()===longHair,'restore expression preview');
     paused=true;
     for(const shirt of [0,1]){
-      state=[1,0,0,shirt,shirt,shirt];
+      state=[1,0,0,shirt,shirt,shirt,0,0,0];
       action='bow';start=0;
       for(const time of [0,238,475,712]){
         paint(time);
@@ -98,7 +119,7 @@ function check() {
       }
     }
     for(const shirt of [0,1]){
-      state=[1,0,0,shirt,1-shirt,0];
+      state=[1,0,0,shirt,1-shirt,0,0,0,0];
       $('wave').click();
       const sample=(x,y,w,h)=>ctx.getImageData(x,y,w,h).data.join(',');
       paint(start+470);
@@ -114,7 +135,7 @@ function check() {
       expect(!action,'wave completes');
     }
     for(const style of [0,1]){
-      state=[style,0,0,style,style,style];
+      state=[style,0,0,style,style,style,0,0,0];
       action='bow';start=0;
       for(const time of [0,238,475]){
         paint(time);
@@ -134,7 +155,7 @@ function check() {
       }
     }
     for(const shoe of [0,1]){
-      state=[shoe,0,0,shoe,shoe,shoe];
+      state=[shoe,0,0,shoe,shoe,shoe,0,0,0];
       action='jump';start=0;
       for(const time of [0,160,320,480,640]){
         paint(time);

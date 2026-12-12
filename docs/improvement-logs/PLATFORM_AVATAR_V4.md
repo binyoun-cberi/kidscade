@@ -1,6 +1,6 @@
 # 새싹 옷장 V4
 
-현재 상태 · [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796) V4.1 앞머리, 양말, 팔꿈치와 무릎 동작 보정. 다음은 태블릿 확인.
+현재 상태 · [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796) V4.2 착용 69종, 9부위. 다음은 태블릿 성능과 장식 겹침 확인.
 
 2026-12-12 · 공통 기능 · 기존 V4 로그 없음 · 부분 검증
 - 기준 main 7ac180435c3e76c5a3601808c779f92dc1688d70 / feature/pixel-v4-fitting-room-7ac18 / [PR #794](https://github.com/binyoun-cberi/kidscade/pull/794)
@@ -46,3 +46,9 @@
 - 1차 avatar-v4.html에서 숏컷 앞머리 원본 조각 합성, 귀와 주먹 음영, 양말 입구와 신발 분리. 확대 시 종아리 잔상 확인.
 - 2차 종아리 좌우 분리, 인사 좌우 기울기 완화, 팔꿈치 굽힘. 점프 때 양말이 기울며 경계 어긋남 확인.
 - 3차 무릎 회전을 신발에 공유. tests/avatar-v4.test.cjs에 두 신발의 점프 5시점 검사 추가, 인사 기준점 갱신. node --test tests/avatar-v4.test.cjs 2/2 통과(Edge 1024×720, 600×960). node detail2.cjs, node poses2.cjs 임시 렌더로 확대와 8장면 비교. 실기기 미확인. 다음은 태블릿에서 팔꿈치 주름 및 연속 동작 확인.
+
+## 2026-12-12 · V4.2 옷장 [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796)
+- main a63a94f98404ed8a63dce572a26581df76ee3ee6 / fix/avatar-v4-jaw-anchor-a63a9 @ 9ddbd1709d7ae20534ee5e8b5605b06cab0d655e. 미병합·미배포.
+- 1차 avatar-v4.html의 6부위를 각 8종으로 확장하고 머리·얼굴·등 장식 각 7종과 벗기 추가. 9부위 탭과 색상 시트 3개 캐시. 원본 PNG 재사용. 왕관이 뜨고 귀와 소맷단에 염색 오류 발견.
+- 2차 왕관과 색 경계 조정, 체크·배지·신발 별 추가. node items.cjs, node looks.cjs 임시 Edge 렌더로 16장면 비교.
+- 3차 tests/avatar-v4.test.cjs에서 4/6자리 이전, 9자리 저장과 복원, 72칸의 부위별 구분, 기존 64조합 확인. node --test tests/avatar-v4.test.cjs 2/2 통과(1024×720, 600×960). 작은 브라우저 창 캡처가 잘려 node frame.cjs 390px iframe 재확인. 전체 조합 및 실기기 미검증. 색상 변형 포함, 헤어 기본 실루엣은 2종. 다음은 실기기 메모리와 헤어·장식 조합 검토.
