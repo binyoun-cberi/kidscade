@@ -1,23 +1,23 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>새싹 옷장 · Kidscade V4</title>
+<title>새싹 옷장 · Kidscade V4.1</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f6eb;color:#253b39;font:600 16px 'Malgun Gothic',sans-serif}button{font:inherit;cursor:pointer;color:inherit;background:#fffef9;border:2px solid #e0e5da;border-radius:15px;min-height:44px;touch-action:manipulation}button:hover{border-color:#73ae94}button:focus-visible{outline:3px solid #e47844;outline-offset:2px}button:active{transform:translateY(2px)}
 main{width:min(1060px,96%);margin:0 auto;padding:clamp(10px,2vh,24px) 0}header,.bar,footer,.poses,.pair{display:flex;align-items:center;gap:8px}header,.bar,footer{justify-content:space-between}header{margin:0 4px 12px}h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:-1.6px}small{font-size:12px;color:#536e63}header small{font:bold 12px monospace;letter-spacing:2px;color:#187853}header button{padding:0 14px;font-size:14px}
 .layout{display:grid;grid-template-columns:43% 1fr;gap:18px}.stage,.wardrobe{border:2px solid #254b41;border-radius:26px;box-shadow:0 5px #254b41;overflow:hidden}.stage{position:relative;display:flex;flex-direction:column;padding:16px;background:radial-gradient(#fff9 1.5px,transparent 2px) 0 0/18px 18px,linear-gradient(#b7e9e3,#e5f6cd 81%,#b3df9d 81%);isolation:isolate}.bar{position:relative;z-index:1}.tag{padding:8px 12px;border-radius:10px;background:#fffef5;color:#28614e;font-size:13px}.stage .bar button{width:46px;font-size:22px;border-color:#48876a}.doll{flex:1;min-height:0;display:grid;place-items:center;position:relative}.doll:before{content:'';width:70%;height:12%;background:#fff9d7;border:3px solid #407861;border-radius:50%;position:absolute;bottom:4%;box-shadow:0 7px #78b789;z-index:-1}.doll:after{content:'✦';position:absolute;top:24%;left:10%;color:white;font-size:29px;text-shadow:12px 30px 0 #f1b543, 275px 125px 0 white;z-index:-1}
 canvas{display:block;max-width:100%;object-fit:contain}
 #hero{object-position:center bottom}.doll canvas{position:absolute;width:100%;height:100%;bottom:6%}.poses{justify-content:center;z-index:1}.poses button{flex:1;font-size:14px;border-color:#548366;border-radius:12px}
-.wardrobe{padding:clamp(14px,2vw,25px);background:#fffef9}h2{font-size:21px;margin:0}.pair button{white-space:nowrap;font-size:14px;padding:0 12px}#rows{margin:15px 0;display:grid;gap:10px}.row{display:grid;grid-template-columns:54px 1fr 1fr;align-items:center;gap:10px}.row b{font-size:15px}.choice{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;height:clamp(82px,12.6vh,112px);font-size:14px;background:#f8f7ef}.choice canvas{width:45%;height:90%}.choice[aria-pressed=true]{border-color:#198261;background:#dcf5e7;box-shadow:inset 0 0 0 1px #198261}.choice[aria-pressed=true]:after{content:'✓';background:#198261;color:white;border-radius:50%;position:absolute;right:5px;top:5px;width:19px;font:700 13px/19px sans-serif}.choice span{white-space:nowrap}
+.wardrobe{padding:clamp(14px,2vw,25px);background:#fffef9}h2{font-size:21px;margin:0}.pair button{white-space:nowrap;font-size:14px;padding:0 12px}#rows{margin:15px 0;display:grid;gap:10px}.row{display:grid;grid-template-columns:54px 1fr 1fr;align-items:center;gap:10px}.row b{font-size:15px}.choice{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;height:clamp(56px,8.3vh,88px);font-size:14px;background:#f8f7ef}.choice canvas{width:45%;height:90%}.choice[aria-pressed=true]{border-color:#198261;background:#dcf5e7;box-shadow:inset 0 0 0 1px #198261}.choice[aria-pressed=true]:after{content:'✓';background:#198261;color:white;border-radius:50%;position:absolute;right:5px;top:5px;width:19px;font:700 13px/19px sans-serif}.choice span{white-space:nowrap}
 footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49}footer small{max-width:58%;word-break:keep-all}#message{font-size:13px;text-align:center;margin:14px 0 0;color:#46685f}
-@media(max-width:920px){.choice{flex-direction:column;gap:0;font-size:13px;height:clamp(76px,13vh,99px)}.choice canvas{height:70%;width:90%}.layout{gap:12px}.row{grid-template-columns:44px 1fr 1fr;gap:6px}}
+@media(max-width:920px){.choice{flex-direction:column;gap:0;font-size:13px;height:clamp(67px,9vh,88px)}.choice canvas{height:70%;width:90%}.layout{gap:12px}.row{grid-template-columns:44px 1fr 1fr;gap:6px}}
 @media(max-width:680px){.layout{display:block}.stage{height:clamp(270px,42svh,420px);padding:9px;position:sticky;top:0;z-index:3}.doll{margin-top:-34px}.wardrobe{margin-top:14px;padding:12px}.choice{height:82px}.row{grid-template-columns:37px 1fr 1fr}.row b{font-size:13px}.bar h2{font-size:17px}header{margin-bottom:10px}header button,.pair button{padding:0 9px;font-size:13px}#rows{gap:6px;margin:9px 0}.tag{font-size:11px;padding:6px}footer button{padding:0 10px}.stage,.wardrobe{border-radius:18px}}
 </style>
 <main>
-<header><div><small>KIDSCADE / V4</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>↶ 이전</button><button id="random">랜덤 코디</button></div></header>
+<header><div><small>KIDSCADE / V4.1</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>↶ 이전</button><button id="random">랜덤 코디</button></div></header>
 <div class="layout">
 <section class="stage" aria-label="캐릭터 미리보기">
-<div class="bar"><span class="tag">미리 입어보기</span><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
+<div class="bar"><span class="tag">코디 64가지</span><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
 <div class="doll"><canvas id="hero" width="688" height="1080" role="img"></canvas></div>
 <div class="poses"><button id="bow">인사하기</button><button id="jump">폴짝!</button><button id="wink">윙크</button></div>
 </section>
@@ -31,8 +31,8 @@ footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49
 'use strict';
 const $=id=>document.getElementById(id), hero=$('hero'), ctx=hero.getContext('2d');
 const src=new Image(), atlas=document.createElement('canvas'), key='kidscade-v4-fitting-v1';
-const groups=[['머리','새싹 숏컷','리본 웨이브'],['얼굴','반짝 눈','눈웃음'],['옷','파란 후드','분홍 니트'],['신발','운동화','로퍼']];
-let state=[0,0,0,0],historyList=[],paused=matchMedia('(prefers-reduced-motion: reduce)').matches,action='',start=0,raf=0;
+const groups=[['머리','새싹 숏컷','리본 웨이브'],['눈','반짝 눈','눈웃음'],['입','미소','활짝'],['상의','파란 후드','분홍 니트'],['하의','반바지','주름치마'],['신발','운동화','로퍼']];
+let state=[0,0,0,0,0,0],historyList=[],paused=matchMedia('(prefers-reduced-motion: reduce)').matches,action='',start=0,raf=0;
 const msg=t=>$('message').textContent=t;
 const boxes={hair:[[20,103,490,410],[496,94,516,562]],body:[[80,720,376,430],[551,720,382,434]],shoes:[[104,1254,326,146],[573,1255,322,144]]};
 function piece(c,box,x,y,w,h){
@@ -45,34 +45,83 @@ function piece(c,box,x,y,w,h){
  }
  c.drawImage(atlas,...box,x,y,w,h)
 }
-// Eye contours follow the bangs and stop above the cheeks in atlas space.
-const eyeMasks=[
- [[165,414,16,'M144 378 Q163 370 189 389 L188 441 Q183 451 152 446 L144 440Z'],
-  [280,412,23,'M244 391 L253 373 L291 370 L328 394 L341 399 L321 418 L319 434 L293 447 L253 447Z']],
- [[644,399,15,'M622 372 L628 360 Q648 356 664 378 L665 431 L634 431 L623 426Z'],
-  [755,396,22,'M720 374 L734 356 L767 357 L806 385 L804 398 L790 416 L764 431 L726 431Z']]
-];
-function expression(c,h,closed,wink){
- eyeMasks[h].forEach(([x,y,w,path],i)=>{
-  if(wink ? !i : !closed)return;
-  c.save();
-  const shade=c.createLinearGradient(x,y-36,x,y+36);
-  shade.addColorStop(0,'#ffc6aa');shade.addColorStop(.45,'#ffe1cb');shade.addColorStop(1,'#ffddca');
-  c.fillStyle=shade;c.fill(new Path2D(path));
-  const blush=c.createRadialGradient(x,y+39,0,x,y+39,28);
-  blush.addColorStop(0,'#ff989283');blush.addColorStop(1,'#ff989200');
-  c.fillStyle=blush;c.fill(new Path2D(path));
-  c.translate(x,y);c.lineWidth=8;c.lineCap='round';c.strokeStyle='#46182b';c.beginPath();
-  c.moveTo(-w,6);c.quadraticCurveTo(0,-16,w,6);c.stroke();c.restore()
- })
+// All face layers share the same local neck origin. Only the hair uses style offsets.
+function mask(c,path,draw){
+ c.save();c.clip(new Path2D(path));draw();c.restore()
 }
-// The curls stay behind the shoulders. Only the chin and side lock cover the collar.
-const jaw=new Path2D('M600 300 H900 V450 L838 456 L831 487 Q806 518 773 500 L801 475 L807 455 Q760 486 687 484 Q618 478 612 442Z');
-function head(c,h,front,closed,wink){
- c.save();c.translate(h?-738:-268,h?-480:-500);
- if(h&&front)c.clip(jaw);
- const box=boxes.hair[h];
- piece(c,box,...box);if(front||!h)expression(c,h,closed,wink);c.restore()
+function hair(c,h,back){
+ if(back&&!h){
+  shape(c,'M-151 -142 H-83 V-87 L-124 -64 L-144 -83Z','#431b28',null);
+  return
+ }
+ c.save();c.translate(h?-738:-270,h?-480:-518);
+ const box=boxes.hair[h],draw=()=>piece(c,box,...box);
+ if(back)mask(c,'M496 410 H1012 V656 H496Z M621 410 L620 451 Q700 507 807 451 L807 410Z',draw);
+ else if(h)mask(c,'M496 94 H1012 V415 L866 439 L837 446 L831 487 Q807 518 772 501 L804 474 L806 390 Q747 381 715 329 L718 378 Q677 376 655 321 L659 357 L640 322 L629 360 L625 334 L613 410 L565 420 L496 399Z',draw);
+ else mask(c,'M20 103 H510 V398 L414 460 L408 411 L376 407 L354 435 L331 441 L347 403 L311 378 L305 329 L298 302 L261 309 L257 365 L266 377 L232 357 L242 397 Q197 403 180 350 L182 377 L163 352 L151 357 L147 379 L148 406 L141 435 L133 450 H20Z',draw);
+ c.restore()
+}
+function shape(c,path,fill,stroke='#310f22',width=8){
+ const line=new Path2D(path);c.fillStyle=fill;c.fill(line);
+ if(stroke){c.lineJoin='round';c.lineWidth=width;c.strokeStyle=stroke;c.stroke(line)}
+}
+function baseHead(c){
+ const skin=c.createLinearGradient(0,-180,0,0);
+ skin.addColorStop(0,'#ffad90');skin.addColorStop(.56,'#ffe0ca');skin.addColorStop(1,'#ffd6c0');
+ shape(c,'M-120 -42 Q-126 -175 -81 -218 Q85 -264 115 -89 Q141 -93 134 -55 Q127 -20 74 -26 Q39 1 -39 1 Q-116 -3 -120 -42Z',skin);
+ shape(c,'M97 -62 Q121 -85 123 -63 Q118 -47 98 -44Z','#f69e89',null);
+ for(const x of [-95,31]){
+  const glow=c.createRadialGradient(x,-40,0,x,-40,25);
+  glow.addColorStop(0,'#ff9996');glow.addColorStop(1,'#ff999600');
+  c.fillStyle=glow;c.fillRect(x-25,-65,50,50)
+ }
+}
+function eyes(c,closed,wink){
+ c.save();c.translate(-738,-480);
+ c.strokeStyle='#49172b';c.lineCap='round';c.lineWidth=6;
+ c.stroke(new Path2D('M622 338 Q636 328 650 334 M723 336 Q744 321 775 336'));
+ for(const [i,x,w,path] of [
+  [0,644,15,'M619 382 L627 361 Q647 357 664 378 L664 426 L636 429 L619 419Z'],
+  [1,755,22,'M721 374 L734 356 L766 357 L805 386 L790 412 L764 429 L726 429Z']
+ ]){
+  if(wink?i===1:closed){
+   c.lineWidth=8;c.beginPath();c.moveTo(x-w,402);c.quadraticCurveTo(x,379,x+w,402);c.stroke()
+  }else mask(c,path,()=>c.drawImage(atlas,610,350,200,90,610,350,200,90))
+ }
+ c.restore()
+}
+function mouth(c,m){
+ if(m)shape(c,'M-60 -39 Q-45 -36 -30 -39 Q-42 -8 -60 -39Z','#ff8883','#932f3c',4);
+ else{c.strokeStyle='#b43b42';c.lineWidth=5;c.lineCap='round';c.stroke(new Path2D('M-56 -38 Q-45 -26 -34 -38'))}
+}
+function head(c,h,closed,wink,m){
+ baseHead(c);eyes(c,closed,wink);mouth(c,m);hair(c,h,false)
+}
+// Garments share a waist and move with the same ankle-anchored body transform.
+function baseBody(c){
+ shape(c,'M-26 12 H26 V65 L110 115 V247 L82 329 H-84 L-104 115 L-26 65Z','#ffdbc5');
+ for(const x of [-52,52]){
+  c.fillStyle='#ffcfb4';c.fillRect(x-29,306,58,48);
+ }
+ c.drawImage(atlas,170,1054,200,96,-98,334,200,96)
+}
+function bottom(c,i){
+ if(i){
+  mask(c,'M-99 221 H99 L103 278 L139 310 V339 H-139 V310 L-103 278Z',()=>{
+   c.drawImage(atlas,602,980,280,24,-140,221,280,63);
+   c.drawImage(atlas,602,1004,280,54,-140,284,280,54)
+  })
+  return
+ }
+ c.fillStyle='#bf8869';c.fillRect(-100,214,200,48);
+ const path='M-92 245 L-33 239 L91 248 L96 284 H118 V334 H-118 V284 H-100Z';
+ mask(c,path,()=>c.drawImage(atlas,150,941,284,114,-118,221,284,114))
+}
+function upperGarment(c,i){
+ const x=i?742:268;
+ const path=i?'M-191 0 H191 V282 H101 L98 255 Q0 265 -98 255 L-102 282 H-191Z':
+ 'M-188 0 H188 V290 H104 L85 261 L85 244 L-99 246 L-94 260 L-104 290 H-188Z';
+ mask(c,path,()=>c.drawImage(atlas,x-191,720,382,290,-191,0,382,290))
 }
 function shoes(c,i){piece(c,boxes.shoes[i],i?-121:-118,0,226,99)}
 function pose(t){
@@ -83,18 +132,19 @@ function pose(t){
  lift:action==='jump'?110*4*phase*(1-phase):0,blink:!paused&&t%3600<125,wink:action==='wink'};
 }
 function paint(t){
- const [h,f,b,s]=state,p=pose(t);
+ const [h,f,m,b,l,s]=state,p=pose(t);
  ctx.clearRect(0,0,688,1080);ctx.save();ctx.translate(344,1056);
  ctx.fillStyle='#56372133';ctx.beginPath();ctx.ellipse(0,0,146-p.lift*.4,15,0,0,7);ctx.fill();
  ctx.translate(0,-p.lift);
  const neck=-446+p.breath+22*p.bow, lean=-30*p.bow;
  function drawHead(back){
   ctx.save();ctx.translate(lean,neck+5*p.bow);ctx.rotate(-.21*p.bow);
-  head(ctx,h,!back,!!f||p.blink,p.wink);ctx.restore()
+  if(back)hair(ctx,h,true);else head(ctx,h,!!f||p.blink,p.wink,m);ctx.restore()
  }
  if(h)drawHead(true);
  ctx.save();ctx.translate(0,-54);ctx.transform(1,0,lean/(neck+54),1,0,0);ctx.translate(0,54);
- piece(ctx,boxes.body[b],-boxes.body[b][2]/2,neck-37,boxes.body[b][2],-neck-17);ctx.restore();
+ ctx.translate(0,neck-37);ctx.scale(1,(-neck-17)/430);
+ baseBody(ctx);bottom(ctx,l);upperGarment(ctx,b);ctx.restore();
  ctx.save();ctx.translate(0,-94);shoes(ctx,s);ctx.restore();
  drawHead(false);ctx.restore()
 }
@@ -102,10 +152,10 @@ function tick(t){paint(t);raf=(!paused||action)?requestAnimationFrame(tick):0}
 function refresh(){
  document.querySelectorAll('.choice').forEach((el,i)=>el.setAttribute('aria-pressed',String(state[i>>1]===i%2)));
  document.querySelectorAll('.face').forEach((canvas,j)=>{
-  const c=canvas.getContext('2d'),h=state[0];
+  const c=canvas.getContext('2d'),[h,f,m]=state;
   c.save();c.resetTransform();c.clearRect(0,0,230,180);c.translate(115,90);
-  c.scale(.43,.43);c.translate(0,110);head(c,h,false,!!j,false);
-  if(h)head(c,h,true,!!j,false);c.restore()
+  c.scale(.59,.59);c.translate(26,68);
+  head(c,h,j<2?!!j:!!f,false,j<2?m:j-2);c.restore()
  });
  hero.setAttribute('aria-label',state.map((v,i)=>groups[i][v+1]).join(', '));
  $('undo').disabled=!historyList.length;
@@ -117,7 +167,7 @@ function refresh(){
 function choose(next){
  if(String(next)===String(state))return;
  historyList.push(state);if(historyList.length>30)historyList.shift();
- state=next;action='';refresh();msg('이 기기의 V4 옷장에만 저장할 수 있어요.')
+ state=next;action='';refresh();msg('이 기기의 V4.1 옷장에만 저장할 수 있어요.')
 }
 function options(){
  groups.forEach(([name,...labels],i)=>{
@@ -125,8 +175,11 @@ function options(){
   labels.forEach((label,j)=>{
    const btn=document.createElement('button');btn.className='choice';btn.innerHTML='<canvas width="230" height="180" aria-hidden="true"></canvas><span>'+label+'</span>';
    const c=btn.firstChild.getContext('2d');c.translate(115,90);
-   if(i===1)btn.firstChild.className='face';
-   else{const box=[boxes.hair,null,boxes.body,boxes.shoes][i][j],z=Math.min(218/box[2],172/box[3]);piece(c,box,-box[2]*z/2,-box[3]*z/2,box[2]*z,box[3]*z)}
+   if(i===1||i===2)btn.firstChild.className='face';
+   else if(i===0){c.scale(j ? .31 : .41,j ? .31 : .41);c.translate(0,j?108:201);hair(c,j,true);head(c,j,false,false,0)}
+   else if(i===3){c.scale(.55,.55);c.translate(0,-145);upperGarment(c,j)}
+   else if(i===4){c.scale(.74,.74);c.translate(0,-275);bottom(c,j)}
+   else{c.translate(8,-49);shoes(c,j)}
    btn.onclick=()=>choose(state.map((v,k)=>i===k?j:v));row.append(btn)
   });$('rows').append(row)
  })
@@ -135,10 +188,10 @@ src.onload=()=>{
  atlas.width=1024;atlas.height=1536;const c=atlas.getContext('2d');c.drawImage(src,0,0);
  const pix=c.getImageData(0,0,1024,1536);for(let i=3;i<pix.data.length;i+=4)if(pix.data[i]<125)pix.data[i]=0;c.putImageData(pix,0,0);
 
- try{const saved=localStorage.getItem(key);if(/^[01]{4}$/.test(saved))state=saved.split('').map(Number)}catch{}
+ try{const saved=localStorage.getItem(key);if(/^[01]{4}$/.test(saved))state=[saved[0],saved[1],0,saved[2],saved[2],saved[3]].map(Number);else if(/^[01]{6}$/.test(saved))state=saved.split('').map(Number)}catch{}
  options();refresh();msg('기존 캐릭터와 구매 기록은 바뀌지 않아요.');
- $('a').onclick=()=>choose([0,0,0,0]);$('b').onclick=()=>choose([1,0,1,1]);
- $('random').onclick=()=>choose(((parseInt(state.join(''),2)+1+Math.floor(Math.random()*15))%16).toString(2).padStart(4,'0').split('').map(Number));
+ $('a').onclick=()=>choose([0,0,0,0,0,0]);$('b').onclick=()=>choose([1,0,0,1,1,1]);
+ $('random').onclick=()=>choose(((parseInt(state.join(''),2)+1+Math.floor(Math.random()*63))%64).toString(2).padStart(6,'0').split('').map(Number));
  $('undo').onclick=()=>{if(historyList.length){state=historyList.pop();refresh();msg('이전 코디로 돌아왔어요.')}};
  $('pause').onclick=()=>{paused=!paused;action='';refresh()};
  for(const id of ['bow','jump','wink'])$(id).onclick=()=>{action=id;start=performance.now();if(!raf)tick(start)};

@@ -1,6 +1,6 @@
 # 새싹 옷장 V4
 
-현재 상태 · [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796) 동작과 합성 수정, 로컬 검증 완료. 다음은 태블릿에서 눈꼬리와 옷깃 확인.
+현재 상태 · [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796) V4.1 모듈형 64조합, 로컬 검증 완료. 다음은 태블릿에서 눈꼬리와 옷깃 확인.
 
 2026-12-12 · 공통 기능 · 기존 V4 로그 없음 · 부분 검증
 - 기준 main 7ac180435c3e76c5a3601808c779f92dc1688d70 / feature/pixel-v4-fitting-room-7ac18 / [PR #794](https://github.com/binyoun-cberi/kidscade/pull/794)
@@ -22,3 +22,9 @@
 - 기준 main a63a94f98404ed8a63dce572a26581df76ee3ee6 · fix/avatar-v4-jaw-anchor-a63a9 · 파츠가 따로 보이는 현상 개선.
 - 1차 Edge 대표 장면 8개 비교. 긴 머리 턱의 수평 잘림과 눈웃음 사각 패치 확인. avatar-v4.html에서 턱선과 옆머리 마스크, 상체와 목 기준점, 신발 위치와 표정 미리보기 조정. 인사 시 잘림 해소, 눈꼬리 잔선 일부 발견.
 - 2차 눈 주변 경계와 홍조 조정. tests/avatar-v4.test.cjs에 두 옷의 인사 4시점 턱선과 표정 미리보기 변경·복원 검사 추가. node --test tests/avatar-v4.test.cjs 2/2 통과(Edge 1024×720, 600×960, 16조합). 실기기 및 운영 반영 미확인. 전용 걷기 프레임은 별도 작업.
+
+## 2026-12-12 · V4.1 [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796)
+- main a63a94f98404ed8a63dce572a26581df76ee3ee6 / fix/avatar-v4-jaw-anchor-a63a9 / 직전 fa992f7dd2b5ea952ed43429e4ad673b7615ee67. 기존 PR에서 계속 작업. 미병합·미배포.
+- 1차 avatar-v4.html의 공통 머리·몸과 헤어, 눈, 입, 상의, 하의, 신발을 분리. 브라우저 top 이름 충돌로 초기화 실패 후 upperGarment로 수정. Edge 조합 화면에서 치마에 남은 니트와 손 경계 확인.
+- 2차 허리 마스크 수정, tests/avatar-v4.test.cjs에서 4자리 이전과 6자리 저장 복원 및 64개 픽셀 해시 검사. 반바지의 후드 잔상과 단색 치마 허리 확인.
+- 3차 허리 주름과 손, 숏컷 경계 보정. node --test tests/avatar-v4.test.cjs 2/2 통과(Edge 1024×720, 600×960). node check.cjs 임시 렌더 8장 육안 비교. 전체 64개는 자동 구분 검사. 원본 PNG 기반 마스크와 Canvas 공통 도형 사용. 손은 소매에 포함, 전용 걷기 및 실기기 미검증. 다음은 독립 손과 팔 관절 검토.

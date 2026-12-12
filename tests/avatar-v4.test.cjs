@@ -41,34 +41,42 @@ function check() {
   try {
     const expect = (ok,why) => { if (!ok) throw Error(why); };
     const buttons = document.querySelectorAll('.choice');
-    expect(buttons.length === 8,'wardrobe options');
+    expect(buttons.length === 12,'wardrobe options');
     if (!sessionStorage.getItem('restore')) {
-      $('b').click(); buttons[3].click(); $('save').click();
+      localStorage.setItem(key,'1101');
       sessionStorage.setItem('restore','1');
       location.reload();
       return;
     }
-    expect(state.join('') === '1111','restore');
+    if(sessionStorage.getItem('restore')==='1'){
+      expect(state.join('')==='110001','legacy outfit');
+      $('b').click();buttons[3].click();buttons[5].click();buttons[8].click();$('save').click();
+      sessionStorage.setItem('restore','2');location.reload();return;
+    }
+    expect(state.join('')==='111101','restore');
     $('random').click();
-    expect(state.join('') !== '1111','random');
+    expect(state.join('') !== '111101','random');
     $('undo').click();
-    expect(state.join('') === '1111','undo');
+    expect(state.join('') === '111101','undo');
     expect(document.documentElement.scrollWidth <= innerWidth,'horizontal overflow');
     for (const [part, variants] of Object.entries(boxes)) {
       for (const [x,y,w,h] of variants)
         expect(x>=0 && y>=0 && w>0 && h>0 && x+w<=atlas.width && y+h<=atlas.height,part+' crop');
     }
+    paused=true;
     const outputs = new Set();
-    for (let i=0;i<16;i++) {
-      for (let j=0;j<4;j++) buttons[2*j+((i>>j)&1)].click();
+    for (let i=0;i<64;i++) {
+      for (let j=0;j<6;j++) buttons[2*j+((i>>j)&1)].click();
       paint(1500);
       const pixels=hero.getContext('2d').getImageData(0,0,hero.width,hero.height).data;
       for (const y of [0,hero.height-1]) {
         for (let x=0;x<hero.width;x++) expect(pixels[4*(y*hero.width+x)+3]===0,'vertical clipping');
       }
-      outputs.add(hero.toDataURL());
+      let hash=2166136261;
+      for(const pixel of new Uint32Array(pixels.buffer))hash=Math.imul(hash^pixel,16777619);
+      outputs.add(hash);
     }
-    expect(outputs.size===16,'distinct outfits');
+    expect(outputs.size===64,'distinct outfits');
     const face = () => buttons[3].firstChild.toDataURL();
     const longHair = face();
     buttons[0].click();
@@ -77,7 +85,7 @@ function check() {
     expect(face()===longHair,'restore expression preview');
     paused=true;
     for(const shirt of [0,1]){
-      state=[1,0,shirt,shirt];
+      state=[1,0,0,shirt,shirt,shirt];
       action='bow';start=0;
       for(const time of [0,238,475,712]){
         paint(time);
