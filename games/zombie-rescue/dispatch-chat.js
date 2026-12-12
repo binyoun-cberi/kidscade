@@ -38,7 +38,7 @@ const DispatchChat = (function dispatchChat(){
    if(profile)return profile;
    if(roster.length>=names.length)return null;
    const index=(nextName+roster.length)%names.length;
-   profile={name:names[index],style:index%styles.length,agent,last:agent.kind,request:null,spoke:false};
+   profile={name:names[index],style:index%styles.length,agent,last:agent.kind,request:null,spoke:false,recoveryAt:null,lastRecovery:-Infinity,lastRequest:-Infinity};
    roster.push(profile);used.add(agent);return profile;
   }
   function snapshot(){
@@ -66,12 +66,18 @@ const DispatchChat = (function dispatchChat(){
    const out=[];if(state.phase==="plan")return out;
    const t=state.time;
    for(const p of roster){
-    const kind=p.agent.kind;if(kind===p.last)continue;
-    if(kind==="safe"&&p.spoke){out.push(say(p,"safe",null,false,p.request?.id||null));p.request=null}
-    else if(kind==="aboard"&&p.spoke){out.push(say(p,"boarded",null,false,p.request?.id||null));p.request=null}
-    else if(kind==="z"){p.request=null;if(pending?.source===p)pending=null}
-    else if(kind==="c"&&p.spoke){if(p.last==="z")out.push(say(p,"recovered"));else if(p.last==="aboard")out.push(say(p,"resumed",point(p.agent)))}
-    p.last=kind;
+    const kind=p.agent.kind;
+    if(kind!==p.last){
+      if(kind==="safe"&&p.spoke){out.push(say(p,"safe",null,false,p.request?.id||null));p.request=null;p.recoveryAt=null}
+      else if(kind==="aboard"&&p.spoke){out.push(say(p,"boarded",null,false,p.request?.id||null));p.request=null;p.recoveryAt=null}
+      else if(kind==="z"){p.request=null;p.recoveryAt=null;if(pending?.source===p)pending=null}
+      else if(kind==="c"&&p.spoke){if(p.last==="z")p.recoveryAt=t;else if(p.last==="aboard")out.push(say(p,"resumed",point(p.agent)))}
+      p.last=kind;
+    }
+    if(kind==="c"&&p.recoveryAt!==null&&t-p.recoveryAt>=5){
+      if(t-p.lastRecovery>=25){out.push(say(p,"recovered"));p.lastRecovery=t}
+      p.recoveryAt=null;
+    }
    }
    if(state.phase==="end"){
     if(!finished){finished=true;const existing=roster.find(p=>p.agent.kind==="safe");const a=state.agents.find(a=>a.kind==="safe"&&!used.has(a));const p=existing||(a?bind(a):null);if(p&&!out.some(m=>m.speaker===p.name))out.push(say(p,"end"))}
@@ -92,7 +98,7 @@ const DispatchChat = (function dispatchChat(){
    const samples=[];const stride=Math.max(1,Math.floor(s.citizens.length/80)),start=Math.floor(random()*stride);
    for(let i=start;i<s.citizens.length&&samples.length<100;i+=stride){const item=s.citizens[i];if(!used.has(item.a)&&roster.length>=names.length)continue;samples.push({...item,risk:s.danger(item.p)})}
    for(const p of roster)if(p.agent.kind==="c"){const q=point(p.agent);if(inMap(q)&&!samples.some(x=>x.a===p.agent))samples.push({a:p.agent,p:q,risk:s.danger(q)})}
-   const threatened=samples.filter(x=>x.risk>=3&&!roster.some(p=>p.agent===x.a&&p.request));
+   const threatened=samples.filter(x=>x.risk>=3&&!roster.some(p=>p.agent===x.a&&(p.request||t-p.lastRequest<18)));
    const visible=samples.filter(x=>x.risk>0),calm=samples.filter(x=>!x.risk);
    let target,key;
    if(threatened.length&&active().length<3){target=select(threatened);key="worry"}
@@ -103,7 +109,7 @@ const DispatchChat = (function dispatchChat(){
    if(!target)return out;
    const p=bind(target.a);if(!p)return out;p.spoke=true;
    if(key==="worry"){
-    p.request={id:++requestSeq,time:t};pending={source:p,id:p.request.id,time:t};
+    p.request={id:++requestSeq,time:t};p.lastRequest=t;pending={source:p,id:p.request.id,time:t};
     const msg=say(p,key,target.p,true);msg.requestId=p.request.id;out.push(msg);
    }else out.push(say(p,key,target.p));
    return out;
