@@ -19,6 +19,7 @@ check(new Set(QUESTION_BANK.map(keyFor)).size===811,'keys');
 for(const q of QUESTION_BANK){
  check(q.c&&q.w&&q.c!==q.w&&q.explain,'data');
  if(q.prompt){
+  check(!q.prompt.includes(q.c)&&!q.prompt.includes(q.w),'prompt leak');
   const tail=q.prompt.split('~')[1],final=(q.c.at(-1).charCodeAt(0)-44032)%28;
   check(q.prompt.split('~').length===2&&!(final?/^[가를는]/:/^[이을은]/).test(tail),q.prompt);
  }
