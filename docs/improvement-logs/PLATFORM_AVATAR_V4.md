@@ -19,4 +19,4 @@
 - 기준 main a63a94f98404ed8a63dce572a26581df76ee3ee6 / fix/retire-student-chibi-a63a9 · 부분 검증 · 미병합·미배포.
 - 학생/비로그인에게 3D 탭·프로필을 숨기고 직접 account/preview 진입 및 모드 메시지를 차단. 교사 개인 Chibi와 전역 관리자 제작실 보존; 중복 픽셀 내부 3D 바로가기 제거. 기존 학생 Chibi는 서버 동기화 시 기존 값만 보존하고 새 값은 받지 않음. 게임 모델/GLB 및 2D 저장/구매 변경 없음.
 - 구문 검사 래퍼에서 import.meta 및 shebang 처리 오류를 보정 후 V8 Function 구문 6개 및 역할·보존·UI 정적/모의 13조건 통과. Node 회귀 및 Chrome 학생 차단/교사 의상 검사를 추가했으나 실제 브라우저/CI 미실행. #797은 별도 V4 스택으로 이 변경을 병합 후 반영해야 함.
-- 다음: PR CI 확인, 실제 학생/교사 전환, 기존 저장 데이터 및 게임 확인. PR 링크 후속 기록.
+- 다음: PR CI 확인, 실제 학생/교사 전환, 기존 저장 데이터 및 게임 확인. [PR #798](https://github.com/binyoun-cberi/kidscade/pull/798) · main 직접 병합/배포 없음.
