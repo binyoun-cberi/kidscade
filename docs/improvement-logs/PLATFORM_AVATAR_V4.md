@@ -1,6 +1,6 @@
 # 새싹 옷장 V4
 
-현재 상태 · [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796) V4.1 64조합 및 독립 손목. 다음은 팔꿈치와 태블릿 확인.
+현재 상태 · [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796) V4.1 주먹 고정, 두상과 발목 경계 보정. 다음은 태블릿 확인.
 
 2026-12-12 · 공통 기능 · 기존 V4 로그 없음 · 부분 검증
 - 기준 main 7ac180435c3e76c5a3601808c779f92dc1688d70 / feature/pixel-v4-fitting-room-7ac18 / [PR #794](https://github.com/binyoun-cberi/kidscade/pull/794)
@@ -34,3 +34,9 @@
 - 1차 avatar-v4.html에 양손과 옷별 손목, 화면 오른팔 손 흔들기 추가. Edge에서 긴 머리가 손을 덮고 몸 옆에 피부색 선이 보임.
 - 2차 들어 올린 팔을 앞에 합성. 확대 확인 후 몸 너비와 소맷단, 반바지 경계 조정.
 - 3차 node hands.cjs 및 node screen.cjs 임시 Edge 캡처로 인사·점프·손목 양 끝 8장과 기본 화면 육안 확인. node --test tests/avatar-v4.test.cjs 2/2 통과. 64조합, 두 상의의 손목 변화와 반대 손 유지, 오른쪽 잘림 및 복귀 검사. 실기기 및 연속 재생 육안 평가는 미실시. 다음은 팔꿈치 굽힘과 손 펼침 중간 자세.
+
+## 2026-12-12 · 두상과 신발 연결 [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796)
+- main a63a94f98404ed8a63dce572a26581df76ee3ee6 / fix/avatar-v4-jaw-anchor-a63a9 @ 96e79636ca280f6df9150734ff447f30bb79b322. 미병합·미배포.
+- 1차 첨부 WebP 열람 실패로 동일 버전 Edge를 확대해 숏컷 귀 위 빈틈과 로퍼의 빈 입구 확인. avatar-v4.html에서 옆머리와 두상 경계 수정, 주먹 고정 및 양말과 신발 앞뒤 합성.
+- 2차 확대 시 양말 옆에 남은 외곽선 정리. 3차 다리 길이에 맞춰 양말 위쪽 위치를 계산. node hands.cjs 임시 렌더로 인사·점프·손 흔들기 8장 확인.
+- tests/avatar-v4.test.cjs에 양쪽 관자놀이와 발목의 세 시점 불투명도 검사 추가. node --test tests/avatar-v4.test.cjs 2/2 통과. 자동 검사는 지정 지점에 한정. 헤어 관성과 새 관절은 제외. 다음은 태블릿에서 접합부 확인 후 팔꿈치 필요성 검토.

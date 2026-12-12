@@ -113,6 +113,26 @@ function check() {
       }
       expect(!action,'wave completes');
     }
+    for(const style of [0,1]){
+      state=[style,0,0,style,style,style];
+      action='bow';start=0;
+      for(const time of [0,238,475]){
+        paint(time);
+        const pixels=ctx.getImageData(0,0,688,1080).data;
+        const solid=(x,y)=>pixels[4*(Math.round(y)*688+Math.round(x))+3]>220;
+        for(const x of [292,396]){
+          for(let y=910;y<1020;y++)expect(solid(x,y),'ankle gap '+style+' '+time);
+        }
+        const bend=pose(time).bow;
+        for(const dx of [-112,117]){
+          const angle=-.21*bend;
+          for(let dy=-135;dy<=-74;dy+=2){
+            expect(solid(344-30*bend+dx*Math.cos(angle)-dy*Math.sin(angle),
+              610+27*bend+dx*Math.sin(angle)+dy*Math.cos(angle)),'hair gap '+style+' '+time);
+          }
+        }
+      }
+    }
     const frames = new Set();
     $('a').click();
     paint(1500);
