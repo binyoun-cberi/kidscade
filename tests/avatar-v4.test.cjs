@@ -1,0 +1,104 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const {spawnSync} = require('node:child_process');
+const {pathToFileURL} = require('node:url');
+const root = path.resolve(__dirname,'..');
+const page = 'avatar-v4.html';
+const sprite = 'assets/avatar-v4/seed-pair.png';
+const html = fs.readFileSync(path.join(root,page),'utf8');
+const png = fs.readFileSync(path.join(root,sprite));
+const win = process.platform === 'win32';
+const chrome = process.env.CHROME_BIN || (win ?
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' : 'google-chrome');
+
+test('V4 standalone assets and published paths', () => {
+  assert.ok(html.includes(sprite));
+  assert.equal(png.readUInt32BE(16),1024);
+  assert.equal(png.readUInt32BE(20),1536);
+  assert.equal(png[25],6,'expected RGBA');
+  // Check all catalog and image entries, including newly added unused parts.
+  const assetRoot = path.join(root,'assets/avatar-v4');
+  for (const rel of fs.readdirSync(assetRoot,{recursive:true})) {
+    const file = path.join(assetRoot,rel);
+    if (fs.statSync(file).isDirectory()) continue;
+    const bytes = fs.readFileSync(file);
+    if (/\.json$/i.test(rel)) JSON.parse(bytes.toString('utf8'));
+    if (/\.png$/i.test(rel)) assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a',rel);
+    if (/\.webp$/i.test(rel)) assert.equal(bytes.toString('ascii',8,12),'WEBP',rel);
+  }
+  if (process.env.GITHUB_ACTIONS) {
+    assert.ok(fs.readFileSync(path.join(root,'dist',page),'utf8').includes(sprite));
+    assert.ok(fs.readFileSync(path.join(root,'dist',sprite)).equals(png));
+  }
+});
+
+// Execute only in the disposable preview document. Never use a live account.
+function check() {
+  try {
+    const expect = (ok,why) => { if (!ok) throw Error(why); };
+    const buttons = document.querySelectorAll('.choice');
+    expect(buttons.length === 8,'wardrobe options');
+    if (!sessionStorage.getItem('restore')) {
+      $('b').click(); buttons[3].click(); $('save').click();
+      sessionStorage.setItem('restore','1');
+      location.reload();
+      return;
+    }
+    expect(state.join('') === '1111','restore');
+    $('random').click();
+    expect(state.join('') !== '1111','random');
+    $('undo').click();
+    expect(state.join('') === '1111','undo');
+    expect(document.documentElement.scrollWidth <= innerWidth,'horizontal overflow');
+    for (const [part, variants] of Object.entries(boxes)) {
+      for (const [x,y,w,h] of variants)
+        expect(x>=0 && y>=0 && w>0 && h>0 && x+w<=atlas.width && y+h<=atlas.height,part+' crop');
+    }
+    const outputs = new Set();
+    for (let i=0;i<16;i++) {
+      for (let j=0;j<4;j++) buttons[2*j+((i>>j)&1)].click();
+      paint(1500);
+      const pixels=hero.getContext('2d').getImageData(0,0,hero.width,hero.height).data;
+      for (const y of [0,hero.height-1]) {
+        for (let x=0;x<hero.width;x++) expect(pixels[4*(y*hero.width+x)+3]===0,'vertical clipping');
+      }
+      outputs.add(hero.toDataURL());
+    }
+    expect(outputs.size===16,'distinct outfits');
+    const frames = new Set();
+    $('a').click();
+    paint(1500);
+    frames.add(hero.toDataURL());
+    for (const id of ['jump','bow','wink']) {
+      $(id).click(); paint(start + 310);
+      frames.add(hero.toDataURL());
+    }
+    expect(frames.size===4,'motion frames');
+    document.title='V4_PASS';
+  } catch (e) { document.title='V4_FAIL '+e.message; }
+}
+
+test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:90000}, () => {
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'kc-v4-'));
+  try {
+    const file=path.join(tmp,'avatar-v4.html');
+    // A file: canvas needs an embedded image to stay origin-clean.
+    fs.writeFileSync(file,html.replace(sprite,'data:image/png;base64,'+png.toString('base64'))
+      + '<script>addEventListener("load",'+check.toString()+')</script>');
+    for (const size of ['1024,720','600,960']) {
+      const result=spawnSync(chrome,['--headless=new','--no-first-run','--disable-gpu',
+        '--disable-background-networking',...(win?['--disable-crashpad-for-testing']:[]),
+        '--user-data-dir='+path.join(tmp,size.replace(',','-')),'--window-size='+size,
+        '--virtual-time-budget=3000','--dump-dom',pathToFileURL(file).href],
+        {encoding:'utf8',windowsHide:true,timeout:40000,maxBuffer:12*1024*1024});
+      if (result.error) throw result.error;
+      assert.equal(result.status,0,result.stderr.slice(-500));
+      const title=result.stdout.match(/<title>([^<]*)<\/title>/)?.[1];
+      assert.equal(title,'V4_PASS',size+' '+title);
+    }
+  } finally { fs.rmSync(tmp,{force:true,recursive:true,maxRetries:4,retryDelay:150}); }
+});

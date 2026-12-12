@@ -5,6 +5,7 @@ const { spawnSync } = require('node:child_process');
 
 const TEST_FILES = [
   "tests/ci-scope.test.cjs",
+  "tests/avatar-v4.test.cjs",
   "tests/swipe-spelling.test.cjs",
   "tests/deploy-freshness.test.cjs",
   "tests/another-earth-event-focus.test.mjs",
@@ -298,8 +299,12 @@ const TEST_FILES = [
   "tests/main-architecture.test.cjs"
 ];
 
-const {plan,changes} = require('./ci-scope.cjs');
-const scope = plan(process.argv.includes('--pr') ? changes() : null, TEST_FILES);
+const {plan,changes,deploymentChanges} = require('./ci-scope.cjs');
+const changed = process.argv.includes('--pr') ? changes()
+  : process.argv.includes('--deploy') ? deploymentChanges()
+  : process.argv.includes('--v4') && !process.env.CI ? ['avatar-v4.html'] : null;
+const scope = plan(changed, TEST_FILES);
+console.log('Regression scope:',scope.full?'full':'targeted',scope.files.length,'of',TEST_FILES.length);
 if (process.argv.includes('--plan')) {
   const outputs = ['full='+scope.full, 'browser='+Boolean(scope.audits.length),
     ...scope.audits.map(key => key+'=true')];
