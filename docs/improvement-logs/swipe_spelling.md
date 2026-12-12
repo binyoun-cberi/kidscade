@@ -1,7 +1,7 @@
 # 마춤뻡 뀌주 — 개선 이력
 
 - 게임 ID `swipe_spelling` · 2026-12-12
-- 기준 main에서 분기한 `fix/swipe-spelling-context-1212` · 코드 및 테스트 9ff8074
+- 기준 main에서 분기한 `fix/swipe-spelling-context-1212` · 코드 및 테스트 c0fae04
 - [PR #790](https://github.com/binyoun-cberi/kidscade/pull/790) · 부분 검증 · 미병합 · 미배포
 - 기존 로그 없음. 사용자 요청은 앞선 UI, 난이도, 문항 및 플레이 평가에서 드러난 문제 해결.
 
@@ -18,3 +18,10 @@
 3. Edge headless --dump-dom 자동 진행 및 synthetic pointer 이벤트로 선택을 확인했다. 1000×676에서 해설 화면 높이가 704px라 여백 조정 후 676px로 재확인했다. --screenshot으로 정답 화면을 확인했다. 실제 학생 플레이 및 전체 CI 미확인.
 
 기존 자산과 저장소를 재사용했다. 서버, 배포, 유료 API, 키, 학생 기록에는 접근하거나 변경하지 않았다.
+
+### 2026-12-12 디자인 수정 · [PR #790](https://github.com/binyoun-cberi/kidscade/pull/790)
+
+요청은 획일적인 디자인 개선과 질문의 정답 노출 확인. 브랜치 fix/swipe-spelling-context-1212, 미병합·미배포.
+1. 마춤뻡 뀌주.html의 세 화면을 공책, 직접 그린 SVG 연필, 교정 표시로 통일했다. Edge --screenshot으로 시작, 빈칸, 결과 화면을 확인했다. 좁은 화면은 510px 창으로 확인했다.
+2. data/spelling-quiz-expanded.js의 날짜 문항을 소풍 예시로 변경했다. tests/swipe-spelling.test.cjs에 보기 문자열 누출 검사를 추가했다. Edge --dump-dom에서 문맥 360개 모두 선택 전 질문에 두 보기가 없고 선택 후 완성 문장이 맞는지 확인했다.
+3. 채점 전후 화면에서 보기 위치 변화와 두 번 출력된 화살표를 발견했다. 해설 공간을 확보하고 중복 기호를 지웠다. 1024×768 전후 캡처 및 node --test sw12_test.cjs (로컬 파일 경로 치환) 1/1 통과. 실기기와 전체 CI는 미확인. 다음은 긴 문장과 실제 손가락 스와이프 확인.
