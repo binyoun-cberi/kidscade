@@ -4,6 +4,8 @@
 const { spawnSync } = require('node:child_process');
 
 const TEST_FILES = [
+  "tests/ci-scope.test.cjs",
+  "tests/swipe-spelling.test.cjs",
   "tests/deploy-freshness.test.cjs",
   "tests/another-earth-event-focus.test.mjs",
   "tests/matter-playground.test.cjs",
@@ -296,6 +298,15 @@ const TEST_FILES = [
   "tests/main-architecture.test.cjs"
 ];
 
+const {plan,changes} = require('./ci-scope.cjs');
+const scope = plan(process.argv.includes('--pr') ? changes() : null, TEST_FILES);
+if (process.argv.includes('--plan')) {
+  const outputs = ['full='+scope.full, 'browser='+Boolean(scope.audits.length),
+    ...scope.audits.map(key => key+'=true')];
+  console.log('Node tests:', scope.files.length, '/', TEST_FILES.length, outputs.join(' '));
+  if (process.env.GITHUB_OUTPUT) require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT,outputs.join('\n')+'\n');
+  process.exit(0);
+}
 const results = [];
 
 function run(label, command, args) {
@@ -321,18 +332,19 @@ const ISOLATED_TEST_FILES = [
 for (const file of ISOLATED_TEST_FILES) {
   if (!TEST_FILES.includes(file)) throw new Error(`Missing required isolated test: ${file}`);
 }
-const PARALLEL_TEST_FILES = TEST_FILES.filter(file => !ISOLATED_TEST_FILES.includes(file));
+const isolated = ISOLATED_TEST_FILES.filter(file => scope.files.includes(file));
+const PARALLEL_TEST_FILES = scope.files.filter(file => !ISOLATED_TEST_FILES.includes(file));
 
-run(
+if (PARALLEL_TEST_FILES.length) run(
   'Kidscade regression tests',
   process.execPath,
   ['--test', '--test-timeout=120000', '--test-concurrency=4', ...PARALLEL_TEST_FILES]
 );
 
-run(
+if (isolated.length) run(
   'Browser and simulation regression tests (isolated)',
   process.execPath,
-  ['--test', '--test-timeout=240000', '--test-concurrency=1', ...ISOLATED_TEST_FILES]
+  ['--test', '--test-timeout=240000', '--test-concurrency=1', ...isolated]
 );
 
 run(
