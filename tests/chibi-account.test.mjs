@@ -7,7 +7,7 @@ import {
  CHIBI_ACCOUNT_CATALOG,CHIBI_ACCOUNT_DEFAULTS,
  sanitizeChibiAccountAvatar,isChibiAccountClothed
 } from '../chibi/account-avatar-policy.mjs';
-import {sanitizeSyncState} from '../worker/accounts.mjs';
+import {sanitizeSyncState,sanitizeStudentSyncState} from '../worker/accounts.mjs';
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=p=>fs.readFileSync(path.join(ROOT,p),'utf8');
@@ -58,13 +58,15 @@ test('allowed tops and bottoms remain varied for both account body shapes',()=>{
   assert.ok(isChibiAccountClothed(spec));
  }
 });
-test('UI uses same strict policy and does not replace the existing pixel avatar',()=>{
+test('teacher UI uses strict policy while students cannot open personal Chibi',()=>{
  const studio=read('teacher/character-3d-studio.js');
  const html=read('teacher/character-3d-studio.html');
  const account=read('account-client.js');
  const entry=read('app/features/avatar/chibi-account-entry.js');
  const index=read('index_base.html');
  assert.match(studio,/function enforceAccountOutfit\(\)/);
+ assert.match(studio,/if\(data\.account\.role!=='teacher'\)/);
+ assert.match(entry,/a\?\.role==='teacher'\?a:null/);
  assert.match(studio,/function saveAccountAvatar\(\)/);
  assert.match(studio,/if\(accountStudio&&!input.checked/);
  assert.match(studio,/if\(accountPreview\)/);
@@ -78,7 +80,7 @@ test('UI uses same strict policy and does not replace the existing pixel avatar'
  assert.match(index,/id="avatar-plaza-preview"/);
 });
 
-test('2D and 3D account atelier modes coexist in one overlay without overwriting pixel state',()=>{
+test('teacher Chibi access does not expose student buttons or overwrite pixel state',()=>{
   const pixel=read('avatar-studio.html');
   const integration=read('avatar-integration.js');
   const studio=read('teacher/character-3d-studio.html');
@@ -86,15 +88,18 @@ test('2D and 3D account atelier modes coexist in one overlay without overwriting
   const account=read('app/features/avatar/chibi-account-entry.js');
   const css=read('chibi/account-studio.css');
   const lazyBoot=read('avatar-preview-boot-fix.js');
-  assert.match(pixel,/id="switchToChibi"/);
-  assert.match(pixel,/kidscade:avatar-switch-mode/);
+  assert.doesNotMatch(pixel,/id="switchToChibi"/);
+  assert.doesNotMatch(pixel,/character-3d-studio\.html\?mode=account/);
   assert.match(studio,/class="kc3d-mode-nav"/);
   assert.match(studio,/data-kc3d-switch-2d/);
   assert.match(integration,/function changeStudioMode\(mode\)/);
   assert.match(integration,/data-kc-avatar-mode="2d"/);
   assert.match(integration,/data-kc-avatar-mode="3d"/);
   assert.match(integration,/window\.KidscadeAvatarStudio = Object\.freeze/);
-  assert.match(integration,/if \(mode === '3d' && !window\.KidscadeAccount\?\.account\)/);
+  assert.match(integration,/if \(mode === '3d' && !canUseChibi\(\)\) return false/);
+  assert.match(integration,/account\?\.role === 'teacher'/);
+  assert.match(integration,/data-kc-avatar-mode="3d"[^>]*hidden/);
+  assert.match(integration,/kidscade:account-changed', syncChibiAccess/);
   assert.match(integration,/if \(activeStudioMode === '2d'\) snapshotFromStudio\(\)/);
   assert.match(three,/function prepareAccountStudioLayout\(\)/);
   assert.match(three,/const showTiles=\(accountStudio&&!accountPreview\)\|\|/);
@@ -111,4 +116,13 @@ test('2D and 3D account atelier modes coexist in one overlay without overwriting
   assert.match(pixel,/id="avatarCanvas"/);
   assert.match(pixel,/avatar-pixel-studio\.js/);
   assert.doesNotMatch(integration,/localStorage\.removeItem\(PIXEL_STATE_KEY\)/);
+});
+
+test('student sync preserves archived Chibi but refuses new or replacement Chibi',()=>{
+ const archived=sanitizeChibiAccountAvatar({bodyFit:'female'});
+ const attempted={bodyFit:'male'};
+ assert.equal(sanitizeStudentSyncState({chibiAvatar:attempted,seeds:27},{}).chibiAvatar,null);
+ assert.deepEqual(sanitizeStudentSyncState({chibiAvatar:attempted,seeds:27},{chibiAvatar:archived}).chibiAvatar,archived);
+ assert.deepEqual(sanitizeStudentSyncState({seeds:27},{chibiAvatar:archived}).chibiAvatar,archived);
+ assert.equal(sanitizeStudentSyncState({seeds:27},{chibiAvatar:archived}).seeds,27);
 });
