@@ -189,10 +189,10 @@
 
   const LIVE_RULES = Object.freeze({
     low_parabola_battle: {
-      mastery:{event:'result',field:'scope',op:'eq',value:'campaign'}
+      mastery:{event:'result',field:'scope',op:'eq',value:'campaign',where:{status:'completed',outcome:'clear'}}
     },
     language_word_siege: {
-      mastery:{event:'result',field:'outcome',op:'eq',value:'clear'}
+      mastery:{event:'result',field:'outcome',op:'eq',value:'clear',where:{scope:'run',status:'completed'}}
     },
     hanja_sichuan: {
       mastery:{event:'result',field:'maxCombo',op:'gte',value:10},
