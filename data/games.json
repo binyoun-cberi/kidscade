@@ -60,7 +60,7 @@
       "id": "hell_departure",
       "addedAt": "2026-12-02T00:00:00+09:00",
       "title": "지옥출발",
-      "href": "games/hell-departure/index.html",
+      "href": "games/hell-departure/index.html?v=2",
       "category": "trivia",
       "age": "high",
       "ages": [
@@ -544,7 +544,7 @@
       "id": "openmon_expedition",
       "addedAt": "2026-10-10T00:16:00+09:00",
       "title": "키즈몬",
-      "href": "games/openmon-expedition/index.html",
+      "href": "games/openmon-expedition/index.html?v=2",
       "category": "math",
       "age": "high",
       "ages": [
@@ -939,7 +939,7 @@
       "id": "high_code_quest",
       "addedAt": "2026-09-26T07:25:52+09:00",
       "title": "버그월드: 코드 원정대",
-      "href": "games/high_code_quest/index.html?v=8",
+      "href": "games/high_code_quest/index.html?v=9",
       "category": "trivia",
       "age": "high",
       "icon": "🤖",
@@ -2028,7 +2028,7 @@
     {
       "id": "trivia_drift_survival",
       "title": "표류생존기",
-      "href": "games/high_drift_survival/index.html",
+      "href": "games/high_drift_survival/index.html?v=4",
       "category": "trivia",
       "age": "high",
       "icon": "🧭",
