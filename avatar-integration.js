@@ -146,14 +146,14 @@
   function v4Code() {
     try {
       const code=localStorage.getItem(V4_CODE_KEY);
-      return typeof code==='string'&&/^[0-9a-f]{9}$/.test(code)?code:'';
-    } catch (_) { return ''; }
+      return typeof code==='string'&&/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(code)?code:'000000000';
+    } catch (_) { return '000000000'; }
   }
   const v4Version=code=>'pixel-v4.3:'+code;
   const v4Shop=Object.freeze({
     version:'pixel-v4.3',
     getPreviewDataURL:()=>window.KidscadeAvatarV4?.frame(v4Code(),'stand',0)||'',
-    renderPreviewFrame:(mode,time)=>window.KidscadeAvatarV4?.frame(v4Code(),mode,time)||''
+    renderPreviewFrame:(mode,time,options)=>window.KidscadeAvatarV4?.frame(v4Code(),mode,time,options)||''
   });
   async function refreshV4Preview() {
     const code=v4Code(),runtime=window.KidscadeAvatarV4;
@@ -180,7 +180,7 @@
     }catch(_){return ''}
   }
   function ownedSummary() {
-    return v4Code()?'새싹 옷장 V4.3 · 141종':'학교 탐험가 · v3 파츠';
+    return v4Code()?'새싹 옷장 V4.5 · 180종':'학교 탐험가 · v3 파츠';
   }
 
   function equippedSummary() {
@@ -682,7 +682,7 @@
     }
     if (activeStudioMode === 'v4' && event.data?.type === 'kidscade:avatar-v4-save') {
       const code=event.data.code,source=event.source;
-      if(typeof code!=='string'||!/^[0-9a-f]{9}$/.test(code)||!overlay?.classList.contains('open'))return;
+      if(typeof code!=='string'||!/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(code)||!overlay?.classList.contains('open'))return;
       const runtime=window.KidscadeAvatarV4;
       const identity=()=>{const a=window.KidscadeAccount?.account;return a?a.role+':'+a.loginId:''};
       const owner=identity();

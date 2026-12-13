@@ -188,10 +188,13 @@ test('student sessions renew lazily and account sync is deduplicated across open
 
 
 
-test('V4 account state accepts only nine lowercase hex slots and leaves legacy data intact', () => {
+test('V4 account state checks legacy and extended slot bounds and leaves legacy data intact', () => {
   const input={avatarV4:'0123456af',avatarInventory:['hat_1'],avatarEquipped:{hair:'hair_1'},seeds:123};
   const state=sanitizeSyncState(input);
   assert.equal(state.avatarV4,'0123456af');
+  const extended='xnnfnfnfff7';
+  assert.equal(sanitizeSyncState({avatarV4:extended}).avatarV4,extended);
+  for(const avatarV4 of ['xnnfnfnfff8','xnnnnfnfff7','xoofofofff7'])assert.equal(sanitizeSyncState({avatarV4}).avatarV4,null);
   assert.deepEqual(state.avatarInventory,['hat_1']);
   assert.deepEqual(state.avatarEquipped,{hair:'hair_1'});
   assert.equal(state.seeds,123);

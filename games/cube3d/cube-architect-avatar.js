@@ -133,7 +133,7 @@ function animate(root,time,moving,onGround=true,motion='ground',action=null,comb
     rig.lastMode=mode;
     const api=avatarApi();
     let src='';
-    try{src=api?.renderPreviewFrame?.(mode,frameTime,{combatGear:combatGear||null})||''}catch(_){}
+    try{src=api?.renderPreviewFrame?.(mode,frameTime,{combatGear:combatGear||null,elapsed:!!actionMode})||''}catch(_){}
     if(!src)src=storedPreview();
     setSource(rig,src);
   }

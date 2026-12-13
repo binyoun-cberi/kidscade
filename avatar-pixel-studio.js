@@ -1777,7 +1777,7 @@ function publish(showToast=false){
     state=payload;
     localStorage.setItem(STATE_KEY,JSON.stringify(payload));
     const data=previewData();
-    if(data&&!/^[0-9a-f]{9}$/.test(localStorage.getItem('kidscade_avatar_v4')||'')){
+    if(data&&!localStorage.getItem(PREVIEW_VERSION_KEY)?.startsWith('pixel-v4.3:')&&!/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(localStorage.getItem('kidscade_avatar_v4')||'')){
       localStorage.setItem(PREVIEW_KEY,data);
       localStorage.setItem(PREVIEW_VERSION_KEY,PREVIEW_VERSION);
     }
