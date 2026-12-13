@@ -146,8 +146,8 @@
   function v4Code() {
     try {
       const code=localStorage.getItem(V4_CODE_KEY);
-      return typeof code==='string'&&/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(code)?code:'';
-    } catch (_) { return ''; }
+      return typeof code==='string'&&/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(code)?code:'000000000';
+    } catch (_) { return '000000000'; }
   }
   const v4Version=code=>'pixel-v4.3:'+code;
   const v4Shop=Object.freeze({
@@ -180,7 +180,7 @@
     }catch(_){return ''}
   }
   function ownedSummary() {
-    return v4Code()?'새싹 옷장 V4.3 · 141종':'학교 탐험가 · v3 파츠';
+    return v4Code()?'새싹 옷장 V4.5 · 180종':'학교 탐험가 · v3 파츠';
   }
 
   function equippedSummary() {

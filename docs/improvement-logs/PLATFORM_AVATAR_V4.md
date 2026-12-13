@@ -1,6 +1,11 @@
 # 새싹 옷장 V4
 
-현재 상태 · [PR #799](https://github.com/binyoun-cberi/kidscade/pull/799) · #797 후속 V4.5 180종 10부위 및 게임 동작. 다음은 게임과 실기기 착용 확인.
+2026-12-13 · [#797](https://github.com/binyoun-cberi/kidscade/pull/797) / [#799](https://github.com/binyoun-cberi/kidscade/pull/799) · V4.5 기본 적용 요청
+- 저장 코드가 없거나 잘못됐거나 저장소 접근 실패 시 기본 코드 사용. 구매 기록 변경 없음. 구버전의 V4 미리보기 덮어쓰기 방지.
+- 큐브 건축가의 구형 검사 실패를 elapsed 전달까지 확인하도록 수정. cube-architect-v21, accounts, chibi-account 로컬 24개 통과. 기본값 3건과 저장값 유지 1건 확인.
+- 다음은 실제 태블릿에서 게임 진입과 동작 확인. 이번 변경에서 실플레이 미검증.
+
+이전 상태 · [PR #799](https://github.com/binyoun-cberi/kidscade/pull/799) · #797 후속 V4.5 180종 10부위 및 게임 동작. 다음은 게임과 실기기 착용 확인.
 
 2026-12-12 · 공통 기능 · 기존 V4 로그 없음 · 부분 검증
 - 기준 main 7ac180435c3e76c5a3601808c779f92dc1688d70 / feature/pixel-v4-fitting-room-7ac18 / [PR #794](https://github.com/binyoun-cberi/kidscade/pull/794)
