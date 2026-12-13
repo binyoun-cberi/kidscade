@@ -736,6 +736,8 @@ function succeed(){
   el.cont.textContent=S.level===LEVELS.length-1?"처음부터":"다음 단계";
   el.result.classList.remove("hidden");
   try{
+    window.KidscadeGame?.result?.({scope:"stage",status:"completed",outcome:"clear",stage:S.level+1,stars,endsSession:false});
+    window.KidscadeGame?.milestone?.("bridge_crossing",{stage:S.level+1,uniqueKey:String(S.level+1)});
     window.KidscadeGame?.score?.((S.level+1)*100+stars*10);
     window.KidscadeGame?.sound?.("correct");
   }catch(_){}
