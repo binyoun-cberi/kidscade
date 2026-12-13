@@ -733,6 +733,9 @@ function finishRound(f,hg,ag,replayData){
   var isHome=f.home===state.clubId,myGoals=isHome?hg:ag,oppGoals=isHome?ag:hg;state.lastResult={season:state.season,round:state.round+1,for:myGoals,against:oppGoals,opponent:opponent(f).id,league:leagueLabel()};state.matchHistory.push(clone(state.lastResult));
   if(replayData){replayData.season=state.season;replayData.round=state.round+1;replayData.userClubId=state.clubId;replayData.userSide=isHome?0:1;replayData.opponentId=opponent(f).id;replayData.league=leagueLabel();updateCareer(replayData);state.replays.unshift(replayData);state.replays=state.replays.slice(0,6);}
   settlePlayerCondition(myGoals,oppGoals,replayData);state.round++;state.trainingAvailable=true;state.roster.forEach(function(p){if(state.lineup.indexOf(p.id)<0)p.fitness=clamp((p.fitness||100)+5,0,100);});state.budget+=80;save();updateTop();sdkScore((state.table[state.clubId]?state.table[state.clubId].pts:0)*100+state.season*1000);
+  if(state.round===state.schedule.length&&state.pyramid?.division===1&&rank()===1){
+    try{window.KidscadeGame?.result?.({scope:'campaign',status:'completed',outcome:'win',endsSession:false,division:1,rank:1,season:state.season});}catch(_){}
+  }
 }
 function opponentSetup(o){return clubMatchSetup(o,fixtureSeed(state.clubId,o.id)+'|opponent');}
 
