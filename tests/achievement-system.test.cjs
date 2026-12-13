@@ -315,3 +315,47 @@ test('sports report results only at actual match and title boundaries',()=>{
   run(win,1,1,1);assert.equal(events.length,3);
   assert.equal(events[2].division,1);assert.equal(events[2].rank,1);
 });
+
+
+test('adventure reward candidates require real success and reject partial or failed runs',()=>{
+  const achievements=require('../achievement-state.js');
+  const rewards=require('../app/features/avatar/avatar-achievement-rewards.js');
+  const games=JSON.parse(read('data/games.json')).games;
+  new Function('window','document','CustomEvent','setInterval','clearInterval',read('achievement-catalog.js'))(
+    {KidscadeCatalog:{games},KidscadeGameProfiles:profiles,KidscadeAchievements:achievements},
+    {readyState:'complete',dispatchEvent(){}},function(){},()=>0,()=>{}
+  );
+  const previous=global.localStorage,memory=new Map();
+  global.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value))};
+  const status=gameId=>{
+    const r=rewards.getGameReward(gameId);
+    return rewards.inspect(r.slot,r.option,{achievementState:achievements.loadAchievementState(),definitionFor:achievements.getDefinition}).status;
+  };
+  try{
+    const cases=[
+      ['hell_departure',{scope:'stage',status:'completed',outcome:'clear',stage:30,mode:'normal'},[{stage:29},{mode:'practice'},{mode:'fly'}]],
+      ['high_corn_maze',{scope:'run',status:'completed',outcome:'clear',cleared:true},[{cleared:false}]],
+      ['yi_sun_sin',{scope:'run',status:'completed',outcome:'win'},[{outcome:'loss'}]],
+      ['squid_survival',{scope:'run',status:'completed',outcome:'win',roundsCleared:6,roundsTotal:6},[{roundsCleared:5},{roundsTotal:5}]],
+      ['high_ota_typographic_horror',{scope:'stage',status:'completed',outcome:'clear'},[]],
+      ['high_midnight_diner',{scope:'run',status:'completed',outcome:'win',safeBites:10},[{safeBites:9}]],
+      ['high_folklore_night_guard',{scope:'shift',status:'completed',outcome:'clear',mode:'full'},[{mode:'practice'},{mode:'night5'}]],
+      ['high_haunted_school_exorcist',{scope:'mission',status:'completed',outcome:'clear',seals:8},[{seals:7},{seals:undefined}]],
+      ['trivia_drift_survival',{scope:'campaign',status:'completed',outcome:'clear',ending:'radio'},[{ending:'failed'},{ending:undefined}]],
+      ['high_code_quest',{scope:'stage',status:'completed',outcome:'clear',allCleared:true},[{allCleared:false},{allCleared:'true'}]]
+    ];
+    for(const [gameId,good,bad] of cases){
+      const emit=detail=>achievements.handleGameEvent({event:'result',gameId,...detail});
+      for(const patch of [...bad,{status:'abandoned'},{status:'failed'},{scope:'creation'},{outcome:'fail'}]){
+        emit({...good,...patch});assert.equal(status(gameId),'incomplete',gameId);
+      }
+      emit(good);assert.equal(status(gameId),'candidate',gameId);
+    }
+    const caught=id=>achievements.handleGameEvent({event:'milestone',gameId:'openmon_expedition',name:'monster_caught',uniqueKey:'caught:'+id,id});
+    for(let i=0;i<10;i++)caught('a');
+    assert.equal(status('openmon_expedition'),'incomplete');
+    for(const id of ['b','c','d'])caught(id);
+    assert.equal(status('openmon_expedition'),'incomplete');
+    caught('e');assert.equal(status('openmon_expedition'),'candidate');
+  }finally{if(previous===undefined)delete global.localStorage;else global.localStorage=previous;}
+});
