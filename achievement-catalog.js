@@ -107,7 +107,7 @@
     "high_byeokrando_voyage":["첫 출항","첫 항해를 시작하세요.","대상인","큰 이익을 남기세요.","모든 교역항 방문","모든 주요 항구를 방문하세요."],
     "high_history_timebattle_live":["첫 대결","첫 역사 대결을 완료하세요.","역사 10연승","긴 연승을 달성하세요.","퍼펙트 라운드","한 라운드를 오답 없이 끝내세요."],
     "high_pass_mafia":["첫 밤 생존","첫 게임을 끝까지 생존하세요.","양쪽 역할 승리","서로 다른 역할로 승리하세요.","완벽한 추리","결정적인 추리를 정확히 성공하세요."],
-    "high_seed_volleyball":["첫 승리","첫 배구 경기를 이기세요.","랠리 20","20회 이상 랠리를 이어가세요.","연속 에이스","연속 서브 에이스를 기록하세요."],
+    "high_seed_volleyball":["첫 승리","첫 배구 경기를 이기세요.","CPU 배구 승리","7점제 이상 CPU 경기에서 승리하세요.","연속 에이스","연속 서브 에이스를 기록하세요."],
     "high_seed_baseball":["첫 안타","첫 안타를 기록하세요.","담장 밖으로!","홈런을 기록하세요.","무실점 경기","상대에게 점수를 주지 않고 승리하세요."],
     "high_seed_fc_manager":["첫 승리","첫 경기를 이기세요.","리그 챔피언","리그 정상에 오르세요.","역사 올스타 팀","특별한 선수 조합을 완성하세요."],
     "high_metro_planner":["첫 노선","첫 지하철 노선을 만드세요.","대도시 교통망","큰 교통망을 완성하세요.","정체 없는 도시","혼잡을 최소화한 교통망을 만드세요."],
@@ -188,6 +188,15 @@
   const PILOT_GAME_IDS = new Set(['cube3d','high_micro_evolution','infinite_gugudan']);
 
   const LIVE_RULES = Object.freeze({
+    high_seed_volleyball: {
+      mastery:{event:'result',field:'target',op:'gte',value:7,where:{scope:'match',status:'completed',outcome:'win',mode:'cpu',winner:0}}
+    },
+    high_seed_fc_manager: {
+      mastery:{event:'result',field:'rank',op:'eq',value:1,where:{scope:'campaign',status:'completed',outcome:'win',division:1}}
+    },
+    swipe_spelling: {
+      mastery:{event:'result',field:'correct',op:'gte',value:18,where:{scope:'session',status:'completed',mode:'standard',total:20}}
+    },
     low_parabola_battle: {
       mastery:{event:'result',field:'scope',op:'eq',value:'campaign',where:{status:'completed',outcome:'clear'}}
     },
@@ -256,6 +265,9 @@
   });
 
   const EXTRA_LIVE = Object.freeze({
+    high_bridge_builder:Object.freeze([
+      Object.freeze({slot:'distinct_crossings_20',icon:'🌉',title:'다리 설계 전문가',description:'서로 다른 다리 20개를 건너세요.',metric:'uniqueBridgeCrossings',target:20})
+    ]),
     high_human_history_cards:Object.freeze([
       Object.freeze({slot:'neolithic_settlement',icon:'🌾',title:'생활이 마을이 되다',description:'신석기 정착의 주요 조건을 달성하세요.'}),
       Object.freeze({slot:'bronze_age',icon:'🥉',title:'청동의 시대',description:'청동기 생활 단계에 진입하세요.'}),
@@ -395,6 +407,7 @@
           icon:item.icon || '🏆',
           type:item.type || 'challenge',
           hidden:Boolean(item.hidden),
+          ...(item.metric ? {trigger:'metric',metric:item.metric,target:item.target} : {}),
           enabled:true
         }));
       });
