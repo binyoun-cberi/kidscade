@@ -4,7 +4,7 @@ const vm=require('node:vm');
 test('swipe spelling filters, scoring and review lifecycle',()=>{
  const html=fs.readFileSync('마춤뻡 뀌주.html','utf8');
  const bank=fs.readFileSync('data/spelling-quiz-expanded.js','utf8');
- const nodes=new Map(),data=new Map();
+ const nodes=new Map(),data=new Map(),events=[];
  const document={
   getElementById(id){
    if(!nodes.has(id))nodes.set(id,{style:{},classList:{add(){},remove(){},toggle(){},contains(){return false}},addEventListener(){}});
@@ -45,14 +45,16 @@ for(selectedDifficulty of ['기초','기본','도전','전체']){
 selectedDifficulty=selectedCategory='전체';
 startGame();for(let i=0;i<20;i++){answer(current.answer);next()}
 check(score===925&&rankFor(score)==='세종대왕','score');
+check(events.at(-1).mode==='standard'&&events.at(-1).correct===20&&events.at(-1).total===20,'standard reward payload');
 const q=QUESTION_BANK.find(q=>q.variant===1);
 saveMistakes({[keyFor(q)]:{wrong:1,correct:0}});
 startGame(true);check(queue.length===1,'single');
 answer(current.answer==='left'?'right':'left');next();
 check(current.isRetry,'retry');answer(current.answer);next();
 check(score===0&&recovered===1,'retry score');
+check(events.at(-1).mode==='review'&&events.at(-1).correct===0&&events.at(-1).total===1,'review cannot inflate first answers');
 startGame(true);answer(current.answer);next();
 check(!filteredBank(true).length,'graduation');
 recordMistake(q,false);check(filteredBank(true).length===1,'reopen');
-check(localStorage.getItem(STORE.rank)==='세종대왕','rank');`,{document,setTimeout(){},window:{addEventListener(){}},localStorage});
+check(localStorage.getItem(STORE.rank)==='세종대왕','rank');`,{document,setTimeout(){},window:{addEventListener(){},KidscadeGame:{result:detail=>events.push(detail)}},events,localStorage});
 });
