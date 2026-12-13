@@ -359,3 +359,62 @@ test('adventure reward candidates require real success and reject partial or fai
     caught('e');assert.equal(status('openmon_expedition'),'candidate');
   }finally{if(previous===undefined)delete global.localStorage;else global.localStorage=previous;}
 });
+
+
+test('job and management rewards reject unsuccessful shifts, repeat missions and tutorial missions',()=>{
+  const achievements=require('../achievement-state.js');
+  const rewards=require('../app/features/avatar/avatar-achievement-rewards.js');
+  const games=JSON.parse(read('data/games.json')).games;
+  new Function('window','document','CustomEvent','setInterval','clearInterval',read('achievement-catalog.js'))(
+    {KidscadeCatalog:{games},KidscadeGameProfiles:profiles,KidscadeAchievements:achievements},
+    {readyState:'complete',dispatchEvent(){}},function(){},()=>0,()=>{}
+  );
+  const previous=global.localStorage,memory=new Map();
+  global.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value))};
+  const status=gameId=>{
+    const r=rewards.getGameReward(gameId);
+    return rewards.inspect(r.slot,r.option,{achievementState:achievements.loadAchievementState(),definitionFor:achievements.getDefinition}).status;
+  };
+  try{
+    const cases=[
+      ['high_air_traffic_control',{scope:'shift',status:'completed',outcome:'clear',flights:6,incidents:0},[{flights:5},{incidents:1}]],
+      ['sim_tidy_king',{scope:'mission',status:'completed',outcome:'clear',level:2},[{level:1}]],
+      ['low_juice_maker',{scope:'run',status:'completed',outcome:'clear',orders:5},[{orders:4}]],
+      ['job_internal_medicine',{scope:'shift',status:'completed',patients:6,successful:5},[{patients:5},{successful:4}]],
+      ['job_teacher_classroom',{scope:'campaign',status:'completed',outcome:'clear',examNumber:4,day:8},[{examNumber:3},{day:6}]],
+      ['math_stationery_boss',{scope:'shift',status:'completed',outcome:'clear',accuracy:90},[{accuracy:89}]],
+      ['math_icecream_division',{scope:'shift',status:'completed',outcome:'clear',orders:10},[{orders:9}]],
+      ['alien_sandwich',{scope:'shift',status:'completed',outcome:'clear',orders:8},[{orders:7}]]
+    ];
+    for(const [gameId,good,bad] of cases){
+      const emit=detail=>achievements.handleGameEvent({event:'result',gameId,...detail});
+      for(const patch of [...bad,{status:'abandoned'},{status:'failed'},{scope:'creation'},...(good.outcome?[{outcome:'fail'}]:[])]){
+        emit({...good,...patch});assert.equal(status(gameId),'incomplete',gameId);
+      }
+      emit(good);assert.equal(status(gameId),'candidate',gameId);
+    }
+    const milestone=(gameId,name,detail)=>achievements.handleGameEvent({event:'milestone',gameId,name,...detail});
+    milestone('korean_farm','first_harvest',{});assert.equal(status('korean_farm'),'incomplete');
+    milestone('korean_farm','first_crop_sale',{});assert.equal(status('korean_farm'),'candidate');
+    milestone('job_nail_artist','quality_streak',{combo:2});assert.equal(status('job_nail_artist'),'incomplete');
+    milestone('job_nail_artist','quality_streak',{combo:3});assert.equal(status('job_nail_artist'),'candidate');
+    milestone('high_ecopolis','ecosystem_restored',{restored:89});assert.equal(status('high_ecopolis'),'incomplete');
+    milestone('high_ecopolis','ecosystem_restored',{restored:90});assert.equal(status('high_ecopolis'),'candidate');
+    for(const slot of ['autonomous_village','trust_90']){
+      achievements.handleGameEvent({event:'achievement',gameId:'high_twelve_island',achievementId:'high_twelve_island.'+slot});
+      assert.equal(status('high_twelve_island'),slot==='trust_90'?'candidate':'incomplete');
+    }
+    for(const [gameId,name,keys] of [
+      ['job_police_car','patrol_success',['pursuit','accident','traffic']],
+      ['job_drone_pilot','drone_success',['photo','delivery','course']]
+    ]){
+      for(let i=0;i<10;i++)milestone(gameId,name,{uniqueKey:keys[0]});
+      milestone(gameId,name,{uniqueKey:'tutorial'});
+      milestone(gameId,name,{uniqueKey:'invalid'});
+      milestone(gameId,'unrelated',{uniqueKey:keys[2]});
+      assert.equal(status(gameId),'incomplete');
+      milestone(gameId,name,{uniqueKey:keys[1]});assert.equal(status(gameId),'incomplete');
+      milestone(gameId,name,{uniqueKey:keys[2]});assert.equal(status(gameId),'candidate');
+    }
+  }finally{if(previous===undefined)delete global.localStorage;else global.localStorage=previous;}
+});
