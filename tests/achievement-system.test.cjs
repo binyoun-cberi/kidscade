@@ -419,3 +419,35 @@ test('job and management rewards reject unsuccessful shifts, repeat missions and
     }
   }finally{if(previous===undefined)delete global.localStorage;else global.localStorage=previous;}
 });
+
+
+test('restaurant and management rewards require successful thresholds, not practice or incomplete runs',()=>{
+  const achievements=require('../achievement-state.js');
+  const rewards=require('../app/features/avatar/avatar-achievement-rewards.js');
+  const games=JSON.parse(read('data/games.json')).games;
+  new Function('window','document','CustomEvent','setInterval','clearInterval',read('achievement-catalog.js'))(
+    {KidscadeCatalog:{games},KidscadeGameProfiles:profiles,KidscadeAchievements:achievements},
+    {readyState:'complete',dispatchEvent(){}},function(){},()=>0,()=>{}
+  );
+  const previous=global.localStorage,memory=new Map();
+  global.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value))};
+  const status=gameId=>{
+    const r=rewards.getGameReward(gameId);
+    return rewards.inspect(r.slot,r.option,{achievementState:achievements.loadAchievementState(),definitionFor:achievements.getDefinition}).status;
+  };
+  try{
+    const cases=[
+      ['job_takoyaki_simulator',{event:'result',scope:'shift',status:'completed',outcome:'clear',holes:12,orders:1},[{holes:11},{status:'failed'},{outcome:'fail'},{scope:'run'}]],
+      ['job_steak_master',{event:'result',scope:'shift',status:'completed',rounds:5,score:360,mode:'normal'},[{rounds:4},{score:359},{mode:'practice'},{status:'abandoned'},{scope:'run'}]],
+      ['job_bogle_bunsik',{event:'result',scope:'shift',status:'completed',outcome:'clear',revenue:5200},[{revenue:5199},{status:'failed'},{outcome:'fail'},{scope:'run'}]],
+      ['alien_pizza',{event:'milestone',name:'pizza_combo',combo:5},[{combo:4},{name:'unrelated'},{event:'result'}]],
+      ['burger_master',{event:'milestone',name:'burger_combo',combo:5},[{combo:4},{name:'unrelated'},{event:'result'}]],
+      ['high_metro_planner',{event:'milestone',name:'metro_month',cities:5,profit:1,profitable:true},[{cities:4},{profitable:false},{name:'unrelated'},{event:'result'}]],
+      ['math_base10_blocks',{event:'result',scope:'campaign',status:'completed',outcome:'clear',cooked:3},[{cooked:2},{status:'abandoned'},{outcome:'fail'},{scope:'shift'}]]
+    ];
+    for(const [gameId,good,bad] of cases){
+      for(const patch of bad){achievements.handleGameEvent({gameId,...good,...patch});assert.equal(status(gameId),'incomplete',gameId);}
+      achievements.handleGameEvent({gameId,...good});assert.equal(status(gameId),'candidate',gameId);
+    }
+  }finally{if(previous===undefined)delete global.localStorage;else global.localStorage=previous;}
+});
