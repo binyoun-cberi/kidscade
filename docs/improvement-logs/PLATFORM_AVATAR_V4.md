@@ -1,4 +1,12 @@
 # 새싹 옷장 V4
+## 2026-12-13 · [#802](https://github.com/binyoun-cberi/kidscade/pull/802) 학생 아바타 단일화
+
+- 요청에 따라 옛 2D 상점과 결제 경로를 종료. 학생 계정 조회와 저장에서 옛 소유·장착·구매 필드 제외. 기기에서는 저장 모듈 초기화 시 구형 키와 이전 미리보기 삭제. 개별 게임의 공용 씨앗 잔액과 학급 경제, 플레이 기록, 교사용 도구는 보존.
+- 1차 전환 후 숫자 타워 스크립트에서 줄바꿈 문자열 오류 확인 및 수정. 구형 그림을 직접 쓰던 분식집·꼴뚜기·주스 게임과 기존 변환 경로를 V4로 교체.
+- 2차 테스트에서 이전 월드와 큐브 버전 고정 검사 불일치를 확인해 현재 기준으로 정정. 로컬 Node 175개 통과, 부분 사본에 에셋이 없어 6개 실패. GitHub 아바타 및 Chibi 검사 통과.
+- Edge 테스트 페이지에서 V4 열기·저장과 확장 코디, 잔액 유지, 구형 키 삭제, 꼴뚜기 iframe 그리기 확인. 16개 진입 HTML에서 아바타 스크립트만 분리해 기본 프레임·걷기 프레임 확인. 전 게임 실플레이와 실제 계정 미확인.
+- 수동 정리 SQL을 로컬 SQLite에서 두 번 검증. 운영 D1 실행 없음. 다음은 배포 후 실제 학생 계정 확인과 별도 승인 후 미접속 계정 일괄 정리.
+- [기상캐스터 시뮬레이터](./high_weathercaster_simulator.md) · [숫자 타워](./low_math_number_tower.md) · [씨앗 베이스볼](./high_seed_baseball.md) · [보글보글 분식집](./job_bogle_bunsik.md) · [무한 연산: 무한루](./infinite_gugudan.md) · [과일 농장 주스 메이커](./low_juice_maker.md) · [한자 수호전: 8급](./hanja_survivors_8.md) · [K-트래블 마블](./korea_marble.md) · [프랙션 스미스](./high_fraction_smith.md) · [큐브 아키텍트](./cube3d.md) · [수식의 첨탑](./school_tower.md) · [우리나라 전통놀이 마당](./toddler_traditional_play_yard.md) · [꼴뚜기 게임](./squid_memory_bridge.md) · [생활월드 2D](./world-v2.md) · [생활월드 3D](./world-v3.md)
 
 2026-12-13 · [#797](https://github.com/binyoun-cberi/kidscade/pull/797) / [#799](https://github.com/binyoun-cberi/kidscade/pull/799) · V4.5 기본 적용 요청
 - 저장 코드가 없거나 잘못됐거나 저장소 접근 실패 시 기본 코드 사용. 구매 기록 변경 없음. 구버전의 V4 미리보기 덮어쓰기 방지.
