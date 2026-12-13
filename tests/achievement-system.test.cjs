@@ -618,3 +618,31 @@ test('phases 8–11 reject missed goals and map all 95 successful events',()=>{
   }finally{if(previous===undefined)delete global.localStorage;else global.localStorage=previous;}
 });
 
+
+test('linked reward labels stay private for undiscovered secret achievements',()=>{
+  const bootstrap=read('main-bootstrap.js'), gallery=read('achievement-gallery.js');
+  assert.ok(bootstrap.includes('app/features/avatar/avatar-achievement-rewards.js'));
+  const api=require('../app/features/avatar/avatar-achievement-rewards.js');
+  const markup=new Function('window','escapeHtml','TYPE_LABELS','clamp',
+    gallery.slice(gallery.indexOf('function achievementMarkup'),gallery.indexOf('function renderOverlay'))+'return achievementMarkup;'
+  )({KidscadeAvatarRewards:api},String,{},Math.min);
+  for(const reward of api.rewards){
+    const item={gameId:reward.gameId,id:reward.achievementIds[0],title:'목표',description:'설명',target:1};
+    assert.ok(markup(item).includes('연결 아이템 · '+reward.label));
+    assert.ok(!markup({...item,hidden:true}).includes('연결 아이템'));
+    assert.ok(!markup({...item,id:'other'}).includes('연결 아이템'));
+  }
+});
+
+test('Emergency City reports six resolved events only to its same-origin parent',()=>{
+  const source=read('games/high_disaster_city/ui.js');
+  const report=new Function('window','s',source.slice(source.indexOf('// Keep the standalone canvas'),source.indexOf("$('resultTime').textContent")));
+  const messages=[],win={location:{origin:'https://example.test'},parent:{postMessage:(data,target)=>messages.push([data,target])}};
+  report(win,{stats:{resolved:5}});
+  report(win,{stats:{resolved:6}});
+  win.parent=win;
+  report(win,{stats:{resolved:7}});
+  assert.equal(messages.length,1);
+  assert.equal(messages[0][1],win.location.origin);
+  assert.deepEqual(messages[0][0].detail,{gameId:'high_disaster_city',event:'milestone',name:'wardrobe_goal',completed:true});
+});

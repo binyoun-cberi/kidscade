@@ -174,6 +174,7 @@
       'game-recommendations.js',
       'activity-feed.js',
       'app/features/achievements/game-outcome-profiles.js',
+      'app/features/avatar/avatar-achievement-rewards.js',
       'achievement-catalog.js',
       'achievement-gallery.js',
       'game-frame-shell.js',

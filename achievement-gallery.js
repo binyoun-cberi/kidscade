@@ -173,6 +173,10 @@
     const hidden = item.hidden && !item.unlocked;
     const title = hidden ? '???' : item.title;
     const description = hidden ? '조건을 발견하면 공개되는 비밀 업적이에요.' : item.description;
+    const reward = hidden ? null : window.KidscadeAvatarRewards?.getGameReward?.(item.gameId);
+    const linked = reward?.achievementIds.includes(item.id)
+      ? '<div class="kca-desc">연결 아이템 · ' + escapeHtml(reward.label) +
+        (reward.achievementIds.length > 1 ? ' (관련 업적 모두 필요)' : '') + '</div>' : '';
     const icon = item.unlocked ? item.icon : (hidden ? '🔒' : item.icon);
     const type = TYPE_LABELS[item.type] || '일반';
     const progress = item.target > 1 ? Math.min(item.target, Math.max(0, Number(item.progress) || 0)) : (item.unlocked ? 1 : 0);
@@ -180,7 +184,7 @@
     const progressMarkup = item.target > 1
       ? '<div class="kca-progress"><i style="width:' + clamp(percent,0,100) + '%"></i></div><div class="kca-progress-text">' + progress + ' / ' + item.target + '</div>'
       : '';
-    return '<article class="kca-item ' + (item.unlocked ? 'unlocked' : 'locked') + '"><div class="kca-icon">' + escapeHtml(icon) + '</div><div class="kca-copy"><div class="kca-title-row"><span class="kca-title">' + escapeHtml(item.unlocked ? '✅ ' + title : title) + '</span><span class="kca-type">' + escapeHtml(type) + '</span></div><div class="kca-desc">' + escapeHtml(description) + '</div>' + progressMarkup + '</div></article>';
+    return '<article class="kca-item ' + (item.unlocked ? 'unlocked' : 'locked') + '"><div class="kca-icon">' + escapeHtml(icon) + '</div><div class="kca-copy"><div class="kca-title-row"><span class="kca-title">' + escapeHtml(item.unlocked ? '✅ ' + title : title) + '</span><span class="kca-type">' + escapeHtml(type) + '</span></div><div class="kca-desc">' + escapeHtml(description) + '</div>' + linked + progressMarkup + '</div></article>';
   }
 
   function renderOverlay() {

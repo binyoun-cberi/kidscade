@@ -630,7 +630,7 @@
     const a=document.createElement("a");
     const now=new Date();
     a.download=`모래그림_${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}.png`;
-    a.href=exportCanvas.toDataURL("image/png");a.click();try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}
+    a.href=exportCanvas.toDataURL("image/png");a.click();if(grid.some(Boolean)){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
     clickTone(660);showStatus("그림을 저장했어요");
   });
 

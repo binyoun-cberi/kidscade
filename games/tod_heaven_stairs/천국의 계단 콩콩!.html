@@ -530,7 +530,7 @@
                 player.gridY = nextStair.y;
                 player.hopY = -20;
 
-                score++;
+                score++;if(score===20){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
                 document.getElementById('scoreDisplay').innerText = score;
                 
                 let now = performance.now();
@@ -569,7 +569,7 @@
             stopBGM();
             
             if (currentDifficulty === 'HARD') {
-                saveHighScore(score);if(score===20){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
+                saveHighScore(score);
                 document.getElementById('finalHighScoreTitle').innerText = "최고 점수";
             } else {
                 document.getElementById('finalHighScoreTitle').innerText = "최고 점수 (저장 안됨)";
