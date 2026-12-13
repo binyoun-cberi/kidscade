@@ -58,6 +58,7 @@
   </div>
 </div>
 
+<script src="../../kidscade-game-sdk.js" data-game-id="high_kite_wind_rider" data-title="바람을 타고" data-shell="false"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),c=$('c'),ctx=c.getContext('2d'),BEST='kite3d_best';
@@ -248,7 +249,7 @@ function draw(){
   if(combo>=2){ctx.textAlign='center';ctx.font='900 18px system-ui';ctx.fillText('⭐ '+combo+' 연속!',w/2,32)}
 }
 function finish(reason){
-  if(!running)return;running=false;left=right=false;$('left').classList.remove('on');$('right').classList.remove('on');
+  if(!running)return;running=false;left=right=false;if(alt>=50){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}$('left').classList.remove('on');$('right').classList.remove('on');
   const a=Math.floor(alt),best=Math.max(a,Number(localStorage.getItem(BEST)||0));localStorage.setItem(BEST,String(best));$('best').textContent=best;
   if(reason==='snap'){$('resultTitle').textContent='🧵 줄이 끊어졌어요!';tone(150,.24,.05)}
   else{$('resultTitle').textContent='🌱 연이 내려앉았어요';tone(220,.18,.04)}

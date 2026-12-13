@@ -318,7 +318,7 @@ function completePart(){
 function awardOrder(){
  if(state.phase!=='deliver')return;
  const perfect=state.allPerfect,quality=Math.round(state.partQuality.reduce((a,b)=>a+b,0)/Math.max(1,state.partQuality.length)),rank=F.qualityRank(quality);
- state.phase='award';state.orders++;state.combo++;state.heat=Math.min(5,1+Math.floor(state.combo/2));
+ state.phase='award';state.orders++;if(state.orders===1){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}state.combo++;state.heat=Math.min(5,1+Math.floor(state.combo/2));
  el.deliverBtn.disabled=true;el.customerBay.classList.add('pleased');el.customerSpeech.textContent=state.commission.item.reaction;
  const streakBonus=state.combo%3===0?25:0,streakScore=streakBonus?120:0;
  const bonusTime=state.mode==='rush'&&perfect&&rank.id==='masterpiece'?Math.min(3,Math.max(0,90-state.time)):0;

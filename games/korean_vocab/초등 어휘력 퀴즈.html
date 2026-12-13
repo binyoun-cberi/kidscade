@@ -183,6 +183,7 @@ h1{font-size:clamp(30px,5vw,50px);line-height:1.06;margin:10px 0 12px;letter-spa
     </div>
   </section>
 </div>
+<script src="../../kidscade-game-sdk.js" data-game-id="korean_vocab" data-title="초등 어휘력 퀴즈" data-shell="false"></script>
 <script>
 const wordDictionary = [
     // --- 1. 정치/경제/사회/도덕 (100개) ---
@@ -1564,7 +1565,7 @@ function uniqueWrong(){
 function finishGame(){
   clearInterval(timerId);
   document.getElementById("progress-fill").style.width="100%";
-  const accuracy=answeredCount?Math.round(correctCount/answeredCount*100):0;
+  const accuracy=answeredCount?Math.round(correctCount/answeredCount*100):0;if(accuracy>=80){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
   const newly=Math.max(0,masteredCount(currentFilter)-sessionStartMastered);
   if(currentMode==="speed"){
     const old=parseInt(localStorage.getItem(BEST_KEY)||"0",10);if(currentScore>old)localStorage.setItem(BEST_KEY,String(currentScore));

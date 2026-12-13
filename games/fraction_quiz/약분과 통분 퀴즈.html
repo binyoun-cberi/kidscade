@@ -649,6 +649,7 @@
     </div>
 </div>
 
+<script src="../../kidscade-game-sdk.js" data-game-id="fraction_quiz" data-title="약분과 통분 퀴즈" data-shell="false"></script>
 <script>
     // 약분과 통분 문제 자동 생성기 (500문제)
     const wordDictionary = [];
@@ -1259,7 +1260,7 @@
             });
         }
 
-        totalScore += scoreEarned;
+        totalScore += scoreEarned;if(totalScore>=50&&totalScore-scoreEarned<50){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
         
         if (currentMode === 'rank') {
             ui.currentScore.textContent = `[승급전 ${currentRound}/5라] 점수: ${totalScore}점`;

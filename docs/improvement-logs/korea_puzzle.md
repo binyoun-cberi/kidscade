@@ -43,3 +43,8 @@
 - 기존 PR #777 GitHub architecture checks 성공 (빌드, 종합 회귀 포함), Vercel 상태 실패. 지도 전용 브라우저 테스트 미실행.
 - 기존 PR 브랜치의 게임 blob 그대로 최신 main 기반 `fix/korea-puzzle-labels-main-sync`에 반영. INDEX는 최신 main의 모든 기존 항목 보존 후 지도 항목만 추가. 다른 PR의 브랜치/코드 변경 없음.
 - 새 PR로 병합 요청, 병합/배포 결과는 PR 기록에서 확인. 실제 지도 플레이와 새 CI는 이 기록 작성 시점 미확인.
+
+### 2026-12-13 — 11차 아바타 성취 보상 (부분 검증)
+- 요청: 성취 보상 연결. 바다 치마 — 지도 한 장 완성. 성공 지점에 milestone 추가. 공통 정의·후보표·검사 갱신.
+- 경로: games/korea_puzzle/K-퍼즐 지도 맞추기.html
+- V8에서 조건 미달 제외 및 달성 후보 모의 검사 통과. 실제 플레이 미확인. 다음은 로비에서 직접 조건 달성 후 업적 확인. 계정 지급 제외. [PR #804](https://github.com/binyoun-cberi/kidscade/pull/804) feature/avatar-achievement-rewards-phase1 작성 시점 미병합·미배포.

@@ -169,6 +169,7 @@ test('V4 reward candidates use actual catalog, item IDs and enabled achievement 
     renderer, { currentScript:{src:'https://example.test/app/features/avatar/avatar-v4-runtime.js'}, baseURI:'https://example.test/', createElement:()=>({}) }, URL
   );
   const groups = renderer.KidscadeAvatarV4.groups;
+  assert.equal(rewards.rewards.length,168);
   assert.deepEqual(rewards.SLOT_COUNTS, groups.map(row=>row.length-1));
   assert.equal(rewards.SLOT_COUNTS.reduce((n,count)=>n+count,0),184);
   assert.equal(groups.reduce((n,row,slot)=>n+row.slice(1).filter((_,option)=>rewards.isBasic(slot,option)).length,0),16);
@@ -497,3 +498,123 @@ test('phase 7 game boundaries emit only on successful play',()=>{
     'const found=Array(count),town={order:Array(3)};'+part('games/tod_mot_chatgetda_kkwaekkori/game.js','function completeChallengeStage(){','challengeBest=Math.max')+'}completeChallengeStage();'),
     ['challenge',3,1,3],['challenge',2,1,3],['challenge',3,0,3],['challenge',3,1,2],['explore',3,1,3]);
 });
+
+test('phases 8–11 reject missed goals and map all 95 successful events',()=>{
+  const achievements=require('../achievement-state.js');
+  const rewards=require('../app/features/avatar/avatar-achievement-rewards.js');
+  const games=JSON.parse(read('data/games.json')).games;
+  new Function('window','document','CustomEvent','setInterval','clearInterval',read('achievement-catalog.js'))(
+    {KidscadeCatalog:{games},KidscadeGameProfiles:profiles,KidscadeAchievements:achievements},
+    {readyState:'complete',dispatchEvent(){}},function(){},()=>0,()=>{}
+  );
+  const previous=global.localStorage,memory=new Map();
+  global.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value))};
+  const status=gameId=>{
+    const r=rewards.getGameReward(gameId);
+    return rewards.inspect(r.slot,r.option,{achievementState:achievements.loadAchievementState(),definitionFor:achievements.getDefinition}).status;
+  };
+  try{
+    const cases=[
+      ["doodle_aquarium",{"event":"result","scope":"creation","status":"completed","outcome":"clear"},[{"status":"abandoned"}]],
+      ["physics_lab",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["western_quickdraw",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["dialect_tour",{"event":"result","scope":"run","status":"completed","outcome":"clear"},[{"outcome":"loss"}]],
+      ["molecule_workshop",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["kor_hand_twist_typing",{"event":"result","scope":"session","status":"completed","outcome":"clear","score":30},[{"score":29}]],
+      ["high_story_builder",{"event":"result","scope":"creation","status":"completed","outcome":"clear"},[{"status":"abandoned"}]],
+      ["low_math_number_tower",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_classroom_war_3d",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_pass_mafia",{"event":"result","scope":"match","status":"completed","outcome":"win"},[{"outcome":"loss"}]],
+      ["math_timing_lcd",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["low_math_dog_runner",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["music_neon_rift",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["low_sand_art_studio",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_melody_workshop",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_top_king",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_kite_wind_rider",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["trivia_school_survival",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["trivia_zoolympic",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["sim_mosquito",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["kor_handwriting_party",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["toddler_muk_jji_ppa",{"event":"result","scope":"match","status":"completed","outcome":"win"},[{"outcome":"loss"}]],
+      ["toddler_photo_coloring",{"event":"result","scope":"creation","status":"completed","outcome":"clear","score":100},[{"score":99}]],
+      ["tod_shape_color",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["kor_sentence_train",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["tod_hidden_emoji",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["tod_heaven_stairs",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["chosung_bomb",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["low_order_pang",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["low_big_puzzle_time",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["hero_english",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["tod_chick_shell",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["tod_symbol_duel",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["tod_antarctic_exploration",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["tod_emoji_minesweeper",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["low_nyam_universe",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["triangle_compare",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["lab_water_sort",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["low_rubiks_cube",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_3d_block_painter",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_little_sculptor",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["geo_exorcist",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_history_match",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["magic_scale",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["hanja_survivors_8",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_rhythm_dash",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["korea_puzzle",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["laser_angle",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["kor_typing_tadak",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["math_quiz",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["fraction_quiz",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["snake_math",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["threes",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["math_tower_defense",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_gugudan_stairs",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["joseon_janggu",{"event":"result","scope":"run","status":"completed","outcome":"clear","accuracy":80},[{"accuracy":79}]],
+      ["trash_runner",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["low_cleanup_squad",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["code_breaker",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["alkkagi_janggi",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["word_snake",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["sudoku",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_fraction_smith",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["polygon_area",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["patience_tower",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["math_corner_clash",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["jineung_bird",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["triangle_situation",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["korean_vocab",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["language_arcade",{"event":"result","scope":"session","status":"completed","outcome":"clear"},[{"outcome":"loss"}]],
+      ["math_rune_forest",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["spelling_frog",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["tod_puzzle_time",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["hanja_test",{"event":"result","scope":"campaign","status":"completed","outcome":"win"},[{"outcome":"loss"}]],
+      ["piano_studio",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["school_tower",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["pixel_editor",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["tod_emoji_pang",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["tod_puzzle_bobble",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_omok_arena",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_star_hoppers",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["toddler_monkey_vines",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["toddler_penguin_ice_pop",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["toddler_color_stack",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["toddler_traditional_play_yard",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["toddler_three_friends_set",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["low_wordchain_arena",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_body_muscle_lab",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_disaster_city",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_emergency_escape",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["high_history_map",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["gigacity_lite",{"event":"milestone","name":"sky_explorer"},[{"name":"other"}]],
+      ["high_one_life",{"event":"result","scope":"run","status":"completed","outcome":"clear"},[{"outcome":"loss"}]],
+      ["high_road_weaver",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]],
+      ["zombie_rescue",{"event":"milestone","name":"wardrobe_goal","completed":true},[{"completed":false}]]
+    ];
+    for(const [gameId,good,bad] of cases){
+      for(const patch of bad){achievements.handleGameEvent({gameId,...good,...patch});assert.equal(status(gameId),'incomplete',gameId);}
+      achievements.handleGameEvent({gameId,...good});assert.equal(status(gameId),'candidate',gameId);
+    }
+  }finally{if(previous===undefined)delete global.localStorage;else global.localStorage=previous;}
+});
+

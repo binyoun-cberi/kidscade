@@ -730,7 +730,8 @@
         </div>
     </div>
 
-    <script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="high_gugudan_stairs" data-title="구구단 천국의 계단" data-shell="false"></script>
+<script>
         let globalHighScore = 0;
         const LOCAL_STORAGE_KEY = 'multiplicationHeavenStairsHighScore';
 
@@ -1095,7 +1096,7 @@
                 player.gridY = nextStair.y;
                 player.hopY = -20;
 
-                score++;
+                score++;if(score===10){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
                 document.getElementById('scoreDisplay').innerText = score;
 
                 const now = performance.now();

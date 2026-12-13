@@ -114,6 +114,7 @@ canvas{display:block;width:min(100%,640px);height:auto;aspect-ratio:1/1;backgrou
   </div>
 </div>
 
+<script src="kidscade-game-sdk.js" data-game-id="snake_math" data-title="혼합 계산 스네이크" data-shell="false"></script>
 <script>
 (() => {
   'use strict';
@@ -363,7 +364,7 @@ canvas{display:block;width:min(100%,640px);height:auto;aspect-ratio:1/1;backgrou
   function start(mode){
     initAudio();state.mode=mode;state.playing=true;state.paused=false;els.overlay.style.display='none';els.resultBox.style.display='none';setupGame();const now=performance.now();state.lastMove=now;state.lastFrame=now;requestAnimationFrame(loop)
   }
-  function endGame(reason){
+  function endGame(reason){if(state.score>=30){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
     state.playing=false;sfx.fail();const best=Number(localStorage.getItem('mathSnakeDX2Best')||0);if(state.score>best)localStorage.setItem('mathSnakeDX2Best',String(state.score));els.bestScore.textContent=Math.max(best,state.score).toLocaleString('ko-KR');els.overlayTitle.textContent='게임 종료';els.overlayDesc.innerHTML=`<b style="color:#fb7185">${reason}</b><br>마지막 값 ${state.value} · 목표 ${state.target}`;els.resultText.textContent=state.score>best?'신기록 달성!':'다시 도전해보세요!';els.resultScore.textContent=state.score.toLocaleString('ko-KR');els.resultStage.textContent=state.stage;els.resultStreak.textContent=state.bestCombo;els.resultBox.style.display='block';els.overlay.style.display='flex';
   }
   function setDirection(d){if(!state.playing||state.paused)return;if(d.x===-state.dir.x&&d.y===-state.dir.y)return;if(state.turnLocked)return;state.nextDir=d;state.turnLocked=true;sfx.turn()}

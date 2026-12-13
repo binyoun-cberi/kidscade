@@ -1027,7 +1027,7 @@ function frame(now) {
     if (state.phase === "end") {
       postReport(true, E.won(state) ? "작전 성공. 현장 구조를 마칩니다." : "대피 또는 진압 목표를 채우지 못했습니다. 작전을 종료합니다.");
       audio?.stop("zombie.growl");
-      playSound(E.won(state) ? "success" : "failure");
+      playSound(E.won(state) ? "success" : "failure");if(E.won(state)){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
     } else {
       scanThreat(now);
       if (state.rescued > rescuedBefore) playSound("rescue");

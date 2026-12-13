@@ -698,5 +698,5 @@ test('tablet render path respects saved clues and reduces large-world framebuffe
     'previewFrameAt','1000/24','group.userData.vehicle','shape.x>shape.z*1.08'])
     assert.ok(code.includes(token),'tablet/vehicle renderer hook: '+token);
   assert.match(code,/sim\.mjs\?v=13/);
-  assert.match(html,/game\.js\?v=13/);
+  assert.match(html,/game\.js\?v=14/);
 });

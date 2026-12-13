@@ -606,6 +606,7 @@
     </div>
 </div>
 
+<script src="../../kidscade-game-sdk.js" data-game-id="math_quiz" data-title="사칙연산 퀴즈" data-shell="false"></script>
 <script>
     // 혼합계산 문제 자동 생성기 (500문제 생성)
     const wordDictionary = [];
@@ -1092,7 +1093,7 @@
             });
         }
 
-        totalScore += scoreEarned;
+        totalScore += scoreEarned;if(totalScore>=50&&totalScore-scoreEarned<50){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
         
         if (currentMode === 'rank') {
             ui.currentScore.textContent = `[승급전 ${currentRound}/5라] 점수: ${totalScore}점`;

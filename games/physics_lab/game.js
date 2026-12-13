@@ -44,7 +44,7 @@ function setArcadeControls(arcade){
   $('pickup-btn').innerHTML=arcade?'집기 / 던지기 <small>Space · 터치</small>':'집기 <small>Space / E</small>';
   document.querySelector('.help-line').textContent=arcade?'이동: 방향키·WASD·조이스틱 · Space 또는 집기/던지기 버튼 한 번으로 줍기, 다시 한 번으로 발사 · 화살표가 저절로 돌아요.':'이동: 방향키·WASD·조이스틱 · 물건을 집어 화면을 누르고 끌어서 조준한 뒤 던지세요.';
 }
-function showResult(won){syncUi();scene='result';setOverlay(true);clearModal();ui.title.textContent=won?'실험 성공!':'연구소 방어 종료';ui.description.textContent=won?'여러 번 시도하면서 원리를 발견했어!':'새로운 방법으로 다시 도전해 봐.';
+function showResult(won){if(won){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}syncUi();scene='result';setOverlay(true);clearModal();ui.title.textContent=won?'실험 성공!':'연구소 방어 종료';ui.description.textContent=won?'여러 번 시도하면서 원리를 발견했어!':'새로운 방법으로 다시 도전해 봐.';
   const d=document.createElement('div');d.className='results';
   const star=document.createElement('div');star.className='stars';star.textContent=won?'★'.repeat(medal(world))+'☆'.repeat(3-medal(world)):'⚙';d.append(star);
   const h=document.createElement('h3');h.textContent=world.mode==='arcade'?`${world.score.toLocaleString()}점 기록!`:`${world.stage.title} · ${world.score.toLocaleString()}점`;d.append(h);

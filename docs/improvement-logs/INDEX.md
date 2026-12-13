@@ -10,6 +10,93 @@
 | `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | 7차 보상 실플레이 |
 | `high_byeokrando_voyage` | 벽란도 상행기 | [개선 이력](./high_byeokrando_voyage.md) | 7차 보상 실플레이 |
 | `high_outbreak_korea` | OUTBREAK KOREA | [개선 이력](./high_outbreak_korea.md) | 7차 보상 실플레이 |
+| `physics_lab` | 와르르! 물리 연구소 | [개선 이력](./physics_lab.md) | 보상 실기기 확인 |
+| `western_quickdraw` | 정오의 결투 | [개선 이력](./western_quickdraw.md) | 보상 실기기 확인 |
+| `high_classroom_war_3d` | 교실전쟁 3D | [개선 이력](./high_classroom_war_3d.md) | 보상 실기기 확인 |
+| `high_pass_mafia` | 누가 마피아? : 한밤의 마을 | [개선 이력](./high_pass_mafia.md) | 보상 실기기 확인 |
+| `low_math_dog_runner` | 멍멍 곱셈 러너 | [개선 이력](./low_math_dog_runner.md) | 보상 실기기 확인 |
+| `music_neon_rift` | NEON RIFT (네온 리프트) | [개선 이력](./music_neon_rift.md) | 보상 실기기 확인 |
+| `high_top_king` | 팽이왕: 불꽃 회전 | [개선 이력](./high_top_king.md) | 보상 실기기 확인 |
+| `high_kite_wind_rider` | 바람을 타고 | [개선 이력](./high_kite_wind_rider.md) | 보상 실기기 확인 |
+| `trivia_school_survival` | 초딩 시뮬레이터 | [개선 이력](./trivia_school_survival.md) | 보상 실기기 확인 |
+| `trivia_zoolympic` | 줄림픽 Zoolympic | [개선 이력](./trivia_zoolympic.md) | 보상 실기기 확인 |
+| `sim_mosquito` | 한 입만 더 (모기 시뮬레이터) | [개선 이력](./sim_mosquito.md) | 보상 실기기 확인 |
+| `toddler_muk_jji_ppa` | 묵찌빠! | [개선 이력](./toddler_muk_jji_ppa.md) | 보상 실기기 확인 |
+| `tod_heaven_stairs` | 천국의 계단 콩콩! | [개선 이력](./tod_heaven_stairs.md) | 보상 실기기 확인 |
+| `tod_symbol_duel` | 딱 하나! 그림 대결 | [개선 이력](./tod_symbol_duel.md) | 보상 실기기 확인 |
+| `geo_exorcist` | 도형퇴마왕 | [개선 이력](./geo_exorcist.md) | 보상 실기기 확인 |
+| `high_rhythm_dash` | 리듬 대시 | [개선 이력](./high_rhythm_dash.md) | 보상 실기기 확인 |
+| `snake_math` | 혼합 계산 스네이크 | [개선 이력](./snake_math.md) | 보상 실기기 확인 |
+| `math_tower_defense` | 좀비 vs 약수 터렛 | [개선 이력](./math_tower_defense.md) | 보상 실기기 확인 |
+| `trash_runner` | 달려라! 분리수거 트럭 | [개선 이력](./trash_runner.md) | 보상 실기기 확인 |
+| `alkkagi_janggi` | 장기 알까기 대전 | [개선 이력](./alkkagi_janggi.md) | 보상 실기기 확인 |
+| `word_snake` | 영어뱀: 지식 포식자 | [개선 이력](./word_snake.md) | 보상 실기기 확인 |
+| `patience_tower` | 인내의 탑 | [개선 이력](./patience_tower.md) | 보상 실기기 확인 |
+| `math_corner_clash` | PIXEL KINGDOMS (코너 클래시) | [개선 이력](./math_corner_clash.md) | 보상 실기기 확인 |
+| `jineung_bird` | 지능=새 | [개선 이력](./jineung_bird.md) | 보상 실기기 확인 |
+| `triangle_situation` | 삼각한 상황 | [개선 이력](./triangle_situation.md) | 보상 실기기 확인 |
+| `math_rune_forest` | 넘버 시그널 (룬의 숲) | [개선 이력](./math_rune_forest.md) | 보상 실기기 확인 |
+| `high_omok_arena` | 오목 아레나 | [개선 이력](./high_omok_arena.md) | 보상 실기기 확인 |
+| `high_star_hoppers` | 별빛 개척단 | [개선 이력](./high_star_hoppers.md) | 보상 실기기 확인 |
+| `low_wordchain_arena` | 끝말잇기 아레나 | [개선 이력](./low_wordchain_arena.md) | 보상 실기기 확인 |
+| `high_body_muscle_lab` | 내 몸아 움직여! | [개선 이력](./high_body_muscle_lab.md) | 보상 실기기 확인 |
+| `high_disaster_city` | 이머전시티 | [개선 이력](./high_disaster_city.md) | 보상 실기기 확인 |
+| `high_emergency_escape` | 10초 위기탈출 | [개선 이력](./high_emergency_escape.md) | 보상 실기기 확인 |
+| `high_history_map` | 통일전쟁 | [개선 이력](./high_history_map.md) | 보상 실기기 확인 |
+| `high_one_life` | 단 하나의 인생 | [개선 이력](./high_one_life.md) | 보상 실기기 확인 |
+| `high_road_weaver` | 로타리클럽 | [개선 이력](./high_road_weaver.md) | 보상 실기기 확인 |
+| `doodle_aquarium` | 낙서 바다 연구소 | [개선 이력](./doodle_aquarium.md) | 보상 실기기 확인 |
+| `low_sand_art_studio` | 모래 그림 공방 | [개선 이력](./low_sand_art_studio.md) | 보상 실기기 확인 |
+| `high_melody_workshop` | 멜로디 공방 | [개선 이력](./high_melody_workshop.md) | 보상 실기기 확인 |
+| `toddler_photo_coloring` | 찰칵! 색칠공방 | [개선 이력](./toddler_photo_coloring.md) | 보상 실기기 확인 |
+| `high_3d_block_painter` | 3D 블록 색칠 놀이 | [개선 이력](./high_3d_block_painter.md) | 보상 실기기 확인 |
+| `high_little_sculptor` | 꼬마 조각가 스튜디오 | [개선 이력](./high_little_sculptor.md) | 보상 실기기 확인 |
+| `joseon_janggu` | 신명나는 쿵덕장구! | [개선 이력](./joseon_janggu.md) | 보상 실기기 확인 |
+| `piano_studio` | 피아노 작곡 교실 | [개선 이력](./piano_studio.md) | 보상 실기기 확인 |
+| `pixel_editor` | 픽셀 그림판 | [개선 이력](./pixel_editor.md) | 보상 실기기 확인 |
+| `tod_shape_color` | 모양 색깔 친구들 집 찾기 | [개선 이력](./tod_shape_color.md) | 보상 실기기 확인 |
+| `tod_hidden_emoji` | 신나는 이모지 숨은그림찾기 | [개선 이력](./tod_hidden_emoji.md) | 보상 실기기 확인 |
+| `low_order_pang` | 순서대로 팡팡! | [개선 이력](./low_order_pang.md) | 보상 실기기 확인 |
+| `tod_chick_shell` | 병아리는 어디에? | [개선 이력](./tod_chick_shell.md) | 보상 실기기 확인 |
+| `tod_antarctic_exploration` | 남극 탐험 대작전 | [개선 이력](./tod_antarctic_exploration.md) | 보상 실기기 확인 |
+| `tod_emoji_minesweeper` | 귀여운 이모지 지뢰찾기 | [개선 이력](./tod_emoji_minesweeper.md) | 보상 실기기 확인 |
+| `low_nyam_universe` | 냠냠 우주 여행 | [개선 이력](./low_nyam_universe.md) | 보상 실기기 확인 |
+| `tod_puzzle_time` | 똑똑 숫자 퍼즐 타임 | [개선 이력](./tod_puzzle_time.md) | 보상 실기기 확인 |
+| `tod_emoji_pang` | 말랑말랑 이모지 팡팡 | [개선 이력](./tod_emoji_pang.md) | 보상 실기기 확인 |
+| `tod_puzzle_bobble` | 알록달록 퍼즐 버블 | [개선 이력](./tod_puzzle_bobble.md) | 보상 실기기 확인 |
+| `toddler_monkey_vines` | 몽키 쏙쏙! | [개선 이력](./toddler_monkey_vines.md) | 보상 실기기 확인 |
+| `toddler_penguin_ice_pop` | 펭귄 얼음 톡톡! | [개선 이력](./toddler_penguin_ice_pop.md) | 보상 실기기 확인 |
+| `toddler_color_stack` | 색깔 겹겹! | [개선 이력](./toddler_color_stack.md) | 보상 실기기 확인 |
+| `toddler_three_friends_set` | 셋 친구 찾기! | [개선 이력](./toddler_three_friends_set.md) | 보상 실기기 확인 |
+| `dialect_tour` | 말맛 전국일주 | [개선 이력](./dialect_tour.md) | 보상 실기기 확인 |
+| `molecule_workshop` | 분자 공방: 원자 타일 연구소 | [개선 이력](./molecule_workshop.md) | 보상 실기기 확인 |
+| `kor_hand_twist_typing` | 손 꼬임 타자왕 | [개선 이력](./kor_hand_twist_typing.md) | 보상 실기기 확인 |
+| `math_timing_lcd` | 딱! 타임 LCD | [개선 이력](./math_timing_lcd.md) | 보상 실기기 확인 |
+| `kor_handwriting_party` | 바른 글씨 파티 | [개선 이력](./kor_handwriting_party.md) | 보상 실기기 확인 |
+| `kor_sentence_train` | 문장열차 | [개선 이력](./kor_sentence_train.md) | 보상 실기기 확인 |
+| `chosung_bomb` | 시한폭탄 초성퀴즈 | [개선 이력](./chosung_bomb.md) | 보상 실기기 확인 |
+| `low_big_puzzle_time` | 빅 퍼즐 타임 | [개선 이력](./low_big_puzzle_time.md) | 보상 실기기 확인 |
+| `hero_english` | 나의 영어 아카데미아 | [개선 이력](./hero_english.md) | 보상 실기기 확인 |
+| `triangle_compare` | 삼각형 넓이 비교기 | [개선 이력](./triangle_compare.md) | 보상 실기기 확인 |
+| `lab_water_sort` | 연구소 물 정렬 퍼즐 | [개선 이력](./lab_water_sort.md) | 보상 실기기 확인 |
+| `low_rubiks_cube` | 3D 루빅스 큐브 | [개선 이력](./low_rubiks_cube.md) | 보상 실기기 확인 |
+| `high_history_match` | 한국사 솔리테어 | [개선 이력](./high_history_match.md) | 보상 실기기 확인 |
+| `magic_scale` | 신비한 양팔저울 | [개선 이력](./magic_scale.md) | 보상 실기기 확인 |
+| `laser_angle` | 거울아 각도기 써라 | [개선 이력](./laser_angle.md) | 보상 실기기 확인 |
+| `kor_typing_tadak` | 타닥타닥 한글 타자연습 | [개선 이력](./kor_typing_tadak.md) | 보상 실기기 확인 |
+| `math_quiz` | 사칙연산 퀴즈 | [개선 이력](./math_quiz.md) | 보상 실기기 확인 |
+| `fraction_quiz` | 약분과 통분 퀴즈 | [개선 이력](./fraction_quiz.md) | 보상 실기기 확인 |
+| `threes` | 1+2=3 퍼즐 | [개선 이력](./threes.md) | 보상 실기기 확인 |
+| `high_gugudan_stairs` | 구구단 천국의 계단 | [개선 이력](./high_gugudan_stairs.md) | 보상 실기기 확인 |
+| `low_cleanup_squad` | 청소 특공대 | [개선 이력](./low_cleanup_squad.md) | 보상 실기기 확인 |
+| `code_breaker` | 코드 브레이커 | [개선 이력](./code_breaker.md) | 보상 실기기 확인 |
+| `sudoku` | 나른한 스도쿠 | [개선 이력](./sudoku.md) | 보상 실기기 확인 |
+| `polygon_area` | (사-1)각형 넓이 | [개선 이력](./polygon_area.md) | 보상 실기기 확인 |
+| `korean_vocab` | 초등 어휘력 퀴즈 | [개선 이력](./korean_vocab.md) | 보상 실기기 확인 |
+| `language_arcade` | 월드 랭귀지 아케이드 | [개선 이력](./language_arcade.md) | 보상 실기기 확인 |
+| `spelling_frog` | 스펠링 프로그 | [개선 이력](./spelling_frog.md) | 보상 실기기 확인 |
+| `hanja_test` | 한자 급수 테스트 | [개선 이력](./hanja_test.md) | 보상 실기기 확인 |
+| `gigacity_lite` | 기가시티: 소수 추격전 | [개선 이력](./gigacity_lite.md) | 보상 실기기 확인 |
 | `high_story_builder` | 이야기 만들기 | [개선 이력](./high_story_builder.md) | 문맥별 오검출 점검 |
 | `swipe_spelling` | 마춤뻡 뀌주 | [개선 이력](./swipe_spelling.md) | 실기기 스와이프 및 복수 정답 검수 |
 | `matter_playground` | 물질 놀이터 | [개선 이력](./matter_playground.md) | 기어·피스톤 및 실제 WASM 회귀 검사 추가 · CI 확인 |
@@ -45,7 +132,7 @@
 
 - [새싹 옷장 V4](./PLATFORM_AVATAR_V4.md) — [#803](https://github.com/binyoun-cberi/kidscade/pull/803) 후기 의상과 헤어 개선 · 게임 축소 화면 검증 예정
 
-- [V4 게임 성취 보상](./PLATFORM_AVATAR_REWARDS.md) — 7차 73개 후보 · 전략·도전 6개 추가 · 계정 권한/옷장 잠금 미적용
+- [V4 게임 성취 보상](./PLATFORM_AVATAR_REWARDS.md) — 11차 168개 후보 연결 · 전체 실플레이 확인 필요 · 계정 권한/옷장 잠금 미적용
 
 ## 공통 검사
 
