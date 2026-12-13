@@ -194,7 +194,13 @@ function check() {
     expect(stand===api.frame('000000000','stand',1),'static cache');
     expect(stand!==api.frame('111111111','stand',0),'public outfit frame');
     expect(stand!==api.frame('000000000','jump',.5),'public jump frame');
-    expect(stand===api.frame('000000000','walk',.5),'unsupported walk stays V4');
+    for(const mode of ['walk','run','attack','hurt','pickup','sit','dead','victory']){
+      expect(stand!==api.frame('000000000',mode,.25),'dedicated '+mode);
+      expect(api.frame(outfit,mode,.25).startsWith('data:image/png'),'extended '+mode);
+    }
+    expect(api.frame(outfit,'walk',.25)!==api.frame(outfit,'walk',.75),'alternating stride');
+    expect(api.frame(outfit,'dead',1)===api.frame(outfit,'dead',2.3),'held fall');
+    expect(api.frame(outfit,'stand',0)!==api.frame(outfit,'stand',0,{combatGear:{shield:true}}),'gear cache');
     document.title='V4_PASS';
   } catch (e) { document.title='V4_FAIL '+e.message; }
 }

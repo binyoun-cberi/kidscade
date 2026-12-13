@@ -153,7 +153,7 @@
   const v4Shop=Object.freeze({
     version:'pixel-v4.3',
     getPreviewDataURL:()=>window.KidscadeAvatarV4?.frame(v4Code(),'stand',0)||'',
-    renderPreviewFrame:(mode,time)=>window.KidscadeAvatarV4?.frame(v4Code(),mode,time)||''
+    renderPreviewFrame:(mode,time,options)=>window.KidscadeAvatarV4?.frame(v4Code(),mode,time,options)||''
   });
   async function refreshV4Preview() {
     const code=v4Code(),runtime=window.KidscadeAvatarV4;

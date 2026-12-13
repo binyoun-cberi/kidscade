@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>새싹 옷장 · Kidscade V4.4</title>
+<title>새싹 옷장 · Kidscade V4.5</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f6eb;color:#253b39;font:600 16px 'Malgun Gothic',sans-serif}button{font:inherit;cursor:pointer;color:inherit;background:#fffef9;border:2px solid #e0e5da;border-radius:15px;min-height:44px;touch-action:manipulation}button:hover{border-color:#73ae94}button:focus-visible{outline:3px solid #e47844;outline-offset:2px}button:active{transform:translateY(2px)}
 main{width:min(1060px,96%);margin:0 auto;padding:clamp(10px,2vh,24px) 0}header,.bar,footer,.poses,.pair{display:flex;align-items:center;gap:8px}header,.bar,footer{justify-content:space-between}header{margin:0 4px 12px}h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:-1.6px}small{font-size:12px;color:#536e63}header small{font:bold 12px monospace;letter-spacing:2px;color:#187853}header button{padding:0 14px;font-size:14px}
@@ -23,15 +23,16 @@ footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49
 @media(max-width:680px){#tabs button{min-height:38px}.choice{height:84px}#tabs{margin:8px 0}}
 .choice[hidden]{display:none}#tabs{grid-template-columns:repeat(5,1fr)}#tabs button{padding:2px;font-size:13px}#tabs button:nth-child(10){color:#934029}#tabs button[aria-pressed=true]{color:white}
 @media(max-width:680px){#tabs button{font-size:12px}}
+.try{display:flex;align-items:center;justify-content:space-evenly;margin-top:6px;font-size:13px;z-index:1}.try select,.try button{font:inherit;min-height:38px;border-radius:10px;padding:0 8px}
 </style>
 <main>
-<header><div><small>KIDSCADE / V4.4</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>↶ 이전</button><button id="random">랜덤 코디</button></div></header>
+<header><div><small>KIDSCADE / V4.5</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>↶ 이전</button><button id="random">랜덤 코디</button></div></header>
 <div class="layout">
 <section class="stage" aria-label="캐릭터 미리보기">
 <div class="bar"><span class="tag">아이템 180종</span><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
 <div class="doll"><canvas id="hero" width="688" height="1080" role="img"></canvas></div>
 <div class="poses"><button id="wave">손 흔들기</button><button id="bow">인사</button><button id="jump">폴짝!</button><button id="wink">윙크</button></div>
-</section>
+<div class="try"><select id="mode" aria-label="게임 동작"><option value="walk">걷기</option><option value="run">달리기</option><option value="attack">공격</option><option value="hurt">피격</option><option value="sit">앉기</option><option value="pickup">줍기</option><option value="dead">쓰러지기</option><option value="victory">승리</option></select><label><input id="gear" type="checkbox">장비</label><button id="play">동작 보기</button></div></section>
 <section class="wardrobe">
 <div class="bar"><h2>오늘의 코디</h2><div class="pair"><button id="a">A 후드</button><button id="b">B 니트</button></div></div>
 <div id="tabs" role="group" aria-label="꾸미기 부위"></div><div class="bar"><span id="selected"></span><button id="more" style="font-size:13px;padding:0 12px;min-height:36px"></button></div><div id="rows"></div>
@@ -50,6 +51,12 @@ let category=0,page=0;
 let state=blank(),historyList=[],paused=matchMedia('(prefers-reduced-motion: reduce)').matches,action='',start=0,raf=0;
 const msg=t=>$('message').textContent=t;
 function pose(t){
+ if(action&& !['bow','jump','wink','wave'].includes(action)){
+  const loop=['walk','run'].includes(action),duration=action==='run'?640:960;
+  const frame=Math.floor(Math.max(0,t-start)*8/duration);
+  if(frame<(loop?24:10))return runtime.motionPose(action,loop?frame%8:Math.min(7,frame));
+  action=''
+ }
  const elapsed=t-start, phase=Math.max(0,elapsed)/(action==='wave'?1500:action==='bow'?950:640);
  if(phase>=1)action='';
  const wave=action?Math.sin(Math.PI*phase):0;
@@ -58,7 +65,11 @@ function pose(t){
  return {raise,swing:raise*.4*Math.sin(phase*Math.PI*8),breath:paused?0:4*Math.sin(t/490),bow:action==='bow'?wave*wave:0,
  lift:action==='jump'?110*4*phase*(1-phase):0,blink:!paused&&t%3600<125,wink:action==='wink'};
 }
-function paint(t){runtime.render(ctx,state,pose(t),true)}
+function paint(t){
+ const p=pose(t);
+ if($('gear').checked)p.props={weapon:true,shield:true};
+ runtime.render(ctx,state,p,true)
+}
 function tick(t){paint(t);raf=(!paused||action)?requestAnimationFrame(tick):0}
 function preview(c,i,j){
  const [h,f,m]=state;
@@ -72,7 +83,7 @@ function preview(c,i,j){
  }else if(i===3){c.scale(.55,.55);c.translate(0,-145);runtime.shirt(c,j)}
  else if(i===4){c.scale(.74,.74);c.translate(0,-275);dyed(c,j,k=>bottom(c,k))}
  else if(i===5){c.translate(8,-49);if(j<16)dyed(c,j,k=>shoes(c,k));else for(const x of [-52,52]){c.save();c.translate(x,0);runtime.boot(c,j-16);c.restore()}}
- else if(i===6){c.scale(.36,.36);c.translate(0,226);portrait(c,h,f,m,false,false);hat(c,j)}
+ else if(i===6){c.scale(.36,.36);c.translate(0,226);portrait(c,h,f,m,false,false);runtime.fittedHat(c,j,h)}
  else if(i===9){if(j){c.scale(2,2);c.translate(0,-21);runtime.glove(c,j)}}
  else{c.scale(.36,.36);c.translate(0,-174);wings(c,j)}
  if(i>=6&&!j){
@@ -108,7 +119,7 @@ function refresh(){
 function choose(next){
  if(String(next)===String(state))return;
  historyList.push(state);if(historyList.length>30)historyList.shift();
- state=next;page=state[category]>>3;action='';refresh();msg(connected?'저장하면 프로필과 연동 게임에 적용돼요.':'이 기기의 V4.4 옷장에만 저장할 수 있어요.')
+ state=next;page=state[category]>>3;action='';refresh();msg(connected?'저장하면 프로필과 연동 게임에 적용돼요.':'이 기기의 V4.5 옷장에만 저장할 수 있어요.')
 }
 function options(){
  groups.forEach(([name,...labels],i)=>{
@@ -134,6 +145,8 @@ src.onload=()=>{
  $('undo').onclick=()=>{if(historyList.length){state=historyList.pop();page=state[category]>>3;refresh();msg('이전 코디로 돌아왔어요.')}};
  $('pause').onclick=()=>{paused=!paused;action='';refresh()};
  for(const id of ['bow','jump','wink','wave'])$(id).onclick=()=>{action=id;start=performance.now();if(!raf)tick(start)};
+ $('play').onclick=()=>{action=$('mode').value;start=performance.now();if(!raf)tick(start)};
+ $('gear').onchange=()=>paint(performance.now());
  $('save').onclick=()=>{
   const code=runtime.encode(state);
   if(connected){window.parent.postMessage({type:'kidscade:avatar-v4-save',code},location.origin);msg('새 아바타를 적용하고 있어요.');return}

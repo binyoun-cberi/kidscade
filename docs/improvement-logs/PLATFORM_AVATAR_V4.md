@@ -1,6 +1,6 @@
 # 새싹 옷장 V4
 
-현재 상태 · [PR #799](https://github.com/binyoun-cberi/kidscade/pull/799) · #797 후속 V4.4 180종 10부위. 다음은 게임과 실기기 착용 확인.
+현재 상태 · [PR #799](https://github.com/binyoun-cberi/kidscade/pull/799) · #797 후속 V4.5 180종 10부위 및 게임 동작. 다음은 게임과 실기기 착용 확인.
 
 2026-12-12 · 공통 기능 · 기존 V4 로그 없음 · 부분 검증
 - 기준 main 7ac180435c3e76c5a3601808c779f92dc1688d70 / feature/pixel-v4-fitting-room-7ac18 / [PR #794](https://github.com/binyoun-cberi/kidscade/pull/794)
@@ -87,3 +87,9 @@
 - 1차 app/features/avatar/avatar-v4-runtime.js, avatar-v4.html에 헤어·눈·상의·신발 8종씩과 장갑 7종, 가변 페이지 추가. account-client.js, avatar-integration.js, avatar-pixel-studio.js, worker/accounts.mjs에 x 접두 확장 코드 수용. 기존 코디 9자리 유지.
 - 2차 tests/accounts.test.mjs, tests/avatar-v4.test.cjs 확장. Chromium 바이너리 누락 및 외부 브라우저 로컬 연결 실패. node --test tests/accounts.test.mjs 13/13 및 node --test --test-name-pattern=standalone tests/avatar-v4.test.cjs 통과. 임시 node mock.cjs로 184칸 저장 왕복 및 두 자세 호출 확인.
 - 3차 임시 node draw.cjs 및 python draw.py로 새 도형 8세트만 SVG로 비교해 뒷머리와 목 경계 보정. 전체 Canvas 화면 및 실기기 미확인. 다음은 장갑과 기존 장식 겹침 및 게임 프레임 검증.
+
+## 2026-12-13 · [PR #799](https://github.com/binyoun-cberi/kidscade/pull/799) 게임 동작
+- feature/avatar-v44-variety @ 57123f83, #797 연계. 미병합·미배포.
+- #797 및 #799 공통 CI 실패 원인인 scripts/run-ci-tests.cjs의 chibi-account 누락 복구. 로컬 테스트 전체 실행은 일부 게임 테스트 파일 부재로 실패, actual V4 범위 검사 통과.
+- avatar-v4.html, app/features/avatar/avatar-v4-runtime.js에서 헤어별 장식 보정, 동작 미리보기 및 걷기·달리기·점프·피격·공격·앉기·줍기·쓰러짐·승리 분리. avatar-integration.js와 games/cube3d/cube-architect-avatar.js에서 장비 플래그와 경과 시간 전달. tests/avatar-v4.test.cjs 프레임 구분 검사 추가.
+- 교차 보폭 및 회전 축소 보정. node mock.cjs 임시 모의 캔버스 184칸 × 9동작 × 8시점 호출. node --test tests/accounts.test.mjs tests/chibi-account.test.mjs 19건 통과. 브라우저 및 게임 실플레이 미검증. 장비는 공통 표시만 지원. 다음은 게임별 외형 및 실기기 클리핑 검수.

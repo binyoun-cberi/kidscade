@@ -184,7 +184,7 @@ function shirt(c,id,p={},front=false){
   c.translate(35,63);c.rotate(side===1?-.57*raise+.2*(p.swing||0):0);
   shape(c,'M-31 -5 H31 L43 74 L-23 88Z',short?'#ffd3b8':sleeve,'#381930',6);
   shape(c,short?'M-40 -13 L35 -25 L40 -2 L-36 12Z':'M-29 64 L40 52 L45 75 L-23 87Z',trim,'#381930',5);
-  c.scale(side,1);hand(c,[side*10,79,-side*.16],side,side===1?(p.swing||0)-.55*raise:0,p.glove);
+  c.scale(side,1);hand(c,[side*10,79,-side*.16],side,side===1?(p.swing||0)-.55*raise:0,p.glove,p.props);
   c.restore()
  }
 }
@@ -259,6 +259,17 @@ function gem(c,x,y,r,color,points=5){
 function dot(c,x,y,r,color,edge=0){
  c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill();
  if(edge){c.strokeStyle='#39172d';c.lineWidth=edge;c.stroke()}
+}
+function fittedHat(c,id,h){
+ c.save();
+ if(h>=16){
+  const drop=[19,14,20,0,16,19,52,20][h-16];
+  c.translate(0,drop);
+  if(id===2||id===5||id===8||id===9){
+   c.translate(0,h===20?56:22);c.scale(.84,1)
+  }
+ }
+ hat(c,id);c.restore()
 }
 function hat(c,id){
  if(id>=8)return extraHat(c,id);
@@ -452,13 +463,13 @@ function portrait(c,h,f,m,blink,wink){
  styleHair(c,h,false)
 }
 // Garments share a waist and move with the same ankle-anchored body transform.
-function baseBody(c,flight){
+function baseBody(c,flight,p){
  shape(c,'M-26 12 H26 V65 L77 115 V247 L76 329 H-78 L-85 115 L-26 65Z','#ffdbc5');
  for(const x of [-52,52]){
   c.fillStyle='#ffcfb4';c.fillRect(x-29,306,58,48);
  }
  for(const x of [-52,52]){
-  c.save();c.translate(x,326);c.rotate(knee(x,flight));
+  c.save();c.translate(x,326);c.rotate(knee(x,flight,p));
   c.drawImage(atlas,x<0?182:284,1054,71,33,-35,-4,70,52);c.restore()
  }
 }
@@ -490,9 +501,16 @@ const sleeves=[
   torso:'M-190 0 H105 V75 L77 75 Q48 87 65 178 L68 220 L95 240 V254 L-108 250 L-171 224 H-190Z',
   arm:'M74 75 Q47 82 53 146 L62 200 Q58 229 102 243 Q136 219 174 227 H192 V74Z'}
 ];
-function hand(c,anchor,side,angle,gear){
+function hand(c,anchor,side,angle,gear,props){
  const [x,y,tilt]=anchor;
  c.save();c.translate(x,y);c.rotate(tilt+angle);c.scale(side,1);
+ if(side===1&&props?.weapon){
+  c.save();c.rotate(-.56);shape(c,'M-7 -99 H7 V54 H-7Z','#995c35','#391932',5);gem(c,0,-103,37,'#ffcf55');c.restore()
+ }
+ if(side===-1&&props?.shield){
+  shape(c,'M-57 -23 Q0 -52 57 -23 Q63 48 0 86 Q-63 48 -57 -23Z','#426599');
+  gem(c,0,14,34,'#ffe48b');c.restore();return
+ }
  if(gear){glove(c,gear);c.restore();return}
  const skin=c.createLinearGradient(0,-10,0,53);
  skin.addColorStop(0,'#ffad96');skin.addColorStop(.4,'#ffe2ce');skin.addColorStop(.61,'#ffddc5');skin.addColorStop(.62,'#ffb19d');skin.addColorStop(1,'#f99180');
@@ -512,7 +530,7 @@ function upperGarment(c,i,p={},front=false){
    const n=sheets.indexOf(atlas);
    gem(c,0,147,28,['#ffe067','#faf4ed','#bdefff'][n%3],n%2?5:6)
   }
-  hand(c,left,-1,.19*bow+.25*flight,p.glove);
+  hand(c,left,-1,.19*bow+.25*flight,p.glove,p.props);
  }
  if(front!==(raise>0))return;
  c.save();c.translate(x,y);c.rotate(-1.58*raise-.23*flight);c.translate(-x,-y);
@@ -526,7 +544,7 @@ function upperGarment(c,i,p={},front=false){
  c.save();c.translate(right[0],right[1]-7);c.rotate(right[2]);
  c.beginPath();c.ellipse(0,0,35,15,0,0,Math.PI*2);
  c.fillStyle=sheets.indexOf(atlas)>=3?dyes[sheets.indexOf(atlas)][2+i]:atlas===sheets[0]?(i?'#834fae':'#16633d'):atlas===sheets[1]?(i?'#168c83':'#ab5019'):atlas===sheets[2]?(i?'#416caa':'#8e1936'):i?'#ca5377':'#203b96';c.fill();c.restore();
- hand(c,right,1,swing-.55*raise-.2*bow-.24*flight,p.glove);
+ hand(c,right,1,swing-.55*raise-.2*bow-.24*flight,p.glove,p.props);
  c.restore()
 }
 function shoes(c,i){
@@ -555,13 +573,13 @@ function foot(c,i,ankle,x){
  }
  c.restore()
 }
-function knee(x,flight){return (x<0 ? .13 : -.17)*flight}
-function footwear(c,i,scale,flight){
+function knee(x,flight,p){return (x<0 ? .13 : -.17)*flight+(p.stride||0)+(x<0?1:-1)*Math.abs(p.stride||0)*.42+(x<0 ? .46:-.46)*(p.fold||0)}
+function footwear(c,i,scale,flight,p){
  const ankle=40-57*scale;
  for(const side of [-1,1]){
   const x=52*side;
   const pivot=-54-104*scale;
-  c.save();c.translate(x,pivot);c.rotate(knee(x,flight));c.translate(-x,-pivot);
+  c.save();c.translate(x,pivot);c.rotate(knee(x,flight,p));c.translate(-x,-pivot);
   c.translate(x,ankle-94);c.rotate(-side*flight*.08);c.translate(-x,94-ankle);
   const split=i>=16?0:i?-7:-2;
   c.beginPath();c.rect(side<0?-140:split,-180,side<0?140+split:140,200);c.clip();
@@ -578,18 +596,24 @@ function render(ctx,state,p,shadow=true){
  ctx.clearRect(0,0,688,1080);ctx.save();ctx.translate(344,1056);
  if(shadow){ctx.fillStyle='#56372133';ctx.beginPath();ctx.ellipse(0,0,146-p.lift*.4,15,0,0,7);ctx.fill();}
  ctx.translate(0,-p.lift);
- const neck=-446+p.breath+22*p.bow+14*p.lift/110, lean=-18*p.bow;
+ if(p.fall){
+  const t=p.fall;
+  ctx.translate(0,-495+330*t);ctx.rotate(-Math.PI*t/2);
+  const size=1-.44*t-.19*Math.sin(Math.PI*t);
+  ctx.scale(size,size);ctx.translate(0,495)
+ }
+ const neck=-446+p.breath+22*p.bow+14*p.lift/110+(p.drop||0), lean=-18*p.bow+(p.lean||0);
  function drawHead(back){
-  ctx.save();ctx.translate(lean,neck+11*p.bow);ctx.rotate(-.12*p.bow);
-  if(back)styleHair(ctx,h,true);else{portrait(ctx,h,f,m,p.blink,p.wink);facewear(ctx,state[7]);hat(ctx,state[6])}ctx.restore()
+  ctx.save();ctx.translate(lean,neck+11*p.bow);ctx.rotate(-.12*p.bow+(p.tilt||0));
+  if(back)styleHair(ctx,h,true);else{portrait(ctx,h,f,m,p.blink,p.wink);facewear(ctx,state[7]);fittedHat(ctx,state[6],h)}ctx.restore()
  }
  ctx.save();ctx.translate(lean,neck);wings(ctx,state[8]);ctx.restore();
  drawHead(true);
  ctx.save();ctx.translate(0,-54);ctx.transform(1,0,lean/(neck+54),1,0,0);ctx.translate(0,54);
  ctx.translate(0,neck-37);ctx.scale(1,(-neck-17)/430);
- baseBody(ctx,p.lift/110);dyed(ctx,l,k=>bottom(ctx,k));shirt(ctx,b,p);
+ baseBody(ctx,p.lift/110,p);dyed(ctx,l,k=>bottom(ctx,k));shirt(ctx,b,p);
  const bodyMatrix=ctx.getTransform();ctx.restore();
- s>=16?footwear(ctx,s,(-neck-17)/430,p.lift/110):dyed(ctx,s,k=>footwear(ctx,k,(-neck-17)/430,p.lift/110));
+ s>=16?footwear(ctx,s,(-neck-17)/430,p.lift/110,p):dyed(ctx,s,k=>footwear(ctx,k,(-neck-17)/430,p.lift/110,p));
  drawHead(false);
  if(p.raise){ctx.setTransform(bodyMatrix);shirt(ctx,b,p,true)}
  ctx.restore()
@@ -636,27 +660,53 @@ const rest=()=>({raise:0,swing:0,breath:0,bow:0,lift:0,blink:false,wink:false});
 function motionPose(mode,step){
  const p=rest(),phase=step/8,arc=Math.sin(Math.PI*phase);
  if(mode==='idle'){p.breath=4*Math.sin(phase*Math.PI*2);p.blink=step===7}
- else if(mode==='wave'||mode==='attack'){p.raise=arc;p.swing=arc*.4*Math.sin(phase*Math.PI*6)}
- else if(mode==='jump'){p.lift=110*arc}
- else if(mode==='bow'||mode==='hurt'||mode==='pickup'||mode==='sit'){p.bow=arc*arc}
+ else if(mode==='wave'){p.raise=arc;p.swing=arc*.4*Math.sin(phase*Math.PI*6)}
+ else if(mode==='walk'||mode==='run'){
+  const fast=mode==='run',cycle=phase*2*Math.PI,s=Math.sin(cycle);
+  p.stride=(fast ? .46:.29)*s;
+  p.raise=.24-.23*s;p.swing=.27*s;p.lean=fast?-26:-7;
+  p.breath=(fast?10:6)*Math.cos(cycle*2);
+  p.lift=fast?14*s*s:0
+ }
+ else if(mode==='jump'){
+  p.lift=110*Math.max(0,Math.sin((phase-.125)*Math.PI/.75));
+  p.fold=step===1||step===7 ? .55:0;p.drop=p.fold*56
+ }
+ else if(mode==='attack'){
+  const hit=[.12,.52,.91,.55,.45,.19,.06,0][step];
+  p.raise=hit;p.swing=-.35*hit;p.lean=[0,18,12,-36,-46,-21,-8,0][step];p.tilt=p.lean/360
+ }
+ else if(mode==='hurt'){p.lean=54*arc;p.tilt=.2*arc;p.blink=step<5;p.drop=17*arc;p.raise=.3*arc}
+ else if(mode==='sit'||mode==='pickup'){
+  const sit=mode==='sit',bend=sit?Math.min(1,step/3):arc*arc;
+  p.drop=(sit?100:74)*bend;p.fold=bend;p.lean=(sit?-5:-64)*bend;
+  p.bow=sit?0:bend;p.tilt=sit?0:-.19*bend;p.swing=.4*bend
+ }
+ else if(mode==='dead'||mode==='death'){p.fall=Math.min(1,step/5);p.blink=true;p.bow=.35}
+ else if(mode==='victory'){p.raise=1;p.swing=.44*Math.sin(phase*Math.PI*4);p.lift=67*arc;p.wink=true}
+ else if(mode==='bow'){p.bow=arc*arc}
  else if(mode==='wink'||mode==='smile'){p.wink=step>=2&&step<=5}
- // Unauthored walk, death and equipment-specific poses stay static in V4.
+
  return p;
 }
 const frameCache=new Map();let scratch=null,output=null;
-function frame(code,mode='stand',time=0){
+function frame(code,mode='stand',time=0,options={}){
  const parts=decode(code);if(!loaded||!parts)return '';
- const name=String(mode||'stand'),step=Math.floor(Math.max(0,Number(time)||0)*8)%8;
- const actual=['idle','wave','attack','jump','bow','hurt','pickup','sit','wink','smile'].includes(name)?name:'stand';
- const key=encode(parts)+':'+actual+':'+(actual==='stand'?0:step);
+ const name=String(mode||'stand'),seconds=Math.max(0,Number(time)||0);
+ const actual=['idle','wave','attack','jump','bow','hurt','pickup','sit','wink','smile','walk','run','dead','death','victory'].includes(name)?name:'stand';
+ const held=['dead','death','sit'].includes(actual);
+ const durations={attack:.42,hurt:.29,pickup:.46,dead:.6,death:.6,sit:.45};
+ const step=options?.elapsed&&durations[actual]?Math.min(7,Math.floor(seconds*8/durations[actual])):held?7:Math.floor(seconds*(actual==='run'?12:8))%8;
+ const props=options?.combatGear;
+ const key=encode(parts)+':'+actual+':'+(actual==='stand'?0:step)+':'+Number(!!props?.weapon)+Number(!!props?.shield);
  if(frameCache.has(key))return frameCache.get(key);
  if(!scratch){scratch=document.createElement('canvas');scratch.width=688;scratch.height=1080;output=document.createElement('canvas');output.width=output.height=128}
- render(scratch.getContext('2d'),parts,motionPose(actual,step),false);
+ render(scratch.getContext('2d'),parts,{...motionPose(actual,step),props},false);
  const c=output.getContext('2d');c.clearRect(0,0,128,128);c.imageSmoothingEnabled=true;
  const w=688/1080*128;c.drawImage(scratch,(128-w)/2,0,w,128);
  const src=output.toDataURL('image/png');
  if(frameCache.size>=32)frameCache.delete(frameCache.keys().next().value);
  frameCache.set(key,src);return src;
 }
-root.KidscadeAvatarV4=Object.freeze({VERSION,CODE_KEY,groups,blank,atlas:baseSheet,boxes,decode,encode,prepare,init,render,frame,motionPose,styleHair,glove,boot,shirt,dyed,hair,portrait,facewear,hat,wings,upperGarment,bottom,shoes,get ready(){return loaded}});
+root.KidscadeAvatarV4=Object.freeze({VERSION,CODE_KEY,groups,blank,atlas:baseSheet,boxes,decode,encode,prepare,init,render,frame,motionPose,styleHair,glove,boot,shirt,dyed,hair,portrait,facewear,hat,fittedHat,wings,upperGarment,bottom,shoes,get ready(){return loaded}});
 })(window);
