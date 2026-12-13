@@ -50,5 +50,5 @@ test('source catalog owns the cache-bumped game hrefs', () => {
   const byId = new Map(catalog.games.map(game => [game.id, game]));
   assert.equal(byId.get('patience_tower')?.href, '인내의 탑.html?v=6');
   assert.equal(byId.get('low_math_dog_runner')?.href, 'games/low_math_dog_runner/멍멍 곱셈 러너.html?v=5');
-  assert.equal(byId.get('alien_sandwich')?.href, 'games/alien_sandwich/우주 샌드위치 가게.html?v=4');
+  assert.equal(byId.get('alien_sandwich')?.href, 'games/alien_sandwich/우주 샌드위치 가게.html?v=5');
 });
