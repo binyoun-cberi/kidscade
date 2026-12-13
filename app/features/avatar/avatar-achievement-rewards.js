@@ -1,4 +1,4 @@
-/* Phase 1–2: read-only wardrobe reward candidates. No account, storage or render writes. */
+/* Phase 1–3: read-only wardrobe reward candidates. No account, storage or render writes. */
 ((factory)=>{
   const api=factory();
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
@@ -38,7 +38,11 @@
     [7,3,"별 스티커","picture_slide",["clears_10"],"그림 퍼즐을 10회 완성하세요."],
     [3,10,"하늘 후드","daily_english",["clears_10"],"영어 레슨 또는 복습 활동을 10회 완료하세요."],
     [9,4,"줄무늬","low_parabola_battle",["mastery"],"연습 모드의 6개 과녁을 모두 맞혀 캠페인을 완주하세요."],
-    [8,10,"용 날개","language_word_siege",["mastery"],"워드 시즈의 방어전에서 승리하세요."]
+    [8,10,"용 날개","language_word_siege",["mastery"],"워드 시즈의 방어전에서 승리하세요."],
+    [0,22,"스포츠 컷","high_seed_volleyball",["mastery"],"7점제 이상 CPU 경기에서 승리하세요."],
+    [3,22,"축구 셔츠","high_seed_fc_manager",["mastery"],"풋살 히스토리그 1부 리그에서 우승하세요."],
+    [7,5,"주근깨","swipe_spelling",["mastery"],"일반 20문제에서 첫 시도 정답 18개 이상을 맞히세요(90% 이상)."],
+    [9,5,"별 장갑","high_bridge_builder",["distinct_crossings_20"],"서로 다른 다리 20개를 안전하게 건너세요."]
   ];
   const valid=(slot,option)=>Number.isInteger(slot)&&Number.isInteger(option)&&slot>=0&&slot<SLOT_COUNTS.length&&option>=0&&option<SLOT_COUNTS[slot];
   const isBasic=(slot,option)=>valid(slot,option)&&option<(slot<6?2:1);
