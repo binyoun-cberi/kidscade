@@ -63,6 +63,9 @@ function poseFor(me){
 }
 function courtPose(name,step){
  const pose=kit.motionPose(name,step);
+ // The portrait faces left, but the striking arm is on the right.
+ pose.mirrorHead=true;
+ if(name==='walk'||name==='run')pose.lean=-pose.lean;
  if(name==='jump'||name==='block'){
    // Physics already moves the whole athlete through the jump arc.
    pose.lift=0;pose.drop=0;pose.fold=.35;
@@ -100,7 +103,8 @@ class VolleyAvatarActor{
    if(!kit?.ready||!this.parts)return false;
    const [name,step]=poseFor(me),tile=this.sprite(name,step);
    const diving=name==='dive',foot=me.y+me.h/2;
-   const direction=diving||name==='run'||name==='walk'?me.face:me.side?-1:1;
+   const moving=name==='run'||name==='walk';
+   const direction=diving?me.face:moving?Math.sign(me.vx):(me.side?-1:1);
    ctx.save();
    ctx.fillStyle=me.side?'#186bad66':'#07845f77';
    ctx.beginPath();ctx.ellipse(me.x,GROUND+3,me.onGround?34:21,5,0,0,7);ctx.fill();
