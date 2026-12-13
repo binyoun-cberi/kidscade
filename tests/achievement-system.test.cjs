@@ -293,3 +293,25 @@ test('phase 3 rewards require CPU victory, top division title, first answers or 
     memory=new Map();assert.equal(status(id),'incomplete');
   }finally{if(previous===undefined)delete global.localStorage;else global.localStorage=previous;}
 });
+
+
+test('sports report results only at actual match and title boundaries',()=>{
+  const volley=read('games/high_seed_volleyball/game.js').match(/^function finish\(winner\)\{.*$/m)[0];
+  const futsal=read('games/high_seed_fc_manager/game.js').match(/^function finishRound\(f,hg,ag,replayData\)\{[\s\S]*?^\}/m)[0];
+  const events=[], win={KidscadeGame:{result:d=>events.push(d)}};
+  const el={classList:{remove(){}},textContent:''};
+  const boot=new Function('window','document','serveText','result','sound',
+    "let playing=true,renderDirty=false,score=[7,3],mode='cpu',difficulty='normal',target=7,matchBest=8;"+volley+";return finish;");
+  let finish=boot(win,{getElementById:()=>el},el,el,()=>{});
+  finish(0);finish(0);
+  assert.equal(events.length,1);
+  assert.equal(events[0].outcome,'win');
+  finish=boot(win,{getElementById:()=>el},el,el,()=>{});
+  finish(1);assert.equal(events.length,2);assert.equal(events[1].outcome,'loss');
+  const run=new Function('window','division','round','ranking',
+    "const f={home:'my',away:'other'},state={clubId:'my',table:{my:{pts:10}},round,schedule:[[],[]],pyramid:division?{division}:null,matchHistory:[],season:2,roster:[],budget:0};const resultToTable=()=>{},currentFixtures=()=>[f],opponent=()=>({id:'other'}),leagueLabel=()=>'',clone=x=>x,settlePlayerCondition=()=>{},save=()=>{},updateTop=()=>{},sdkScore=()=>{},rank=()=>ranking;"+futsal+";finishRound(f,1,0,null);");
+  for(const args of [[1,0,1],[2,1,1],[0,1,1],[1,1,2]])run(win,...args);
+  assert.equal(events.length,2);
+  run(win,1,1,1);assert.equal(events.length,3);
+  assert.equal(events[2].division,1);assert.equal(events[2].rank,1);
+});
