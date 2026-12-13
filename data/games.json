@@ -1247,7 +1247,7 @@
     {
       "id": "high_metro_planner",
       "title": "메트로 플래너",
-      "href": "games/high_metro_planner/메트로 플래너.html?v=2",
+      "href": "games/high_metro_planner/메트로 플래너.html?v=3",
       "category": "trivia",
       "age": "high",
       "icon": "🚇",
@@ -1769,7 +1769,7 @@
     {
       "id": "job_bogle_bunsik",
       "title": "보글보글 분식집",
-      "href": "games/job_bogle_bunsik/보글보글 분식집.html?v=33",
+      "href": "games/job_bogle_bunsik/보글보글 분식집.html?v=34",
       "category": "job",
       "age": "job",
       "icon": "🥘",
@@ -2593,7 +2593,7 @@
     {
       "id": "math_base10_blocks",
       "title": "우리 동네 마트",
-      "href": "games/math_base10_blocks/index.html?v=14-asset-fix",
+      "href": "games/math_base10_blocks/index.html?v=15-rewards",
       "category": "math",
       "age": "low",
       "icon": "🛒",
