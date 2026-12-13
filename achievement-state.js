@@ -569,6 +569,8 @@
 
   function ruleMatches(rule, detail = {}) {
     if (!rule || typeof rule !== 'object') return false;
+    // Optional exact context guards keep completion rewards separate from abandonment.
+    if (rule.where && Object.entries(rule.where).some(([key,value]) => detail[key] !== value)) return false;
     const field = String(rule.field || '').trim();
     if (!field) return false;
     const actual = detail[field];
