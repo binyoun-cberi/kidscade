@@ -48,3 +48,12 @@
 - 변경 게임 JS/HTML, data/games.json, achievement-state.js, achievement-catalog.js, avatar-achievement-rewards.js, tests/achievement-system.test.cjs, tests/swipe-spelling.test.cjs, tests/bridge-builder*.test.cjs, tests/seed-futsal.test.cjs 및 개선 기록. 아이템 권한·학생 데이터·씨앗·원격 D1·배포 설정 변경 없음.
 - 이전 시즌 우승의 소급 해금은 하지 않음. 배구 난이도는 모든 CPU 난이도 허용, 맞춤법은 일반 20개 출제 가능한 필터 인정. 다리는 순서와 무관하게 20개 고유 단계 성공. 기존 업적의 신뢰 한계 및 미배정 의상 잠금 미적용 유지.
 - 다음 시작점: 실제 결과 발행이 이미 있는 액션/모험/생존 게임 묶음과 아직 남은 퍼즐의 고유 클리어 보상 검수. [PR #804](https://github.com/binyoun-cberi/kidscade/pull/804) 미병합·미배포.
+
+
+## 2026-12-13 — 4차: 액션·모험·생존 11개 추가
+- 기준 #804 head 8344bd9, main a5f38a16. 46/168개(27.4%), 미배정 122개. 기존 35개 유지.
+- 실제 result 경계 확인: high_corn_maze 탈출(비공포 모드도 허용), yi_sun_sin 역사 해전 승리(옥포만 강제하지 않음), squid_survival 6라운드 승리, high_ota_typographic_horror 엔딩, high_midnight_diner 10회 안전한 한입 및 승리, high_folklore_night_guard 6일차 특별 근무, high_haunted_school_exorcist 8회 봉인 및 성공. 기존 이벤트 재사용.
+- hell_departure 일반 모드 30단계 성공 이벤트 추가, openmon_expedition 기존 포획 milestone에 누락된 SDK 로드 추가(5종 포획, 진화 강제하지 않음), trivia_drift_survival 기존 성공 엔딩을 정식 SDK result로 연결, high_code_quest 실제 임무 성공에서 40개 모두 완료 판정 추가(기존 완료 기록 포함). 카탈로그/스크립트 캐시 버전 갱신.
+- 변경: 4게임 진입 HTML, 표류 game-2.js, 버그월드 topdown-game.js, data/games.json, achievement-catalog.js, avatar-achievement-rewards.js, tests/achievement-system.test.cjs. 기존 저장 형식, 게임 진행, 학생 데이터, 서버/배포 설정 변경 없음.
+- 검증: 실제 저장소 소스를 V8 Function으로 로드하여 전체 46개 매핑과 445개 활성 정의, 성공/실패/중단/잘못된 scope/조건 부족 및 중복 포획, 버그월드 40개 임무와 꼴뚜기 6개 라운드 확인 총 304조건 통과. 수정 JS/인라인 구문 검사 통과. 실제 게임 플레이, 정식 node:test, 최신 CI, 서버 소유권은 미확인. 공포 게임 보상에는 비공포 대체 경로를 아직 만들지 않음.
+- 다음 시작점: 나머지 액션(교실전쟁, 멍멍 곱셈 러너, 바람을 타고, 남극 탐험 등) 및 직업·경영·창작 게임의 실제 이벤트를 검사해 후보 확대. 미배정 잠금 금지 유지. PR #804 미병합·미배포.
