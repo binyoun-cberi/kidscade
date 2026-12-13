@@ -151,3 +151,57 @@ test('common launcher records visits for analytics without first-play achievemen
   const bootstrap = read('main-bootstrap.js');
   assert.match(bootstrap, /'app\/features\/achievements\/game-outcome-profiles\.js',[\s\S]*'achievement-catalog\.js',\s*'achievement-gallery\.js'/);
 });
+
+
+test('V4 reward candidates use actual catalog, item IDs and enabled achievement definitions', () => {
+  const rewards = require('../app/features/avatar/avatar-achievement-rewards.js');
+  const achievements = require('../achievement-state.js');
+  const games = JSON.parse(read('data/games.json')).games;
+  const fakeWindow = { KidscadeCatalog:{games}, KidscadeGameProfiles:profiles, KidscadeAchievements:achievements };
+  const fakeDocument = { readyState:'complete', dispatchEvent(){ return true; } };
+  new Function('window','document','CustomEvent','setInterval','clearInterval',read('achievement-catalog.js'))(
+    fakeWindow, fakeDocument, function(){}, ()=>0, ()=>{}
+  );
+  const renderer = {};
+  // Only load the option metadata; no Canvas drawing or browser test is claimed.
+  new Function('window','document','URL',read('app/features/avatar/avatar-v4-runtime.js'))(
+    renderer, { currentScript:{src:'https://example.test/app/features/avatar/avatar-v4-runtime.js'}, baseURI:'https://example.test/', createElement:()=>({}) }, URL
+  );
+  const groups = renderer.KidscadeAvatarV4.groups;
+  assert.deepEqual(rewards.SLOT_COUNTS, groups.map(row=>row.length-1));
+  assert.equal(rewards.SLOT_COUNTS.reduce((n,count)=>n+count,0),184);
+  assert.equal(groups.reduce((n,row,slot)=>n+row.slice(1).filter((_,option)=>rewards.isBasic(slot,option)).length,0),16);
+  assert.equal(new Set(rewards.rewards.map(r=>r.gameId)).size,rewards.rewards.length);
+  assert.equal(new Set(rewards.rewards.map(r=>r.slot+':'+r.option)).size,rewards.rewards.length);
+  const definitionFor = id=>achievements.getDefinition(id);
+  for(const r of rewards.rewards){
+    assert.ok(games.some(game=>game.id===r.gameId && game.achievements!==false && !game.disabled));
+    assert.equal(groups[r.slot][r.option+1],r.label);
+    assert.equal(rewards.isBasic(r.slot,r.option),false);
+    assert.equal(rewards.getGameReward(r.gameId),r);
+    assert.equal(rewards.getReward(r.slot,r.option),r);
+    const state={unlocked:{}};
+    assert.equal(rewards.inspect(r.slot,r.option,{achievementState:state,definitionFor}).status,'incomplete');
+    for(const id of r.achievementIds){
+      assert.equal(definitionFor(id).enabled,true);
+      assert.equal(definitionFor(id).gameId,r.gameId);
+      state.unlocked[id]={unlockedAt:123};
+    }
+    assert.equal(rewards.inspect(r.slot,r.option,{achievementState:state,definitionFor}).status,'candidate');
+    assert.equal(rewards.inspect(r.slot,r.option,{achievementState:state}).status,'unavailable');
+    assert.equal(rewards.inspect(r.slot,r.option,{achievementState:state,definitionFor:id=>({...definitionFor(id),enabled:false})}).status,'unavailable');
+  }
+  assert.equal(rewards.inspect(0,0).status,'basic');
+  assert.equal(rewards.inspect(0,1).status,'basic');
+  assert.equal(rewards.inspect(6,0).status,'basic');
+  assert.equal(rewards.inspect(0,23).status,'unassigned');
+  assert.equal(rewards.inspect(0,24).status,'invalid');
+  assert.equal(rewards.inspect('0',2).status,'invalid');
+  const arithmetic=rewards.getGameReward('infinite_gugudan');
+  const [first,second]=arithmetic.achievementIds;
+  const state={unlocked:{[first]:{unlockedAt:123},[second]:true}};
+  assert.equal(rewards.inspect(arithmetic.slot,arithmetic.option,{achievementState:state,definitionFor}).status,'incomplete');
+  state.unlocked[second]={unlockedAt:456};
+  assert.equal(rewards.inspect(arithmetic.slot,arithmetic.option,{achievementState:state,definitionFor}).status,'candidate');
+  assert.equal(rewards.inspect(arithmetic.slot,arithmetic.option,{achievementState:{unlocked:{}},definitionFor}).status,'incomplete');
+});
