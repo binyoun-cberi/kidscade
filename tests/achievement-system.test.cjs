@@ -104,7 +104,8 @@ test('achievement catalog registers planned definitions without exposing unfinis
   const extras = fakeWindow.KidscadeAchievementCatalog.extraLive;
   const expectedExtras = plannedGames.reduce((total, game) => total + (extras[game.id] || []).length, 0);
   assert.equal(registered.length, expectedBaseline + plannedGames.length * 3 + expectedExtras);
-  assert.equal(registered.filter(def => def.trigger === 'metric').length, expectedBaseline);
+  const expectedExtraMetrics=plannedGames.reduce((total,game)=>total+(extras[game.id]||[]).filter(item=>item.metric).length,0);
+  assert.equal(registered.filter(def => def.trigger === 'metric').length, expectedBaseline + expectedExtraMetrics);
   for (const game of plannedGames) {
     assert.equal(registered.filter(def => def.gameId === game.id && def.id.endsWith('.planned_first') && def.enabled === false).length, 1);
     for (const item of profiles.getProfile(game.id).baseline) {
@@ -248,4 +249,47 @@ test('completion-linked reward rules reject failed, abandoned and wrong-scope re
   } finally {
     if(previous===undefined)delete global.localStorage;else global.localStorage=previous;
   }
+});
+
+
+test('phase 3 rewards require CPU victory, top division title, first answers or distinct bridges', () => {
+  const achievements=require('../achievement-state.js');
+  const rewards=require('../app/features/avatar/avatar-achievement-rewards.js');
+  const games=JSON.parse(read('data/games.json')).games;
+  new Function('window','document','CustomEvent','setInterval','clearInterval',read('achievement-catalog.js'))(
+    {KidscadeCatalog:{games},KidscadeGameProfiles:profiles,KidscadeAchievements:achievements},
+    {readyState:'complete',dispatchEvent(){}},function(){},()=>0,()=>{}
+  );
+  const previous=global.localStorage;
+  let memory=new Map();
+  global.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value))};
+  const emit=(gameId,detail)=>achievements.handleGameEvent({event:'result',gameId,...detail});
+  const status=gameId=>{
+    const r=rewards.getGameReward(gameId);
+    return rewards.inspect(r.slot,r.option,{achievementState:achievements.loadAchievementState(),definitionFor:achievements.getDefinition}).status;
+  };
+  try {
+    const cases=[
+      ['high_seed_volleyball',{scope:'match',status:'completed',outcome:'win',mode:'cpu',winner:0,target:7},
+        [{mode:'practice'},{mode:'2p'},{target:5},{outcome:'loss'},{winner:1},{status:'abandoned'}]],
+      ['high_seed_fc_manager',{scope:'campaign',status:'completed',outcome:'win',division:1,rank:1},
+        [{division:2},{division:0},{rank:2},{scope:'match'},{status:'abandoned'}]],
+      ['swipe_spelling',{scope:'session',status:'completed',mode:'standard',correct:18,total:20,accuracy:90},
+        [{mode:'review'},{correct:17},{total:19},{status:'abandoned'}]]
+    ];
+    for(const [id,good,bad] of cases){
+      for(const patch of bad){emit(id,{...good,...patch});assert.equal(status(id),'incomplete');}
+      emit(id,good);assert.equal(status(id),'candidate');
+    }
+    const id='high_bridge_builder';
+    const crossing=stage=>achievements.handleGameEvent({event:'milestone',gameId:id,name:'bridge_crossing',uniqueKey:String(stage)});
+    for(let n=0;n<25;n++)crossing(1);
+    assert.equal(status(id),'incomplete');
+    for(const stage of [0,41,100,'01','x'])crossing(stage);
+    achievements.handleGameEvent({event:'milestone',gameId:id,name:'unrelated',uniqueKey:'40'});
+    for(let stage=2;stage<=19;stage++)crossing(stage);
+    assert.equal(status(id),'incomplete');
+    crossing(20);assert.equal(status(id),'candidate');
+    memory=new Map();assert.equal(status(id),'incomplete');
+  }finally{if(previous===undefined)delete global.localStorage;else global.localStorage=previous;}
 });
