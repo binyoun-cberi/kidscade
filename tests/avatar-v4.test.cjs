@@ -79,7 +79,8 @@ function check() {
       const looks=new Set();
       const choices=document.querySelectorAll('.row')[j].querySelectorAll('button');
       for(let k=0;k<choices.length;k++){
-        while(choices[k].hidden)$('more').click()
+        for(let step=0;step<3&&choices[k].hidden;step++)$('more').click();
+        expect(!choices[k].hidden,'page navigation');
         const btn=choices[k];btn.click();paint(1500);
         expect(btn.getAttribute('aria-pressed')==='true'&&!btn.parentElement.hidden,'selected item');
         const pixels=ctx.getImageData(0,0,688,1080).data;
@@ -185,6 +186,9 @@ function check() {
     expect(api.encode(api.decode('1101'))==='110001000','legacy code');
     expect(api.encode(api.decode('abcdef012'))==='abcdef012','hex code');
     expect(api.decode('bad')===null&&api.encode([16])===null,'invalid code');
+    const outfit='xnnfnfnfff7';
+    expect(api.encode(api.decode(outfit))===outfit,'extended round trip');
+    expect(api.frame(outfit,'stand',0)!==api.frame(outfit.slice(0,-1)+'0','stand',0),'gloves in game');
     const stand=api.frame('000000000','stand',0);
     expect(stand.startsWith('data:image/png'),'public static frame');
     expect(stand===api.frame('000000000','stand',1),'static cache');

@@ -1,6 +1,6 @@
 # 새싹 옷장 V4
 
-현재 상태 · [PR #796](https://github.com/binyoun-cberi/kidscade/pull/796) V4.3 착용 141종, 9부위. 다음은 태블릿 성능과 장식 겹침 확인.
+현재 상태 · [PR #799](https://github.com/binyoun-cberi/kidscade/pull/799) · #797 후속 V4.4 180종 10부위. 다음은 게임과 실기기 착용 확인.
 
 2026-12-12 · 공통 기능 · 기존 V4 로그 없음 · 부분 검증
 - 기준 main 7ac180435c3e76c5a3601808c779f92dc1688d70 / feature/pixel-v4-fitting-room-7ac18 / [PR #794](https://github.com/binyoun-cberi/kidscade/pull/794)
@@ -81,3 +81,9 @@
 - V8 구문 6개, 역할/저장 모의 6조건 통과. 실계정 및 브라우저 미검증. CI 실패 후속 수정 필요. #797 미병합·미배포.
 
 - 후속 CI 수정: 기존 #796 실패 2건(격리 범위 검사), #797 실패 3건(동일 2건 및 garden 초기화 개수). 격리 검사는 순수 모형으로 분리, 실제 공유 V4에는 전체 검사 및 8개 audit 요구. 부트 순서 보강, sparse 코디 거부. 검사 축소 없음. 첫 모의 검사 URL 부재를 대체 객체로 보정. V8 구문 3개, codec/부트/범위 모의 11조건 통과. #797은 #796 전체 변경 포함, main 대상으로 재지정. 새 커밋 CI·실기기 미확인, 미병합·미배포. 다음: 전체 CI 확인, 게임 동작/장비 및 계정 전환 실기기 검수.
+
+## 2026-12-13 · V4.4 [PR #799](https://github.com/binyoun-cberi/kidscade/pull/799)
+- feature/avatar-v44-variety / #797 @ 25983429678584a43661d9e88ebb2a5912c61b5a. 미병합·미배포. 기존 141종 유지.
+- 1차 app/features/avatar/avatar-v4-runtime.js, avatar-v4.html에 헤어·눈·상의·신발 8종씩과 장갑 7종, 가변 페이지 추가. account-client.js, avatar-integration.js, avatar-pixel-studio.js, worker/accounts.mjs에 x 접두 확장 코드 수용. 기존 코디 9자리 유지.
+- 2차 tests/accounts.test.mjs, tests/avatar-v4.test.cjs 확장. Chromium 바이너리 누락 및 외부 브라우저 로컬 연결 실패. node --test tests/accounts.test.mjs 13/13 및 node --test --test-name-pattern=standalone tests/avatar-v4.test.cjs 통과. 임시 node mock.cjs로 184칸 저장 왕복 및 두 자세 호출 확인.
+- 3차 임시 node draw.cjs 및 python draw.py로 새 도형 8세트만 SVG로 비교해 뒷머리와 목 경계 보정. 전체 Canvas 화면 및 실기기 미확인. 다음은 장갑과 기존 장식 겹침 및 게임 프레임 검증.
