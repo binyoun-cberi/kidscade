@@ -167,6 +167,7 @@ function startGame(){
  mode=document.querySelector('.mode.active[data-mode]')?.dataset.mode||'cpu';difficulty=document.getElementById('difficulty').value;target=Number(document.getElementById('target').value)||7;practice=mode==='practice';practiceStage=0;
  score=[0,0];matchBest=0;playing=true;paused=false;simTime=0;last=performance.now();acc=0;if(mode==='cpu'||mode==='practice')rotateCpuAvatarPreset();refreshTeams();menu.classList.add('hidden');result.classList.add('hidden');pauseLayer.classList.add('hidden');pad2.classList.toggle('hidden',mode!=='2p');app.classList.toggle('solo',mode!=='2p');document.getElementById('pauseBtn').textContent='⏸';
  document.getElementById('matchInfo').textContent=practice?'연습 모드 · 최고 '+bestRally:target+'점 · 2점 차 승리';updateScore();resetEntities(0);showTip(practice?'먼저 좌우로 움직여 공 아래에 자리 잡아 보세요.':'공을 쫓지 말고 먼저 타점으로 이동하세요.',2600);app.focus();
+ try{window.KidscadeGame?.start?.({mode,difficulty,target})}catch(_){}
 }
 function updateScore(){scoreEls[0].textContent=score[0];scoreEls[1].textContent=score[1]}
 function showTip(text,ms=1800){tip.textContent=text;tip.classList.add('show');clearTimeout(hintTimer);hintTimer=setTimeout(()=>tip.classList.remove('show'),ms)}
@@ -561,7 +562,7 @@ function scorePoint(winner){
  if(phase!=='play')return;if(practice){sound('cheer',1.04);resetEntities(winner===0?1:0);showTip('괜찮아요. 다시 타점을 잡아 이어 가요!',900);return}
  p[winner].cheer=true;score[winner]++;updateScore();sound('cheer',winner===0?1.07:.98);serveSide=1-winner;setPhase('point',.75);serveText.textContent=(winner===0?'초록 팀':'파랑 팀')+' 득점!';serveText.classList.add('show');const a=score[0],bb=score[1],done=Math.max(a,bb)>=target&&Math.abs(a-bb)>=2;if(done){phase='finish';phaseTimer=.72;serveSide=a>bb?0:1}
 }
-function finish(winner){playing=false;renderDirty=true;serveText.classList.remove('show');document.getElementById('resultTitle').textContent=(winner===0?'초록 팀':'파랑 팀')+' 승리!';document.getElementById('resultText').textContent=score[0]+' : '+score[1]+' · 최고 랠리 '+matchBest;result.classList.remove('hidden');sound('win',1)}
+function finish(winner){if(!playing)return;playing=false;renderDirty=true;serveText.classList.remove('show');document.getElementById('resultTitle').textContent=(winner===0?'초록 팀':'파랑 팀')+' 승리!';document.getElementById('resultText').textContent=score[0]+' : '+score[1]+' · 최고 랠리 '+matchBest;result.classList.remove('hidden');sound('win',1);try{window.KidscadeGame?.result?.({scope:'match',status:'completed',outcome:winner===0?'win':'loss',mode,difficulty,target,winner,playerScore:score[0],opponentScore:score[1],bestRally:matchBest})}catch(_){}}
 function updateBall(dt){ball.hitLock=Math.max(0,ball.hitLock-dt);stepBallBody(ball,dt)}
 function updateParticles(dt){for(let i=particles.length-1;i>=0;i--){const q=particles[i];q.t-=dt;if(q.t<=0){particles.splice(i,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=420*dt}}
 function update(dt){
