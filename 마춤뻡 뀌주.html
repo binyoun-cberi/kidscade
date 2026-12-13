@@ -186,6 +186,7 @@ summary{cursor:pointer;padding:10px 0}
  </div>
 </section>
 
+<script src="kidscade-game-sdk.js" data-game-id="swipe_spelling" data-title="마춤뻡 뀌주" data-shell="true" data-orientation="any"></script>
 <script src="data/spelling-quiz-expanded.js?v=20261212-3"></script>
 <script>
 const CATEGORY_ALIASES={"띄어쓰기":"띄어쓰기","기본/자주 틀리는 단어 1":"자주 틀리는 말","기본/자주 틀리는 단어 2":"자주 틀리는 말","동사/형용사 활용":"활용·어미","사이시옷/명사 표기":"사이시옷·명사","명사형어미/율,률":"명사형·율/률","빼기, 배기, 뚝, 깍":"표준어","수/숫 접두사":"수·숫 표기","어원 및 기타 표기":"표준어","웬/왠, 이따가/있다가":"웬·왠/어떻게·어떡해","뜻이 다른 말":"뜻이 다른 말","사자성어 및 한자어":"한자어·관용 표현","외래어 표기법":"외래어","일상 동작/표현":"활용·어미","기타 혼동 단어":"자주 틀리는 말"};
@@ -254,7 +255,7 @@ function updateBankCount(){
  $("btn-wrong-practice").textContent="내 오답 집중 ("+wrong+")";
 }
 function setScreen(id){for(const x of ["start","play","result"])$(x).classList.toggle("hidden",x!==id);window.scrollTo?.(0,0)}
-function startGame(wrongOnly=false){practiceWrongOnly=wrongOnly;const bank=filteredBank(wrongOnly);if(!bank.length){goHome();return}const base=buildRound(bank);queue=base.map(q=>({...q,isRetry:false,retryScheduled:false}));cursor=0;score=0;combo=0;mistakesThisRound=0;baseAnswered=0;firstCorrect=0;recovered=0;roundWrong=[];categoryStats={};locked=false;setScreen("play");showQuestion();updateHUD()}
+function startGame(wrongOnly=false){practiceWrongOnly=wrongOnly;const bank=filteredBank(wrongOnly);if(!bank.length){goHome();return}const base=buildRound(bank);queue=base.map(q=>({...q,isRetry:false,retryScheduled:false}));cursor=0;score=0;combo=0;mistakesThisRound=0;baseAnswered=0;firstCorrect=0;recovered=0;roundWrong=[];categoryStats={};locked=false;setScreen("play");showQuestion();updateHUD();try{window.KidscadeGame?.start?.({mode:wrongOnly?"review":"standard",total:base.length})}catch(_){}}
 function showQuestion(){if(cursor>=queue.length)return finishGame();current=queue[cursor];
  $("prompt").textContent="바른 표현을 골라요";
  if(current.prompt)$("prompt").innerHTML=current.prompt.replace("~",'<mark aria-label="빈칸">&nbsp;</mark>');
@@ -298,7 +299,7 @@ function finishGame(){const attempted=Math.max(1,baseAnswered),accuracy=Math.rou
  $("result-accuracy").textContent=accuracy+"%";$("result-recovered").textContent=recovered;$("result-score").textContent=score;$("result-best").textContent=best;$("result-message").textContent=accuracy>=90?"정확도가 아주 높아요. 두 번 연속 맞힌 오답은 졸업이에요!":accuracy>=70?"좋아요. 틀린 표현은 복습에서 다시 만나도록 저장했어요.":"오답을 저장했어요. ‘오답만 다시’로 바로 복습할 수 있어요.";
  $("category-result").innerHTML=Object.entries(categoryStats).sort((a,b)=>b[1].seen-a[1].seen).map(([k,v])=>'<div class="row"><span>'+k+'</span><b>'+v.correct+' / '+v.seen+'</b></div>').join("")||'<div class="row"><span>기록 없음</span><b>-</b></div>';
  $("wrong-list").innerHTML=roundWrong.length?roundWrong.map(q=>'<div class="wrong-item"><b>'+(q.prompt?q.prompt.replace('~',q.c):q.c)+' ← '+q.w+'</b><span>'+q.explain+'</span></div>').join(""):'<div class="row"><span>이번 판은 오답이 없어요!</span><b>✓</b></div>';
- $("btn-wrong-again").disabled=!filteredBank(true).length;setScreen("result");titleProgress()}
+ $("btn-wrong-again").disabled=!filteredBank(true).length;setScreen("result");titleProgress();try{window.KidscadeGame?.result?.({scope:"session",status:"completed",mode:practiceWrongOnly?"review":"standard",correct:firstCorrect,total:baseAnswered,accuracy})}catch(_){}}
 function goHome(){practiceWrongOnly=false;titleProgress();updateBankCount();setScreen("start")}
 
 $("difficulty").addEventListener("click",e=>{const b=e.target.closest("button[data-value]");if(!b)return;selectedDifficulty=b.dataset.value;document.querySelectorAll("#difficulty .chip").forEach(x=>x.classList.toggle("active",x===b));updateBankCount()});
