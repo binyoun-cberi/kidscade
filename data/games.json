@@ -1176,7 +1176,7 @@
     {
       "id": "high_seed_volleyball",
       "title": "씨앗 배구",
-      "href": "games/high_seed_volleyball/index.html?v=21",
+      "href": "games/high_seed_volleyball/index.html?v=22",
       "category": "trivia",
       "age": "high",
       "icon": "🏐",
@@ -1223,7 +1223,7 @@
     {
       "id": "high_seed_fc_manager",
       "title": "풋살 히스토리그",
-      "href": "games/high_seed_fc_manager/index.html?v=24",
+      "href": "games/high_seed_fc_manager/index.html?v=25",
       "category": "trivia",
       "age": "high",
       "icon": "⚽",
@@ -3898,7 +3898,7 @@
     {
       "id": "high_bridge_builder",
       "title": "다리야 버텨줘!",
-      "href": "games/high_bridge_builder/index.html?v=15",
+      "href": "games/high_bridge_builder/index.html?v=16",
       "category": "math",
       "age": "toddler",
       "icon": "🌉",
