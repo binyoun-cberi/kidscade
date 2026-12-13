@@ -1,4 +1,4 @@
-/* Phase 1–5: read-only wardrobe reward candidates. No account, storage or render writes. */
+/* Phase 1–6: read-only wardrobe reward candidates. No account, storage or render writes. */
 ((factory)=>{
   const api=factory();
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
@@ -67,7 +67,14 @@
     [3,20,"줄무늬 티","job_teacher_classroom",["mastery"],"8일 성장 캠페인에서 모든 학생의 성장 목표를 달성하세요."],
     [4,3,"보라 체크","math_stationery_boss",["mastery"],"문방구 하루 영업을 정확도 90% 이상으로 마치세요."],
     [3,15,"우유 니트","math_icecream_division",["mastery"],"나눗셈 아이스크림 주문 10개를 모두 해결하세요."],
-    [6,14,"꼬마 행성","alien_sandwich",["mastery"],"우주 손님 8명의 샌드위치 주문을 모두 완성하세요."]
+    [6,14,"꼬마 행성","alien_sandwich",["mastery"],"우주 손님 8명의 샌드위치 주문을 모두 완성하세요."],
+    [1,8,"호박 눈","job_takoyaki_simulator",["mastery"],"12구 타코야키 팬에서 주문을 한 개 이상 완성하고 영업을 마치세요."],
+    [3,12,"먹물 후드","job_steak_master",["mastery"],"일반 영업 5라운드를 마치고 총점 360점 이상(A등급 이상)을 받으세요."],
+    [3,5,"민트 니트","job_bogle_bunsik",["mastery"],"하루 분식집 영업에서 목표 매출 5,200원 이상을 달성하세요."],
+    [2,13,"브이","alien_pizza",["mastery"],"정확한 분수 피자 주문을 5콤보로 완성하세요."],
+    [2,8,"헤헤","burger_master",["mastery"],"정확한 버거 주문을 5연속 성공하세요."],
+    [4,12,"먹물 바지","high_metro_planner",["mastery"],"5개 이상 도시를 운행하고 한 달 흑자를 달성하세요."],
+    [4,9,"레몬 치마","math_base10_blocks",["mastery"],"게임 속 한 주 동안 직접 요리한 식사를 3회 이상 마치세요."]
   ];
   const valid=(slot,option)=>Number.isInteger(slot)&&Number.isInteger(option)&&slot>=0&&slot<SLOT_COUNTS.length&&option>=0&&option<SLOT_COUNTS[slot];
   const isBasic=(slot,option)=>valid(slot,option)&&option<(slot<6?2:1);
