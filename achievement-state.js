@@ -368,6 +368,8 @@
     const key = String(metric || '').trim();
     if (!stats || !key) return 0;
     if (key === 'uniqueMilestones') return Object.keys(stats.uniqueMilestones || {}).length;
+    if (key === 'uniquePatrolMissions') return Object.keys(stats.uniqueMilestones || {}).filter(id=>/^patrol_success:(pursuit|accident|crosswalk|traffic|obstacle)$/.test(id)).length;
+    if (key === 'uniqueDroneMissions') return Object.keys(stats.uniqueMilestones || {}).filter(id=>/^drone_success:(photo|inspect|delivery|search|course)$/.test(id)).length;
     if (key === 'uniqueBridgeCrossings') return Object.keys(stats.uniqueMilestones || {}).filter(id=>/^bridge_crossing:(?:[1-9]|[1-3][0-9]|40)$/.test(id)).length;
     return Math.max(0, Number(stats[key]) || 0);
   }
