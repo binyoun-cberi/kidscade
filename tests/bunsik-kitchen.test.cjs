@@ -15,7 +15,7 @@ const game = catalog.games.find(g => g.id === 'job_bogle_bunsik');
 
 test('Bunsik Kitchen v33 keeps the 3D kitchen visually dominant', () => {
   assert.match(html, /bunsik-kitchen\.css\?v=33/);
-  assert.match(html, /bunsik-kitchen\.js\?v=33/);
+  assert.match(html, /bunsik-kitchen\.js\?v=34/);
   assert.match(html, /class="customer-orders"/);
   assert.match(html, /class="pot-world-labels"/);
   assert.match(html, /class="context-panel"/);
@@ -169,16 +169,16 @@ test('Bunsik Kitchen reuses existing food, restaurant, customer and tray assets'
 
 test('catalog and compatibility entry publish v33', () => {
   assert.ok(game);
-  assert.equal(game.href, 'games/job_bogle_bunsik/보글보글 분식집.html?v=33');
+  assert.equal(game.href, 'games/job_bogle_bunsik/보글보글 분식집.html?v=34');
   assert.equal(game.difficulty, 'easy');
   assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.css\?v=33/);
-  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=33/);
+  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=34/);
   assert.match(rootEntry, /"three":"assets\/vendor\/three-r160\/three\.module\.js"/);
 });
 
-test('Bunsik Kitchen build script publishes v33', () => {
+test('Bunsik Kitchen build script publishes v34', () => {
   const build=fs.readFileSync(path.join(root,'scripts','bunsik-kitchen-build.cjs'),'utf8');
-  assert.match(build,/\?v=33/);
+  assert.match(build,/\?v=34/);
   const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
   assert.match(pkg.scripts.build,/bunsik-kitchen-build\.cjs/);
 });
@@ -556,7 +556,7 @@ test('Bunsik Kitchen v33 compatibility entry is synchronized with the live game'
   assert.match(rootEntry, /id="equipmentShop"/);
   assert.match(rootEntry, /id="smartFilterBtn"/);
   assert.match(rootEntry, /kidscade-storage\.js/);
-  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=33/);
+  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=34/);
 });
 
 test('Bunsik Kitchen v33 fills visible kitchen and hall gaps with shared 3D props', () => {

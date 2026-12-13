@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>천국의 계단 (Stairs to Heaven)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="tod_heaven_stairs" data-title="천국의 계단 콩콩!" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <style>
         body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #87CEEB; touch-action: none; font-family: 'Inter', sans-serif; }
@@ -529,7 +530,7 @@
                 player.gridY = nextStair.y;
                 player.hopY = -20;
 
-                score++;
+                score++;if(score===20){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
                 document.getElementById('scoreDisplay').innerText = score;
                 
                 let now = performance.now();

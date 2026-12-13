@@ -939,7 +939,7 @@
       "id": "high_code_quest",
       "addedAt": "2026-09-26T07:25:52+09:00",
       "title": "버그월드: 코드 원정대",
-      "href": "games/high_code_quest/index.html?v=8",
+      "href": "games/high_code_quest/index.html?v=9",
       "category": "trivia",
       "age": "high",
       "icon": "🤖",
@@ -1176,7 +1176,7 @@
     {
       "id": "high_seed_volleyball",
       "title": "씨앗 배구",
-      "href": "games/high_seed_volleyball/index.html?v=21",
+      "href": "games/high_seed_volleyball/index.html?v=22",
       "category": "trivia",
       "age": "high",
       "icon": "🏐",
@@ -1223,7 +1223,7 @@
     {
       "id": "high_seed_fc_manager",
       "title": "풋살 히스토리그",
-      "href": "games/high_seed_fc_manager/index.html?v=24",
+      "href": "games/high_seed_fc_manager/index.html?v=25",
       "category": "trivia",
       "age": "high",
       "icon": "⚽",
@@ -1247,7 +1247,7 @@
     {
       "id": "high_metro_planner",
       "title": "메트로 플래너",
-      "href": "games/high_metro_planner/메트로 플래너.html?v=2",
+      "href": "games/high_metro_planner/메트로 플래너.html?v=3",
       "category": "trivia",
       "age": "high",
       "icon": "🚇",
@@ -1363,7 +1363,7 @@
     {
       "id": "job_police_car",
       "title": "경찰차 시뮬레이터",
-      "href": "games/job_police_car/경찰차 시뮬레이터.html?v=11",
+      "href": "games/job_police_car/경찰차 시뮬레이터.html?v=12",
       "category": "job",
       "age": "job",
       "icon": "🚓",
@@ -1386,7 +1386,7 @@
     {
       "id": "job_drone_pilot",
       "title": "드론조종사 시뮬레이터",
-      "href": "games/job_drone_pilot/index.html?v=4",
+      "href": "games/job_drone_pilot/index.html?v=5",
       "category": "job",
       "age": "job",
       "icon": "🛸",
@@ -1483,7 +1483,7 @@
     {
       "id": "job_internal_medicine",
       "title": "오늘도 진료중!",
-      "href": "games/job_internal_medicine/오늘도 진료중!.html?v=4",
+      "href": "games/job_internal_medicine/오늘도 진료중!.html?v=5",
       "category": "job",
       "age": "job",
       "icon": "🩺",
@@ -1769,7 +1769,7 @@
     {
       "id": "job_bogle_bunsik",
       "title": "보글보글 분식집",
-      "href": "games/job_bogle_bunsik/보글보글 분식집.html?v=33",
+      "href": "games/job_bogle_bunsik/보글보글 분식집.html?v=34",
       "category": "job",
       "age": "job",
       "icon": "🥘",
@@ -1838,7 +1838,7 @@
     {
       "id": "math_icecream_division",
       "title": "아이스크림 나눗셈 가게",
-      "href": "아이스크림 나눗셈 가게.html?v=4",
+      "href": "아이스크림 나눗셈 가게.html?v=5",
       "category": "math",
       "age": "low",
       "icon": "🍦",
@@ -2593,7 +2593,7 @@
     {
       "id": "math_base10_blocks",
       "title": "우리 동네 마트",
-      "href": "games/math_base10_blocks/index.html?v=14-asset-fix",
+      "href": "games/math_base10_blocks/index.html?v=15-rewards",
       "category": "math",
       "age": "low",
       "icon": "🛒",
@@ -3000,7 +3000,7 @@
     {
       "id": "alien_sandwich",
       "title": "우주 샌드위치 가게",
-      "href": "games/alien_sandwich/우주 샌드위치 가게.html?v=4",
+      "href": "games/alien_sandwich/우주 샌드위치 가게.html?v=5",
       "category": "math",
       "age": "high",
       "icon": "🥪",
@@ -3898,7 +3898,7 @@
     {
       "id": "high_bridge_builder",
       "title": "다리야 버텨줘!",
-      "href": "games/high_bridge_builder/index.html?v=15",
+      "href": "games/high_bridge_builder/index.html?v=16",
       "category": "math",
       "age": "toddler",
       "icon": "🌉",

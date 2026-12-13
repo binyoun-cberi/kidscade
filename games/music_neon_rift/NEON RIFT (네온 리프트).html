@@ -101,6 +101,7 @@
     <div id="stageGrid"></div>
   </div>
 </div>
+<script src="../../kidscade-game-sdk.js" data-game-id="music_neon_rift" data-title="NEON RIFT (네온 리프트)" data-shell="false"></script>
 <script>
 (()=>{
 'use strict';
@@ -502,7 +503,7 @@ function saveResult(){
   localStorage.setItem('neonRiftV2',JSON.stringify(saveV2));return grade;
 }
 function clearLevel(){
-  if(S.state!=='playing')return;S.state='clear';RhythmClock.pause();S.flash=.8;S.shake=.35;sfxClear();mathPrompt.classList.remove('show');cleared.add(stage().id);
+  if(S.state!=='playing')return;S.state='clear';RhythmClock.pause();S.flash=.8;S.shake=.35;sfxClear();mathPrompt.classList.remove('show');cleared.add(stage().id);try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}
   if(stage().id===unlocked&&unlocked<STAGES.length){unlocked++;localStorage.setItem('neonRiftUnlocked',String(unlocked))}
   localStorage.setItem('neonRiftCleared',JSON.stringify([...cleared]));
   const last=currentStage>=STAGES.length-1,grade=saveResult();

@@ -220,3 +220,10 @@
 - 기준 a0ef68aae36fa14d1bf6ab2e687f3be81eb62af9 · ci/isolated-v4-gate-a0ef68 · 부분 검증 · 미병합·미배포
 - #794 대도시 첫 클릭에서 4초 내 발견 판정 실패 후 재실행 통과. tests/kkwaekkori-real-chrome-playthrough.cjs의 도시 선택 시드를 고정하고 120ms 대신 두 렌더 프레임을 기다림. 실제 클릭 및 발견 검증 유지.
 - node --check tests/kkwaekkori-real-chrome-playthrough.cjs 통과. 로컬 브라우저 플레이 미실시. 다음은 CI의 대도시 5회 발견 결과 확인.
+
+### 2026-12-13 — 옷장 성취 보상 7차 (부분 검증)
+- 요청: 게임 성취와 의상 연결. 별빛 눈 · 연속 찾기 도전에서 제한 시간 안에 3단계를 완료하세요.
+- games/tod_mot_chatgetda_kkwaekkori/index.html, games/tod_mot_chatgetda_kkwaekkori/game.js 및 공통 카탈로그·후보표 수정. 탐색 모드와 시간 초과 제외.
+- tests/achievement-system.test.cjs 해당 판정 구간을 V8 모의 실행해 성공 및 미달 제외 통과. 전체 Node·브라우저 미실행. 다음은 실제 게임에서 challenge_clear 수신 확인. [PR #804](https://github.com/binyoun-cberi/kidscade/pull/804) · feature/avatar-achievement-rewards-phase1 · 미병합·미배포. 실제 옷장 잠금/계정 지급 없음.
+
+- 후속: 7차 CI 버전 불일치로 mot-chatgetda-kkwaekkori.test.cjs의 게임 진입 버전만 v14로 동기화. sim v13 유지.

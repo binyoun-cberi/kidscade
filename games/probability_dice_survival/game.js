@@ -209,6 +209,9 @@
       el.overlay.className='result-overlay '+(alive?'success':'fail');
     }else{
       const survived=outcomes[0].alive;
+      if(survived && state.mode==='solo' && state.players[0].streak===5){
+        try{window.KidscadeGame?.milestone?.('dice_streak',{streak:5,mode:'solo'});}catch(_){}
+      }
       state.phase='revealed';
       el.overlay.textContent=survived?'생존 성공! 연속 '+state.players[0].streak+'회':'탈락! 연속 생존 0회부터 다시';
       el.overlay.className='result-overlay '+(survived?'success':'fail');

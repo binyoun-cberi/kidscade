@@ -109,7 +109,7 @@ function movePlayer(x,y,game){
 function showYard(){cleanup();current=null;overlay.classList.add('hidden');$('play').classList.add('hidden');$('yard').classList.remove('hidden');updateHud();window.scrollTo(0,0)}
 function openGame(id){if(!unlocked(id))return;cleanup();current=id;$('yard').classList.add('hidden');$('play').classList.remove('hidden');overlay.classList.add('hidden');renderCurrent();window.scrollTo(0,0);tone(520,.06)}
 function complete(id,text){
- cleanup();var first=!hasStamp(id);if(first){state.stamps.push(id);state.coins+=3}else state.coins+=1;save();updateHud();
+ cleanup();var first=!hasStamp(id);if(first){state.stamps.push(id);if(state.stamps.length===3){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}state.coins+=3}else state.coins+=1;save();updateHud();
  try{if(parent&&parent!==window)parent.postMessage({type:'kidscade:game-result',gameId:'toddler_traditional_play_yard',miniGame:id,stamps:state.stamps.length,coins:state.coins},location.origin)}catch(e){}
  $('resultIcon').textContent=first?'🔴':'🪙';$('resultTitle').textContent=first?'새 도장을 받았어요!':'또 성공했어요!';
  $('resultText').textContent=text+(first?' 엽전 3개도 받았어요.':' 엽전 1개를 더 받았어요.');overlay.classList.remove('hidden');successSound();confetti()

@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>업그레이드 지역 퍼즐 맞추기</title>
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="korea_puzzle" data-title="K-퍼즐 지도 맞추기" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <!-- D3.js -->
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <!-- Google Fonts -->
@@ -976,7 +977,7 @@
         }
 
         function checkWin() {
-            if (placedPieces === totalPieces && totalPieces > 0) {
+            if (placedPieces === totalPieces && totalPieces > 0) {try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}
                 gameActive = false;
                 clearInterval(timerInterval);
                 document.getElementById("final-time").innerText = timerText.innerText;

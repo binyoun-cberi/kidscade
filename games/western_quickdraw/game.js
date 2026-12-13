@@ -113,7 +113,7 @@ function fire(side){
 }
 function endMatch(){
  cancelTimers();state='finished';const won=scores[0]>=target;let newUnlock=false;
- if(mode==='solo'&&won){if(!saved.cleared.includes(opponent))saved.cleared.push(opponent);
+ if(mode==='solo'&&won){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}if(!saved.cleared.includes(opponent))saved.cleared.push(opponent);
  if(opponent+1===saved.unlocked&&saved.unlocked<10){saved.unlocked++;newUnlock=true}save()}
  sdk('result',{scope:'match',status:'completed',outcome:mode==='practice'?'clear':won?'win':'loss',
  ...(mode==='practice'?{}:{score:scores[0],scoreOptions:{unit:'승',higherIsBetter:true}}),

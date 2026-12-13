@@ -72,3 +72,8 @@
 - 변경: 기존 지도와 연도별 소유권을 재사용해 독립·병합으로 실제 이전된 지역만 확대하고 금색으로 표시한다. 지도 옆(좁은 화면에서는 바로 아래)의 사건 카드에서 저장하면 국호가 지도 및 연대기에 즉시 반영된다. 전체 지도 보기와 모션 감소 설정을 지원한다. 비교 지도는 동일한 확대 범위를 유지한다.
 - 검증: `node --test tests/another-earth-event-focus.test.mjs` 4개 통과(64년의 4개 지역, 456년의 마지막 1개 지역, 가장자리 카메라, 공통 경계 제거). `node --check games/another-earth/app.mjs`, `git diff --check`, `node scripts/platform-health-report.cjs --strict` 통과. 브라우저 Chromium 데스크톱 1440px와 390px 터치 화면에서 보이는 영토, 이름 저장, 전체 지도 전환, 뒤로 탐색 및 비교 상태를 확인했다.
 - 한계: 학생 대상 3초 인지 기준과 휴대폰 실기기 검증은 하지 않았다. 지도 자산, 시뮬레이션 규칙, 학생 기록, 계정, 결제는 변경하지 않았다. 전체 CI는 PR에서 확인한다. main 병합 및 운영 배포를 하지 않았다.
+
+### 2026-12-13 — 옷장 성취 보상 7차 (부분 검증)
+- 요청: 게임 성취와 의상 연결. 오로라 · 교역 협정 후 10년 이상 지난 두 역사를 비교하세요.
+- games/another-earth/index.html, games/another-earth/app.mjs 및 공통 카탈로그·후보표 수정. 협정 직후는 제외하고 비교 지도가 표시될 때만 인정.
+- tests/achievement-system.test.cjs 해당 판정 구간을 V8 모의 실행해 성공 및 미달 제외 통과. 전체 Node·브라우저 미실행. 다음은 실제 게임에서 history_compare 수신 확인. [PR #804](https://github.com/binyoun-cberi/kidscade/pull/804) · feature/avatar-achievement-rewards-phase1 · 미병합·미배포. 실제 옷장 잠금/계정 지급 없음.

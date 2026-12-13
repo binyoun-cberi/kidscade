@@ -269,6 +269,7 @@
 
     </div>
 
+    <script src="../../kidscade-game-sdk.js" data-game-id="hell_departure" data-title="지옥출발" data-shell="false"></script>
     <script>
         /**
          * ============================================================================
@@ -890,6 +891,7 @@
                 gameState = 'clear';
                 playSound('clear');
                 showClearScreen();
+                try { window.KidscadeGame?.result?.({scope:'stage',status:'completed',outcome:'clear',stage:currentStageIndex+1,mode:selectedMode,endsSession:false}); } catch (_) {}
             }
 
             updateHUD();
