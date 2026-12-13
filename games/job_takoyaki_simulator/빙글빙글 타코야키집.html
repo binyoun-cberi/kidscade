@@ -492,6 +492,7 @@
 </div>
 
 <script type="importmap">{"imports":{"three":"../../assets/vendor/three-r160/three.module.js","three/addons/":"../../assets/vendor/three-r160/addons/"}}</script>
+<script src="../../kidscade-game-sdk.js" data-game-id="job_takoyaki_simulator" data-title="빙글빙글 타코야키집" data-shell="false"></script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -694,6 +695,7 @@ function endDay(){
   game.paused = true;
   const rank = getDayRank();
   const passed = game.dayServed >= 1;
+  if(passed)try{window.KidscadeGame?.result?.({scope:'shift',status:'completed',outcome:'clear',holes:game.day,orders:game.dayServed});}catch(_){}
   elems.dayScoreText.textContent = game.dayScore.toString();
   elems.dayServedText.textContent = game.dayServed.toString();
   elems.bestComboText.textContent = game.bestCombo.toString();
