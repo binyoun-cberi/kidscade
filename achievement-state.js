@@ -191,7 +191,17 @@
     return state;
   }
 
+  function studentKey() {
+    const a=typeof window!=='undefined' && window.KidscadeAccount?.account;
+    return a?.role==='student' ? PROGRESS_KEY+':student:'+JSON.stringify([a.classCode,a.loginId]) : '';
+  }
+
   function loadAchievementState() {
+    const key=studentKey();
+    if(key){
+      try{return normalizeAchievementState(JSON.parse(browserStorage()?.getItem(key)||'null'));}
+      catch{return defaultAchievementState();}
+    }
     const shared = storageApi();
     if (shared?.getJson) return normalizeAchievementState(shared.getJson('achievements', defaultAchievementState()));
     const storage = browserStorage();
@@ -201,6 +211,12 @@
   }
 
   function saveAchievementState(input) {
+    const key=studentKey();
+    if(key){
+      const state=normalizeAchievementState(input);
+      try{browserStorage()?.setItem(key,JSON.stringify(state));}catch{}
+      return state;
+    }
     const state = normalizeAchievementState(input);
     const shared = storageApi();
     if (shared?.setJson) {

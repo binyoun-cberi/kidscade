@@ -189,3 +189,11 @@
 
 - 배포 전 재검수: 빈 모래 그림, 조각 손질 횟수, 행복왕 본인 승리, 비행 중 고도, 계단 점수 증가 시점, 큐브 섞기, 승급전 구분 보완. main-bootstrap.js에 보상표를 연결하고 achievement-gallery.js에서 관련 아이템명 표시(소유 표시 없음). V8 기존 보상 테스트 1,866개 확인 및 표시·비밀 숨김 336개 통과.
 - CI 27711ea에서 독립 캔버스 SDK 금지 검사 1개 실패. 이머전시티 SDK 삽입을 원복하고 같은 출처의 상위 로비로만 결과 전달. 기존 검사 유지, 5건/6건/단독 실행 검사 추가.
+
+## 2026-12-14 학생 옷장 적용
+- 요청: 11차 보상 연결 후 실제 계정 옷장 적용. feature/student-earned-wardrobe-804 · [PR #805](https://github.com/binyoun-cberi/kidscade/pull/805) · 미병합/미배포.
+- 1차 avatar-v4.html, avatar-integration.js, avatar-achievement-rewards.js에서 기본 16개, 성취 168개, 잠금 안내와 랜덤·저장 검사. achievement-state.js 학생별 키 분리, account-client.js와 worker/accounts.mjs, worker/earned-wardrobe.mjs에서 기존 상태 JSON에 달성 ID를 합집합으로 보존. 공용 기록 소급 없음. 과거 미소유 코디는 해당 부위 기본값 처리. 교사 예외.
+- 2차 독립 체험의 저장 키를 계정과 분리. tests/earned-wardrobe.test.mjs 추가. 초기 로컬 검사에 index.html 등 누락, 원본 확보 후 node --test --test-reporter=tap tests/*.mjs (accounts와 earned-wardrobe) 16/16 통과. 168개 판정과 계정 변경, 랜덤 100회 확인. 로컬 Chromium 바이너리 부재로 실제 플레이 미실시.
+- 제한: 달성 ID는 클라이언트 보고 기반이며 서버는 목록과 조합을 검사함. 위변조 방지 보장 없음. 다음은 실제 기기 간 복원, 동시 접속, 계정 전환 검증 및 서버 판정 강화. 원격 DB 작업 없음.
+
+- 배포 준비 #805: 기존 Chibi 검사에서 잠긴 코디 원본 유지를 기대해 CI 두 곳 실패. 보상 미획득 시 기본 부위 대체, 획득 시 원본 유지와 두 경우의 Chibi 보존을 검증. 누락된 로컬 파일 확보 후 node --test --test-reporter=tap tests/*.mjs (계정·Chibi·옷장) 22/22 통과. 최종 병합 및 배포 상태는 PR 및 Actions 참조.

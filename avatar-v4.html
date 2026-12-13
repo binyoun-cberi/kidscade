@@ -45,9 +45,17 @@ footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49
 const $=id=>document.getElementById(id), hero=$('hero'), ctx=hero.getContext('2d');
 const runtime=window.KidscadeAvatarV4;
 const {groups,blank,atlas,boxes,dyed,hair,portrait,facewear,hat,wings,upperGarment,bottom,shoes}=runtime;
-const src=new Image(), key=new URLSearchParams(location.search).get('mode')==='account'?runtime.CODE_KEY:'kidscade-v4-fitting-v1';
+const src=new Image(), key='kidscade-v4-fitting-v1';
 const connected=new URLSearchParams(location.search).get('mode')==='account'&&window.parent!==window;
 let category=0,page=0;
+const policy=connected?window.parent.KidscadeAvatarRewards:null;
+const allowed=(i,j)=>!connected || (policy?.canWear?.(i,j) ?? j<(i<6?2:1));
+const choices=i=>groups[i].slice(1).map((_,j)=>j).filter(j=>allowed(i,j));
+function explain(i,j){
+ const reward=policy?.getReward(i,j);
+ const game=window.parent.KidscadeCatalog?.games?.find(g=>g.id===reward?.gameId);
+ msg(reward?'🔒 '+(game?.title||reward.gameId)+' · '+reward.condition:'업적을 불러오는 중이에요.');
+}
 let state=blank(),historyList=[],paused=matchMedia('(prefers-reduced-motion: reduce)').matches,action='',start=0,raf=0;
 const msg=t=>$('message').textContent=t;
 function pose(t){
@@ -128,18 +136,26 @@ function options(){
   const row=document.createElement('div');row.className='row';row.setAttribute('role','group');row.setAttribute('aria-label',name);row.innerHTML='<b>'+name+'</b>';
   labels.forEach((label,j)=>{
    const btn=document.createElement('button');btn.className='choice';btn.innerHTML='<canvas width="230" height="180" aria-hidden="true"></canvas><span>'+label+'</span>';
-   btn.onclick=()=>choose(state.map((v,k)=>i===k?j:v));row.append(btn)
+   if(!allowed(i,j)){
+    btn.lastChild.textContent='🔒 '+label;
+    btn.title=policy?.getReward(i,j)?.condition||label;
+    btn.style.opacity='.67';
+   }
+   btn.onclick=()=>allowed(i,j)?choose(state.map((v,k)=>i===k?j:v)):explain(i,j);row.append(btn)
   });$('rows').append(row)
  })
 }
 src.onload=()=>{
  runtime.prepare(src);
  try{state=runtime.decode(localStorage.getItem(connected?runtime.CODE_KEY:key))||blank()}catch{}
+ state=state.map((j,i)=>allowed(i,j)?j:0);
  page=state[0]>>3;options();refresh();msg(connected?'저장하면 프로필과 게임에 적용돼요.':'이 기기에 코디를 저장할 수 있어요.');
  $('a').onclick=()=>choose(blank());$('b').onclick=()=>choose([1,0,0,1,1,1,0,0,0,0]);
  $('random').onclick=()=>{
-  const next=groups.map(row=>Math.floor(Math.random()*(row.length-1)));
-  if(String(next)===String(state))next[category]=(next[category]+1)%(groups[category].length-1);
+  const next=connected?groups.map((_,i)=>{const pool=choices(i);return pool[Math.floor(Math.random()*pool.length)]}):groups.map(row=>Math.floor(Math.random()*(row.length-1)));
+  if(String(next)===String(state)){
+   const pool=choices(category);next[category]=pool[(pool.indexOf(next[category])+1)%pool.length];
+  }
   choose(next)
  };
  $('undo').onclick=()=>{if(historyList.length){state=historyList.pop();page=state[category]>>3;refresh();msg('이전 코디로 돌아왔어요.')}};
@@ -148,6 +164,8 @@ src.onload=()=>{
  $('play').onclick=()=>{action=$('mode').value;start=performance.now();if(!raf)tick(start)};
  $('gear').onchange=()=>paint(performance.now());
  $('save').onclick=()=>{
+  const locked=state.findIndex((j,i)=>!allowed(i,j));
+  if(locked>=0)return explain(locked,state[locked]);
   const code=runtime.encode(state);
   if(connected){window.parent.postMessage({type:'kidscade:avatar-v4-save',code},location.origin);msg('새 아바타를 적용하고 있어요.');return}
   try{localStorage.setItem(key,code);msg('이 기기에 코디를 저장했어요.')}catch{msg('이 브라우저에서는 저장할 수 없어요.')}

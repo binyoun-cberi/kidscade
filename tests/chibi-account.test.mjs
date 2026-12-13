@@ -1,3 +1,4 @@
+import {slots as wardrobeSlots} from '../worker/earned-wardrobe.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -126,6 +127,10 @@ test('student sync preserves archived Chibi but refuses new or replacement Chibi
  assert.deepEqual(sanitizeStudentSyncState({seeds:27},{chibiAvatar:archived}).chibiAvatar,archived);
  assert.equal(sanitizeStudentSyncState({seeds:27},{chibiAvatar:archived}).seeds,27);
  const v4=sanitizeStudentSyncState({avatarV4:'012345678',chibiAvatar:attempted,seeds:27},{chibiAvatar:archived});
- assert.equal(v4.avatarV4,'012345678');
+ assert.equal(v4.avatarV4,'010000000');
+ const wardrobeGoals=wardrobeSlots.filter(([i,j])=>i===j&&i>=2&&i<=8).flatMap(row=>row[2]);
+ const earned=sanitizeStudentSyncState({avatarV4:'012345678',chibiAvatar:attempted},{chibiAvatar:archived,wardrobeGoals});
+ assert.equal(earned.avatarV4,'012345678');
+ assert.deepEqual(earned.chibiAvatar,archived);
  assert.deepEqual(v4.chibiAvatar,archived);
 });

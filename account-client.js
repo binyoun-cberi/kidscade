@@ -109,6 +109,37 @@
 
   function cleanAvatarV4(code) { return typeof code==='string'&&/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(code)?code:null; }
 
+  function wardrobeState(){
+    if(account?.role!=='student')return {};
+    const unlocked=window.KidscadeAchievements?.loadAchievementState?.().unlocked||{};
+    const wardrobeGoals=(window.KidscadeAvatarRewards?.rewards||[])
+      .flatMap(r=>r.achievementIds).filter(id=>unlocked[id]?.unlockedAt>0).sort();
+    return {wardrobeOwner:JSON.stringify([account.classCode,account.loginId]),wardrobeGoals};
+  }
+  function restoreWardrobe(body){
+    if(account?.role!=='student')return;
+    const ids=body.state?.wardrobeGoals||[];
+    const owner=account.loginId;
+    const restore=()=>{
+      if(account?.loginId!==owner||account.role!=='student')return;
+      const api=window.KidscadeAchievements;
+      if(!api||!window.KidscadeAvatarRewards)return;
+      const state=api.loadAchievementState();
+      for(const id of ids)if(api.getDefinition(id)?.enabled&&!state.unlocked[id])state.unlocked[id]={unlockedAt:Date.now()};
+      api.saveAchievementState(state);
+      const code=cleanAvatarV4(store()?.getRaw?.('avatarV4',null));
+      if(code){
+        const ext=code.startsWith('x'),base=ext?24:16;
+        const safe=(ext?'x':'')+Array.from(ext?code.slice(1):code,(v,i)=>window.KidscadeAvatarRewards.canWear(i,parseInt(v,base))?v:'0').join('');
+        if(code!==safe)store().setRaw('avatarV4',safe);
+      }
+      window.KidscadeAchievementGallery?.render?.();
+      if(wardrobeState().wardrobeGoals.some(id=>!ids.includes(id)))scheduleSync();
+    };
+    if(window.KidscadeAchievements?.getDefinition?.('high_quarantine_17.mastery'))restore();
+    else document.addEventListener('kidscade:achievement-catalog-ready',restore,{once:true});
+  }
+
   function collectState() {
     const s = store();
     const p = profileApi();
@@ -118,6 +149,7 @@
       seeds: s?.getInt?.('seeds', 0) || 0,
       sproutPower: s?.getInt?.('sproutPower', 0) || 0,
       chibiAvatar: s?.getJson?.('chibiAvatar', null) || null,
+      ...wardrobeState(),
       avatarV4: cleanAvatarV4(s?.getRaw?.('avatarV4',null)),
       playHistory: p?.loadHistory?.() || s?.getJson?.('playHistory', {}) || {},
       inventory: s?.getJson?.('inventory', {}) || {},
@@ -396,6 +428,7 @@
 
   async function completeLogin(body) {
     account = body.account;
+    restoreWardrobe(body);
     emitAccountChanged();
     const localState = collectState();
     if (Number(account.revision || 0) === 0 && hasMeaningfulProgress(localState)) {
@@ -599,8 +632,13 @@
       return await runCoordinatedSync(isAlreadySynced, async () => {
         const syncPath = account.role === 'teacher' ? '/api/teacher/auth/sync' : '/api/account/sync';
         const { response, body } = await api(syncPath, { method:'POST', body:JSON.stringify({ state }) });
-        if (!response.ok || !body.ok) return false;
+        if(account?.loginId!==loginId)return false;
+        if (!response.ok || !body.ok) {
+          if(body.error==='state_conflict')scheduleSync();
+          return false;
+        }
         account = body.account;
+        restoreWardrobe(body);
         emitAccountChanged();
         writeMeta({ loginId: account.loginId, revision: account.revision });
         writeSharedSyncMeta({
@@ -641,6 +679,7 @@
 
   async function logout() {
     if (!account) return;
+    for(let n=0;syncing&&n<60;n++)await sleep(50);
     await syncNow();
     const logoutPath = account.role === 'teacher' ? '/api/teacher/auth/logout' : '/api/account/logout';
     try { await api(logoutPath, { method:'POST', body:'{}' }); } catch (_) {}
@@ -675,6 +714,7 @@
         return;
       }
       account = body.account;
+      restoreWardrobe(body);
       emitAccountChanged();
       const meta = readMeta();
       const revision = Number(account.revision || 0);
@@ -709,6 +749,7 @@
     const qrToken = takeQrTokenFromLocation();
     if (qrToken) loginWithQrToken(qrToken, { automatic:true });
     else checkSession();
+    document.addEventListener('kidscade:achievement-unlocked', scheduleSync);
     document.addEventListener('kidscade:profile-history-changed', scheduleSync);
     document.addEventListener('kidscade:storage-changed', scheduleSync);
     window.addEventListener('storage', event => {

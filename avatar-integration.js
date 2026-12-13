@@ -410,6 +410,7 @@
       Promise.resolve().then(async()=>{
         await runtime.init();
         if(source!==frame?.contentWindow||activeStudioMode!=='v4'||!overlay?.classList.contains('open')||identity()!==owner)return;
+        if(!runtime.decode(code)?.every((j,i)=>window.KidscadeAvatarRewards?.canWear?.(i,j)??j<(i<6?2:1)))throw new Error('locked outfit');
         if(!isPreviewData(runtime.frame(code,'stand',0)))throw new Error('V4 render failed');
         const storage=window.KidscadeStorage;
         if(storage){if(!storage.setRaw('avatarV4',code))throw new Error('save unavailable')}
