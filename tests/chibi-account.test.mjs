@@ -100,6 +100,8 @@ test('teacher Chibi access does not expose student buttons or overwrite pixel st
   assert.match(integration,/account\?\.role === 'teacher'/);
   assert.match(integration,/data-kc-avatar-mode="3d"[^>]*hidden/);
   assert.match(integration,/kidscade:account-changed', syncChibiAccess/);
+  assert.match(integration,/data-kc-avatar-mode="v4"/);
+  assert.match(integration,/mode === '3d' && !canUseChibi\(\)\) mode = v4Code\(\)\?'v4':'2d'/);
   assert.match(integration,/if \(activeStudioMode === '2d'\) snapshotFromStudio\(\)/);
   assert.match(three,/function prepareAccountStudioLayout\(\)/);
   assert.match(three,/const showTiles=\(accountStudio&&!accountPreview\)\|\|/);
@@ -125,4 +127,7 @@ test('student sync preserves archived Chibi but refuses new or replacement Chibi
  assert.deepEqual(sanitizeStudentSyncState({chibiAvatar:attempted,seeds:27},{chibiAvatar:archived}).chibiAvatar,archived);
  assert.deepEqual(sanitizeStudentSyncState({seeds:27},{chibiAvatar:archived}).chibiAvatar,archived);
  assert.equal(sanitizeStudentSyncState({seeds:27},{chibiAvatar:archived}).seeds,27);
+ const v4=sanitizeStudentSyncState({avatarV4:'012345678',chibiAvatar:attempted,seeds:27},{chibiAvatar:archived});
+ assert.equal(v4.avatarV4,'012345678');
+ assert.deepEqual(v4.chibiAvatar,archived);
 });

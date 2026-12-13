@@ -55,7 +55,7 @@ test('avatar customization is reachable on desktop and touch controls',()=>{
 test('pixel avatar changes frames while moving and remains cosmetic-only',()=>{
   assert.match(avatar,/airborne\?'jump'/);
   assert.match(avatar,/actionMode\|\|/);
-  assert.match(avatar,/renderPreviewFrame\?\.\(mode,frameTime,\{combatGear:combatGear\|\|null\}\)/);
+  assert.match(avatar,/renderPreviewFrame\?\.\(mode,frameTime,\{combatGear:combatGear\|\|null,elapsed:!!actionMode\}\)/);
   assert.match(avatar,/NearestFilter/);
   assert.match(avatar,/shadow/);
   assert.doesNotMatch(avatar,/damage|attackPower|speedBonus|armorBonus/);

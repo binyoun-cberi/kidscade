@@ -1100,6 +1100,8 @@ function setAvatarSource(src,force=false){
   lastAvatarSource=src;avatarImg.src=src;return true;
 }
 function avatarApi(){
+  const shared=Bridge?.avatarApi?.();
+  if(shared?.version==='pixel-v4.3')return shared;
   try{
     const direct=avatarRuntimeFrame?.contentWindow?.KidscadeAvatarShop;
     if(direct?.renderPreviewFrame)return direct;
@@ -1118,7 +1120,7 @@ drawFallbackAvatar();setAvatarSource(Bridge?.readAvatarSource?.()||'',true);
 avatarRuntimeFrame?.addEventListener('load',()=>{
   avatarRuntimeGuardDoc=null;silenceAvatarRuntime();
   try{
-    const api=avatarRuntimeFrame.contentWindow?.KidscadeAvatarShop;
+    const api=avatarApi();
     const src=api?.getPreviewDataURL?.()||Bridge?.readAvatarSource?.()||'';
     if(src)setAvatarSource(src,true);
   }catch(_){}

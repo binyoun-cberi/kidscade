@@ -9,7 +9,7 @@
     const s = storage();
     if (!s) return;
     [
-      'profile','playHistory','seeds','sproutPower','avatarInventory','avatarEquipped','chibiAvatar','inventory','equipped',
+      'profile','playHistory','seeds','sproutPower','avatarInventory','avatarEquipped','chibiAvatar','avatarV4','inventory','equipped',
       'pet','petItems','gardenState','recents','favorites','dailyMissions','dailyRewardClaimed',
       'attendance','playtimeSeconds','legacyPlaytimeMinutes','claimedRanks'
     ].forEach(key => { try { s.remove(key); } catch (_) {} });
