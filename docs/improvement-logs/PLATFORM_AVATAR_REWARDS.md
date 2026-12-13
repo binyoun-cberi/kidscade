@@ -24,3 +24,16 @@
 5. 전체 보상 조건이 실제 달성 가능한지 검사한 후 단계적 전환. 기존 V4 코드 포맷과 학생 데이터 보존, 실기기·계정 A/B 및 재로그인 회귀 확인. PR 병합·배포는 별도 승인.
 
 - PR: [#804](https://github.com/binyoun-cberi/kidscade/pull/804), main 미병합·미배포.
+
+
+## 2026-12-13 — 2차: 교육·퍼즐·전략 보상 확대 (같은 PR #804)
+
+- 19개 추가, 총 31/168개 (18.5%), 미배정 137개. 기존 12개 매핑 및 V4 ID 유지.
+- 추가 게임: hanja_sichuan, low_perfect_pitch, low_wordris, low_blind_elephant, science_periodic_memory, math_pi_memory, low_pong_battle, low_speak_jjoayo, low_word_blaster, low_pattern_lock, world_flag_master, low_one_stroke, number_maze, high_rule_lab, korea_marble, picture_slide, daily_english, low_parabola_battle, language_word_siege.
+- 실제 게임 소스의 result/milestone 발행 경계와 업적 정의 대조. 17개는 기존 업적 사용. 포물선은 여섯 과녁 캠페인 성공, 워드 시즈는 방어전 승리 result에 기존 비활성 mastery 슬롯을 활성화.
+- 검토 중 단순 scope 또는 outcome만 확인하면 중단/잘못된 유형도 일치할 수 있어 achievement-state.js에 선택적 where 필드의 정확 일치 검사를 추가. 두 신규 규칙은 completed, scope, clear를 모두 요구. 기존 규칙(구조에 where 없음)은 유지.
+- 기존 정의 재사용의 한계: 그림 조각, 수의 미궁, 패턴 락, 규칙 실험은 10회 성공이며 서로 다른 문제를 강제하지 않는다. 하루 한 입 영어는 레슨/복습 완료 10회를 포함한다. 워드 블라스터는 10단어 조건으로 보스 승리까지 요구하지 않는다. 발음 게임은 기존 콤보 판정(입력 모드 포함)을 사용한다. 원주율은 기존 50자리 기준. 난이도와 반복 악용 여부는 실기기 검증 후 조정.
+- 씨앗 배구, 풋살 히스토리그, 마춤뻡 뀌주, 다리야 버텨줘는 확인한 진입/주요 소스에서 적합한 완료 이벤트를 찾지 못하여 이번 매핑 제외. 다음에 실제 성공 경계와 SDK 연결을 함께 수정해야 한다.
+- 변경: avatar-achievement-rewards.js, achievement-catalog.js, achievement-state.js, tests/achievement-system.test.cjs 및 개선 기록.
+- 실제 V8 모의 실행: 실제 31개 매핑의 ID/카탈로그/업적 등록/상태 및 두 규칙의 성공·실패 조건 261개 통과. 별도 실제 handleGameEvent 및 메모리 저장 모의 실행에서 실패/중단/잘못된 scope/누락 상태 거부, 정상 성공 및 중복 이벤트 멱등 판정 20개 통과. 총 281개 조건 통과. 정식 node:test/CI, Canvas, 브라우저, 학생 계정 서버 검증은 미실행. 이전 101조건 검증과 별도.
+- 다음 시작점: 씨앗 배구 경기 종료 및 풋살 1부 우승 경계, 맞춤법 퀴즈 정답 수/정확도, 다리 게임 단계 통과 이벤트를 먼저 연결. 이후 기존 로직을 활용하는 다음 게임 묶음. 기본안, 운영 잠금, 서버 권한 및 이전 코디 정책 미변경. PR #804 미병합·미배포.
