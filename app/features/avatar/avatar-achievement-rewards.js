@@ -1,4 +1,4 @@
-/* Phase 1: read-only wardrobe reward candidates. No account, storage or render writes. */
+/* Phase 1–2: read-only wardrobe reward candidates. No account, storage or render writes. */
 ((factory)=>{
   const api=factory();
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
@@ -19,7 +19,26 @@
     [3,4,'귤 후드','job_maratang_simulator',['campaign_15'],'15일 타이쿤 캠페인을 완주하세요.'],
     [8,15,'별빛 궤도','science_cosmic_growth',['black_hole'],'항성질량 블랙홀 단계에 도달하세요.'],
     [6,4,'데이지','high_little_world',['food_chain'],'식생·초식동물·포식동물이 공존하는 생태계를 만드세요.'],
-    [7,9,'선글라스','job_driver_license',['first_mission'],'연습이 아닌 장내기능시험에 합격하세요.']
+    [7,9,'선글라스','job_driver_license',['first_mission'],'연습이 아닌 장내기능시험에 합격하세요.'],
+    [7,1,"동글 안경","hanja_sichuan",["mastery"],"한자 사천성에서 10콤보를 달성하세요."],
+    [8,7,"달빛 날개","low_perfect_pitch",["mastery"],"음정 도전에서 10콤보를 달성하세요."],
+    [9,7,"로봇 손","low_wordris",["mastery"],"알파벳 낙하에서 5콤보를 달성하세요."],
+    [6,5,"곰돌이 귀","low_blind_elephant",["mastery"],"한 판에서 동물 12마리의 이름을 맞히세요."],
+    [1,10,"은빛 눈","science_periodic_memory",["mastery"],"원소비에서 원소 기호 10개를 연속으로 맞히세요."],
+    [7,7,"네모 안경","math_pi_memory",["mastery"],"원주율을 50자리 이상 정확하게 기억해 입력하세요."],
+    [5,20,"하이탑","low_pong_battle",["mastery"],"한 경기에서 최고 랠리 20회를 달성하세요."],
+    [2,9,"휘파람","low_speak_jjoayo",["mastery"],"영단어 10콤보를 달성하세요."],
+    [8,5,"별 망토","low_word_blaster",["mastery"],"한 판에서 영단어 10개를 완성하세요."],
+    [1,16,"매서운 눈","low_pattern_lock",["clears_10"],"패턴 잠금을 10회 해결하세요."],
+    [6,15,"무지개","world_flag_master",["mastery"],"한 대륙에서 국기 마스터 기준을 달성하세요(최대 10개국 숙달)."],
+    [5,3,"검정 구두","low_one_stroke",["secret"],"한붓그리기 퍼즐 10개를 완료하세요."],
+    [0,17,"포니테일","number_maze",["clears_10"],"수의 미궁 퍼즐을 10회 해결하세요."],
+    [4,4,"초록 바지","high_rule_lab",["clears_10"],"규칙 퍼즐을 10회 해결하세요."],
+    [3,16,"세일러복","korea_marble",["mastery"],"한 경기에서 6개 대륙을 방문하고 경기를 마치세요."],
+    [7,3,"별 스티커","picture_slide",["clears_10"],"그림 퍼즐을 10회 완성하세요."],
+    [3,10,"하늘 후드","daily_english",["clears_10"],"영어 레슨 또는 복습 활동을 10회 완료하세요."],
+    [9,4,"줄무늬","low_parabola_battle",["mastery"],"연습 모드의 6개 과녁을 모두 맞혀 캠페인을 완주하세요."],
+    [8,10,"용 날개","language_word_siege",["mastery"],"워드 시즈의 방어전에서 승리하세요."]
   ];
   const valid=(slot,option)=>Number.isInteger(slot)&&Number.isInteger(option)&&slot>=0&&slot<SLOT_COUNTS.length&&option>=0&&option<SLOT_COUNTS[slot];
   const isBasic=(slot,option)=>valid(slot,option)&&option<(slot<6?2:1);
