@@ -69,8 +69,7 @@ export function blankStudentState() {
     profile: { version: 1, nickname: '새싹 게이머', createdAt: '', updatedAt: '' },
     seeds: 0,
     sproutPower: 0,
-    avatarInventory: [],
-    avatarEquipped: {},
+    avatarV4: null,
     playHistory: { version: 1, games: {}, recent: [] },
     inventory: {},
     equipped: {}

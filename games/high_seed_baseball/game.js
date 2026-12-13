@@ -34,16 +34,9 @@ function teamColor(side){return side==='user'?'#22c55e':'#60a5fa'}
 function drawShadow(x,y,w=24){ctx.save();ctx.fillStyle='rgba(5,20,13,.25)';ctx.beginPath();ctx.ellipse(x,y,w,5,0,0,Math.PI*2);ctx.fill();ctx.restore()}
 
 let avatarImg=null;
-function svgDataUrl(svg){if(!svg)return'';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
-function loadAvatar(){
- try{
-  const host=parent&&parent!==window&&parent.location.origin===location.origin?parent:window;
-  let src=host.localStorage?.getItem('kidscade-avatar-studio-preview')||localStorage.getItem('kidscade-avatar-studio-preview')||'';
-  if(!src&&typeof host.renderAvatarSVG==='function')src=svgDataUrl(host.renderAvatarSVG());
-  if(src&&src.startsWith('data:image'))avatarImg=loadImage(src)
- }catch(_){}
-}
-loadAvatar();
+window.KidscadeGameAvatar?.ready.then(ok=>{
+ if(ok)avatarImg=loadImage(window.KidscadeGameAvatar.preview());
+});
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const reportedAchievements=new Set();
@@ -756,7 +749,7 @@ function drawPlateView(isBatting){
  if(isBatting){
   const throwing=pitch&&pitch.owner==='cpu'&&pitch.t<.38;
   drawPlayer(throwing?sprites.cpu.action:sprites.cpu.stand,480,254,.9,false,'#2563eb',true,1);
-  const batter=readyImage(avatarImg)?avatarImg:(simTime<swingAnimationUntil?(liveAvatar('attack')||sprites.user.action):(liveAvatar('idle')||sprites.user.stand));
+  const batter=simTime<swingAnimationUntil?(liveAvatar('attack')||sprites.user.action):(liveAvatar('idle')||sprites.user.stand);
   drawPlayer(batter,626,449,1.2,true,'#16a34a',true,4);
   drawBatFan();
   if(swing?.contact){

@@ -6,6 +6,7 @@ const { spawnSync } = require('node:child_process');
 const TEST_FILES = [
   "tests/ci-scope.test.cjs",
   "tests/avatar-v4.test.cjs",
+  "tests/avatar-economy.test.cjs",
   "tests/chibi-account.test.mjs",
   "tests/swipe-spelling.test.cjs",
   "tests/deploy-freshness.test.cjs",

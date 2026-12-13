@@ -155,13 +155,13 @@ test('Bunsik Kitchen reuses existing food, restaurant, customer and tray assets'
     'assets/game/characters/people/character-male-a.glb',
     'assets/game/npcs/glTF/Casual_Female.gltf',
     'assets/game/npcs/glTF/Casual_Male.gltf',
-    'assets/game/characters/kidscade-avatar-v3/school-starter/school-starter-sheet.png'
+    'assets/avatar-v4/seed-pair.png'
   ];
   for (const rel of required) assert.ok(fs.existsSync(path.join(root,rel)), 'missing asset: '+rel);
   assert.match(js, /const BAKERY=/);
   assert.match(js, /CUSTOMER_MODELS/);
   assert.match(js, /const NPCS=/);
-  assert.match(js, /const AVATAR_SHEET=/);
+  assert.match(js,/KidscadeGameAvatar\?\.tile/);
   assert.match(js, /makeCuteCook\('player'\)/);
   assert.match(js, /makeCuteCook\('helper'\)/);
   assert.match(js, /paintCuteCook\(/);
@@ -223,7 +223,8 @@ test('Bunsik Kitchen v33 uses committed CC0 assets for the physical kitchen sour
 });
 
 test('Bunsik Kitchen v33 uses cute KIDSCADE cook sprites for player and helper', () => {
-  assert.match(js, /school-starter\/school-starter-sheet\.png/);
+  assert.doesNotMatch(js,/school-starter-sheet/);
+  assert.match(html,/game-avatar-bridge/);
   assert.match(js, /makeCuteCook\(role='player'\)/);
   assert.match(js, /paintCuteCook\(look,moving=false,faceRight=false/);
   assert.match(js, /makeRoleFloorLabel\('사장'/);

@@ -20,7 +20,7 @@ test('traditional play yard stays registered as an easy toddler social playgroun
 test('reworked yard is an explorable space with Kidscade avatar support', () => {
   assert.match(html, /id="yard"/);
   assert.match(html, /id="player"/);
-  assert.match(html, /kidscade-avatar-studio-preview/);
+  assert.match(html,/KidscadeGameAvatar/);
   assert.match(html, /function movePlayer\(/);
   assert.match(html, /data-game="tuho"/);
   assert.match(html, /data-game="jegi"/);

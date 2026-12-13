@@ -43,7 +43,8 @@ test('Seed World loading board reports real stages and defers noncritical warmup
   for(const id of ['loadingStatus','loadingPercent','loadingFill','loadingDetail'])assert.match(html,new RegExp('id="'+id+'"'));
   for(const step of ['save','terrain','town','home','ready'])assert.match(html,new RegExp('data-loading-step="'+step+'"'));
   assert.match(html,/role="progressbar"/);
-  assert.match(html,/src="about:blank" data-src="\.\.\/avatar-studio\.html"/);
+  assert.match(html,/game-avatar-bridge/);
+  assert.doesNotMatch(html,/avatar-studio\.html/);
   assert.match(runtime,/function setLoadingProgress\(percent,status='',detail=''\)/);
   assert.match(runtime,/new THREE\.LoadingManager\(\)/);
   assert.match(runtime,/function warmAvatarRuntime\(\)/);
@@ -106,8 +107,8 @@ test('Seed World quickbar has real equipment, durability, inventory and pet swit
 });
 
 test('hidden avatar runtimes are silenced while games or Seed World are active',()=>{
-  assert.match(runtime,/function silenceAvatarRuntime/);
-  assert.match(runtime,/doc\.addEventListener\('play',stop,true\)/);
+  assert.doesNotMatch(runtime,/avatarRuntimeFrame/);
+  assert.match(runtime,/KidscadeGameAvatar\?\.ready/);
   assert.match(avatar,/function externalGameActive/);
   assert.match(avatar,/kidscade-life-world-overlay/);
   assert.match(avatar,/game-modal/);

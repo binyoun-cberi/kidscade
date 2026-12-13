@@ -12,7 +12,8 @@ test('blank cloud state resets Kidscade shared progress without deleting the acc
   assert.equal(state.profile.nickname, '새싹 게이머');
   assert.equal(state.seeds, 0);
   assert.equal(state.sproutPower, 0);
-  assert.deepEqual(state.avatarInventory, []);
+  assert.equal(state.avatarV4, null);
+  assert.equal('avatarInventory' in state,false);
   assert.deepEqual(state.playHistory.games, {});
   assert.equal(Object.hasOwn(state, 'gardenState'), false);
   assert.equal(Object.hasOwn(state, 'pet'), false);

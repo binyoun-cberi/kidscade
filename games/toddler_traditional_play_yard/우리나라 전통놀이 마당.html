@@ -68,6 +68,8 @@
 <div class="overlay hidden" id="overlay"><div class="modal"><div class="iconBig" id="resultIcon">🏅</div><h2 id="resultTitle">참 잘했어요!</h2><p id="resultText"></p><div class="modalBtns"><button id="againBtn">한 번 더</button><button class="primary" id="yardBtn">마당으로</button></div></div></div>
 <div class="confetti" id="confetti"></div>
 
+<script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
+<script src="../../app/features/avatar/game-avatar-bridge.js?v=4"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="toddler_traditional_play_yard" data-title="우리나라 전통놀이 마당" data-shell="false"></script>
 <script>
 (function(){
@@ -89,8 +91,8 @@ function tone(f,d,type){if(!soundOn)return;try{if(!audioCtx)audioCtx=new(window.
 function successSound(){tone(660,.1);later(function(){tone(880,.16)},90)}
 function missSound(){tone(170,.1,'square')}
 function confetti(){var box=$('confetti');box.innerHTML='';var c=['#c94b43','#3d74a8','#e0b13f','#5e8d58','#8d5ca6'];for(var i=0;i<36;i++){var p=document.createElement('i');p.style.left=(Math.random()*100)+'%';p.style.background=c[i%c.length];p.style.animationDelay=(Math.random()*.25)+'s';box.appendChild(p)}later(function(){box.innerHTML=''},2000)}
-function avatarSource(){var key='kidscade-avatar-studio-preview',src='';try{var h=parent&&parent!==window&&parent.location.origin===location.origin?parent:window;src=h.localStorage&&h.localStorage.getItem(key)||localStorage.getItem(key)||'';if(!src&&typeof h.renderAvatarSVG==='function'){src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(h.renderAvatarSVG())}}catch(e){}return src}
-function loadAvatar(){var src=avatarSource();if(src&&src.indexOf('data:image')===0){$('avatarImg').src=src;$('avatarImg').hidden=false;$('avatarFallback').hidden=true}else{$('avatarImg').hidden=true;$('avatarFallback').hidden=false}}
+function loadAvatar(){var src=window.KidscadeGameAvatar?.preview()||'';if(src&&src.indexOf('data:image')===0){$('avatarImg').src=src;$('avatarImg').hidden=false;$('avatarFallback').hidden=true}else{$('avatarImg').hidden=true;$('avatarFallback').hidden=false}}
+window.KidscadeGameAvatar?.ready.then(ok=>{if(ok)loadAvatar()});
 function updateHud(){
  $('coinCount').textContent=state.coins;$('stampCount').textContent=Math.min(3,state.stamps.length);
  var hop=$('spot-hop'),wasLocked=hop.classList.contains('locked');

@@ -117,8 +117,6 @@
       profile: p?.loadProfile?.() || s?.getJson?.('profile', {}) || {},
       seeds: s?.getInt?.('seeds', 0) || 0,
       sproutPower: s?.getInt?.('sproutPower', 0) || 0,
-      avatarInventory: s?.getJson?.('avatarInventory', []) || [],
-      avatarEquipped: s?.getJson?.('avatarEquipped', {}) || {},
       chibiAvatar: s?.getJson?.('chibiAvatar', null) || null,
       avatarV4: cleanAvatarV4(s?.getRaw?.('avatarV4',null)),
       playHistory: p?.loadHistory?.() || s?.getJson?.('playHistory', {}) || {},
@@ -133,7 +131,6 @@
     if (Number(state.sproutPower || 0) > 0) return true;
     if (state.profile?.nickname && state.profile.nickname !== defaultName) return true;
     if (Object.keys(state.playHistory?.games || {}).length > 0) return true;
-    if (Array.isArray(state.avatarInventory) && state.avatarInventory.length > 0) return true;
     if (state.chibiAvatar?.parts?.top && state.chibiAvatar?.parts?.bottom) return true;
     if (cleanAvatarV4(state.avatarV4)) return true;
     if (Object.keys(state.gardenState || {}).length > 0) return true;
@@ -150,8 +147,8 @@
       if (state.profile) p?.saveProfile?.(state.profile) || s.setJson('profile', state.profile);
       s.setRaw('seeds', Math.max(0, Math.floor(Number(state.seeds || 0))));
       s.setRaw('sproutPower', Math.max(0, Math.floor(Number(state.sproutPower || 0))));
-      s.setJson('avatarInventory', Array.isArray(state.avatarInventory) ? state.avatarInventory : []);
-      s.setJson('avatarEquipped', state.avatarEquipped || {});
+    s.remove('avatarInventory');
+    s.remove('avatarEquipped');
       if (state.chibiAvatar) s.setJson('chibiAvatar', state.chibiAvatar);
       else s.remove('chibiAvatar');
       if(cleanAvatarV4(state.avatarV4))s.setRaw('avatarV4',state.avatarV4);
