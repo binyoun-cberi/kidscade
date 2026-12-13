@@ -45,7 +45,7 @@ footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49
 const $=id=>document.getElementById(id), hero=$('hero'), ctx=hero.getContext('2d');
 const runtime=window.KidscadeAvatarV4;
 const {groups,blank,atlas,boxes,dyed,hair,portrait,facewear,hat,wings,upperGarment,bottom,shoes}=runtime;
-const src=new Image(), key=new URLSearchParams(location.search).get('mode')==='account'?runtime.CODE_KEY:'kidscade-v4-fitting-v1';
+const src=new Image(), key='kidscade-v4-fitting-v1';
 const connected=new URLSearchParams(location.search).get('mode')==='account'&&window.parent!==window;
 let category=0,page=0;
 const policy=connected?window.parent.KidscadeAvatarRewards:null;

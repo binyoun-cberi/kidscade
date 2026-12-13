@@ -132,7 +132,7 @@
 
 - [새싹 옷장 V4](./PLATFORM_AVATAR_V4.md) — [#803](https://github.com/binyoun-cberi/kidscade/pull/803) 후기 의상과 헤어 개선 · 게임 축소 화면 검증 예정
 
-- [V4 게임 성취 보상](./PLATFORM_AVATAR_REWARDS.md) — 11차 168개 후보 연결 · 전체 실플레이 확인 필요 · 계정 권한/옷장 잠금 미적용
+- [V4 게임 성취 보상](./PLATFORM_AVATAR_REWARDS.md) — 학생 성취 잠금 및 동기화 #805 · 실기기 계정 전환 검증 필요
 
 ## 공통 검사
 

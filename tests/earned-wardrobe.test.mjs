@@ -39,3 +39,17 @@ test('guest and two students keep different reward progress',()=>{
  student('two');assert.equal(allowed(),false);
  student('one');assert.equal(allowed(),true);
 });
+
+test('account fitting room randomizer selects only basic or earned options',()=>{
+ const html=fs.readFileSync(new URL('../avatar-v4.html',import.meta.url),'utf8');
+ const policy=html.slice(html.indexOf('const policy='),html.indexOf('function explain'));
+ const random=html.slice(html.indexOf(" $('random').onclick="),html.indexOf(" $('undo').onclick="));
+ const groups=r.SLOT_COUNTS.map(n=>Array(n+1).fill(''));
+ const button={};
+ const canWear=(i,j)=>r.isBasic(i,j)||(i===0&&j===2);
+ let state=Array(10).fill(0);
+ new Function('window','groups','$','choose','state','const connected=true,category=0;'+policy+random)(
+   {parent:{KidscadeAvatarRewards:{canWear}}},groups,()=>button,next=>{state=next},state);
+ for(let i=0;i<100;i++){button.onclick();assert.ok(state.every((v,k)=>canWear(k,v)))}
+ assert.ok(html.includes("key='kidscade-v4-fitting-v1'"));
+});
