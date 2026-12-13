@@ -40,7 +40,7 @@
 
 - [플랫폼 안정화 — 자동 업데이트](./PLATFORM_STABILITY.md) — 예약 경쟁/중복 초기화 검증; PR CI 및 배포 순서·추천 홈 복구 검증 대기
 
-- [새싹 옷장 V4](./PLATFORM_AVATAR_V4.md) — V4 통합 #797 · 후속 #799 V4.5 기본 전환 후 실기기 검증
+- [새싹 옷장 V4](./PLATFORM_AVATAR_V4.md) — [#803](https://github.com/binyoun-cberi/kidscade/pull/803) 후기 의상과 헤어 개선 · 게임 축소 화면 검증 예정
 
 ## 공통 검사
 
