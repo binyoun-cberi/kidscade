@@ -1,3 +1,4 @@
+import {mergeRewards,wearable} from './earned-wardrobe.mjs';
 import { sanitizeChibiAccountAvatar } from '../chibi/account-avatar-policy.mjs';
 import { authorizeGlobalAdmin, authorizeTeacherForClass, ensureTeacherCredential } from './teacher-auth.mjs';
 import { createQrCredential, hashQrToken, isValidQrToken, ensureStudentQrColumns } from './qr-login.mjs';
@@ -275,7 +276,11 @@ export function sanitizeSyncState(input) {
 
 // Student Chibi is archival only: never accept a new value from an old client.
 export function sanitizeStudentSyncState(input, storedState) {
-  return sanitizeSyncState({...safeObject(input), chibiAvatar: safeObject(storedState).chibiAvatar});
+  const state=sanitizeSyncState({...safeObject(input), chibiAvatar: safeObject(storedState).chibiAvatar});
+  state.wardrobeGoals=mergeRewards(storedState?.wardrobeGoals,input?.wardrobeGoals);
+  state.avatarV4=wearable(state.avatarV4,state.wardrobeGoals);
+  if(new TextEncoder().encode(JSON.stringify(state)).byteLength>MAX_STATE_BYTES)throw new Error('state-too-large');
+  return state;
 }
 
 function accountPayload(row) {
@@ -287,6 +292,8 @@ function accountPayload(row) {
     delete state.avatarEquipped;
     delete state.avatarPurchaseCount;
     delete state.avatarSeeds;
+    state.wardrobeGoals=mergeRewards(state.wardrobeGoals);
+    state.avatarV4=wearable(sanitizeSyncState({avatarV4:state.avatarV4}).avatarV4,state.wardrobeGoals);
   }
   return {
     account: {
@@ -467,16 +474,19 @@ async function syncState(request, env) {
   let body;
   try { body = await parseJson(request); } catch (_) { return json({ ok: false, error: 'invalid_json' }, 400); }
   let state;
+  if(body?.state?.wardrobeOwner && body.state.wardrobeOwner!==JSON.stringify([auth.row.class_code,auth.row.login_id]))
+    return json({ok:false,error:'account_changed'},409);
   try { state = sanitizeStudentSyncState(body?.state, accountPayload(auth.row).state); } catch (error) {
     return json({ ok: false, error: error?.message === 'state-too-large' ? 'state_too_large' : 'invalid_state' }, 400);
   }
   const nickname = sanitizeNickname(state.profile?.nickname);
   const now = nowIso();
-  await env.DB.prepare(`
+  const written=await env.DB.prepare(`
     UPDATE student_accounts
     SET state_json = ?, state_revision = state_revision + 1, nickname = ?, updated_at = ?
-    WHERE id = ?
-  `).bind(JSON.stringify(state), nickname, now, auth.row.student_id).run();
+    WHERE id = ? AND state_revision = ?
+  `).bind(JSON.stringify(state), nickname, now, auth.row.student_id,auth.row.state_revision).run();
+  if(written.meta?.changes===0)return json({ok:false,error:'state_conflict'},409);
   const updated = await env.DB.prepare(`
     SELECT a.*, c.name AS class_name, c.class_code
     FROM student_accounts a

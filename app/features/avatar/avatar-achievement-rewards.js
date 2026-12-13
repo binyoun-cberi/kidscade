@@ -1,4 +1,4 @@
-/* Phase 1–11: read-only wardrobe reward candidates. No account, storage or render writes. */
+/* Wardrobe mappings and local selection checks. Student saves are filtered again by the Worker. */
 ((factory)=>{
   const api=factory();
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
@@ -207,5 +207,12 @@
     // A candidate is only a display/validation signal, not authorization or ownership.
     return Object.freeze({status,reward,checks:Object.freeze(checks)});
   }
-  return Object.freeze({SLOT_COUNTS,rewards,isBasic,getReward,getGameReward,inspect});
+  function canWear(slot,option){
+    if(isBasic(slot,option))return true;
+    const api=window.KidscadeAchievements;
+    if(window.KidscadeAccount?.account?.role==='teacher')return true;
+    if(!api)return false;
+    return inspect(slot,option,{achievementState:api.loadAchievementState(),definitionFor:api.getDefinition}).status==='candidate';
+  }
+  return Object.freeze({SLOT_COUNTS,canWear,rewards,isBasic,getReward,getGameReward,inspect});
 });
