@@ -1340,7 +1340,7 @@
     {
       "id": "job_nail_artist",
       "title": "네일 아티스트 타이쿤",
-      "href": "games/job_nail_artist/네일 아티스트 타이쿤.html",
+      "href": "games/job_nail_artist/네일 아티스트 타이쿤.html?v=2",
       "category": "job",
       "age": "job",
       "icon": "💅",
@@ -1363,7 +1363,7 @@
     {
       "id": "job_police_car",
       "title": "경찰차 시뮬레이터",
-      "href": "games/job_police_car/경찰차 시뮬레이터.html?v=11",
+      "href": "games/job_police_car/경찰차 시뮬레이터.html?v=12",
       "category": "job",
       "age": "job",
       "icon": "🚓",
@@ -1386,7 +1386,7 @@
     {
       "id": "job_drone_pilot",
       "title": "드론조종사 시뮬레이터",
-      "href": "games/job_drone_pilot/index.html?v=4",
+      "href": "games/job_drone_pilot/index.html?v=5",
       "category": "job",
       "age": "job",
       "icon": "🛸",
@@ -1483,7 +1483,7 @@
     {
       "id": "job_internal_medicine",
       "title": "오늘도 진료중!",
-      "href": "games/job_internal_medicine/오늘도 진료중!.html?v=4",
+      "href": "games/job_internal_medicine/오늘도 진료중!.html?v=5",
       "category": "job",
       "age": "job",
       "icon": "🩺",
@@ -1506,7 +1506,7 @@
     {
       "id": "job_teacher_classroom",
       "title": "우리 반: 담임교사 업무 시뮬레이터",
-      "href": "games/teacher-classroom-sim-prototype/index.html",
+      "href": "games/teacher-classroom-sim-prototype/index.html?v=77",
       "category": "job",
       "age": "job",
       "icon": "🏫",
@@ -1838,7 +1838,7 @@
     {
       "id": "math_icecream_division",
       "title": "아이스크림 나눗셈 가게",
-      "href": "아이스크림 나눗셈 가게.html?v=4",
+      "href": "아이스크림 나눗셈 가게.html?v=5",
       "category": "math",
       "age": "low",
       "icon": "🍦",
@@ -2051,7 +2051,7 @@
     {
       "id": "math_stationery_boss",
       "title": "문방구 사장님",
-      "href": "문방구 사장님.html",
+      "href": "문방구 사장님.html?v=2",
       "category": "math",
       "age": "low",
       "icon": "🏪",
@@ -3000,7 +3000,7 @@
     {
       "id": "alien_sandwich",
       "title": "우주 샌드위치 가게",
-      "href": "games/alien_sandwich/우주 샌드위치 가게.html?v=4",
+      "href": "games/alien_sandwich/우주 샌드위치 가게.html?v=5",
       "category": "math",
       "age": "high",
       "icon": "🥪",
