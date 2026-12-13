@@ -107,7 +107,7 @@
     return task();
   }
 
-  function cleanAvatarV4(code) { return typeof code==='string'&&/^[0-9a-f]{9}$/.test(code)?code:null; }
+  function cleanAvatarV4(code) { return typeof code==='string'&&/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(code)?code:null; }
 
   function collectState() {
     const s = store();

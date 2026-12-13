@@ -146,7 +146,7 @@
   function v4Code() {
     try {
       const code=localStorage.getItem(V4_CODE_KEY);
-      return typeof code==='string'&&/^[0-9a-f]{9}$/.test(code)?code:'';
+      return typeof code==='string'&&/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(code)?code:'';
     } catch (_) { return ''; }
   }
   const v4Version=code=>'pixel-v4.3:'+code;
@@ -682,7 +682,7 @@
     }
     if (activeStudioMode === 'v4' && event.data?.type === 'kidscade:avatar-v4-save') {
       const code=event.data.code,source=event.source;
-      if(typeof code!=='string'||!/^[0-9a-f]{9}$/.test(code)||!overlay?.classList.contains('open'))return;
+      if(typeof code!=='string'||!/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(code)||!overlay?.classList.contains('open'))return;
       const runtime=window.KidscadeAvatarV4;
       const identity=()=>{const a=window.KidscadeAccount?.account;return a?a.role+':'+a.loginId:''};
       const owner=identity();

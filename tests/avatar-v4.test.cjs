@@ -45,7 +45,7 @@ function check() {
   try {
     const expect = (ok,why) => { if (!ok) throw Error(why); };
     const buttons = document.querySelectorAll('.choice');
-    expect(buttons.length === 144,'wardrobe options');
+    expect(buttons.length === 184,'wardrobe options');
     if (!sessionStorage.getItem('restore')) {
       localStorage.setItem(key,'1101');
       sessionStorage.setItem('restore','1');
@@ -53,20 +53,20 @@ function check() {
       return;
     }
     if(sessionStorage.getItem('restore')==='1'){
-      expect(state.join('')==='110001000','legacy outfit');
+      expect(state.join('')==='1100010000','legacy outfit');
       localStorage.setItem(key,'111101');
       sessionStorage.setItem('restore','2');location.reload();return;
     }
     if(sessionStorage.getItem('restore')==='2'){
-      expect(state.join('')==='111101000','six-slot restore');
-      for(let j=0;j<9;j++)buttons[j*16+15].click();
+      expect(state.join('')==='1111010000','six-slot restore');
+      for(const row of document.querySelectorAll('.row'))row.lastChild.click();
       $('save').click();sessionStorage.setItem('restore','3');location.reload();return
     }
-    expect(state.join('')==='151515151515151515','restore');
+    expect(state.join('')==='2323152315231515157','restore');
     $('random').click();
-    expect(state.join('') !== '151515151515151515','random');
+    expect(state.join('') !== '2323152315231515157','random');
     $('undo').click();
-    expect(state.join('') === '151515151515151515','undo');
+    expect(state.join('') === '2323152315231515157','undo');
     expect(document.documentElement.scrollWidth <= innerWidth,'horizontal overflow');
     for (const [part, variants] of Object.entries(boxes)) {
       for (const [x,y,w,h] of variants)
@@ -74,24 +74,25 @@ function check() {
     }
     paused=true;
     const tabs=$('tabs').children;
-    for(let j=0;j<9;j++){
+    for(let j=0;j<10;j++){
       tabs[j].click();
       const looks=new Set();
-      for(let k=0;k<16;k++){
-        if(k===0||k===8){if(buttons[j*16+k].hidden)$('more').click()}
-        const btn=buttons[j*16+k];btn.click();paint(1500);
+      const choices=document.querySelectorAll('.row')[j].querySelectorAll('button');
+      for(let k=0;k<choices.length;k++){
+        while(choices[k].hidden)$('more').click()
+        const btn=choices[k];btn.click();paint(1500);
         expect(btn.getAttribute('aria-pressed')==='true'&&!btn.parentElement.hidden,'selected item');
         const pixels=ctx.getImageData(0,0,688,1080).data;
         let hash=2166136261;
         for(const v of new Uint32Array(pixels.buffer))hash=Math.imul(hash^v,16777619);
         looks.add(hash);
       }
-      expect(looks.size===16,'distinct items '+j);
+      expect(looks.size===choices.length,'distinct items '+j);
     }
     $('a').click();
     const outputs = new Set();
     for (let i=0;i<64;i++) {
-      for (let j=0;j<6;j++) buttons[16*j+((i>>j)&1)].click();
+      for (let j=0;j<6;j++) document.querySelectorAll('.row')[j].querySelectorAll('button')[(i>>j)&1].click();
       paint(1500);
       const pixels=hero.getContext('2d').getImageData(0,0,hero.width,hero.height).data;
       for (const y of [0,hero.height-1]) {
@@ -103,7 +104,7 @@ function check() {
     }
     expect(outputs.size===64,'distinct outfits');
     tabs[1].click();
-    const face = () => buttons[17].firstChild.toDataURL();
+    const face = () => buttons[25].firstChild.toDataURL();
     const longHair = face();
     buttons[0].click();
     expect(face()!==longHair,'expression preview follows haircut');
