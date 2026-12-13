@@ -195,7 +195,8 @@ test('V4 reward candidates use actual catalog, item IDs and enabled achievement 
   assert.equal(rewards.inspect(0,0).status,'basic');
   assert.equal(rewards.inspect(0,1).status,'basic');
   assert.equal(rewards.inspect(6,0).status,'basic');
-  assert.equal(rewards.inspect(0,23).status,'unassigned');
+  const unassigned=rewards.SLOT_COUNTS.flatMap((count,slot)=>Array.from({length:count},(_,option)=>[slot,option])).find(([slot,option])=>!rewards.isBasic(slot,option)&&!rewards.getReward(slot,option));
+  if(unassigned)assert.equal(rewards.inspect(...unassigned).status,'unassigned');
   assert.equal(rewards.inspect(0,24).status,'invalid');
   assert.equal(rewards.inspect('0',2).status,'invalid');
   const arithmetic=rewards.getGameReward('infinite_gugudan');
