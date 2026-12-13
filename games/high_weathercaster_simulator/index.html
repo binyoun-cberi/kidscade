@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>기상캐스터 시뮬레이터</title>
+<script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
+<script src="../../app/features/avatar/game-avatar-bridge.js?v=4"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="high_weathercaster_simulator" data-title="기상캐스터 시뮬레이터" data-shell="true" data-orientation="landscape"></script>
 <style>
 :root{--navy:#071827;--panel:#102b40;--panel2:#163b54;--line:#2d607a;--sky:#69c9ef;--ink:#edf9ff;--muted:#a7c7d8;--yellow:#ffd66b;--green:#7ee3a5;--red:#ff7f83}
@@ -654,13 +656,8 @@ function updateSummary(){
  $("toLive").disabled=!complete;
  $("forecastSummary").innerHTML=complete?'<b>방송 대본:</b> 오후에는 '+labels.weather[c.weather]+'이 예상되고, '+labels.trend[c.trend]+' 흐름입니다. 시청자에게는 <b>'+labels.advice[c.advice]+'</b>를 안내하겠습니다.':"세 가지 판단을 모두 선택하면 방송 대본이 완성돼요.";
 }
-function staticAvatar(){
- var key="kidscade-avatar-studio-preview",saved="";try{saved=localStorage.getItem(key)||""}catch(e){}
- if(saved.indexOf("data:image")===0)return saved;
- try{var h=parent&&parent!==window&&parent.location.origin===location.origin?parent:window;if(typeof h.renderAvatarSVG==="function"){var svg=h.renderAvatarSVG();if(svg)return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)}}catch(e){}
- return ""
-}
-function loadAvatar(){var src=staticAvatar();if(src){$("avatarImg").src=src;$("avatarImg").hidden=false;$("avatarFallback").hidden=true}else{$("avatarImg").hidden=true;$("avatarFallback").hidden=false}}
+function loadAvatar(){var src=window.KidscadeGameAvatar?.preview()||'';if(src){$("avatarImg").src=src;$("avatarImg").hidden=false;$("avatarFallback").hidden=true}else{$("avatarImg").hidden=true;$("avatarFallback").hidden=false}}
+window.KidscadeGameAvatar?.ready.then(ok=>{if(ok)loadAvatar()});
 function lines(){
  var c=state.choice,s=state.scenario;
  return [

@@ -229,12 +229,6 @@ function safeArray(value, limit = 400) {
   return Array.isArray(value) ? value.slice(0, limit) : [];
 }
 
-function cleanStringArray(value, limit = 400) {
-  return safeArray(value, limit)
-    .map(item => String(item || '').trim().slice(0, 100))
-    .filter(Boolean);
-}
-
 function cleanStringMap(value, maxEntries = 80) {
   const input = safeObject(value);
   const out = {};
@@ -268,8 +262,6 @@ export function sanitizeSyncState(input) {
     },
     seeds: clampInt(state.seeds, 0, 1_000_000_000),
     sproutPower: clampInt(state.sproutPower, 0, 1_000_000_000),
-    avatarInventory: cleanStringArray(state.avatarInventory, 500),
-    avatarEquipped: cleanStringMap(state.avatarEquipped, 40),
     chibiAvatar: sanitizeChibiAccountAvatar(state.chibiAvatar),
     avatarV4: typeof state.avatarV4==='string'&&/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(state.avatarV4)?state.avatarV4:null,
     playHistory: boundedJsonObject(state.playHistory, 56 * 1024),
@@ -289,6 +281,13 @@ export function sanitizeStudentSyncState(input, storedState) {
 function accountPayload(row) {
   let state = {};
   try { state = row?.state_json ? JSON.parse(row.state_json) : {}; } catch (_) {}
+  // Old clients may have synced retired wardrobe fields. Never send them back.
+  if (state && typeof state === 'object') {
+    delete state.avatarInventory;
+    delete state.avatarEquipped;
+    delete state.avatarPurchaseCount;
+    delete state.avatarSeeds;
+  }
   return {
     account: {
       role: 'student',

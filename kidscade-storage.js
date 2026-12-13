@@ -251,5 +251,16 @@
   if (typeof window !== 'undefined') window.KidscadeStorage = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
+  // Only the obsolete avatar records. kidscade_coins is also the game reward wallet.
+  try {
+    for (const key of ['kidscade_avatar_inventory','kidscade_avatar_equipped',
+      'kidscade-avatar-v3','kidscade-pixel-avatar-v1','kidscade-avatar-shop-v2','kidscade-avatar-v2']) {
+      localStorage.removeItem(key);
+    }
+    if (!localStorage.getItem('kidscade-avatar-studio-preview-version')?.startsWith('pixel-v4.3:')) {
+      localStorage.removeItem('kidscade-avatar-studio-preview');
+      localStorage.removeItem('kidscade-avatar-studio-preview-version');
+    }
+  } catch (_) { /* Storage may be unavailable in a private tab. */ }
   ensureSaveVersion();
 })();

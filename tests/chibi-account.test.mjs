@@ -93,7 +93,7 @@ test('teacher Chibi access does not expose student buttons or overwrite pixel st
   assert.match(studio,/class="kc3d-mode-nav"/);
   assert.match(studio,/data-kc3d-switch-2d/);
   assert.match(integration,/function changeStudioMode\(mode\)/);
-  assert.match(integration,/data-kc-avatar-mode="2d"/);
+  assert.doesNotMatch(integration,/data-kc-avatar-mode="2d"/);
   assert.match(integration,/data-kc-avatar-mode="3d"/);
   assert.match(integration,/window\.KidscadeAvatarStudio = Object\.freeze/);
   assert.match(integration,/if \(mode === '3d' && !canUseChibi\(\)\) return false/);
@@ -101,8 +101,8 @@ test('teacher Chibi access does not expose student buttons or overwrite pixel st
   assert.match(integration,/data-kc-avatar-mode="3d"[^>]*hidden/);
   assert.match(integration,/kidscade:account-changed', syncChibiAccess/);
   assert.match(integration,/data-kc-avatar-mode="v4"/);
-  assert.match(integration,/mode === '3d' && !canUseChibi\(\)\) mode = v4Code\(\)\?'v4':'2d'/);
-  assert.match(integration,/if \(activeStudioMode === '2d'\) snapshotFromStudio\(\)/);
+  assert.ok(integration.includes("if (mode === '3d' && !canUseChibi()) mode = 'v4'"));
+  assert.doesNotMatch(integration,/snapshotFromStudio|spendAvatarSeeds/);
   assert.match(three,/function prepareAccountStudioLayout\(\)/);
   assert.match(three,/const showTiles=\(accountStudio&&!accountPreview\)\|\|/);
   assert.match(three,/window\.parent\.postMessage\(\{/);
@@ -114,10 +114,8 @@ test('teacher Chibi access does not expose student buttons or overwrite pixel st
   assert.match(integration,/frame\.dataset\.kidscadeDeferredSrc=nextSrc/);
   assert.match(lazyBoot,/frame\.getAttribute\('src'\)/);
   assert.match(lazyBoot,/current\.startsWith\('about:blank'\)/);
-  // The pixel avatar is independently loaded in its original studio.
-  assert.match(pixel,/id="avatarCanvas"/);
-  assert.match(pixel,/avatar-pixel-studio\.js/);
-  assert.doesNotMatch(integration,/localStorage\.removeItem\(PIXEL_STATE_KEY\)/);
+  assert.ok(pixel.includes('avatar-v4.html?mode=account'));
+  assert.doesNotMatch(pixel,/avatar-pixel-studio/);
 });
 
 test('student sync preserves archived Chibi but refuses new or replacement Chibi',()=>{

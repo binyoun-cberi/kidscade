@@ -11,7 +11,6 @@ const ULTIMATE_FOOD=new URL('../../assets/game/3d/food/ultimate-food-pack/',impo
 const BAKERY=new URL('../../assets/game/3d/bakery/interior/',import.meta.url).href;
 const BAKERY_BITS=new URL('../../assets/game/3d/bakery/restaurant-bits/',import.meta.url).href;
 const MARKET=new URL('../../assets/game/shops/market/',import.meta.url).href;
-const AVATAR_SHEET=new URL('../../assets/game/characters/kidscade-avatar-v3/school-starter/school-starter-sheet.png',import.meta.url).href;
 
 const SHIFT_SECONDS=150;
 const TARGET_REVENUE=5200;
@@ -183,7 +182,6 @@ class RamenKitchen3D{
   this.layoutStations=[];this.stationPickables=[];this.dragLayout=null;this.selectedLayoutStation=null;
   this.player=null;this.playerRing=null;this.carryAnchor=null;this.carrySprite=null;this.moveKeys=new Set();this.nearestStation=null;this.dirtyPlateModels=[];this.staticBlockers=[];
   this.helper=null;this.helperCarryAnchor=null;this.helperCarry=null;this.helperTask=null;this.helperPath=[];this.helperThink=0;this.hallWorker=null;this.hallWorkerCarry=null;this.hallWorkerHome=new THREE.Vector3(2.6,0,-4.75);this.hallAutoHandoff=false;
-  this.avatarSheetImage=null;this.avatarSheetPromise=null;
 
   this.makeLights();
   this.makeRoom();
@@ -262,32 +260,26 @@ class RamenKitchen3D{
   this.loadModel(root,file,size).then(o=>{if(o)anchor.add(o)});
   return anchor
  }
- loadAvatarSheet(){
-  if(this.avatarSheetImage?.complete&&this.avatarSheetImage.naturalWidth)return Promise.resolve(this.avatarSheetImage);
-  if(this.avatarSheetPromise)return this.avatarSheetPromise;
-  this.avatarSheetPromise=new Promise(resolve=>{
-   const img=new Image();img.decoding='async';img.onload=()=>{this.avatarSheetImage=img;resolve(img)};img.onerror=()=>resolve(null);img.src=AVATAR_SHEET
-  });
-  return this.avatarSheetPromise
- }
  makeCuteCook(role='player'){
   const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;
   const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;
   const material=new THREE.SpriteMaterial({map:texture,transparent:true,alphaTest:.025,depthWrite:false});
   const sprite=new THREE.Sprite(material);sprite.center.set(.5,.02);sprite.position.set(0,.02,0);sprite.scale.set(1.9,1.9,1);
-  const look={role,canvas,ctx,texture,sprite,img:null,key:'',faceRight:false};
-  this.loadAvatarSheet().then(img=>{look.img=img;this.paintCuteCook(look,false,false,true)});
+  const look={role,canvas,ctx,texture,sprite,key:'',faceRight:false};
+  window.KidscadeGameAvatar?.ready.then(ok=>{if(ok)this.paintCuteCook(look,false,look.faceRight,true)});
   this.paintCuteCook(look,false,false,true);
   return look
  }
  paintCuteCook(look,moving=false,faceRight=false,force=false){
   if(!look)return;
-  const frames=moving?[2,3,4,5]:[0,1],speed=moving?.14:.48,index=frames[Math.floor(this.clock/speed)%frames.length],key=index+':'+(faceRight?'R':'L');
+  const index=Math.floor(this.clock*(moving?10:5))%8,key=(moving?'walk':'idle')+index+':'+(faceRight?'R':'L');
   if(!force&&look.key===key)return;look.key=key;look.faceRight=faceRight;
-  const {ctx,canvas,img}=look;ctx.clearRect(0,0,128,128);ctx.save();
+  const {ctx,canvas}=look;ctx.clearRect(0,0,128,128);ctx.save();
+  const outfit=look.role==='player'?undefined:look.role==='hall'?'423501000':'712312100';
+  const img=window.KidscadeGameAvatar?.tile(moving?'walk':'idle',index,outfit);
   if(faceRight){ctx.translate(128,0);ctx.scale(-1,1)}
-  if(img?.complete&&img.naturalWidth>=128*(index+1))ctx.drawImage(img,index*128,0,128,128,0,0,128,128);
+  if(img)ctx.drawImage(img,0,0,128,128);
   else{
    ctx.fillStyle='#f0b98d';ctx.fillRect(48,30,32,30);ctx.fillStyle='#3a2b28';ctx.fillRect(45,20,38,15);
    ctx.fillStyle=look.role==='player'?'#d95746':'#4d8ec7';ctx.fillRect(48,61,32,42);ctx.fillStyle='#f0b98d';ctx.fillRect(42,66,7,29);ctx.fillRect(79,66,7,29)

@@ -66,13 +66,11 @@ test('guest profile keeps the avatar visible while play records stay account-onl
   assert.match(accountGate, /\.login\?\.\(\)/);
 });
 
-test('guest receives the v3 school avatar without opening the retired v2 renderer', () => {
-  assert.match(avatarIntegration, /SCHOOL_DEFAULT_IMAGE/);
-  assert.match(avatarIntegration, /kidscade-avatar-v3\/school-starter\/guest-default\.png/);
-  assert.match(avatarIntegration, /function ensureGuestDefaultPreview/);
-  assert.match(avatarIntegration, /PREVIEW_VERSION = 'pixel-v3-school-starter-29'/);
-  assert.match(avatarIntegration, /PIXEL_STATE_KEY = 'kidscade-avatar-v3'/);
-  assert.doesNotMatch(avatarIntegration, /GUEST_DEFAULT_CONFIG|guestConfigFromPixelState|pixel-avatar-renderer\.js\?v=27/);
+test('guests use the shared V4 default without a second editor', () => {
+  assert.match(avatarIntegration,/function ensureGuestDefaultPreview/);
+  assert.match(avatarIntegration,/000000000/);
+  assert.match(avatarIntegration,/KidscadeAvatarV4/);
+  assert.doesNotMatch(avatarIntegration,/SCHOOL_DEFAULT_IMAGE|PIXEL_STATE_KEY|avatar-pixel-studio/);
   assert.match(sessionSafety, /localStorage\.removeItem\('kidscade-avatar-v3'\)/);
   assert.match(sessionSafety, /localStorage\.removeItem\('kidscade-avatar-studio-preview'\)/);
 });
