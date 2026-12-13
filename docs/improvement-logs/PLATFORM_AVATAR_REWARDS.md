@@ -195,3 +195,5 @@
 - 1차 avatar-v4.html, avatar-integration.js, avatar-achievement-rewards.js에서 기본 16개, 성취 168개, 잠금 안내와 랜덤·저장 검사. achievement-state.js 학생별 키 분리, account-client.js와 worker/accounts.mjs, worker/earned-wardrobe.mjs에서 기존 상태 JSON에 달성 ID를 합집합으로 보존. 공용 기록 소급 없음. 과거 미소유 코디는 해당 부위 기본값 처리. 교사 예외.
 - 2차 독립 체험의 저장 키를 계정과 분리. tests/earned-wardrobe.test.mjs 추가. 초기 로컬 검사에 index.html 등 누락, 원본 확보 후 node --test --test-reporter=tap tests/*.mjs (accounts와 earned-wardrobe) 16/16 통과. 168개 판정과 계정 변경, 랜덤 100회 확인. 로컬 Chromium 바이너리 부재로 실제 플레이 미실시.
 - 제한: 달성 ID는 클라이언트 보고 기반이며 서버는 목록과 조합을 검사함. 위변조 방지 보장 없음. 다음은 실제 기기 간 복원, 동시 접속, 계정 전환 검증 및 서버 판정 강화. 원격 DB 작업 없음.
+
+- 배포 준비 #805: 기존 Chibi 검사에서 잠긴 코디 원본 유지를 기대해 CI 두 곳 실패. 보상 미획득 시 기본 부위 대체, 획득 시 원본 유지와 두 경우의 Chibi 보존을 검증. 누락된 로컬 파일 확보 후 node --test --test-reporter=tap tests/*.mjs (계정·Chibi·옷장) 22/22 통과. 최종 병합 및 배포 상태는 PR 및 Actions 참조.
