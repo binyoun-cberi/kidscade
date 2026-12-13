@@ -176,9 +176,9 @@ function shirt(c,id,p={},front=false){
   if(n===6)shape(c,'M-32 108 H36 V130 L-4 211 H-31 L10 132 H-32Z',trim,'#12534a',4)
  }
  for(const side of [-1,1]){
-  if(front!==(side===1&&raise>0))continue;
+  if(front!==(side===1&&!!(raise||p.reach)))continue;
   c.save();c.scale(side,1);c.translate(85,91);
-  c.rotate(side===1?-1.57*raise-.2*(p.lift||0)/110:0);
+  c.rotate(side===1?-1.57*raise-.2*(p.lift||0)/110+.78*(p.reach||0):0);
   const sleeve=n===1?'#fff3d8':color;
   panel(c,'M-14 -18 Q28 -40 47 11 L72 69 L0 86 Q-17 35 -14 -18Z',sleeve,-18,106);
   c.translate(35,63);c.rotate(side===1?-.57*raise+.2*(p.swing||0):0);
@@ -266,7 +266,8 @@ function fittedHat(c,id,h){
   const drop=[19,14,20,0,16,19,52,20][h-16];
   c.translate(0,drop);
   if(id===2||id===5||id===8||id===9){
-   c.translate(0,h===20?56:22);c.scale(.84,1)
+   if(h===20){c.translate(0,5);c.scale(1.09,1)}
+   else{c.translate(0,22);c.scale(.84,1)}
   }
  }
  hat(c,id);c.restore()
@@ -532,8 +533,8 @@ function upperGarment(c,i,p={},front=false){
   }
   hand(c,left,-1,.19*bow+.25*flight,p.glove,p.props);
  }
- if(front!==(raise>0))return;
- c.save();c.translate(x,y);c.rotate(-1.58*raise-.23*flight);c.translate(-x,-y);
+ if(front!==!!(raise||p.reach))return;
+ c.save();c.translate(x,y);c.rotate(-1.58*raise-.23*flight+.78*(p.reach||0));c.translate(-x,-y);
  if(raise){
   // Overlap both sleeve sections at the fold so the elbow stays covered.
   mask(c,'M0 0 H195 V184 L54 178Z',()=>mask(c,arm,fabric));
@@ -615,7 +616,7 @@ function render(ctx,state,p,shadow=true){
  const bodyMatrix=ctx.getTransform();ctx.restore();
  s>=16?footwear(ctx,s,(-neck-17)/430,p.lift/110,p):dyed(ctx,s,k=>footwear(ctx,k,(-neck-17)/430,p.lift/110,p));
  drawHead(false);
- if(p.raise){ctx.setTransform(bodyMatrix);shirt(ctx,b,p,true)}
+ if(p.raise||p.reach){ctx.setTransform(bodyMatrix);shirt(ctx,b,p,true)}
  ctx.restore()
 }
 
@@ -680,7 +681,7 @@ function motionPose(mode,step){
  else if(mode==='sit'||mode==='pickup'){
   const sit=mode==='sit',bend=sit?Math.min(1,step/3):arc*arc;
   p.drop=(sit?100:74)*bend;p.fold=bend;p.lean=(sit?-5:-64)*bend;
-  p.bow=sit?0:bend;p.tilt=sit?0:-.19*bend;p.swing=.4*bend
+  p.bow=sit?0:bend;p.tilt=sit?0:-.19*bend;p.swing=.4*bend;p.reach=sit?0:bend
  }
  else if(mode==='dead'||mode==='death'){p.fall=Math.min(1,step/5);p.blink=true;p.bow=.35}
  else if(mode==='victory'){p.raise=1;p.swing=.44*Math.sin(phase*Math.PI*4);p.lift=67*arc;p.wink=true}

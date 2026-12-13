@@ -93,3 +93,4 @@
 - #797 및 #799 공통 CI 실패 원인인 scripts/run-ci-tests.cjs의 chibi-account 누락 복구. 로컬 테스트 전체 실행은 일부 게임 테스트 파일 부재로 실패, actual V4 범위 검사 통과.
 - avatar-v4.html, app/features/avatar/avatar-v4-runtime.js에서 헤어별 장식 보정, 동작 미리보기 및 걷기·달리기·점프·피격·공격·앉기·줍기·쓰러짐·승리 분리. avatar-integration.js와 games/cube3d/cube-architect-avatar.js에서 장비 플래그와 경과 시간 전달. tests/avatar-v4.test.cjs 프레임 구분 검사 추가.
 - 교차 보폭 및 회전 축소 보정. node mock.cjs 임시 모의 캔버스 184칸 × 9동작 × 8시점 호출. node --test tests/accounts.test.mjs tests/chibi-account.test.mjs 19건 통과. 브라우저 및 게임 실플레이 미검증. 장비는 공통 표시만 지원. 다음은 게임별 외형 및 실기기 클리핑 검수.
+- 별도 node motion.cjs와 python audit.py로 도형 8시점 근사 확인 후 만두머리 귀 위치와 줍기 팔 방향 보완. PNG 레이어 생략, 전체 화면 검증과 구분.
