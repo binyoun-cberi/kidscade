@@ -1,4 +1,4 @@
-/* Phase 1–4: read-only wardrobe reward candidates. No account, storage or render writes. */
+/* Phase 1–5: read-only wardrobe reward candidates. No account, storage or render writes. */
 ((factory)=>{
   const api=factory();
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
@@ -53,7 +53,21 @@
     [6,7,"천사 링","high_haunted_school_exorcist",["mastery"],"생존 모드에서 8회 이상 봉인하고 임무에 성공하세요."],
     [6,8,"토끼 귀","openmon_expedition",["discoveries_5"],"서로 다른 키즈몬 5종을 포획하세요."],
     [5,17,"샌들","trivia_drift_survival",["mastery"],"구조 또는 정착 엔딩 중 하나에 도달하세요."],
-    [1,11,"청록 눈","high_code_quest",["mastery"],"버그월드 40개 임무를 모두 해결하세요."]
+    [1,11,"청록 눈","high_code_quest",["mastery"],"버그월드 40개 임무를 모두 해결하세요."],
+    [8,1,"천사 날개","high_air_traffic_control",["mastery"],"한 근무에서 항공기 6대 이상을 안전하게 안내하고 사고 없이 근무를 마치세요."],
+    [5,16,"장화","korean_farm",["mastery"],"농장에서 수확한 작물을 처음 판매하세요."],
+    [9,1,"벙어리장갑","sim_tidy_king",["mastery"],"두 번째 청소 의뢰인 주방을 완전히 정리하세요."],
+    [3,21,"정장","high_twelve_island",["autonomous_village","trust_90"],"2단계 자치 마을로 발전하고 공동체 신뢰 90 이상을 달성하세요."],
+    [8,4,"민트 요정","high_ecopolis",["mastery"],"생태 복원 완료 시 복원율 90% 이상을 달성하세요."],
+    [6,13,"귤 한 알","low_juice_maker",["mastery"],"과일 주스 다섯 주문을 모두 처리하세요."],
+    [0,23,"땋은 머리","job_nail_artist",["mastery"],"별 4개 이상 콤보 3회 이상을 달성하고 성공한 주문을 마치세요."],
+    [5,12,"검정 슈즈","job_police_car",["distinct_missions_3"],"서로 다른 종류의 경찰 임무 3개를 성공하세요."],
+    [7,8,"하늘 안경","job_drone_pilot",["distinct_missions_3"],"튜토리얼 외 서로 다른 드론 임무 3종을 성공하세요."],
+    [7,2,"반창고","job_internal_medicine",["mastery"],"게임 속 진료 하루 6명 중 5명 이상을 성공적으로 진료하세요."],
+    [3,20,"줄무늬 티","job_teacher_classroom",["mastery"],"8일 성장 캠페인에서 모든 학생의 성장 목표를 달성하세요."],
+    [4,3,"보라 체크","math_stationery_boss",["mastery"],"문방구 하루 영업을 정확도 90% 이상으로 마치세요."],
+    [3,15,"우유 니트","math_icecream_division",["mastery"],"나눗셈 아이스크림 주문 10개를 모두 해결하세요."],
+    [6,14,"꼬마 행성","alien_sandwich",["mastery"],"우주 손님 8명의 샌드위치 주문을 모두 완성하세요."]
   ];
   const valid=(slot,option)=>Number.isInteger(slot)&&Number.isInteger(option)&&slot>=0&&slot<SLOT_COUNTS.length&&option>=0&&option<SLOT_COUNTS[slot];
   const isBasic=(slot,option)=>valid(slot,option)&&option<(slot<6?2:1);
