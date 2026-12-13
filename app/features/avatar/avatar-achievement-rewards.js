@@ -1,4 +1,4 @@
-/* Phase 1–3: read-only wardrobe reward candidates. No account, storage or render writes. */
+/* Phase 1–4: read-only wardrobe reward candidates. No account, storage or render writes. */
 ((factory)=>{
   const api=factory();
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
@@ -42,7 +42,18 @@
     [0,22,"스포츠 컷","high_seed_volleyball",["mastery"],"7점제 이상 CPU 경기에서 승리하세요."],
     [3,22,"축구 셔츠","high_seed_fc_manager",["mastery"],"풋살 히스토리그 1부 리그에서 우승하세요."],
     [7,5,"주근깨","swipe_spelling",["mastery"],"일반 20문제에서 첫 시도 정답 18개 이상을 맞히세요(90% 이상)."],
-    [9,5,"별 장갑","high_bridge_builder",["distinct_crossings_20"],"서로 다른 다리 20개를 안전하게 건너세요."]
+    [9,5,"별 장갑","high_bridge_builder",["distinct_crossings_20"],"서로 다른 다리 20개를 안전하게 건너세요."],
+    [6,9,"작은 악마","hell_departure",["mastery"],"일반 모드에서 지옥출발 30단계를 모두 돌파하세요."],
+    [6,2,"고양이 귀","high_corn_maze",["mastery"],"옥수수밭 미로에서 출구를 찾아 탈출하세요(괴물 없는 모드 포함)."],
+    [5,22,"나막신","yi_sun_sin",["mastery"],"이순신 역사 캠페인의 해전 한 곳에서 승리하세요."],
+    [3,14,"장미 후드","squid_survival",["mastery"],"혼자 하기에서 여섯 미니게임을 모두 통과하세요."],
+    [8,3,"꼬마 악마","high_ota_typographic_horror",["mastery"],"오타의 엔딩에 도달해 탈출하세요."],
+    [2,12,"우물우물","high_midnight_diner",["mastery"],"안전한 한입을 10회 이상 선택하고 식당에서 무사히 나오세요."],
+    [1,5,"초승달","high_folklore_night_guard",["mastery"],"6일차 특별 근무를 무사히 마치세요."],
+    [6,7,"천사 링","high_haunted_school_exorcist",["mastery"],"생존 모드에서 8회 이상 봉인하고 임무에 성공하세요."],
+    [6,8,"토끼 귀","openmon_expedition",["discoveries_5"],"서로 다른 키즈몬 5종을 포획하세요."],
+    [5,17,"샌들","trivia_drift_survival",["mastery"],"구조 또는 정착 엔딩 중 하나에 도달하세요."],
+    [1,11,"청록 눈","high_code_quest",["mastery"],"버그월드 40개 임무를 모두 해결하세요."]
   ];
   const valid=(slot,option)=>Number.isInteger(slot)&&Number.isInteger(option)&&slot>=0&&slot<SLOT_COUNTS.length&&option>=0&&option<SLOT_COUNTS[slot];
   const isBasic=(slot,option)=>valid(slot,option)&&option<(slot<6?2:1);
