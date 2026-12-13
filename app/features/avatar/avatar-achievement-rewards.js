@@ -1,4 +1,4 @@
-/* Phase 1–6: read-only wardrobe reward candidates. No account, storage or render writes. */
+/* Phase 1–7: read-only wardrobe reward candidates. No account, storage or render writes. */
 ((factory)=>{
   const api=factory();
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
@@ -74,7 +74,13 @@
     [2,13,"브이","alien_pizza",["mastery"],"정확한 분수 피자 주문을 5콤보로 완성하세요."],
     [2,8,"헤헤","burger_master",["mastery"],"정확한 버거 주문을 5연속 성공하세요."],
     [4,12,"먹물 바지","high_metro_planner",["mastery"],"5개 이상 도시를 운행하고 한 달 흑자를 달성하세요."],
-    [4,9,"레몬 치마","math_base10_blocks",["mastery"],"게임 속 한 주 동안 직접 요리한 식사를 3회 이상 마치세요."]
+    [4,9,"레몬 치마","math_base10_blocks",["mastery"],"게임 속 한 주 동안 직접 요리한 식사를 3회 이상 마치세요."],
+    [3,2,"숲 후드","high_quarantine_17",["mastery"],"8주 작전을 ‘철벽과 신뢰’ 엔딩으로 마치세요."],
+    [6,1,"금빛 왕관","high_byeokrando_voyage",["mastery"],"총자산 12,000 이상으로 대상인 이상에 승급하세요."],
+    [1,15,"무지개 눈","high_outbreak_korea",["mastery"],"대응에 성공해 대한민국 회복 결말을 달성하세요."],
+    [8,11,"오로라","another_earth",["mastery"],"교역 협정 후 10년 이상 지난 두 역사를 비교하세요."],
+    [6,3,"별 핀","probability_dice_survival",["mastery"],"솔로 모드에서 5회 연속 생존하세요."],
+    [1,6,"별빛 눈","tod_mot_chatgetda_kkwaekkori",["mastery"],"연속 찾기 도전에서 제한 시간 안에 3단계를 완료하세요."]
   ];
   const valid=(slot,option)=>Number.isInteger(slot)&&Number.isInteger(option)&&slot>=0&&slot<SLOT_COUNTS.length&&option>=0&&option<SLOT_COUNTS[slot];
   const isBasic=(slot,option)=>valid(slot,option)&&option<(slot<6?2:1);

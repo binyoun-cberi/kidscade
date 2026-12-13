@@ -7,12 +7,15 @@
 새 게임별 로그를 작성할 때 아래 표에 추가합니다.
 | 게임 ID | 게임명 | 이력 파일 | 다음 시작점 |
 | --- | --- | --- | --- |
+| `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | 7차 보상 실플레이 |
+| `high_byeokrando_voyage` | 벽란도 상행기 | [개선 이력](./high_byeokrando_voyage.md) | 7차 보상 실플레이 |
+| `high_outbreak_korea` | OUTBREAK KOREA | [개선 이력](./high_outbreak_korea.md) | 7차 보상 실플레이 |
 | `high_story_builder` | 이야기 만들기 | [개선 이력](./high_story_builder.md) | 문맥별 오검출 점검 |
 | `swipe_spelling` | 마춤뻡 뀌주 | [개선 이력](./swipe_spelling.md) | 실기기 스와이프 및 복수 정답 검수 |
 | `matter_playground` | 물질 놀이터 | [개선 이력](./matter_playground.md) | 기어·피스톤 및 실제 WASM 회귀 검사 추가 · CI 확인 |
 | `hell_departure` | 지옥출발 | [개선 이력](./hell_departure.md) | 운영 카탈로그 및 실제 조작 확인 |
 | `picture_slide` | 그림 조각 탐험 | [개선 이력](./picture_slide.md) | PR CI와 교실 태블릿 터치 검증 |
-| `tod_mot_chatgetda_kkwaekkori` | 못 찾겠다 꾀꼬리 | [개선 이력](./tod_mot_chatgetda_kkwaekkori.md) | PR #757 병합 완료 · 소도시 버스 플랫폼 대기·실기기 FPS·시각 검수 |
+| `tod_mot_chatgetda_kkwaekkori` | 못 찾겠다 꾀꼬리 | [개선 이력](./tod_mot_chatgetda_kkwaekkori.md) | PR #757 병합 완료 · 소도시 버스 플랫폼 대기·실기기 FPS·시각 검수 · 7차 보상 실플레이 |
 | `high_seed_fc_manager` | 풋살 히스토리그 | [개선 이력](./high_seed_fc_manager.md) | PR #766 팀별 전력·12시즌 검증 및 실기기 갤럭시탭 조작·FPS 점검 |
 | `high_ota_typographic_horror` | 오타 — 이름을 잃어버린 밤 | [개선 이력](./high_ota_typographic_horror.md) | PR CI와 실제 Chrome 플레이, 창문 렌더링 검증 |
 | `squid_survival` | 꼴뚜기 게임 | [squid_survival.md](./squid_survival.md) | PR CI 확인, 6관문 모바일 플레이 검증 |
@@ -20,8 +23,8 @@
 
 | `high_bridge_builder` | 다리야 버텨줘! | [high_bridge_builder.md](./high_bridge_builder.md) | Chromium 실제 플레이 8개 대표 레벨 통과·점 찍기 버그 수정; 갤럭시탭/iPad 실기기 검증 |
 
-| `probability_dice_survival` | 운명의 주사위 | [probability_dice_survival.md](./probability_dice_survival.md) | CI 브라우저 검사 및 Chromium 프로필 정리 재검증 |
-| `another_earth` | 또 다른 지구 | [개선 이력](./another_earth.md) | 독립·병합 영토 강조와 지도 옆 이름 입력 · 수업 첫인상과 실기기 확인 |
+| `probability_dice_survival` | 운명의 주사위 | [probability_dice_survival.md](./probability_dice_survival.md) | CI 브라우저 검사 및 Chromium 프로필 정리 재검증 · 7차 보상 실플레이 |
+| `another_earth` | 또 다른 지구 | [개선 이력](./another_earth.md) | 독립·병합 영토 강조와 지도 옆 이름 입력 · 수업 첫인상과 실기기 확인 · 7차 보상 실플레이 |
 
 | `zombie_rescue` | 우리 동네 좀비 대소동 | [개선 이력](./zombie_rescue.md) | 주민 채팅·긴급 위치 이동·3D PR CI 및 실제 브라우저/태블릿 검수 |
 | `korea_puzzle` | K-퍼즐 지도 맞추기 | [개선 이력](./korea_puzzle.md) | 세계 전체 작은 나라 이름·태블릿 터치 확인 |
@@ -42,7 +45,7 @@
 
 - [새싹 옷장 V4](./PLATFORM_AVATAR_V4.md) — [#803](https://github.com/binyoun-cberi/kidscade/pull/803) 후기 의상과 헤어 개선 · 게임 축소 화면 검증 예정
 
-- [V4 게임 성취 보상](./PLATFORM_AVATAR_REWARDS.md) — 6차 67개 후보 · 식당/생활 경영 7개 추가 · 이전 CI 회귀 수정 · 계정 권한/옷장 잠금 미적용
+- [V4 게임 성취 보상](./PLATFORM_AVATAR_REWARDS.md) — 7차 73개 후보 · 전략·도전 6개 추가 · 계정 권한/옷장 잠금 미적용
 
 ## 공통 검사
 

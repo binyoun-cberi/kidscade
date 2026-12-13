@@ -78,3 +78,8 @@
 - 실제 V8 모의 판정 374조건 통과(전체 67개 매핑/등록 정의 464개, 정상·실패·부족·연습·중단·중복 ID·핀 수). 구문 검사 6개 통과, 분식집은 import.meta가 Function 환경에서 실패하여 import/meta를 모의 치환 후 구문 검사 통과(총 7개). 실제 Node 전체 검사/최신 CI 및 6차 실기기 플레이 미확인.
 - 변경: 위 게임 HTML 및 runtime, 공통 achievement-catalog.js, avatar-achievement-rewards.js, tests/achievement-system.test.cjs, 데이터/버전 검사, 경찰/분식집 legacy 진입, 분식집 빌드 스크립트, index_base.html, 로그. 서버·학생 데이터·원격 D1·씨앗·배포 설정 변경 없음.
 - 남은 경영 게임 격리구역 17, 벽란도 상행기, OUTBREAK 등은 적합한 성공 이벤트 미확정으로 이번 제외. 다음은 이 게임들과 액션·창작·유아 게임. 실제 옷장 잠금/소유권/소급/난이도 검수 미완료. PR [#804](https://github.com/binyoun-cberi/kidscade/pull/804) 미병합·미배포.
+
+## 2026-12-13 — 7차 전략·도전 보상 6개
+- 요청: 게임 성취 보상 계속. 격리구역 17, 벽란도 상행기, OUTBREAK KOREA, 또 다른 지구, 운명의 주사위, 못 찾겠다 꾀꼬리. 73/168개, 95개 미배정. 기존 블랙홀 중복 제외. 각 게임 로그에 판정과 제한 기록.
+- 6차 49e5768 Actions 6개 성공 확인. 7차 achievement-catalog.js, avatar-achievement-rewards.js, tests/achievement-system.test.cjs 및 각 게임 진입/실행 코드 수정.
+- V8에서 URL/global 환경 보완 후 매핑·활성 정의 및 13게임 판정 356개 확인 통과. 6개 게임 판정 구간 추출 모의 테스트 통과. JS 10개 구문 검사(모듈 import 제거). 전체 Node/실제 플레이·최신 CI 미확인. 다음은 iframe 전달 확인과 미배정 게임 연결. [PR #804](https://github.com/binyoun-cberi/kidscade/pull/804) · feature/avatar-achievement-rewards-phase1 · 미병합·미배포. 실제 옷장 잠금/계정 지급 없음.

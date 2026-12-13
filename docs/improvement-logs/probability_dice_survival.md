@@ -43,3 +43,8 @@
 - GitHub Actions `Kidscade architecture checks` 실행 #43572034543: **실패**. 보안·구문·빌드 및 별도 꾀꼬리 Chrome 감사 통과; 통합 회귀 테스트에서 `tests/mot-chatgetda-kkwaekkori.test.cjs` 파일이 전체 `120000ms` 시간 제한을 초과함. 그 외 개별 검사 실패 0건; 저장 키/성취 프로필의 과거 오류는 이번 실행에서 재발하지 않음.
 - 후속 조정: `scripts/run-ci-tests.cjs`에서 긴 시뮬레이션만 별도 프로세스/240초 제한으로 옮기고, 기존 검사 항목·난이도·게임 로직을 그대로 보존. 상세 내용은 [못 찾겠다 꾀꼬리 로그](./tod_mot_chatgetda_kkwaekkori.md)에 기재.
 - 검증 상태: **부분 검증**. 주사위 실제 Chrome 감사 통과, 전체 CI는 최초 실패 후 분리 수정의 재검사 결과 대기. `main` 병합/배포 없음.
+
+### 2026-12-13 — 옷장 성취 보상 7차 (부분 검증)
+- 요청: 게임 성취와 의상 연결. 별 핀 · 솔로 모드에서 5회 연속 생존하세요.
+- games/probability_dice_survival/index.html, games/probability_dice_survival/game.js 및 공통 카탈로그·후보표 수정. 대전과 탈락 제외.
+- tests/achievement-system.test.cjs 해당 판정 구간을 V8 모의 실행해 성공 및 미달 제외 통과. 전체 Node·브라우저 미실행. 다음은 실제 게임에서 dice_streak 수신 확인. [PR #804](https://github.com/binyoun-cberi/kidscade/pull/804) · feature/avatar-achievement-rewards-phase1 · 미병합·미배포. 실제 옷장 잠금/계정 지급 없음.

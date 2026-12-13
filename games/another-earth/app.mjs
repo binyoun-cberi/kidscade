@@ -222,6 +222,7 @@ function renderScene(state){
   }
 }
 
+let comparedHistory=false;
 function render() {
   const state=history[chosenYear];
   const baseline=referenceHistory?.[chosenYear];
@@ -230,6 +231,9 @@ function render() {
   $("reference-panel").hidden=!baseline;
   $("current-title").textContent=baseline?"개입한 역사":scene?.expanded?"바뀐 영토 · 확대 지도":"관찰 지도";
   if(baseline)draw($("reference"),baseline,referenceChanges,null,sceneView());
+  if(baseline && chosenYear-forkYear>=10 && !comparedHistory){
+    try{if(window.KidscadeGame?.milestone?.('history_compare',{years:chosenYear-forkYear}))comparedHistory=true;}catch(_){}
+  }
   $("year").value=chosenYear+"년 / "+MAX_YEAR+"년";
   $("timeline").max=world.year;
   $("timeline").value=chosenYear;
@@ -373,6 +377,7 @@ $("fork").onclick=()=>{
   playing=false;
   selectedEvent=null;scene=null;
   forkYear=chosenYear;
+  comparedHistory=false;
   changes=changes.filter(change=>change.year<=chosenYear);
   referenceChanges=changes.slice();
   world=structuredClone(history[chosenYear]);

@@ -101,6 +101,9 @@ function finishChallenge(){
   try{window.KidscadeGame?.gameOver?.({success:false,score:Math.max(0,challengeLevel-1),stage:'challenge'})}catch(_){}
 }
 function completeChallengeStage(){
+  if(mode==='challenge' && timeRemaining>0 && challengeLevel===3 && found.length===town.order.length){
+    try{window.KidscadeGame?.milestone?.('challenge_clear',{level:challengeLevel,mode});}catch(_){}
+  }
   challengeBest=Math.max(challengeBest,challengeLevel);
   try{localStorage.setItem(BEST_KEY,String(challengeBest))}catch(_){}
   startChallenge(challengeLevel+1);

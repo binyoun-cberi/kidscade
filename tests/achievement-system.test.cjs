@@ -421,7 +421,7 @@ test('job and management rewards reject unsuccessful shifts, repeat missions and
 });
 
 
-test('restaurant and management rewards require successful thresholds, not practice or incomplete runs',()=>{
+test('strategy, challenge and management rewards require successful thresholds, not practice or incomplete runs',()=>{
   const achievements=require('../achievement-state.js');
   const rewards=require('../app/features/avatar/avatar-achievement-rewards.js');
   const games=JSON.parse(read('data/games.json')).games;
@@ -437,6 +437,12 @@ test('restaurant and management rewards require successful thresholds, not pract
   };
   try{
     const cases=[
+      ["high_quarantine_17",{"event":"milestone","name":"q17_trust","accuracy":88,"final":true},[{"accuracy":87},{"event":"result"},{"name":"other"},{"final":false}]],
+      ["high_byeokrando_voyage",{"event":"milestone","name":"merchant_rank","rank":2},[{"rank":1},{"event":"result"},{"name":"other"}]],
+      ["high_outbreak_korea",{"event":"milestone","name":"korea_recovery","control":140,"won":true},[{"control":139},{"event":"result"},{"name":"other"},{"won":false}]],
+      ["another_earth",{"event":"milestone","name":"history_compare","years":10},[{"years":9},{"event":"result"},{"name":"other"}]],
+      ["probability_dice_survival",{"event":"milestone","name":"dice_streak","streak":5,"mode":"solo"},[{"streak":4},{"event":"result"},{"name":"other"},{"mode":false}]],
+      ["tod_mot_chatgetda_kkwaekkori",{"event":"milestone","name":"challenge_clear","level":3,"mode":"challenge"},[{"level":2},{"event":"result"},{"name":"other"},{"mode":false}]],
       ['job_takoyaki_simulator',{event:'result',scope:'shift',status:'completed',outcome:'clear',holes:12,orders:1},[{holes:11},{status:'failed'},{outcome:'fail'},{scope:'run'}]],
       ['job_steak_master',{event:'result',scope:'shift',status:'completed',rounds:5,score:360,mode:'normal'},[{rounds:4},{score:359},{mode:'practice'},{status:'abandoned'},{scope:'run'}]],
       ['job_bogle_bunsik',{event:'result',scope:'shift',status:'completed',outcome:'clear',revenue:5200},[{revenue:5199},{status:'failed'},{outcome:'fail'},{scope:'run'}]],
@@ -450,4 +456,44 @@ test('restaurant and management rewards require successful thresholds, not pract
       achievements.handleGameEvent({gameId,...good});assert.equal(status(gameId),'candidate',gameId);
     }
   }finally{if(previous===undefined)delete global.localStorage;else global.localStorage=previous;}
+});
+
+test('phase 7 game boundaries emit only on successful play',()=>{
+  const events=[];
+  const sdk={milestone(name,payload){events.push({name,...payload});return true;}};
+  const win={KidscadeGame:sdk,parent:{KidscadeGame:sdk}};
+  const part=(file,start,end)=>{
+    const s=read(file),a=s.indexOf(start),b=s.indexOf(end,a+start.length);
+    assert.ok(a>=0&&b>a,file);return s.slice(a,b);
+  };
+  const check=(name,run,good,...bad)=>{
+    events.length=0;
+    for(const args of bad)run(win,...args);
+    assert.equal(events.length,0,name);
+    run(win,...good);
+    assert.deepEqual(events.map(e=>e.name),[name]);
+  };
+  const q='games/high_quarantine_17/game-v2.js';
+  check('q17_trust',new Function('window','weekIndex','totalCorrect','trust','infection',
+    'const weeks=Array(8),state={weekIndex,totalCases:100,totalCorrect,trust,infection};'+
+    part(q,'function endingData()','let best=state.score;')+'}finalText();'),
+    [7,88,72,8],[6,100,100,0],[7,87,72,8],[7,88,71,8],[7,88,72,9]);
+  const promote=part('games/high_byeokrando_voyage/벽란도 상행기-launch.html','const promotion=','const baseHref=');
+  const original='if(idx>State.rankSeen){State.rankSeen=idx;showRankUp(idx)}';
+  assert.ok(read('games/high_byeokrando_voyage/벽란도 상행기.html').includes(original));
+  const patched=new Function('html',promote+'return html;')(original);
+  check('merchant_rank',new Function('window','idx','rankSeen','const State={rankSeen},showRankUp=()=>{};'+patched),
+    [2,1],[1,0],[2,2]);
+  check('korea_recovery',new Function('window','win','controlTicks','done',
+    'const state={controlTicks,done};'+part('games/high_outbreak_korea/OUTBREAK KOREA.html','function finishGame(win)','state.speed=0;')+'}finishGame(win);'),
+    [true,140,false],[false,140,false],[true,139,false],[true,140,true]);
+  check('history_compare',new Function('window','baseline','chosenYear','comparedHistory',
+    'const forkYear=0;'+part('games/another-earth/app.mjs','if(baseline && chosenYear','$("year").value=')),
+    [true,10,false],[true,9,false],[false,10,false],[true,10,true]);
+  check('dice_streak',new Function('window','mode','streak','alive',
+    'const state={mode,players:[{streak}]},outcomes=[{alive}];'+part('games/probability_dice_survival/game.js','const survived=outcomes[0].alive;','el.overlay.textContent=')),
+    ['solo',5,true],['duel',5,true],['solo',4,true],['solo',5,false]);
+  check('challenge_clear',new Function('window','mode','challengeLevel','timeRemaining','count',
+    'const found=Array(count),town={order:Array(3)};'+part('games/tod_mot_chatgetda_kkwaekkori/game.js','function completeChallengeStage(){','challengeBest=Math.max')+'}completeChallengeStage();'),
+    ['challenge',3,1,3],['challenge',2,1,3],['challenge',3,0,3],['challenge',3,1,2],['explore',3,1,3]);
 });
