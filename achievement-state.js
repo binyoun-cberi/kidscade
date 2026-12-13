@@ -368,6 +368,7 @@
     const key = String(metric || '').trim();
     if (!stats || !key) return 0;
     if (key === 'uniqueMilestones') return Object.keys(stats.uniqueMilestones || {}).length;
+    if (key === 'uniqueBridgeCrossings') return Object.keys(stats.uniqueMilestones || {}).filter(id=>/^bridge_crossing:(?:[1-9]|[1-3][0-9]|40)$/.test(id)).length;
     return Math.max(0, Number(stats[key]) || 0);
   }
 
