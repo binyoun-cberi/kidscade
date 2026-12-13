@@ -29,3 +29,6 @@
 ### 2026-12-12 · [PR #790](https://github.com/binyoun-cberi/kidscade/pull/790) 병합 전 호환성 수정
 
 fix/swipe-spelling-context-1212 · 공유 문제은행 변경 후 Actions 48968793532에서 tests/story-builder-spelling.test.cjs의 규칙 1300개 조건 실패. games/high_story_builder/game.js에서 빈칸을 완성 문장으로 검사하고 단어 경계를 확인한다. 기존 검사 기준 유지. 금새는 기존 별도 규칙에서도 검출되어 문맥 보호 사례로 들이키다를 검사했다. node --test tests/story-builder-spelling.test.cjs tests/swipe-spelling.test.cjs 37/37 통과, 규칙 1381개. 이야기 만들기 실기기 미검증. 다음은 기존 금새 문맥별 오검출 점검. 기록 시점 미병합·미배포.
+
+## 2026-12-13 · 성취 보상 [#804](https://github.com/binyoun-cberi/kidscade/pull/804)
+- SDK 결과 연결, 일반 20문제 최초 정답 18개 이상만 주근깨 후보. 재출제/오답복습은 최초 정답에 미포함. 기존 점수와 문제은행 보존. V8 Node 호환 모의 기존 테스트 1/1 및 공통 조건 통과. 실제 브라우저·계정·최신 CI 미검증. 다음은 실기기 및 옷장 연동. 미병합·미배포.
