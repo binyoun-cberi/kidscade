@@ -42,7 +42,7 @@
 
 - [새싹 옷장 V4](./PLATFORM_AVATAR_V4.md) — [#803](https://github.com/binyoun-cberi/kidscade/pull/803) 후기 의상과 헤어 개선 · 게임 축소 화면 검증 예정
 
-- [V4 게임 성취 보상](./PLATFORM_AVATAR_REWARDS.md) — 2차 31개 보상 후보 · 배구/풋살/맞춤법/다리 성공 이벤트 연결 예정 · 계정 권한/옷장 잠금 미적용
+- [V4 게임 성취 보상](./PLATFORM_AVATAR_REWARDS.md) — 3차 35개 후보 · 배구/풋살/맞춤법/다리 실제 성공 이벤트 추가 · 계정 권한/옷장 잠금 미적용
 
 ## 공통 검사
 
