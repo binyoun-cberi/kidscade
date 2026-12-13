@@ -606,6 +606,8 @@ function render(ctx,state,p,shadow=true){
  const neck=-446+p.breath+22*p.bow+14*p.lift/110+(p.drop||0), lean=-18*p.bow+(p.lean||0);
  function drawHead(back){
   ctx.save();ctx.translate(lean,neck+11*p.bow);ctx.rotate(-.12*p.bow+(p.tilt||0));
+  // Some games use right-facing body coordinates. Mirror both hair layers and headwear together.
+  if(p.mirrorHead)ctx.scale(-1,1);
   if(back)styleHair(ctx,h,true);else{portrait(ctx,h,f,m,p.blink,p.wink);facewear(ctx,state[7]);fittedHat(ctx,state[6],h)}ctx.restore()
  }
  ctx.save();ctx.translate(lean,neck);wings(ctx,state[8]);ctx.restore();
