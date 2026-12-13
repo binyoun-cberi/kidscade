@@ -9,7 +9,7 @@ const instrumented=src.replace(/\}\)\(\);\s*$/,'window.__bridgeTest={S,LEVELS,ba
 assert.notEqual(instrumented,src,'expected a test-only export inside the game IIFE');
 
 function boot(size={width:1024,height:650}){
-  const elements=new Map(),timers=[];
+  const elements=new Map(),timers=[],results=[],milestones=[];
   function el(id){
     if(elements.has(id))return elements.get(id);
     const handlers={},classes=new Set();
@@ -30,7 +30,7 @@ function boot(size={width:1024,height:650}){
   }
   const doc={getElementById:el,addEventListener(){},hidden:false};
   el('game').getContext=()=>({});
-  const win={KidscadeGame:{},addEventListener(){}};
+  const win={KidscadeGame:{result:d=>results.push(d),milestone:(name,d)=>milestones.push({name,...d})},addEventListener(){}};
   const context={window:win,document:doc,performance:{now:()=>0},
     requestAnimationFrame(){},setTimeout(f){timers.push(f);return timers.length},
     clearTimeout(){}};
@@ -40,7 +40,7 @@ function boot(size={width:1024,height:650}){
     assert.equal(typeof fn,'function','missing '+type+' on '+id);
     fn({pointerId:1,clientX:0,clientY:0,cancelable:true,preventDefault(){},...props});
   }
-  return {game:win.__bridgeTest,event,el,flush(){for(const fn of timers.splice(0))fn()}};
+  return {game:win.__bridgeTest,event,el,results,milestones,flush(){for(const fn of timers.splice(0))fn()}};
 }
 
 function advance(game){
@@ -58,6 +58,11 @@ test('one finger creates an auto-run road; another finger cannot hijack it',()=>
   assert.ok(a.S.roadProfile.length>50);
   h.flush();advance(a);
   assert.equal(a.S.mode,'end');
+  assert.equal(h.results.length,1);
+  assert.equal(h.results[0].outcome,'clear');
+  assert.equal(h.milestones[0].name,'bridge_crossing');
+  assert.equal(h.milestones[0].uniqueKey,'1');
+  advance(a);assert.equal(h.results.length,1);
 });
 
 test('cancelled tablet gestures do not create an accidental bridge',()=>{
