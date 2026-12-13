@@ -2107,6 +2107,7 @@ function endShift(){
  state.running=false;state.phase='ended';restaurant.stopShift();cancelAnimationFrame(state.raf);kitchen.snapshotEquipmentLayout();
  const earned=Math.max(0,Math.round(state.revenue));progress.cash+=earned;progress.shifts+=1;saveProgress();shopRenderSignature='';
  const win=state.revenue>=TARGET_REVENUE;
+ try{window.KidscadeGame?.result?.({scope:'shift',status:win?'completed':'failed',outcome:win?'clear':'fail',revenue:state.revenue,orders:state.served});}catch(_){}
  els.endTitle.textContent=win?'오늘 목표 달성!':'오늘 영업 종료';
  els.endText.textContent=win?'마지막 손님까지 퇴장 완료! 오늘 매출이 금고에 적립됐어요. 다음 영업 전에 가게를 더 키워 보세요.':'마지막 손님까지 정리했어요. 번 돈은 그대로 금고에 적립됩니다.';
  els.endRevenue.textContent=money(state.revenue);els.endServed.textContent=String(state.served);els.endPerfect.textContent=String(state.perfect);els.end.classList.add('show');renderEconomyProgress();
