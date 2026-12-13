@@ -37,3 +37,14 @@
 - 변경: avatar-achievement-rewards.js, achievement-catalog.js, achievement-state.js, tests/achievement-system.test.cjs 및 개선 기록.
 - 실제 V8 모의 실행: 실제 31개 매핑의 ID/카탈로그/업적 등록/상태 및 두 규칙의 성공·실패 조건 261개 통과. 별도 실제 handleGameEvent 및 메모리 저장 모의 실행에서 실패/중단/잘못된 scope/누락 상태 거부, 정상 성공 및 중복 이벤트 멱등 판정 20개 통과. 총 281개 조건 통과. 정식 node:test/CI, Canvas, 브라우저, 학생 계정 서버 검증은 미실행. 이전 101조건 검증과 별도.
 - 다음 시작점: 씨앗 배구 경기 종료 및 풋살 1부 우승 경계, 맞춤법 퀴즈 정답 수/정확도, 다리 게임 단계 통과 이벤트를 먼저 연결. 이후 기존 로직을 활용하는 다음 게임 묶음. 기본안, 운영 잠금, 서버 권한 및 이전 코디 정책 미변경. PR #804 미병합·미배포.
+
+
+## 2026-12-13 — 3차: 네 게임의 실제 성취 발행 추가
+
+- 사용자 요청: 계속 진행. 기준 #804 head b77b4de, main a5f38a16. 35/168개 후보(20.8%), 미배정 133개.
+- 1회: 씨앗 배구(high_seed_volleyball) 실제 finish에서 경기 결과 발행, 중복 종료 방지. 7점제 이상 CPU 승리만 스포츠 컷 보상 후보. 풋살(high_seed_fc_manager)은 최종 라운드 완료·1부·1위만 축구 셔츠 후보. 배치/2부/준우승 제외. 마춤뻡 뀌주(swipe_spelling)는 SDK 추가, 일반 20문제에서 최초 정답 18개 이상만 주근깨 후보(오답복습 제외). 다리야 버텨줘(high_bridge_builder)는 실제 차량 통과 성공에서 stage 결과와 bridge_crossing 고유 단계 milestone 발행, 서로 다른 20개만 별 장갑 후보. 게임 플레이 및 기존 저장키 유지.
+- 2회: 기존 성공 횟수 기반 반복 악용을 다리에서 방지하기 위해 uniqueBridgeCrossings 지표에 유효 단계 1~40만 집계. 등록된 extra metric 지원, 활성 mastery 설명 수정, JS/cache URL 버전 갱신 및 기존 버전 고정 검사 갱신.
+- 검증: V8 Function으로 실제 변경 JS 및 맞춤법 인라인 구문 확인. 전체 35개 매핑과 활성 업적 정의(435개), 실패/중단/오답복습/중복 다리 등 200조건 통과. V8 Node 호환 모의 하네스에서 기존 맞춤법 1개 및 다리 상호작용 6개 테스트 7/7 통과(40단계 경로 포함). 실제 소스에서 배구 finish/풋살 finishRound를 추출한 모의 검증에서 승패·중복 및 배치/2부/미완주/준우승 제외, 1부 우승 이벤트 확인. 회귀 테스트 추가. 기존 2차 CI 49089883051은 cancelled. 최신 CI/정식 Node/실기기/계정 권한은 미검증.
+- 변경 게임 JS/HTML, data/games.json, achievement-state.js, achievement-catalog.js, avatar-achievement-rewards.js, tests/achievement-system.test.cjs, tests/swipe-spelling.test.cjs, tests/bridge-builder*.test.cjs, tests/seed-futsal.test.cjs 및 개선 기록. 아이템 권한·학생 데이터·씨앗·원격 D1·배포 설정 변경 없음.
+- 이전 시즌 우승의 소급 해금은 하지 않음. 배구 난이도는 모든 CPU 난이도 허용, 맞춤법은 일반 20개 출제 가능한 필터 인정. 다리는 순서와 무관하게 20개 고유 단계 성공. 기존 업적의 신뢰 한계 및 미배정 의상 잠금 미적용 유지.
+- 다음 시작점: 실제 결과 발행이 이미 있는 액션/모험/생존 게임 묶음과 아직 남은 퍼즐의 고유 클리어 보상 검수. [PR #804](https://github.com/binyoun-cberi/kidscade/pull/804) 미병합·미배포.
