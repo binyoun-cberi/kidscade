@@ -205,3 +205,47 @@ test('V4 reward candidates use actual catalog, item IDs and enabled achievement 
   assert.equal(rewards.inspect(arithmetic.slot,arithmetic.option,{achievementState:state,definitionFor}).status,'candidate');
   assert.equal(rewards.inspect(arithmetic.slot,arithmetic.option,{achievementState:{unlocked:{}},definitionFor}).status,'incomplete');
 });
+
+
+test('completion-linked reward rules reject failed, abandoned and wrong-scope results', () => {
+  const achievements = require('../achievement-state.js');
+  const games = JSON.parse(read('data/games.json')).games;
+  const fakeWindow = { KidscadeCatalog:{games}, KidscadeGameProfiles:profiles, KidscadeAchievements:achievements };
+  new Function('window','document','CustomEvent','setInterval','clearInterval',read('achievement-catalog.js'))(
+    fakeWindow, {readyState:'complete',dispatchEvent(){}}, function(){}, ()=>0, ()=>{}
+  );
+  const cases=[
+    ['low_parabola_battle','campaign'],
+    ['language_word_siege','run']
+  ];
+  const previous=global.localStorage;
+  try {
+    for(const [gameId,scope] of cases){
+      const memory=new Map();
+      global.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value))};
+      const id=gameId+'.mastery';
+      const emit=detail=>achievements.handleGameEvent({event:'result',gameId,...detail});
+      const reward=require('../app/features/avatar/avatar-achievement-rewards.js').getGameReward(gameId);
+      const status=()=>require('../app/features/avatar/avatar-achievement-rewards.js').inspect(reward.slot,reward.option,{
+        achievementState:achievements.loadAchievementState(),definitionFor:achievements.getDefinition
+      }).status;
+      for(const detail of [
+        {scope,status:'abandoned',outcome:'clear'},
+        {scope,status:'completed',outcome:'fail'},
+        {scope:'stage',status:'completed',outcome:'clear'},
+        {scope,outcome:'clear'}
+      ]){
+        emit(detail);
+        assert.equal(achievements.loadAchievementState().unlocked[id],undefined);
+        assert.equal(status(),'incomplete');
+      }
+      emit({scope,status:'completed',outcome:'clear'});
+      assert.equal(status(),'candidate');
+      const first=achievements.loadAchievementState().unlocked[id].unlockedAt;
+      emit({scope,status:'completed',outcome:'clear'});
+      assert.equal(achievements.loadAchievementState().unlocked[id].unlockedAt,first);
+    }
+  } finally {
+    if(previous===undefined)delete global.localStorage;else global.localStorage=previous;
+  }
+});
