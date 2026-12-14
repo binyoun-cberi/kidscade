@@ -130,6 +130,33 @@ test('one game changed on both devices keeps the draft and blocks a blind replay
   assert.equal([...h.sessionStorage.map.keys()].some(k=>k.startsWith('kc_pending')),true);
 });
 
+test('client restores dated goals and partial progress across isolated student stores',async()=>{
+  function device(){
+    const window={KidscadeCatalog:require('../data/games.json')};
+    const context=vm.createContext({window,document:{readyState:'loading',addEventListener(){},
+      dispatchEvent(){}},CustomEvent:class {},crypto:require('node:crypto'),
+      localStorage:storage(),sessionStorage:storage(),clearTimeout(){},setTimeout(){}});
+    for(const path of ['achievement-state.js','app/features/achievements/game-outcome-profiles.js',
+      'app/features/avatar/avatar-achievement-rewards.js','achievement-catalog.js'])
+      vm.runInContext(require('node:fs').readFileSync(path,'utf8'),context);
+    window.KidscadeAchievementCatalog.register();
+    vm.runInContext(source.replace('window.hooks = {','window.hooks = {restoreWardrobe,'),context);
+    return {...window.hooks,api:window.KidscadeAchievements};
+  }
+  const a=device(),b=device();
+  await a.start(student,{});
+  await b.start(student,{});
+  const id='kidscade.explorer_5', earned='kidscade.first_result';
+  a.api.saveAchievementState({unlocked:{[earned]:{unlockedAt:1700000000000}},progress:{[id]:3}});
+  b.api.saveAchievementState({unlocked:{[earned]:{unlockedAt:1710000000000}},progress:{[id]:2}});
+  const merged=b.mergeStudentState({},b.collectState(),a.collectState());
+  b.restoreWardrobe({state:merged});
+  assert.equal(b.api.loadAchievementState().unlocked[earned].unlockedAt,1700000000000);
+  assert.equal(b.api.loadAchievementState().progress[id],3);
+  await b.start({...student,loginId:'B'},{});
+  assert.equal(b.api.loadAchievementState().progress[id],undefined);
+});
+
 test('conflict replay merges two equal-duration plays through the real history module',()=>{
   const profile=require('../profile-history.js');
   const window={KidscadeProfileHistory:profile};
@@ -144,4 +171,42 @@ test('conflict replay merges two equal-duration plays through the real history m
   const retry=window.hooks.mergeStudentState(base,a,combined);
   assert.equal(retry.playHistory.games.g.plays,2);
   assert.equal(retry.playHistory.recent.length,2);
+});
+
+test('favourite removals survive stale lists, new recents win and daily flags do not regress',()=>{
+  const h=setup();
+  const base={extras:{favorites:['a','b'],recents:['a','b','c','d']}};
+  const local={extras:{favorites:['a','c'],recents:['c','a','b','d'],attendance:['2026-01-03'],
+    daily:{date:'2026-01-03',progress:[1,0,1]}}};
+  const remote={extras:{favorites:['b','d'],recents:['e','a','b','c'],attendance:['2026-01-01'],
+    claimed:'2026-01-03',daily:{date:'2026-01-03',progress:[1,1,2]}}};
+  const result=h.mergeStudentState(base,local,remote).extras;
+  assert.deepEqual([...result.favorites],['d','c']);
+  assert.deepEqual([...result.recents],['c','e','a','b']);
+  assert.deepEqual([...result.attendance],['2026-01-01','2026-01-03']);
+  assert.deepEqual([...result.daily.progress],[1,1,2]);
+  assert.equal(result.claimed,'2026-01-03');
+});
+
+test('restoring daily state does not call a reward action or share flags with the next student',async()=>{
+  const window={KidscadeDaily:require('../daily-progress.js').create()};
+  const data={};
+  window.KidscadeStorage={getInt:()=>0,getRaw:k=>data[k],getJson:k=>data[k],
+    setRaw:(k,v)=>data[k]=v,setJson:(k,v)=>data[k]=v,remove:k=>delete data[k]};
+  vm.runInNewContext(source.replace('window.hooks = {','window.hooks = {applyCloudState,'),{
+    window,document:{readyState:'loading',addEventListener(){}},crypto:require('node:crypto'),
+    localStorage:storage(),sessionStorage:storage(),clearTimeout(){},setTimeout(){}});
+  const h=window.hooks;
+  await h.start(student,{});
+  const today=new Date().toLocaleDateString('sv-SE');
+  h.applyCloudState({seeds:24,extras:{daily:{date:today,progress:[1,1,2]},attendance:[today],
+    claimed:today,favorites:['game'],recents:['other']}});
+  assert.equal(data.seeds,24);
+  assert.ok(data.dailyMissions.missions.every(m=>m.claimed));
+  assert.equal(h.collectState().extras.claimed,today);
+  await h.start({...student,loginId:'B',revision:0},{});
+  assert.equal(data.dailyMissions,undefined);
+  assert.equal(data.attendance,undefined);
+  assert.equal(data.dailyRewardClaimed,undefined);
+  assert.equal(data.favorites.length,0);
 });

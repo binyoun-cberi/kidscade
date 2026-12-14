@@ -63,7 +63,43 @@ test('offline recovery material is stable per student, separate from PIN hashes 
   assert.equal(Object.hasOwn(await response.json(),'recoveryKey'),false);
 });
 
+test('all enabled goals fit, retaining earliest unlock, best capped progress and no new rewards',async()=>{
+  const {sanitizeStudentSyncState}=await import('../worker/accounts.mjs');
+  const {targets}=await import('../worker/student-goals.mjs');
+  const goals=Object.fromEntries(Object.keys(targets).map(id=>[id,[1700000000000,999999]]));
+  goals['fake.goal']=[10,10];
+  const first=sanitizeStudentSyncState({goals},{});
+  assert.equal(Object.keys(first.goals).length,Object.keys(targets).length);
+  assert.equal(first.goals['fake.goal'],undefined);
+  assert.deepEqual(first.wardrobeGoals,[]);
+  const id='kidscade.collector_25';
+  assert.deepEqual(first.goals[id],[1700000000000,25]);
+  const next=sanitizeStudentSyncState({goals:{[id]:[1600000000000,2]}},first);
+  assert.deepEqual(next.goals[id],[1600000000000,25]);
+  assert.deepEqual(sanitizeStudentSyncState({},next).goals,next.goals);
+  for(const pair of [[Date.now()+86400000,1],[0,-1],[1,'5'],[1.5,1],{}])
+    assert.deepEqual(sanitizeStudentSyncState({goals:{[id]:pair}},{}).goals,{});
+});
+
 test('oversize play history cannot silently replace the existing one',async()=>{
   const {sanitizeStudentSyncState}=await import('../worker/accounts.mjs');
   assert.throws(()=>sanitizeStudentSyncState({playHistory:{bad:'한'.repeat(20000)}},{}),/state-too-large/);
+});
+
+test('worker goal allowlist matches the enabled catalog',async()=>{
+  const {execFileSync}=await import('node:child_process');
+  execFileSync(process.execPath,['scripts/build-student-goals.cjs','--check'],{cwd:new URL('../',import.meta.url)});
+});
+
+test('profile extras reject future dates and unsafe IDs, preserve claims and cap progress',async()=>{
+  const {sanitizeExtras}=await import('../worker/accounts.mjs');
+  const now=Date.UTC(2026,11,14,1);
+  const d='2026-12-14';
+  const input={favorites:['one','one','<tag>'],recents:['a','b','c','d','e'],
+    claimed:d,attendance:[d,'2027-12-14','2026-02-30'],daily:{date:d,progress:[8,8,8],reward:500}};
+  const state=sanitizeExtras(input,{},now);
+  assert.deepEqual(state,{favorites:['one'],recents:['a','b','c','d'],claimed:d,
+    attendance:[d],daily:{date:d,progress:[1,1,2]}});
+  assert.deepEqual(sanitizeExtras({daily:{date:d,progress:[0,0,0]}},state,now),state);
+  assert.equal(sanitizeExtras({daily:{date:'2026-12-15',progress:[0,0,0]}},state,now+86400000).daily.progress[2],0);
 });

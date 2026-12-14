@@ -112,12 +112,16 @@
     if (!local || !remote || !Object.hasOwn(remote,'seeds')) return false;
     return ['profile','seeds','sproutPower','inventory','equipped','avatarV4','playHistory']
       .every(field=>same(local[field],remote[field])) &&
+      same(local.extras,remote.extras) &&
+      !hasNewGoals(local.goals,remote.goals) &&
       (local.wardrobeGoals || []).every(id=>remote.wardrobeGoals?.includes(id));
   }
 
   function mergeStudentState(base, local, remote) {
     if (!base || !local || !remote) return null;
     const merged = {...remote, wardrobeOwner:local.wardrobeOwner};
+    merged.extras = mergeExtras(base.extras,local.extras,remote.extras);
+    merged.goals = combineGoals(remote.goals,local.goals);
     merged.wardrobeGoals = [...new Set([...(remote.wardrobeGoals || []),
       ...(local.wardrobeGoals || [])])].sort();
     // Treat a purchase, its balance and inventory as one indivisible change.
@@ -378,22 +382,128 @@
 
   function cleanAvatarV4(code) { return typeof code==='string'&&/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(code)?code:null; }
 
+  // Rebase changes relative to the device's last acknowledged list. An
+  // unchanged stale favourite cannot resurrect a deletion on another device.
+  function mergeExtras(base={},local={},remote={}) {
+    const before=base.favorites || [], mine=local.favorites || before;
+    const favorites=[...new Set([...(remote.favorites || []).filter(id=>!before.includes(id)||mine.includes(id)),
+      ...mine.filter(id=>!before.includes(id))])];
+    const recent=local.recents || [], old=base.recents || [];
+    let n=0;
+    while(n<recent.length && !same(recent.slice(n),old.filter(id=>!recent.slice(0,n).includes(id)).slice(0,recent.length-n))) n++;
+    const recents=[...new Set([...recent.slice(0,n),...(remote.recents||[])])].slice(0,4);
+    const attendance=[...new Set([...(remote.attendance||[]),...(local.attendance||[])])].sort().slice(-90);
+    const claimed=[remote.claimed||'',local.claimed||''].sort().pop();
+    const left=local.daily, right=remote.daily;
+    let daily=right || null;
+    if(left && (!right || left.date>right.date)) daily=left;
+    else if(left && left.date===right.date) daily={date:left.date,
+      progress:left.progress.map((v,i)=>Math.max(v,right.progress[i]))};
+    return {favorites,recents,attendance,claimed,daily};
+  }
+
+  const dailyIds=['play_any','play_category','play_two'];
+  function dayKey(value) {
+    const match=String(value||'').match(/^(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?$/);
+    return match ? [match[1],match[2].padStart(2,'0'),match[3].padStart(2,'0')].join('-') : '';
+  }
+
+  function profileExtras(){
+    const s=store();
+    const extras=cloudBase?.extras || {};
+    const attended=dayKey(s?.getRaw?.('attendance',''));
+    const missions=s?.getJson?.('dailyMissions',null);
+    const date=dayKey(missions?.date);
+    const daily=date && Array.isArray(missions.missions) ? {date,progress:dailyIds.map((id,i)=>{
+      const item=missions.missions.find(m=>m.id===id);
+      const limit=i===2?2:1;
+      return item?.claimed ? limit : Math.min(limit,Math.max(0,Math.floor(item?.progress||0)));
+    })} : null;
+    const result=mergeExtras({}, {attendance:attended?[attended]:[],claimed:dayKey(s?.getRaw?.('dailyRewardClaimed','')),daily},extras);
+    result.favorites=s?.getJson?.('favorites',[]) || [];
+    result.recents=s?.getJson?.('recents',[]) || [];
+    return result;
+  }
+
+  function applyExtras(extras={}) {
+    const s=store();
+    const today=new Date().toLocaleDateString('ko-KR'), iso=dayKey(today);
+    const favorites=extras.favorites || [], recents=extras.recents || [];
+    s.setJson('favorites',favorites);
+    s.setJson('recents',recents);
+    if(iso && extras.attendance?.includes(iso)) s.setRaw('attendance',today);
+    else s.remove('attendance');
+    if(iso && extras.claimed===iso) s.setRaw('dailyRewardClaimed',today);
+    else s.remove('dailyRewardClaimed');
+    const template=window.KidscadeDaily?.buildMissionState?.();
+    if(template && iso && extras.daily?.date===iso){
+      for(const mission of template.missions){
+        const index=dailyIds.indexOf(mission.id);
+        if(index<0) continue;
+        mission.progress=extras.daily.progress[index] || 0;
+        mission.claimed=mission.progress>=mission.goal;
+      }
+      s.setJson('dailyMissions',template);
+    } else s.remove('dailyMissions');
+    for(const [name,ids] of [['favorites',favorites],['recents',recents]]){
+      try {document.dispatchEvent(new CustomEvent('kidscade:'+name+'-changed',{detail:{ids}}));} catch (_) {}
+    }
+    window.KidscadeDashboard?.refresh?.();
+  }
+
+  function goalHistory() {
+    const api = window.KidscadeAchievements;
+    if (!api?.getDefinitions || account?.role !== 'student') return {};
+    const state = api.loadAchievementState();
+    const goals = {};
+    for (const {id,target} of api.getDefinitions()) {
+      const stamp = state.unlocked[id]?.unlockedAt;
+      const at = Number.isSafeInteger(stamp) && stamp > 0 && stamp <= Date.now()+300000 ? stamp : 0;
+      const progress = Math.min(target || 1,Math.floor(state.progress[id] || 0));
+      if (at || progress) goals[id] = [at,progress];
+    }
+    return goals;
+  }
+
+  function combineGoals(first={},second={}) {
+    const combined = {...first};
+    for (const [id,[at,progress]] of Object.entries(second)) {
+      const [old=0,best=0] = combined[id] || [];
+      combined[id] = [at && old ? Math.min(at,old) : at || old,Math.max(progress,best)];
+    }
+    return combined;
+  }
+
+  function hasNewGoals(local={},remote={}) {
+    return Object.entries(local).some(([id,[at,progress]])=>{
+      const [old=0,best=0] = remote[id] || [];
+      return (at && (!old || at < old)) || progress>best;
+    });
+  }
+
   function wardrobeState(){
     if(account?.role!=='student')return {};
     const unlocked=window.KidscadeAchievements?.loadAchievementState?.().unlocked||{};
     const wardrobeGoals=(window.KidscadeAvatarRewards?.rewards||[])
       .flatMap(r=>r.achievementIds).filter(id=>unlocked[id]?.unlockedAt>0).sort();
-    return {wardrobeOwner:JSON.stringify([account.classCode,account.loginId]),wardrobeGoals};
+    return {extras:profileExtras(),goals:goalHistory(),wardrobeOwner:JSON.stringify([account.classCode,account.loginId]),wardrobeGoals};
   }
   function restoreWardrobe(body){
     if(account?.role!=='student')return;
     const ids=body.state?.wardrobeGoals||[];
-    const owner=account.loginId;
+    const owner=identity(account);
     const restore=()=>{
-      if(account?.loginId!==owner||account.role!=='student')return;
+      if(account?.role!=='student'||identity(account)!==owner)return;
       const api=window.KidscadeAchievements;
       if(!api||!window.KidscadeAvatarRewards)return;
       const state=api.loadAchievementState();
+      for (const [id,[at,progress]] of Object.entries(body.state?.goals || {})) {
+        const def = api.getDefinition(id);
+        if (!def?.enabled) continue;
+        if (at && (!state.unlocked[id] || state.unlocked[id].unlockedAt>at))
+          state.unlocked[id] = {unlockedAt:at};
+        if (progress) state.progress[id] = Math.max(state.progress[id] || 0,Math.min(progress,def.target || 1));
+      }
       for(const id of ids)if(api.getDefinition(id)?.enabled&&!state.unlocked[id])state.unlocked[id]={unlockedAt:Date.now()};
       api.saveAchievementState(state);
       const code=cleanAvatarV4(store()?.getRaw?.('avatarV4',null));
@@ -403,7 +513,8 @@
         if(code!==safe)store().setRaw('avatarV4',safe);
       }
       window.KidscadeAchievementGallery?.render?.();
-      if(wardrobeState().wardrobeGoals.some(id=>!ids.includes(id)))scheduleSync();
+      if (wardrobeState().wardrobeGoals.some(id=>!ids.includes(id)) ||
+          hasNewGoals(goalHistory(),body.state?.goals)) scheduleSync();
     };
     if(window.KidscadeAchievements?.getDefinition?.('high_quarantine_17.mastery'))restore();
     else document.addEventListener('kidscade:achievement-catalog-ready',restore,{once:true});
@@ -428,6 +539,7 @@
 
   function hasMeaningfulProgress(state = collectState()) {
     const defaultName = profileApi()?.DEFAULT_NICKNAME || '새싹 게이머';
+    if (Object.keys(state.goals || {}).length) return true;
     if (Number(state.seeds || 0) > 0) return true;
     if (Number(state.sproutPower || 0) > 0) return true;
     if (state.profile?.nickname && state.profile.nickname !== defaultName) return true;
@@ -457,6 +569,7 @@
       if (state.playHistory) p?.saveHistory?.(state.playHistory) || s.setJson('playHistory', state.playHistory);
       s.setJson('inventory', state.inventory || {});
       s.setJson('equipped', state.equipped || {});
+      if (account?.role==='student') applyExtras(state.extras);
     } finally {
       applyingCloud = false;
     }
@@ -1081,6 +1194,9 @@
     if (qrToken) loginWithQrToken(qrToken, { automatic:true });
     else checkSession();
     document.addEventListener('kidscade:achievement-unlocked', scheduleSync);
+    document.addEventListener('kidscade:achievements-changed', scheduleSync);
+    document.addEventListener('kidscade:favorites-changed', scheduleSync);
+    document.addEventListener('kidscade:recents-changed', scheduleSync);
     document.addEventListener('kidscade:profile-history-changed', scheduleSync);
     document.addEventListener('kidscade:storage-changed', scheduleSync);
     window.addEventListener('storage', event => {
