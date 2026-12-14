@@ -7,14 +7,15 @@ const state = fs.readFileSync('shop-state.js', 'utf8');
 const ui = fs.readFileSync('shop-ui.js', 'utf8');
 const bootstrap = fs.readFileSync('main-bootstrap.js', 'utf8');
 
-test('index_base loads shop state before the standalone shop UI', () => {
+test('index_base preserves shop state and equipped skins without binding the retired shop', () => {
   const stateTag = html.indexOf('<script src="shop-state.js"></script>');
   const uiTag = html.indexOf('<script src="shop-ui.js"></script>');
   assert.ok(stateTag >= 0);
   assert.ok(uiTag > stateTag);
   assert.match(html, /KidscadeShopState\?\.ensureDefaults/);
   assert.match(html, /KidscadeShopUI\.create/);
-  assert.match(html, /getShopController\(\)\.bind\(\)/);
+  assert.match(html, /getShopController\(\)\.applyEquipped\(\)/);
+  assert.doesNotMatch(html, /getShopController\(\)\.bind\(\)|id="shop-modal"/);
 });
 
 test('shop-state exclusively owns persistent ownership mutations', () => {
