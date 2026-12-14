@@ -138,7 +138,7 @@
           const id = 'attendance-' + dateKey(date.getTime());
           events.push({
             id, at: date.getTime(), type: 'attendance', title: '오늘의 출석 완료!',
-            summary: '씨앗 +30 · 쑥쑥이 친밀도 +20', place: '키즈케이드', gameId: ''
+            summary: '씨앗 +30', place: '키즈케이드', gameId: ''
           });
         }
         const state = normalizeState({ events });

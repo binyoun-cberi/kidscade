@@ -14,10 +14,10 @@ const garden=read('garden.js');
 const index=read('index.html');
 const indexBase=read('index_base.html');
 
-test('avatar customize action lives inside the avatar preview and Seed World stays the main action',()=>{
+test('avatar customize action lives inside the avatar preview and the world entry stays retired',()=>{
   assert.match(indexBase,/id="avatar-plaza-preview"[\s\S]*id="avatar-open-btn"[\s\S]*<\/div>/);
   assert.match(indexBase,/avatar-preview-edit/);
-  assert.match(indexBase,/id="btn-open-shop"[\s\S]*씨앗 월드/);
+  assert.doesNotMatch(indexBase,/id="btn-open-shop"|data-open-life-world|씨앗 월드/);
   assert.match(avatar,/function ensurePreviewEditButton/);
   assert.match(avatar,/z-index:80/);
   assert.match(avatar,/button\.textContent = '👕 아바타 꾸미기 ›'/);
@@ -124,7 +124,7 @@ test('Seed World HUD release keeps runtime and overlay cache versions aligned',(
   assert.equal(integrationVersion,runtimeVersion,'world overlay and runtime cache versions must stay aligned');
   assert.match(garden,/document\.currentScript/);
   assert.match(garden,/writeScript\('avatar-integration\.js'\)/);
-  assert.match(garden,/writeScript\('life-world-integration\.js'\)/);
+  assert.doesNotMatch(garden,/writeScript\('life-world-integration\.js'\)/);
   assert.doesNotMatch(garden,/world-v3-homestead-v\d+/);
   assert.match(index,/main-bootstrap\.js\?v=[^\"']+/);
 

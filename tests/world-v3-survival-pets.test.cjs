@@ -64,9 +64,9 @@ test('legacy garden runtime is retired from active boot',()=>{
   assert.doesNotMatch(gardenBoot,/garden-core\.js/);
   assert.doesNotMatch(gardenBoot,/garden-life\.js/);
   assert.doesNotMatch(gardenBoot,/pet-art\.js/);
-  assert.match(gardenBoot,/life-world-integration\.js/);
+  assert.doesNotMatch(gardenBoot,/life-world-integration\.js/);
   assert.doesNotMatch(indexBase,/gardenArtwork|gardenController|openGardenBuild/);
-  assert.match(indexBase,/window\.openKidscadeLifeWorld\?\.\(\)/);
+  assert.doesNotMatch(indexBase,/window\.openKidscadeLifeWorld\?\.\(\)/);
 });
 
 test('retired Garden bridges stay absent while compatibility bootstrap remains',()=>{
@@ -74,9 +74,9 @@ test('retired Garden bridges stay absent while compatibility bootstrap remains',
   assert.doesNotMatch(shopUi,/renderGardenShortcut|openGardenBuild|KidscadeGarden/);
   assert.doesNotMatch(avatarIntegration,/KidscadeGarden/);
   assert.match(gardenBoot,/avatar-integration\.js/);
-  assert.match(gardenBoot,/seed-world-meta\.js/);
+  assert.doesNotMatch(gardenBoot,/seed-world-meta\.js/);
   assert.match(gardenBoot,/avatar-preview-boot-fix\.js/);
-  assert.match(gardenBoot,/life-world-integration\.js/);
+  assert.doesNotMatch(gardenBoot,/life-world-integration\.js/);
 });
 
 test('Cube Pets survival expansion follows the current Seed World cache',()=>{
