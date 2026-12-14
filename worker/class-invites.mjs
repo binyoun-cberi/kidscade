@@ -36,7 +36,7 @@ async function manage(request,env,input){
   return reply({ok:true,code,capacity,expiresAt});
 }
 
-async function join(request,env,input){
+export async function join(request,env,input,subject=null){
   const {pin,nickname,requestId}=input;
   const code=String(input.code||'').toUpperCase().replace(/[ -]/g,'');
   if(!/^[A-HJ-NP-Z2-9]{10}$/.test(code) || typeof pin!=='string'||!isValidPin(pin)||
@@ -72,14 +72,17 @@ async function join(request,env,input){
       (SELECT COUNT(*) FROM student_accounts a WHERE a.class_id=i.class_id)<50 AND
       (SELECT COUNT(*) FROM class_join_receipts r WHERE r.digest=i.digest)<i.capacity AND
       NOT EXISTS(SELECT 1 FROM class_join_receipts WHERE digest=i.digest AND request_hash=?)
+      ${subject?'AND NOT EXISTS(SELECT 1 FROM student_google WHERE subject_hash=?)':''}
       ON CONFLICT(login_id) DO NOTHING`).bind(id,loginId,nickname,pinHash,encrypted.ciphertext,encrypted.iv,
-        qr.tokenHash,qr.ciphertext,qr.iv,now,now,hash,Date.now(),requestHash),
+        qr.tokenHash,qr.ciphertext,qr.iv,now,now,hash,Date.now(),requestHash,...(subject?[subject]:[])),
     env.DB.prepare(`INSERT INTO class_join_receipts(digest,request_hash)
       SELECT ?,? WHERE EXISTS(SELECT 1 FROM student_accounts WHERE id=?)`).bind(hash,requestHash,id),
     env.DB.prepare(`SELECT 1 AS joined FROM class_join_receipts r
       JOIN student_accounts a ON a.login_id=? WHERE r.digest=? AND r.request_hash=?`)
-      .bind(loginId,hash,requestHash)
+      .bind(loginId,hash,requestHash),
+    ...(subject?[env.DB.prepare(`INSERT INTO student_google SELECT ?,id FROM student_accounts WHERE id=?`).bind(subject,id)]:[])
   ]);
+  if(subject && !results[3].meta.changes)return invalid();
   if(!results[2].results?.length)return invalid();
   // Registration never creates a session. The original PIN is required by the normal login path.
   return reply({ok:true,loginId});

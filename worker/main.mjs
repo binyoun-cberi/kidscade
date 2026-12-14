@@ -3,6 +3,7 @@ import { handleAccountRequest } from './accounts.mjs';
 import { handleTeacherManagementRequest } from './teacher-admin.mjs';
 import { handleTeacherAuthRequest } from './teacher-auth.mjs';
 import {handleClassInvite} from './class-invites.mjs';
+import {googleEnabled,handleGoogle} from "./google-students.mjs";
 import { handleEconomyRequest } from './economy.mjs';
 import { handleSproutPowerRequest } from './sprout-power.mjs';
 import { handleGameRecordRequest } from './game-records.mjs';
@@ -68,6 +69,7 @@ export default {
   async fetch(request, env, ctx) {
     const teacherAuthResponse = await handleTeacherAuthRequest(request, env);
     if (teacherAuthResponse) {
+      if(googleEnabled(request,env)) teacherAuthResponse.headers.set('x-kidscade-google','1');
       if(env.KIDSCADE_CLASS_INVITES==='1') teacherAuthResponse.headers.set('x-kidscade-invites','1');
       return teacherAuthResponse;
     }
@@ -78,6 +80,7 @@ export default {
       return teacherResponse;
     }
 
+    if (new URL(request.url).pathname.startsWith('/api/google/')) return handleGoogle(request,env);
     if (new URL(request.url).pathname.startsWith('/api/class-invites/'))
       return await handleClassInvite(request,env) || new Response(null,{status:404});
     const economyResponse = await handleEconomyRequest(request, env);

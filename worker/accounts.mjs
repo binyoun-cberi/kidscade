@@ -345,7 +345,7 @@ async function refreshStudentSessionIfNeeded(auth, env) {
   return true;
 }
 
-async function login(request, env) {
+export async function login(request, env, afterProof) {
   const missing = requireConfig(env);
   if (missing) return missing;
   await ensureStudentPinColumns(env);
@@ -380,6 +380,7 @@ async function login(request, env) {
     return json({ ok: false, error: lockedUntil ? 'temporarily_locked' : 'invalid_credentials' }, lockedUntil ? 429 : 401);
   }
 
+  if (afterProof) return afterProof(row);
   const encryptedPin = await encryptStudentPin(pin, env.KIDSCADE_ACCOUNT_PEPPER);
   const token = randomToken();
   const tokenHash = await sha256(token);
@@ -636,4 +637,17 @@ export async function handleAccountRequest(request, env) {
     return json({ ok: false, error: 'account_server_error' }, 500);
   }
   return null;
+}
+
+export async function googleSession(env, subject) {
+  const token = randomToken();
+  const now = nowIso();
+  const result = await env.DB.prepare(`
+    INSERT INTO student_sessions(token_hash,student_id,created_at,expires_at)
+    SELECT ?,a.id,?,? FROM student_google g JOIN student_accounts a ON a.id=g.student_id
+    WHERE g.subject_hash=? AND a.disabled=0 AND (a.locked_until IS NULL OR a.locked_until<=?)
+  `).bind(await sha256(token),now,new Date(Date.now()+SESSION_MAX_AGE_SEC*1000).toISOString(),subject,now).run();
+  if (!result.meta.changes) return json({ok:false,error:'unavailable'},403);
+  await env.DB.prepare('DELETE FROM student_sessions WHERE expires_at <= ?').bind(now).run();
+  return json({ok:true},200,{'set-cookie':makeSessionCookie(token),'cache-control':'no-store'});
 }
