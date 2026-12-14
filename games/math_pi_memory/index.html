@@ -237,7 +237,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
     result.textContent='';
     if(!owner||owner!==student()){home.textContent='';return;}
     const value=sequence?.length;
-    if(value!==undefined && (value===0 || (saved && value<=saved.best))){
+    if(value!==undefined && (value===0 || (saved && Date.now()<saved.seasonEnd && value<=saved.lastRun))){
       result.textContent=home.textContent;
       return;
     }
@@ -251,7 +251,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
       const data=await response.json();
       if(!response.ok||!data.ok||!data.skill)throw Error();
       if(current!==version||owner!==student())return;
-      saved=data;
+      if(value)saved={lastRun:value,seasonEnd:data.seasonEnd};
       const {tier,points,next}=data.skill;
       home.textContent=points===null?'내 계정 · 배치 전':`내 계정 최고 ${data.best}자리${data.best===1000?"(저장 한도)":""} · ${tier} ${points}점`+
         (next?` · ${next.tier} 목표 ${next.target}자리`:' · 최고 등급');

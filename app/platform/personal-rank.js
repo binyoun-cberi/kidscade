@@ -13,6 +13,7 @@
   if(!loginId)return;
   let seasonOwner=null,latest=0,best=null;
   const stages=new Map();
+  let seasonEnd=0,quizBest=-1;
   function message(record){
     const {tier,points,next}=record.skill;
     const unit=gameId==='high_bridge_builder'?'별 ':gameId==='swipe_spelling'?'정답 ':'기록 ';
@@ -32,8 +33,8 @@
     const id=++latest;
     if(student()!==loginId||!node)return;
     if(!details){show(node,'이번 모드는 랭크에 반영되지 않아요.');return;}
-    if(best && ((details.stage && stages.get(details.stage)>=details.stars) ||
-       (gameId==='swipe_spelling'&&best.best>=details.correct))){
+    if(best && Date.now()<seasonEnd && ((details.stage && stages.get(details.stage)>=details.stars) ||
+       (gameId==='swipe_spelling'&&quizBest>=details.correct))){
       show(node,message(best));return;
     }
     const line=show(node,'내 랭크 확인 중…');
@@ -43,6 +44,10 @@
       const record=await response.json();
       if(!response.ok||!record.ok||!record.skill)throw Error();
       if(student()!==loginId||id!==latest){line.remove();return;}
+      if(record.seasonEnd!==seasonEnd){
+        stages.clear();quizBest=-1;seasonEnd=record.seasonEnd;
+      }
+      if(gameId==='swipe_spelling')quizBest=details.correct;
       if(details.stage)stages.set(details.stage,details.stars);
       if(!best||record.best>=best.best)best=record;
       line.textContent=message(best);
