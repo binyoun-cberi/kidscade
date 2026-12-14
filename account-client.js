@@ -12,6 +12,275 @@
   const SYNC_LEASE_MS = 8000;
   const TAB_ID = (crypto?.randomUUID?.() || Math.random().toString(36).slice(2)) + ':' + Date.now();
   let account = null;
+  let blockedSnapshot = null;
+
+  // The Worker returns a student-specific key only with authenticated login/me.
+  // Each tab writes a separate envelope. Never delete a newer tab's checkpoint.
+  const VAULT_PREFIX = 'kc_recovery_v2:';
+  let vault = null;
+  const decode64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+  function encode64(bytes) {
+    let result = '';
+    for (let i=0;i<bytes.length;i+=8192) result += String.fromCharCode(...bytes.subarray(i,i+8192));
+    return btoa(result);
+  }
+  async function openVault(owner, material) {
+    vault = null;
+    if (!material || !crypto.subtle) return;
+    const raw = decode64(material);
+    const key = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+    const scope = encode64(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)));
+    if (owner !== account || !ownsLocalState(owner)) return;
+    const prefix = VAULT_PREFIX + scope + ':';
+    vault = {key,prefix,slot:prefix+TAB_ID,seen:new Map(),generation:0,owner:identity(owner)};
+  }
+  async function sealDraft(owner, text) {
+    const v = vault;
+    if (!v || v.owner !== identity(owner)) return;
+    const generation = ++v.generation;
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const box = await crypto.subtle.encrypt({name:'AES-GCM',iv,
+      additionalData:new TextEncoder().encode(v.slot)},v.key,new TextEncoder().encode(text));
+    if (v !== vault || generation !== v.generation || owner !== account || !ownsLocalState(owner)) return;
+    const value = encode64(iv)+'.'+encode64(new Uint8Array(box));
+    localStorage.setItem(v.slot,value);
+    v.seen.set(v.slot,value);
+    // Keep plaintext only as a tab-scoped fallback until encryption completes.
+    try {
+      if (sessionStorage.getItem(draftKey(owner)) === text) sessionStorage.removeItem(draftKey(owner));
+    } catch (_) {}
+  }
+  function clearSealed(owner) {
+    const v = vault;
+    if (!v || v.owner !== identity(owner)) return;
+    v.generation++;
+    for (const [slot,box] of v.seen) {
+      if (localStorage.getItem(slot) === box) localStorage.removeItem(slot);
+    }
+    v.seen.clear();
+  }
+  async function recoverDrafts(owner, sessionDraft) {
+    const v = vault;
+    if (!v) return sessionDraft;
+    const drafts = [];
+    const slots = Object.keys(localStorage).filter(k=>k.startsWith(v.prefix));
+    for (const slot of slots) {
+      const value = localStorage.getItem(slot);
+      if (!value) continue;
+      v.seen.set(slot,value);
+      const [iv,data] = value.split('.');
+      const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:decode64(iv),
+        additionalData:new TextEncoder().encode(slot)},v.key,decode64(data));
+      const draft = JSON.parse(new TextDecoder().decode(plain));
+      if (draft.state?.wardrobeOwner !== identity(owner) || !Number.isSafeInteger(draft.revision) ||
+          draft.revision < 0 || draft.revision > owner.revision) throw Error('draft-owner-or-revision');
+      if (sessionDraft?.writer !== draft.writer || sessionDraft.savedAt < draft.savedAt) drafts.push(draft);
+    }
+    if (sessionDraft && !drafts.some(d=>d.writer===sessionDraft.writer)) drafts.push(sessionDraft);
+    if (drafts.length <= 1) return drafts[0];
+    let state = cloudBase;
+    for (const draft of drafts) {
+      state = mergeStudentState(draft.base,draft.state,state);
+      if (!state) throw Error('overlapping-drafts');
+    }
+    return {state,base:cloudBase,revision:owner.revision};
+  }
+
+
+  let cloudBase = null;
+  const OWNER_KEY = 'kc_active_student_v1';
+  function ownsLocalState(owner) {
+    if (owner.role !== 'student') return true;
+    try { return localStorage.getItem(OWNER_KEY) === identity(owner); }
+    catch (_) { return false; }
+  }
+  function releaseLocalState() {
+    clearTimeout(syncTimer);
+    clearTimeout(retryTimer);
+    syncTimer = null;
+    cloudBase = null;
+    vault = null;
+    try { localStorage.removeItem(OWNER_KEY); } catch (_) {}
+  }
+  let retryTimer, retryCount = 0;
+  const identity = a => JSON.stringify([a.classCode, a.loginId]);
+  const draftKey = a => 'kc_pending_student_v1:' + identity(a);
+  const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+
+  function alreadyStored(local,remote) {
+    // Server snapshots omit the client owner marker and may have extra archival fields.
+    if (!local || !remote || !Object.hasOwn(remote,'seeds')) return false;
+    return ['profile','seeds','sproutPower','inventory','equipped','avatarV4','playHistory']
+      .every(field=>same(local[field],remote[field])) &&
+      (local.wardrobeGoals || []).every(id=>remote.wardrobeGoals?.includes(id));
+  }
+
+  function mergeStudentState(base, local, remote) {
+    if (!base || !local || !remote) return null;
+    const merged = {...remote, wardrobeOwner:local.wardrobeOwner};
+    merged.wardrobeGoals = [...new Set([...(remote.wardrobeGoals || []),
+      ...(local.wardrobeGoals || [])])].sort();
+    // Treat a purchase, its balance and inventory as one indivisible change.
+    for (const group of [['seeds','sproutPower','inventory','equipped'],['profile'],['avatarV4']]) {
+      const changed = (a,b) => group.some(k => !same(a[k],b[k]));
+      if (!changed(local,base)) continue;
+      if (changed(remote,base) && changed(remote,local)) return null;
+      for (const k of group) merged[k] = local[k];
+    }
+    const before = base.playHistory || {}, mine = local.playHistory || {}, theirs = remote.playHistory || {};
+    const games = {...theirs.games};
+    for (const [id,value] of Object.entries(mine.games || {})) {
+      if (same(value,before.games?.[id])) continue;
+      let combined = value;
+      if (!same(theirs.games?.[id],before.games?.[id])) {
+        combined = profileApi()?.mergeConcurrentGame?.(id,before,mine,theirs);
+        if (!combined && !same(theirs.games?.[id],value)) return null;
+      }
+      Object.defineProperty(games,id,{value:combined || value,enumerable:true,configurable:true});
+    }
+    const recent = new Map();
+    for (const entry of [...(theirs.recent || []), ...(mine.recent || [])])
+      recent.set(entry.eventId || JSON.stringify(entry),entry);
+    merged.playHistory = {...mine,...theirs,games,recent:[...recent.values()]
+      .sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30)};
+    return merged;
+  }
+
+  async function checkpoint(owner, state) {
+    if (owner?.role !== 'student' || owner !== account || blockedSnapshot === owner ||
+        applyingCloud || !cloudBase || !ownsLocalState(owner) || state.wardrobeOwner !== identity(owner)) return;
+    if (!syncing && alreadyStored(state,cloudBase)) return;
+    try {
+      const text = JSON.stringify({writer:TAB_ID,savedAt:Date.now(),
+        revision:owner.revision, base:cloudBase, state});
+      try { sessionStorage.setItem(draftKey(owner),text); } catch (_) {
+        if (!vault) throw Error('draft-storage-unavailable');
+      }
+      await sealDraft(owner,text);
+    } catch (_) {
+      if (!document.getElementById('kc-draft-error')) {
+        const warning = document.createElement('div');
+        warning.id = 'kc-draft-error';
+        warning.setAttribute('role','alert');
+        warning.textContent = '임시 저장 공간이 부족해요. 저장될 때까지 이 탭을 열어 두세요.';
+        document.body.prepend(warning);
+      }
+    }
+  }
+
+  function forgetDraft(owner) {
+    try { sessionStorage.removeItem(draftKey(owner)); } catch (_) {}
+    try { clearSealed(owner); } catch (_) {}
+  }
+
+  function retryLater(owner) {
+    if (owner === account && owner.role === 'student' && !blockedSnapshot &&
+        !document.getElementById('kc-sync-retry') && document.body?.prepend) {
+      const notice = document.createElement('div');
+      notice.id = 'kc-sync-retry';
+      notice.setAttribute('role','status');
+      notice.style.cssText = 'position:fixed;bottom:12px;left:5%;background:white;padding:10px;color:#293654;z-index:2147483646';
+      notice.textContent = '저장을 기다리고 있어요. 이 탭을 닫지 마세요. ';
+      const retry = document.createElement('button');
+      retry.textContent = '다시 저장';
+      retry.onclick = () => { if (owner === account) syncNow(); };
+      notice.append(retry);
+      document.body.prepend(notice);
+    }
+    if (account !== owner || owner.role !== 'student' || blockedSnapshot === owner ||
+        retryCount >= 3 || navigator.onLine === false) return;
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => {
+      if (account === owner) syncNow();
+    }, 3000 * (2 ** retryCount++));
+  }
+
+  async function resumeStudent(body) {
+    if (account.role !== 'student') { releaseLocalState(); return false; }
+    const owner = account;
+    const previous = readMeta();
+    const wasOwner = ownsLocalState(owner);
+    try { localStorage.setItem(OWNER_KEY,identity(owner)); } catch (_) {
+      pauseStudentSync(owner,'storage_unavailable');
+      return true;
+    }
+    // A brand new student must never inherit a guest or previous student's profile.
+    if (owner.revision === 0 && (!wasOwner || previous.loginId !== owner.loginId)) {
+      applyCloudState({...body.state,profile:body.state?.profile || {nickname:owner.nickname},
+        playHistory:body.state?.playHistory || {games:{},recent:[]}});
+      writeMeta({loginId:owner.loginId,revision:0});
+    }
+    if (!wasOwner && owner.revision > 0) writeMeta({});
+    cloudBase = body.state || {};
+    clearTimeout(retryTimer);
+    retryCount = 0;
+    let draft;
+    try { draft = JSON.parse(sessionStorage.getItem(draftKey(owner))); } catch (_) {}
+    try {
+      await openVault(owner,body.recoveryKey);
+      if (owner !== account || !ownsLocalState(owner)) return true;
+      draft = await recoverDrafts(owner,draft);
+    } catch (_) {
+      if (owner === account && ownsLocalState(owner)) {
+        applyCloudState(cloudBase);
+        pauseStudentSync(owner,'draft_error');
+      }
+      return true;
+    }
+    if (owner !== account || !ownsLocalState(owner)) return true;
+    if (!draft || draft.state?.wardrobeOwner !== identity(owner) ||
+        !Number.isSafeInteger(draft.revision) || draft.revision < 0) return false;
+    if (alreadyStored(draft.state,cloudBase)) {
+      forgetDraft(owner);
+      applyCloudState(cloudBase);
+      writeMeta({loginId:owner.loginId,revision:owner.revision});
+      return true;
+    }
+    const next = draft.revision === owner.revision ? draft.state :
+      mergeStudentState(draft.base,draft.state,cloudBase);
+    if (!next) {
+      applyCloudState(cloudBase);
+      pauseStudentSync(owner,'state_conflict');
+      return true;
+    }
+    clearTimeout(syncTimer);
+    syncTimer = null;
+    applyCloudState(next);
+    restoreWardrobe({state:next});
+    writeMeta({loginId:owner.loginId,revision:owner.revision});
+    if (alreadyStored(next,cloudBase)) forgetDraft(owner);
+    else await syncNow(next);
+    return true;
+  }
+
+  function pauseStudentSync(owner, reason) {
+    if (blockedSnapshot === owner) return;
+    blockedSnapshot = owner;
+    document.getElementById('kc-sync-retry')?.remove();
+    clearTimeout(syncTimer);
+    const notice = document.createElement('div');
+    notice.setAttribute('role', 'alert');
+    notice.style.cssText = 'position:fixed;bottom:12px;left:5%;width:90%;z-index:2147483647;background:#fff4d5;color:#482f00;padding:12px;border-radius:12px;box-sizing:border-box;text-align:center';
+    notice.textContent = reason === 'too_large'
+      ? '저장할 기록이 너무 커요. 기록을 지우지 말고 선생님에게 알려 주세요.'
+      : reason === 'draft_error'
+      ? '임시 기록을 자동으로 합칠 수 없어요. 서버 기록을 확인해 주세요.'
+      : reason === 'storage_unavailable'
+      ? '브라우저 저장 공간을 사용할 수 없어요. 선생님에게 알려 주세요.'
+      : reason === 'account_changed'
+      ? '계정이 바뀌어 저장을 멈췄어요. 선생님에게 알려 주세요.'
+      : '다른 기기에서 저장했어요. 이 기기의 변경은 아직 저장되지 않았어요. ';
+    const reload = document.createElement('button');
+    reload.textContent = '최신 기록 불러오기';
+    reload.onclick = () => {
+      if (owner !== account || !window.confirm('이 탭의 미저장 변경을 버리고 서버 기록을 불러올까요?')) return;
+      forgetDraft(owner);
+      writeMeta({});
+      location.reload();
+    };
+    notice.append(reload);
+    document.body.append(notice);
+  }
   let available = true;
   let applyingCloud = false;
   let syncTimer = 0;
@@ -430,6 +699,7 @@
     account = body.account;
     restoreWardrobe(body);
     emitAccountChanged();
+    if (await resumeStudent(body)) { closeLogin(); renderSlot(); return; }
     const localState = collectState();
     if (Number(account.revision || 0) === 0 && hasMeaningfulProgress(localState)) {
       await syncNow(localState);
@@ -619,26 +889,79 @@
 
   async function syncNow(forcedState = null) {
     if (!account || syncing || applyingCloud) return false;
+    const owner = account;
+    if (blockedSnapshot === owner) return false;
+    if (!ownsLocalState(owner)) { pauseStudentSync(owner,'account_changed'); return false; }
+    clearTimeout(syncTimer);
+    syncTimer = null;
+    const baseRevision = owner.revision;
     const state = forcedState || collectState();
-    const signature = stateSignature(state);
+    if (owner.role === 'student' && alreadyStored(state,cloudBase)) {
+      forgetDraft(owner);
+      return true;
+    }
+    let signature = stateSignature(state);
     const loginId = account.loginId;
     const isAlreadySynced = () => {
       if (forcedState) return false;
       const shared = readSharedSyncMeta();
-      return shared.loginId === loginId && shared.signature === signature;
+      return owner === account && shared.loginId === loginId &&
+        shared.revision === baseRevision && shared.signature === signature;
     };
     syncing = true;
     try {
       return await runCoordinatedSync(isAlreadySynced, async () => {
+        if (account !== owner || !ownsLocalState(owner)) return false;
+        if (vault) await checkpoint(owner,state);
+        else checkpoint(owner,state);
+        if (account !== owner || !ownsLocalState(owner)) return false;
+        const payload = owner.role === 'teacher' ? {state} : {state, loginId, baseRevision};
         const syncPath = account.role === 'teacher' ? '/api/teacher/auth/sync' : '/api/account/sync';
-        const { response, body } = await api(syncPath, { method:'POST', body:JSON.stringify({ state }) });
-        if(account?.loginId!==loginId)return false;
+        const post = data => api(syncPath, {method:'POST',body:JSON.stringify(data)});
+        let {response,body} = await post(payload);
+        let rebased = false;
+        if (owner === account && owner.role === 'student' && response.status === 409 && body.error === 'state_conflict') {
+          const latest = await api('/api/account/me',{cache:'no-store'});
+          if (owner !== account || !ownsLocalState(owner)) return false;
+          if (!latest.response.ok || !latest.body.ok) { retryLater(owner); return false; }
+          const remote = latest.body;
+          if (remote.account?.role !== 'student' || identity(remote.account) !== identity(owner)) {
+            pauseStudentSync(owner,'account_changed');
+            return false;
+          }
+          const merged = mergeStudentState(cloudBase,state,remote.state);
+          if (merged && remote.account.revision > baseRevision) {
+            rebased = true;
+            ({response,body} = await post({loginId,baseRevision:remote.account.revision,state:merged}));
+          }
+        }
+        if (account !== owner || !ownsLocalState(owner)) return false;
         if (!response.ok || !body.ok) {
-          if(body.error==='state_conflict')scheduleSync();
+          if (owner.role === 'student' && response.status === 409) pauseStudentSync(owner, body.error);
+          else if (body.error === 'state_conflict') scheduleSync();
+          else if (owner.role === 'student' && body.error === 'state_too_large') pauseStudentSync(owner,'too_large');
+          else if (response.status >= 500) retryLater(owner);
           return false;
+        }
+        if (owner.role === 'student') {
+          if (body.account?.role !== 'student' || identity(body.account) !== identity(owner)) return false;
+          clearTimeout(retryTimer);
+          retryCount = 0;
+          const current = collectState();
+          if (rebased && !same(current,state)) {
+            checkpoint(owner,current);
+            pauseStudentSync(owner,'state_conflict');
+            return false;
+          }
+          document.getElementById('kc-sync-retry')?.remove();
+          document.getElementById('kc-draft-error')?.remove();
+          cloudBase = body.state;
+          forgetDraft(owner);
+          if (rebased) applyCloudState(body.state);
         }
         account = body.account;
         restoreWardrobe(body);
+        if (rebased) signature = stateSignature(collectState());
         emitAccountChanged();
         writeMeta({ loginId: account.loginId, revision: account.revision });
         writeSharedSyncMeta({
@@ -648,9 +971,15 @@
           syncedAt: Date.now()
         });
         renderSlot();
+        if (owner.role === 'student' && !rebased && !same(collectState(),state)) {
+          checkpoint(account,collectState());
+          scheduleSync();
+          return false;
+        }
         return true;
       });
     } catch (_) {
+      retryLater(owner);
       return false;
     } finally {
       syncing = false;
@@ -660,7 +989,7 @@
   function scheduleSync() {
     if (!account || applyingCloud) return;
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => syncNow(), SYNC_DEBOUNCE_MS);
+    syncTimer = setTimeout(() => { syncTimer = null; syncNow(); }, SYNC_DEBOUNCE_MS);
   }
 
   function clearLocalAccountProgress() {
@@ -680,13 +1009,14 @@
   async function logout() {
     if (!account) return;
     for(let n=0;syncing&&n<60;n++)await sleep(50);
-    await syncNow();
+    if (!await syncNow()) return;
     const logoutPath = account.role === 'teacher' ? '/api/teacher/auth/logout' : '/api/account/logout';
     try { await api(logoutPath, { method:'POST', body:'{}' }); } catch (_) {}
     account = null;
     emitAccountChanged();
     economySummary = null;
     economySummaryLoaded = false;
+    releaseLocalState();
     clearLocalAccountProgress();
     location.reload();
   }
@@ -716,6 +1046,7 @@
       account = body.account;
       restoreWardrobe(body);
       emitAccountChanged();
+      if (await resumeStudent(body)) { renderSlot(); return; }
       const meta = readMeta();
       const revision = Number(account.revision || 0);
       if (revision > 0 && (meta.loginId !== account.loginId || Number(meta.revision || -1) !== revision)) {
@@ -753,10 +1084,24 @@
     document.addEventListener('kidscade:profile-history-changed', scheduleSync);
     document.addEventListener('kidscade:storage-changed', scheduleSync);
     window.addEventListener('storage', event => {
+      if (event.key === OWNER_KEY && account?.role === 'student' && !ownsLocalState(account)) {
+        pauseStudentSync(account,'account_changed');
+        return;
+      }
+      if (event.key?.startsWith(VAULT_PREFIX)) return;
       if (event.key === SHARED_SYNC_META_KEY || event.key === SYNC_LEASE_KEY) return;
       scheduleSync();
     });
+    document.addEventListener('kidscade:session-ended', releaseLocalState);
     window.addEventListener('online', scheduleSync);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && account?.role === 'student' && (syncTimer || syncing))
+        checkpoint(account,collectState());
+    });
+    window.addEventListener('pagehide', () => {
+      if (account?.role !== 'student' || !cloudBase || (!syncTimer && !syncing)) return;
+      checkpoint(account,collectState());
+    });
   }
 
   window.KidscadeAccount = Object.freeze({
