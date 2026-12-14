@@ -186,6 +186,7 @@ summary{cursor:pointer;padding:10px 0}
  </div>
 </section>
 
+<script src="app/platform/personal-rank.js" data-rank-game="swipe_spelling"></script>
 <script src="kidscade-game-sdk.js" data-game-id="swipe_spelling" data-title="마춤뻡 뀌주" data-shell="true" data-orientation="any"></script>
 <script src="data/spelling-quiz-expanded.js?v=20261212-3"></script>
 <script>
@@ -299,7 +300,10 @@ function finishGame(){const attempted=Math.max(1,baseAnswered),accuracy=Math.rou
  $("result-accuracy").textContent=accuracy+"%";$("result-recovered").textContent=recovered;$("result-score").textContent=score;$("result-best").textContent=best;$("result-message").textContent=accuracy>=90?"정확도가 아주 높아요. 두 번 연속 맞힌 오답은 졸업이에요!":accuracy>=70?"좋아요. 틀린 표현은 복습에서 다시 만나도록 저장했어요.":"오답을 저장했어요. ‘오답만 다시’로 바로 복습할 수 있어요.";
  $("category-result").innerHTML=Object.entries(categoryStats).sort((a,b)=>b[1].seen-a[1].seen).map(([k,v])=>'<div class="row"><span>'+k+'</span><b>'+v.correct+' / '+v.seen+'</b></div>').join("")||'<div class="row"><span>기록 없음</span><b>-</b></div>';
  $("wrong-list").innerHTML=roundWrong.length?roundWrong.map(q=>'<div class="wrong-item"><b>'+(q.prompt?q.prompt.replace('~',q.c):q.c)+' ← '+q.w+'</b><span>'+q.explain+'</span></div>').join(""):'<div class="row"><span>이번 판은 오답이 없어요!</span><b>✓</b></div>';
- $("btn-wrong-again").disabled=!filteredBank(true).length;setScreen("result");titleProgress();try{window.KidscadeGame?.result?.({scope:"session",status:"completed",mode:practiceWrongOnly?"review":"standard",correct:firstCorrect,total:baseAnswered,accuracy})}catch(_){}}
+ $("btn-wrong-again").disabled=!filteredBank(true).length;setScreen("result");titleProgress();
+ window.KidscadeRank?.submit($("result-message"),!practiceWrongOnly&&baseAnswered===20?
+   {mode:"standard",total:baseAnswered,correct:firstCorrect}:null);
+ try{window.KidscadeGame?.result?.({scope:"session",status:"completed",mode:practiceWrongOnly?"review":"standard",correct:firstCorrect,total:baseAnswered,accuracy})}catch(_){}}
 function goHome(){practiceWrongOnly=false;titleProgress();updateBankCount();setScreen("start")}
 
 $("difficulty").addEventListener("click",e=>{const b=e.target.closest("button[data-value]");if(!b)return;selectedDifficulty=b.dataset.value;document.querySelectorAll("#difficulty .chip").forEach(x=>x.classList.toggle("active",x===b));updateBankCount()});

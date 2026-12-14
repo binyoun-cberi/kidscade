@@ -116,6 +116,23 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
     first:()=>db.prepare(sql).get(...args),all:()=>({results:db.prepare(sql).all(...args)}),
     run:()=>({meta:db.prepare(sql).run(...args)})
   })})};
+  const pilot=gameId=>({gameId,metric:'performance',mode:'pilot_v1'});
+  const bridge=pilot('high_bridge_builder');
+  const clear=(stage,stars)=>call('a',bridge,{loginId:'a',details:{stage,stars},value:99999});
+  assert.equal((await clear(40,2)).best,2);
+  assert.equal((await clear(40,1)).best,2);
+  assert.equal((await clear(40,3)).best,3);
+  assert.equal((await clear(1,3)).best,6);
+  assert.equal((await clear(41,3)).error,'invalid_record_details');
+  assert.equal((await call('b',bridge)).best,null);
+  assert.equal((await call('a',bridge)).best,6);
+  const league=pilot('high_seed_fc_manager');
+  const a=await call('a',league),b=await call('b',league);
+  assert.ok(a.owner && a.owner!==b.owner);
+  const quiz=pilot('swipe_spelling');
+  const answer=mode=>call('a',quiz,{loginId:'a',details:{mode,total:20,correct:18},value:20});
+  assert.equal((await answer('review')).error,'invalid_record_details');
+  assert.equal((await answer('standard')).best,18);
   const pi={gameId:'math_pi_memory',metric:'digits',mode:'challenge_v1'};
   const war={gameId:'high_classroom_war_3d',metric:'score',mode:'v4'};
   async function call(id,key,body){
@@ -133,7 +150,7 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   assert.equal((await call('a',pi,{loginId:'a',value:1,details:{digits:'1'}})).best,5);
   assert.equal((await call('a',pi)).skill.tier,'실버');
   assert.equal((await call('b',pi)).best,null);
-  assert.equal(db.prepare('SELECT details_json FROM game_records').get().details_json,'{"count":5}');
+  assert.equal(db.prepare('SELECT details_json FROM game_records WHERE game_id=\'math_pi_memory\'').get().details_json,'{"count":5}');
   const details={survivalTenths:1200,kills:15,bossKills:1,hazardsDestroyed:2,maxArmy:20};
   const impossible={...details,survivalTenths:300};
   assert.equal((await call('a',war,{details:impossible,value:computeClassroomWarScore(impossible)})).error,'invalid_record_details');
@@ -166,4 +183,35 @@ test('Pi UI loads once, skips lower scores and refuses to submit after student c
   await context.personal('1415926535897');
   assert.equal(requests.length,2);
   assert.equal(elements.piRankHome.textContent,'');
+});
+
+import {pilotDefinition} from '../worker/skill-ranks.mjs';
+test('volleyball permits deuce only after a two-point lead, excluding practice and local matches',()=>{
+  const id='high_seed_volleyball';
+  const validate=pilotDefinition(id,'performance','pilot_v1').normalizeDetails;
+  const run=(player,cpu,mode='cpu',target=7)=>validate({mode,target,difficulty:'boss',player,cpu});
+  for(const match of [run(7,6),run(8,5),run(7,0,'2p'),run(7,0,'practice'),run(5,0,'cpu',5)])assert.equal(match,null);
+  assert.equal(skillFor(id,run(8,6).score).tier,'다이아몬드');
+  assert.equal(skillFor(id,run(10,12).score).tier,'브론즈');
+  assert.equal(skillFor(id,run(11,0,'cpu',11).score).tier,'레전드');
+});
+test('league needs four complete balanced teams in standings order, no placement season',()=>{
+  const id='high_seed_fc_manager';
+  const check=pilotDefinition(id,'performance','pilot_v1').normalizeDetails;
+  const table=[12,8,4,0].map(w=>({w,l:12-w,draw:0,gf:w,ga:12-w}));
+  const run=(division,rank=1,rows=table)=>check({division,rank,table:rows});
+  assert.equal(run(0),null);
+  assert.equal(run(1,1,table.slice(1)),null);
+  assert.equal(run(1,1,[...table].reverse()),null);
+  assert.equal(skillFor(id,run(1).score).tier,'레전드');
+  assert.ok(run(2).score<run(1,4).score);
+  table[0].gf++;
+  assert.equal(run(1),null);
+});
+
+test('pilot clients shipped alongside linked games',()=>{
+  for(const file of ['마춤뻡 뀌주.html',...['high_seed_fc_manager','high_seed_volleyball','high_bridge_builder'].map(id=>'games/'+id+'/index.html')]){
+    assert.match(fs.readFileSync('dist/'+file,'utf8'),/app\/platform\/personal-rank\.js/);
+  }
+  new vm.Script(fs.readFileSync('dist/app/platform/personal-rank.js','utf8'));
 });

@@ -732,6 +732,7 @@ function succeed(){
   el.resultIcon.textContent="🏁";
   el.resultTitle.textContent="건넜다!";
   el.resultText.textContent=stars===3?"장애물을 깔끔하게 피했어요!":"자동차가 무사히 건넜어요.";
+  window.KidscadeRank?.submit(el.resultText,{stage:S.level+1,stars});
   el.stars.textContent="★".repeat(stars)+"☆".repeat(3-stars);
   el.cont.textContent=S.level===LEVELS.length-1?"처음부터":"다음 단계";
   el.result.classList.remove("hidden");
