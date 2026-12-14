@@ -2,6 +2,33 @@
   "schemaVersion": 7,
   "games": [
     {
+      "id": "click_to_best",
+      "achievements": false,
+      "addedAt": "2026-12-14T12:30:00+09:00",
+      "title": "Click to Best",
+      "href": "games/click-to-best/index.html",
+      "category": "trivia",
+      "age": "low",
+      "ages": [
+        "low",
+        "high"
+      ],
+      "icon": "💎",
+      "description": "화면을 톡톡 눌러 경험치를 모으세요. 티어가 오르면 한 번에 얻는 경험치도 늘어나요. 어디까지 올라갈 수 있을까요?",
+      "subject": "thinking",
+      "genre": "simulation",
+      "difficulty": "easy",
+      "sessionMinutes": 5,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch"
+      ],
+      "qualityStatus": "standard",
+      "classroom": false
+    },
+    {
       "id": "matter_playground",
       "achievements": false,
       "addedAt": "2026-12-08T23:10:00+09:00",
