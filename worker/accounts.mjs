@@ -473,6 +473,14 @@ async function syncState(request, env) {
   if (auth.response) return auth.response;
   let body;
   try { body = await parseJson(request); } catch (_) { return json({ ok: false, error: 'invalid_json' }, 400); }
+  // Bind the submitted snapshot to its original account and revision.
+  // A server-side read here alone cannot detect another device's earlier write.
+  if (!Number.isSafeInteger(body?.baseRevision) || body.baseRevision < 0)
+    return json({ok:false,error:'revision_required'},409);
+  if (body.loginId !== auth.row.login_id)
+    return json({ok:false,error:'account_changed'},409);
+  if (body.baseRevision !== Number(auth.row.state_revision))
+    return json({ok:false,error:'state_conflict'},409);
   let state;
   if(body?.state?.wardrobeOwner && body.state.wardrobeOwner!==JSON.stringify([auth.row.class_code,auth.row.login_id]))
     return json({ok:false,error:'account_changed'},409);
@@ -485,14 +493,11 @@ async function syncState(request, env) {
     UPDATE student_accounts
     SET state_json = ?, state_revision = state_revision + 1, nickname = ?, updated_at = ?
     WHERE id = ? AND state_revision = ?
-  `).bind(JSON.stringify(state), nickname, now, auth.row.student_id,auth.row.state_revision).run();
+  `).bind(JSON.stringify(state), nickname, now, auth.row.student_id,body.baseRevision).run();
   if(written.meta?.changes===0)return json({ok:false,error:'state_conflict'},409);
-  const updated = await env.DB.prepare(`
-    SELECT a.*, c.name AS class_name, c.class_code
-    FROM student_accounts a
-    JOIN kidscade_classes c ON c.id = a.class_id
-    WHERE a.id = ?
-  `).bind(auth.row.student_id).first();
+  // A follow-up SELECT could acknowledge a later writer's revision.
+  const updated = {...auth.row, nickname, state_json:JSON.stringify(state),
+    state_revision:body.baseRevision + 1};
   return json({ ok: true, ...accountPayload(updated) });
 }
 

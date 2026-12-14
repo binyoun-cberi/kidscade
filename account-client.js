@@ -12,6 +12,26 @@
   const SYNC_LEASE_MS = 8000;
   const TAB_ID = (crypto?.randomUUID?.() || Math.random().toString(36).slice(2)) + ':' + Date.now();
   let account = null;
+  let blockedSnapshot = null;
+
+  function pauseStudentSync(owner, reason) {
+    if (blockedSnapshot === owner) return;
+    blockedSnapshot = owner;
+    clearTimeout(syncTimer);
+    const notice = document.createElement('div');
+    notice.setAttribute('role', 'alert');
+    notice.style.cssText = 'position:fixed;bottom:12px;left:5%;width:90%;z-index:2147483647;background:#fff4d5;color:#482f00;padding:12px;border-radius:12px;box-sizing:border-box;text-align:center';
+    notice.textContent = reason === 'account_changed'
+      ? '계정이 바뀌어 저장을 멈췄어요. 선생님에게 알려 주세요.'
+      : '다른 기기에서 저장했어요. 이 기기의 변경은 아직 저장되지 않았어요. ';
+    const reload = document.createElement('button');
+    reload.textContent = '최신 기록 불러오기';
+    reload.onclick = () => {
+      if (window.confirm('이 기기에서 저장하지 못한 변경이 사라질 수 있어요. 다시 불러올까요?')) location.reload();
+    };
+    notice.append(reload);
+    document.body.append(notice);
+  }
   let available = true;
   let applyingCloud = false;
   let syncTimer = 0;
@@ -619,22 +639,29 @@
 
   async function syncNow(forcedState = null) {
     if (!account || syncing || applyingCloud) return false;
+    const owner = account;
+    if (blockedSnapshot === owner) return false;
+    const baseRevision = owner.revision;
     const state = forcedState || collectState();
     const signature = stateSignature(state);
     const loginId = account.loginId;
     const isAlreadySynced = () => {
       if (forcedState) return false;
       const shared = readSharedSyncMeta();
-      return shared.loginId === loginId && shared.signature === signature;
+      return owner === account && shared.loginId === loginId &&
+        shared.revision === baseRevision && shared.signature === signature;
     };
     syncing = true;
     try {
       return await runCoordinatedSync(isAlreadySynced, async () => {
+        if (account !== owner) return false;
+        const payload = owner.role === 'teacher' ? {state} : {state, loginId, baseRevision};
         const syncPath = account.role === 'teacher' ? '/api/teacher/auth/sync' : '/api/account/sync';
-        const { response, body } = await api(syncPath, { method:'POST', body:JSON.stringify({ state }) });
-        if(account?.loginId!==loginId)return false;
+        const { response, body } = await api(syncPath, { method:'POST', body:JSON.stringify(payload) });
+        if (account !== owner) return false;
         if (!response.ok || !body.ok) {
-          if(body.error==='state_conflict')scheduleSync();
+          if (owner.role === 'student' && response.status === 409) pauseStudentSync(owner, body.error);
+          else if (body.error === 'state_conflict') scheduleSync();
           return false;
         }
         account = body.account;
@@ -680,7 +707,7 @@
   async function logout() {
     if (!account) return;
     for(let n=0;syncing&&n<60;n++)await sleep(50);
-    await syncNow();
+    if (!await syncNow()) return;
     const logoutPath = account.role === 'teacher' ? '/api/teacher/auth/logout' : '/api/account/logout';
     try { await api(logoutPath, { method:'POST', body:'{}' }); } catch (_) {}
     account = null;
