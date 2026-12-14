@@ -192,6 +192,7 @@ const TEST_FILES = [
   "tests/economy-v3.test.mjs",
   "tests/economy-job-capabilities.test.mjs",
   "tests/economy-real-estate.test.mjs",
+  "tests/season-shop.test.mjs",
   "tests/sprout-power.test.mjs",
   "tests/game-records.test.mjs",
   "tests/multiplayer.test.mjs",
