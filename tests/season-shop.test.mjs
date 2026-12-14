@@ -48,6 +48,7 @@ test('30 days crosses season, permanent reward survives, expired item cannot be 
   const next=now+8*86400000;
   const state=await send(null,null,next);
   assert.equal(state.balance,0);
+  assert.equal(state.items[0].theme,1);
   assert.deepEqual(state.items.map(i=>i.owned),[true,false,true]);
   assert.equal((await send('orbit','wear',next,'2026-2')).ok,false);
   const expiry=now+30*86400000;
@@ -74,20 +75,50 @@ test('disabled by default, session binding, origin, season and catalog enforced'
   await shop(req('crown','wear'),DB,'a',now);
   assert.equal((await wornItem(DB,'a')).item,'crown');
   assert.ok(!await wornItem(DB,'b'));
+  const fast=req();
+  fast.headers.set('x-kidscade-outfit','1');
+  const snapshot=await (await shop(fast,DB,'a',now)).json();
+  assert.equal(snapshot.items[0].id,'crown');
+  assert.equal(snapshot.earned,undefined);
 });
 
 import vm from 'node:vm';
 test('mock profile preview uses the V4 frame without rewriting avatar or wardrobe',async()=>{
-  const make=()=>({style:{},children:[],isConnected:true,
+  let last;
+  const make=()=>({setAttribute(){},getContext(){return {};},style:{},children:[],isConnected:true,
     append(child){this.children.push(child);},replaceChildren(child){this.children=[child];}});
   const host=make();
   const context={document:{createElement:make},Image:class{style={}},
     window:{KidscadeStorage:{getRaw:key=>key==='avatarV4'?'010000000':null},
-      KidscadeAvatarV4:{init:async()=>{},frame:code=>'frame-'+code}}};
+      KidscadeAvatarV4:{init:async()=>{},decode:code=>code,motionPose:()=>({}),render:(ctx,code,pose)=>{last={code,pose};}}}};
   vm.runInNewContext(readFileSync('app/platform/season-shop.js','utf8').replaceAll('export async','async'),context);
   for(const id of ['cape','crown','orbit']){
-    await context.portrait(host,id);
-    assert.match(host.children[0].innerHTML,/<svg/);
-    assert.equal(host.children[0].children[0].src,'frame-010000000');
+    await context.portrait(host,id,2);
+    assert.equal(last.code,'010000000');
+    assert.equal(last.pose.seasonGear.id,id);
+    assert.equal(last.pose.seasonGear.theme,2);
+  }
+});
+
+test('wardrobe clears decorations at expiry and on account change without polling',async()=>{
+  for(const reason of ['expiry','switch']){
+    let now=1000,callback,change,requests=0;
+    const parent={KidscadeAccount:{account:{loginId:'A',role:'student'}},document:{
+      addEventListener:(type,fn)=>{change=fn;}
+    }};
+    const window={parent,addEventListener(){}};
+    vm.runInNewContext(readFileSync('app/features/avatar/season-gear.js','utf8'),{
+      window,document:{getElementById:()=>null,dispatchEvent(){}},CustomEvent:class{},
+      setTimeout:fn=>{callback=fn;},clearTimeout(){},Date:{now:()=>now},
+      fetch:async()=>{requests++;return {ok:true,json:async()=>({ok:true,now,items:[
+        {id:'cape',theme:1,worn:true,expires:2000}
+      ]})};}
+    });
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(window.KidscadeSeasonGear.id,'cape');
+    if(reason==='expiry'){now=2000;callback();}
+    else{parent.KidscadeAccount.account=null;change();}
+    assert.equal(window.KidscadeSeasonGear,null);
+    assert.equal(requests,1);
   }
 });

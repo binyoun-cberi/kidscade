@@ -210,7 +210,7 @@ test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:900
   try {
     const file=path.join(tmp,'avatar-v4.html');
     // A file: canvas needs an embedded image to stay origin-clean.
-    fs.writeFileSync(file,html.replace('<script src="'+runtimePath+'?v=1"></script>',()=>'<script>'+runtimeSource+'</script>').replace("src.src='"+sprite+"'","src.src='data:image/png;base64,"+png.toString('base64')+"'")
+    fs.writeFileSync(file,html.replace('<script src="'+runtimePath+'?v=2"></script>',()=>'<script>'+runtimeSource+'</script>').replace("src.src='"+sprite+"'","src.src='data:image/png;base64,"+png.toString('base64')+"'")
       + '<script>addEventListener("load",'+check.toString()+')</script>');
     for (const size of ['1024,720','600,960']) {
       const result=spawnSync(chrome,['--headless=new','--no-first-run','--disable-gpu',

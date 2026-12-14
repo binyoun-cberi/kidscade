@@ -61,7 +61,7 @@ export async function openSkills(account){
           import('./season-shop.js').then(mod=>{
             if(!host.isConnected)return;
             if(index===3)return mod.openShop(host,headers,data);
-            if(data.outfit&&(!data.outfit.expires||data.outfit.expires>Date.now()))mod.portrait(host,data.outfit.item);
+            if(data.outfit&&(!data.outfit.expires||data.outfit.expires>Date.now()))mod.portrait(host,data.outfit.item,data.outfit.theme);
           }).catch(()=>{host.textContent='장식을 불러오지 못했어요.';});
           if(index===3){status.textContent='시즌 상점';return;}
         }
@@ -71,6 +71,30 @@ export async function openSkills(account){
         help.textContent='다섯 분야의 최고 실력 점수를 평균해요. 스포츠는 두 게임 중 높은 점수만 써요. ✓는 반영할 기록이에요.';
         if(view.id)help.textContent='시즌마다 실버에 도달하면 첫 100 SP를 받아요. 이후 승급 보상은 한 번씩만 계산해요. 표시된 SP는 사용 전 누적액이에요.';
         body.append(help);
+        if(index===2){
+          const hall=document.createElement('button');
+          hall.textContent='교실전쟁 3D · 우리 반 명예의 전당';
+          hall.style.cssText='border:0;padding:12px;border-radius:12px;background:#2359aa;color:white';
+          body.append(hall);
+          hall.onclick=async()=>{
+            hall.disabled=true;
+            try{
+              const res=await fetch('/api/account/game-records/hall',{headers,cache:'no-store'});
+              const result=await res.json();
+              if(!res.ok||result.season!==view.id)throw Error();
+              const board=document.createElement('section');
+              board.textContent=result.top.length?'교실전쟁 3D · 우리 반 명예의 전당':'공개된 지난 시즌 기록이 없어요.';
+              let rank=0;
+              result.top.forEach((row,i)=>{
+                if(!i||row.score!==result.top[i-1].score)rank=i+1;
+                const entry=document.createElement('div');
+                entry.textContent=rank+'위 · '+row.nickname+' · '+row.score+'점';
+                board.append(entry);
+              });
+              hall.replaceWith(board);
+            }catch{hall.textContent='다시 불러오기';hall.disabled=false;}
+          };
+        }
         for(const r of view.records){
           const card=document.createElement('article');
           card.style.cssText='background:white;border-radius:14px;padding:12px;margin:9px 0';
