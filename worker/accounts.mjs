@@ -283,6 +283,16 @@ export function sanitizeStudentSyncState(input, storedState) {
   return state;
 }
 
+// Separate HMAC domain from PINs and QR codes. The deployment secret stays in the Worker.
+export async function draftKeyForStudent(id, pepper) {
+  if (!id || !pepper) throw Error('missing-recovery-identity');
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw',enc.encode(pepper),
+    {name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const bytes = await crypto.subtle.sign('HMAC',key,enc.encode('kidscade/recovery/v2/'+id));
+  return bytesToBase64(new Uint8Array(bytes));
+}
+
 function accountPayload(row) {
   let state = {};
   try { state = row?.state_json ? JSON.parse(row.state_json) : {}; } catch (_) {}
@@ -400,7 +410,7 @@ async function login(request, env) {
   `).bind(createdAt, createdAt, encryptedPin.ciphertext, encryptedPin.iv, row.id).run();
 
   row.last_login_at = createdAt;
-  return json({ ok: true, ...accountPayload(row) }, 200, { 'set-cookie': makeSessionCookie(token) });
+  return json({ ok: true, ...accountPayload(row), recoveryKey:await draftKeyForStudent(row.id,env.KIDSCADE_ACCOUNT_PEPPER) }, 200, { 'set-cookie': makeSessionCookie(token) });
 }
 
 async function qrLogin(request, env) {
@@ -443,7 +453,7 @@ async function qrLogin(request, env) {
   `).bind(createdAt, createdAt, row.id).run();
 
   row.last_login_at = createdAt;
-  return json({ ok: true, ...accountPayload(row) }, 200, { 'set-cookie': makeSessionCookie(sessionToken) });
+  return json({ ok: true, ...accountPayload(row), recoveryKey:await draftKeyForStudent(row.id,env.KIDSCADE_ACCOUNT_PEPPER) }, 200, { 'set-cookie': makeSessionCookie(sessionToken) });
 }
 
 async function logout(request, env) {
@@ -462,7 +472,7 @@ async function me(request, env) {
   // Refreshing the cookie itself is cheap and keeps active iPads signed in.
   // The database expiry is only extended inside the refresh window above.
   return json(
-    { ok: true, ...accountPayload(auth.row) },
+    { ok: true, ...accountPayload(auth.row), recoveryKey:await draftKeyForStudent(auth.row.student_id,env.KIDSCADE_ACCOUNT_PEPPER) },
     200,
     { 'set-cookie': makeSessionCookie(auth.token) }
   );

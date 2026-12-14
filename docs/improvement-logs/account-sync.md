@@ -21,3 +21,13 @@ main d757a5d, 작업 브랜치 fix/student-revision-guard, [초안 PR #810](http
 4. npm run build, npm run health:strict, git diff --check 통과. node --test tests/{student-recovery,student-revision,accounts,earned-wardrobe,account-ui-observer,game-records,chibi-account,class-teacher-accounts,avatar-wardrobe,ui-information-architecture,ci-scope}.test.* 74건 통과. CI 목록에 회귀 테스트 두 파일 등록. 전체 CI 미실행.
 
 탭 종료 후 영속 복구, 같은 게임의 이벤트 중복 제거, 수동 충돌 해결 UI, 모든 게임 키의 소유자 분리와 게스트 이관은 미완료. 상충 상태에서 최신 기록 불러오기를 확인하면 로컬 초안이 삭제된다. 다음 작업은 계정별 영속 복구와 거래·플레이 이벤트 검증이다. 실제 태블릿, 원격 D1 및 구버전 전환 미검증. 병합·배포 안 함.
+
+## 2026-12-14 · 탭 종료 후 복구
+
+main d757a5d, fix/student-revision-guard의 76ff030 후속, [PR #810](https://github.com/binyoun-cberi/kidscade/pull/810).
+
+1. 기존 탭 한정 임시 저장에 학생별 AES-GCM 복구본을 추가했다. 학생 로그인·QR·세션 조회에서 내부 ID별 HMAC 파생값을 제공한다. 서버 비밀값을 보내지 않으며 별도 D1 쿼리나 신규 API를 쓰지 않는다. 키 자체는 브라우저 저장소에 기록하지 않는다. 암호화 완료까지 탭 내 임시본을 사용하고 다른 탭의 미확인 변경을 지우지 않도록 슬롯을 구분한다.
+2. Chromium에서 계정 전환 및 복구 뒤 변경 없는 재접속이 예상 5회 대신 총 6회 쓰기를 유발했다. 서버와 같은 내용이면 재전송 없이 정리하도록 수정했다. 손상 검사에서 모의 페이지의 한국어 경고문이 깨져 UTF-8을 명시했다.
+3. npm run build, npm run health:strict, git diff --check 및 앞 절과 같은 node --test 선택 검사 75건 통과. CHROMIUM_PATH=/tmp/kc-chrome node scripts/check-student-recovery.cjs 및 dist에서 같은 명령(스크립트 경로 ../scripts/) 통과. 가상 API, Chromium 143, 실제 저장 및 계정 모듈로 A의 실패 저장 → 탭 닫기 → B 전환 → A 재인증 복구 → 재방문 → 손상 거부를 확인했다. 총 성공 쓰기 5회. 전체 CI·실제 운영 인증·실기기 미검증.
+
+브라우저 강제 종료로 암호화가 끝나지 않았거나 기기 저장 공간이 부족하면 복구를 보장하지 않는다. 기존 일반 로컬 프로필과 게임 키 전체의 암호화는 포함하지 않는다. 같은 출처의 실행 코드와 로그인 세션을 신뢰하므로 XSS 방어를 대체하지 않는다. 인증 비밀값 변경 시 기존 복구본을 열 수 없다. 키 교체·보관 기한·학급 이전 및 같은 게임의 누적 이벤트 중복 제거가 다음 검토 대상이다. 초안 유지, 병합·배포·운영 DB 변경 없음.

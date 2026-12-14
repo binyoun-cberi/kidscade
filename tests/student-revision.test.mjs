@@ -48,3 +48,17 @@ test('two simultaneous saves have only one winner',async()=>{
   assert.deepEqual(replies.map(r=>r.status).sort(),[200,409]);
   assert.equal(row.state_revision,1);
 });
+
+test('offline recovery material is stable per student, separate from PIN hashes and absent from sync',async()=>{
+  const {draftKeyForStudent,hashPin}=await import('../worker/accounts.mjs');
+  const a=await draftKeyForStudent('first','fixture');
+  assert.equal(Buffer.from(a,'base64').length,32);
+  assert.equal(a,await draftKeyForStudent('first','fixture'));
+  assert.notEqual(a,await draftKeyForStudent('second','fixture'));
+  assert.notEqual(a,await draftKeyForStudent('first','another-fixture'));
+  assert.notEqual(Buffer.from(a,'base64').toString('hex'),await hashPin('first','123456','fixture'));
+  await assert.rejects(draftKeyForStudent('', 'fixture'));
+  const response=await fixture().send(0,1);
+  assert.equal(response.headers.get('cache-control'),'no-store');
+  assert.equal(Object.hasOwn(await response.json(),'recoveryKey'),false);
+});
