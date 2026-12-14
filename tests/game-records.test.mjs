@@ -51,7 +51,7 @@ test('game record migration and game integrations are included in the Cloudflare
   assert.ok(fs.existsSync(path.join(root, 'dist/classroom-war-records-observer.js')));
 
   const builtTiming = fs.readFileSync(path.join(root, 'dist/딱! 타임 LCD.html'), 'utf8');
-  assert.match(builtTiming, /timing-exact10-records\.js\?v=20260916-1/);
+  assert.match(builtTiming, /timing-exact10-records\.js\?v=20261215-1/);
   assert.ok(fs.existsSync(path.join(root, 'dist/timing-exact10-records.js')));
 });
 

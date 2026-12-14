@@ -55,6 +55,7 @@
         window.alert('로그아웃 요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
         return;
       }
+      document.dispatchEvent(new Event('kidscade:session-ended'));
       clearSharedProfileState();
       location.reload();
     } catch (_) {
