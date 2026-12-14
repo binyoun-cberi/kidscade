@@ -807,6 +807,36 @@ function footwear(c,i,scale,flight,p){
   c.restore()
  }
 }
+function seasonalLayer(ctx,gear,front){
+ if(!gear)return;
+ const palettes=[['#e75e8f','#ffc5db','✿'],['#176bb7','#64f4ef','☀'],['#b74423','#ffbd4d','◆'],['#5342ad','#bdefff','❄']];
+ const [base,trim,mark]=palettes[gear.theme-1]||palettes[3];
+ ctx.save();
+ ctx.lineJoin='round';
+ if(!front&&gear.id==='cape'){
+  ctx.beginPath();ctx.moveTo(-92,-16);
+  ctx.quadraticCurveTo(-160,100,-273,334);
+  ctx.lineTo(-185,312);ctx.lineTo(-151,357);ctx.lineTo(0,316);ctx.lineTo(151,357);ctx.lineTo(185,312);
+  ctx.lineTo(273,334);ctx.quadraticCurveTo(160,100,92,-16);ctx.closePath();
+  ctx.fillStyle=base;ctx.fill();ctx.strokeStyle=trim;ctx.lineWidth=14;ctx.stroke();
+  ctx.fillStyle=trim;ctx.textAlign='center';ctx.font='bold 56px sans-serif';
+  for(const sign of [-1,1])ctx.fillText(mark,sign*180,285);
+ }
+ if(front&&gear.id==='crown'){
+  ctx.translate(0,-478);ctx.beginPath();ctx.moveTo(-105,0);ctx.lineTo(-126,-91);
+  ctx.lineTo(-51,-49);ctx.lineTo(0,-118);ctx.lineTo(51,-49);ctx.lineTo(126,-91);
+  ctx.lineTo(105,0);ctx.closePath();ctx.fillStyle='#ffcb45';ctx.fill();
+  ctx.lineWidth=12;ctx.strokeStyle='#974620';ctx.stroke();
+  ctx.fillStyle='#ba2258';ctx.beginPath();ctx.arc(0,-42,20,0,Math.PI*2);ctx.fill();
+ }
+ if(front&&gear.id==='orbit'){
+  ctx.fillStyle=trim;ctx.strokeStyle=base;ctx.lineWidth=8;ctx.textAlign='center';ctx.font='bold 76px sans-serif';
+  for(const [x,y] of [[-267,-220],[254,-350],[278,55],[-224,163]]){
+   ctx.strokeText('✦',x,y);ctx.fillText('✦',x,y);
+  }
+ }
+ ctx.restore();
+}
 function render(ctx,state,p,shadow=true){
  const [h,f,m,b,l,s]=state;p={...p,glove:state[9]};
  ctx.clearRect(0,0,688,1080);ctx.save();ctx.translate(344,1056);
@@ -825,7 +855,7 @@ function render(ctx,state,p,shadow=true){
   if(p.mirrorHead)ctx.scale(-1,1);
   if(back)styleHair(ctx,h,true);else{portrait(ctx,h,f,m,p.blink,p.wink,state[6]);facewear(ctx,state[7]);fittedHat(ctx,state[6],h)}ctx.restore()
  }
- ctx.save();ctx.translate(lean,neck);wings(ctx,state[8]);ctx.restore();
+ ctx.save();ctx.translate(lean,neck);seasonalLayer(ctx,p.seasonGear,false);wings(ctx,state[8]);ctx.restore();
  drawHead(true);
  ctx.save();ctx.translate(0,-54);ctx.transform(1,0,lean/(neck+54),1,0,0);ctx.translate(0,54);
  ctx.translate(0,neck-37);ctx.scale(1,(-neck-17)/430);
@@ -833,6 +863,7 @@ function render(ctx,state,p,shadow=true){
  const bodyMatrix=ctx.getTransform();ctx.restore();
  s>=16?footwear(ctx,s,(-neck-17)/430,p.lift/110,p):dyed(ctx,s,k=>footwear(ctx,k,(-neck-17)/430,p.lift/110,p));
  drawHead(false);
+ if(p.seasonGear){ctx.save();ctx.translate(lean,neck);seasonalLayer(ctx,p.seasonGear,true);ctx.restore()}
  if(p.raise||p.reach){ctx.setTransform(bodyMatrix);shirt(ctx,b,p,true)}
  ctx.restore()
 }

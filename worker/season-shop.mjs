@@ -10,6 +10,11 @@ const reply=(body,status=200)=>Response.json(body,{status,headers:{'cache-contro
 export async function shop(request,db,student,now=Date.now()){
   const season=seasonAt(now);
   const {id}=season;
+  if(request.method==='GET'&&request.headers.get('x-kidscade-outfit')==='1'){
+    const worn=await wornItem(db,student);
+    const product=catalog.find(p=>p.id===worn?.item);
+    return reply({ok:true,now,items:product?[{...product,theme:worn.theme,expires:worn.expires,worn:true}]:[]});
+  }
   let input,item;
   if(request.method==='POST'){
     if(request.headers.get('origin')!==new URL(request.url).origin||
@@ -50,7 +55,8 @@ export async function shop(request,db,student,now=Date.now()){
   const items=catalog.map(product=>{
     const owned=results.find(r=>r.item===product.id&&(r.expires===null||r.expires>now));
     const used=results.some(r=>r.item===product.id&&r.season===id);
-    return {...product,owned:!!owned,worn:owned?.worn===product.id,expires:owned?.expires??null,
+    const theme=Number((owned?.season||id).split('-')[1]);
+    return {...product,theme,owned:!!owned,worn:owned?.worn===product.id,expires:owned?.expires??null,
       used,available:!used&&!owned&&earned-spent>=product.price&&(product.id!=='crown'||earned>=1000)};
   });
   const changed=items.find(r=>r.id===item?.id);
@@ -59,7 +65,7 @@ export async function shop(request,db,student,now=Date.now()){
 }
 
 export async function wornItem(db,student){
-  return db.prepare(`SELECT o.item,o.expires FROM season_outfit s JOIN season_orders o
+  return db.prepare(`SELECT o.item,o.expires,CAST(substr(o.season,-1) AS INTEGER) AS theme FROM season_outfit s JOIN season_orders o
     ON s.student_id=o.student_id AND s.item=o.item AND s.bought=o.bought
     WHERE s.student_id=? AND (o.expires IS NULL OR o.expires>?)`).bind(student,Date.now()).first();
 }

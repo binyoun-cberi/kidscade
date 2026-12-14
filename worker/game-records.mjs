@@ -258,6 +258,16 @@ async function submitRecord(request, env) {
       ON CONFLICT(student_id,season,game_id,mode) DO UPDATE SET value=excluded.value
       WHERE excluded.value>season_bests.value
     `).bind(auth.row.student_id,season.id,gameId,mode,submittedValue)];
+    if(gameId===CLASSROOM_WAR_GAME_ID){
+      // Store the class at play time. Moving class must never move leaderboard points.
+      writes.push(env.DB.prepare(`
+        INSERT INTO season_class_scores(class_id,season,student_id,score)
+        SELECT class_id,?,id,? FROM student_accounts WHERE id=? AND class_id=? AND disabled=0
+        AND NOT EXISTS(SELECT 1 FROM hidden_class_rankings WHERE class_id=?)
+        ON CONFLICT(class_id,season,student_id) DO UPDATE SET score=excluded.score
+        WHERE excluded.score>season_class_scores.score
+      `).bind(season.id,submittedValue,auth.row.student_id,auth.row.class_id,auth.row.class_id));
+    }
     if (improved) {
       writes.push(env.DB.prepare(`
         INSERT INTO game_records (
@@ -386,6 +396,21 @@ function methodNotAllowed(allow) {
   return json({ ok: false, error: 'method_not_allowed' }, 405, { allow });
 }
 
+async function hall(request,env){
+  const auth=await requireStudent(request,env);
+  if(auth.response)return auth.response;
+  if(request.headers.get('x-kidscade-login')!==auth.row.login_id)return json({ok:false},409);
+  const previous=seasonAt(seasonAt(Date.now()).start-1);
+  const {results}=await env.DB.prepare(`
+    SELECT a.nickname,r.score FROM season_class_scores r
+    JOIN student_accounts a ON a.id=r.student_id AND a.class_id=r.class_id
+    WHERE r.class_id=? AND r.season=? AND a.disabled=0
+    AND NOT EXISTS(SELECT 1 FROM hidden_class_rankings h WHERE h.class_id=r.class_id)
+    ORDER BY r.score DESC,a.nickname,r.student_id LIMIT 10
+  `).bind(auth.row.class_id,previous.id).all();
+  return json({ok:true,season:previous.id,top:results.map(({nickname,score})=>({nickname,score}))});
+}
+
 async function summary(request,env){
   const auth=await requireStudent(request,env);
   if(auth.response)return auth.response;
@@ -437,6 +462,7 @@ export async function handleGameRecordRequest(request, env) {
       if(request.headers.get('x-kidscade-login')!==auth.row.login_id)return json({ok:false},409);
       return await shop(request,env.DB,auth.row.student_id);
     }
+    if(path==='/api/account/game-records/hall')return request.method==='GET'?await hall(request,env):methodNotAllowed('GET');
     if(path==='/api/account/game-records/summary')return request.method==='GET'?await summary(request,env):methodNotAllowed('GET');
     if(path==='/api/account/game-records/competition')return await competition(request,env);
     if (path !== '/api/account/game-records/submit' && path !== '/api/account/game-records/ranking') return null;

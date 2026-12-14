@@ -94,7 +94,9 @@ class VolleyAvatarActor{
    const tile=document.createElement('canvas');
    tile.width=172;tile.height=270;
    const c=tile.getContext('2d');c.scale(.25,.25);
-   kit.render(c,this.parts,courtPose(name,step),false);
+   const pose=courtPose(name,step);
+   if(!this.side)pose.seasonGear=window.KidscadeSeasonGear;
+   kit.render(c,this.parts,pose,false);
    if(this.frames.size>=48)this.frames.delete(this.frames.keys().next().value);
    this.frames.set(key,tile);
    return tile;
@@ -124,6 +126,7 @@ function refreshTeams(){
 document.addEventListener('kidscade:storage-changed',event=>{
  if(kit&&event.detail?.key===kit.CODE_KEY)refreshTeams();
 });
+document.addEventListener('kidscade:season-gear',()=>{volleyAvatars[0].frames.clear();renderDirty=true;});
 if(kit)kit.init().then(refreshTeams).catch(()=>{renderDirty=true});
 let serveArmed=false,serveCharging=false,serveCharge=0,cpuServeTarget=.55;
 

@@ -19,3 +19,10 @@
 1. 기존 Worker 기록 API에 등급 환산을 연결하고 빌드 및 SQLite 등 16건 통과.
 2. 계정 전환, 보스 시간, 원주율 UI 검증 보완 후 17건 통과. 최종 빌드 후 node --test tests/{game-records.test.mjs,source-owned-integrations.test.cjs,game-outcome-profiles.test.cjs,accounts.test.mjs,game-launcher.test.cjs} 총 40건 통과. health:strict, deployment-audit --strict, storage-audit --strict, architecture-ratchet 통과.
 3. 로컬 SQLite와 VM 모의 검사로 실제 플레이와 기기 간 확인은 미실시. 다음은 태블릿 화면, 실제 점수 분포와 난이도 검수. 입력 일관성 검사는 자동 입력을 배제하지 못하므로 보상과 시즌 연결은 보류한다.
+
+### 2026-12-15 · 11차 [PR #821](https://github.com/binyoun-cberi/kidscade/pull/821)
+
+- 새싹 옷장과 씨앗 배구 1P의 V4 장식은 구입 시즌을 유지하고 계정 전환 및 만료 때 해제한다. 프로필의 별도 SVG는 미리보기 불일치를 피하려고 공통 V4 렌더러로 교체했다. 시작 시 착용 정보만 요청한다.
+- 교실전쟁 3D의 지난 시즌 학급 명예의 전당은 0024 이후 기록부터 적용한다. 순위 비공개 설정과 현재 소속을 검사한다. 상위 10명 닉네임·점수만 공개한다.
+- 첫 빌드는 출력 경로 중복 사용으로 실패했다. 단독 재빌드와 최종 npm run build, 배포·저장 strict, 구조 검사 통과. 단독 Node 검사 66건 중 65건 통과, V4 브라우저 1건은 google-chrome ENOENT로 실행 실패. 모의 시계·VM·SQLite로 만료, 계정 전환, 학급 이동과 순위 차단 확인. 기존 계정 변경 조합은 브라우저 파일 제외 107건 통과.
+- 실제 태블릿과 배구 동작 중 장식 겹침, 좁은 옷장 화면 검수 필요. 원격 D1·병합·배포 없음.

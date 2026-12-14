@@ -106,7 +106,7 @@ test('server checks full capped challenge against actual game digits',()=>{
 test('SQLite: isolated personal best, replay, forged results, class skill and privacy',async t=>{
   const db=new DatabaseSync(':memory:');
   t.after(()=>db.close());
-  for(const name of ['0002_student_accounts','0004_game_records','0012_class_teacher_accounts','0013_teacher_main_profile','0021_class_ranking','0022_season_bests'])db.exec(fs.readFileSync('migrations/'+name+'.sql','utf8'));
+  for(const name of ['0002_student_accounts','0004_game_records','0012_class_teacher_accounts','0013_teacher_main_profile','0021_class_ranking','0022_season_bests','0024_season_class_scores'])db.exec(fs.readFileSync('migrations/'+name+'.sql','utf8'));
   db.exec("INSERT INTO kidscade_classes VALUES('c','C','class','2026')");
   for(const id of ['a','b']){
     db.prepare("INSERT INTO student_accounts(id,login_id,class_id,pin_hash,created_at,updated_at) VALUES(?,?,'c','x','2026','2026')").run(id,id);
@@ -193,6 +193,15 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   assert.equal((await set(true)).status,200);
   assert.deepEqual(await call('b',war),board);
   t.mock.timers.enable({apis:['Date'],now:current.end});
+  const hall=async()=> (await handleGameRecordRequest(new Request(endpoint+'hall',{headers:{
+    cookie:'kc_session='+'b'.repeat(64),'x-kidscade-login':'b'}}),env)).json();
+  assert.deepEqual((await hall()).top,[{nickname:'새싹 게이머',score:saved.best}]);
+  await set(false);
+  assert.deepEqual((await hall()).top,[]);
+  await set(true);
+  db.exec("INSERT INTO kidscade_classes VALUES('d','D','other','2026'); UPDATE student_accounts SET class_id='d' WHERE id='a'");
+  assert.deepEqual((await hall()).top,[]);
+  db.exec("UPDATE student_accounts SET class_id='c' WHERE id='a'");
   const fresh=await (await summary('a')).json();
   assert.equal(fresh.seasons[0].earned,0);
   assert.deepEqual(fresh.seasons[1],current);
