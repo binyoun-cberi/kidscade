@@ -216,6 +216,7 @@ async function submitRecord(request, env) {
   const nowDate = new Date();
   const now = nowDate.toISOString();
 
+  let counted=true;
   if (definition.strategy === 'sum') {
     const previousUpdatedAt = existing?.updated_at ? new Date(existing.updated_at).getTime() : 0;
     if (previousUpdatedAt && Number.isFinite(previousUpdatedAt) && nowDate.getTime() - previousUpdatedAt < Number(definition.cooldownMs || 0)) {
@@ -231,7 +232,7 @@ async function submitRecord(request, env) {
       });
     }
 
-    await env.DB.prepare(`
+    const addition=await env.DB.prepare(`
       INSERT INTO game_records (
         student_id, game_id, metric, mode, value, details_json, achieved_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -240,6 +241,7 @@ async function submitRecord(request, env) {
         details_json = excluded.details_json,
         achieved_at = excluded.achieved_at,
         updated_at = excluded.updated_at
+      WHERE game_records.updated_at <= ?
     `).bind(
       auth.row.student_id,
       gameId,
@@ -248,8 +250,10 @@ async function submitRecord(request, env) {
       submittedValue,
       JSON.stringify(details),
       now,
-      now
+      now,
+      new Date(nowDate.getTime()-definition.cooldownMs).toISOString()
     ).run();
+    counted=addition.meta?.changes!==0;
   } else {
     const improved = previousBest === null || submittedValue > previousBest;
     const season=seasonAt(nowDate.getTime());
@@ -290,7 +294,15 @@ async function submitRecord(request, env) {
         now
       ));
     }
-    await env.DB.batch(writes);
+    try{
+      await env.DB.batch(writes);
+    }catch(error){
+      // The pre-season classroom game must still save if code arrives before D1 migrations.
+      // Never retry a currency/accumulation operation or mask a real write failure.
+      if(gameId!==CLASSROOM_WAR_GAME_ID ||
+        !/no such table: (?:main\.)?(?:season_bests|season_class_scores|hidden_class_rankings)\b/i.test(String(error?.message)))throw error;
+      if(improved)await writes.at(-1).run();
+    }
   }
 
   if(definition.pilot){
@@ -304,11 +316,12 @@ async function submitRecord(request, env) {
   `).bind(auth.row.student_id, gameId, metric, mode).first();
 
   const savedValue = Math.max(0, Number(saved?.value || submittedValue));
-  const improved = definition.strategy === 'sum' || (savedValue===submittedValue && (previousBest===null || submittedValue>previousBest));
+  const improved = (definition.strategy === 'sum' && counted) || (savedValue===submittedValue && (previousBest===null || submittedValue>previousBest));
   return json({
     ok: true,
-    accepted: true,
-    improved,
+    accepted: counted,
+    duplicate: !counted,
+    improved: counted && improved,
     previousBest,
     seasonEnd:seasonAt(nowDate.getTime()).end,
     best: savedValue,
@@ -334,6 +347,8 @@ async function getRanking(request, env) {
   const gameId = String(url.searchParams.get('gameId') || '').trim();
   const metric = String(url.searchParams.get('metric') || '').trim();
   const mode = String(url.searchParams.get('mode') || 'default').trim();
+  const expected=request.headers.get('x-kidscade-login');
+  if(expected!==null&&expected!==auth.row.login_id)return json({ok:false,error:'account_changed'},409);
   const definition=definitionFor(gameId,metric,mode);
   if (!definition) {
     return json({ ok: false, error: 'unsupported_game_record' }, 400);
@@ -435,7 +450,12 @@ async function summary(request,env){
 }
 
 async function hidden(db,id){
-  return !!await db.prepare('SELECT 1 FROM hidden_class_rankings WHERE class_id=?').bind(id).first();
+  try{
+    return !!await db.prepare('SELECT 1 FROM hidden_class_rankings WHERE class_id=?').bind(id).first();
+  }catch(error){
+    if(/no such table: (?:main\.)?hidden_class_rankings\b/i.test(String(error?.message)))return true;
+    throw error;
+  }
 }
 
 async function competition(request,env){

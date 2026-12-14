@@ -15,7 +15,7 @@ test('game-specific integrations live in source files instead of deployment muta
 
   assert.match(classroom, /classroom-war-records\.js\?v=20261214-1/);
   assert.match(classroom, /classroom-war-records-observer\.js\?v=20260916-1/);
-  assert.match(timing, /timing-exact10-records\.js\?v=20260916-1/);
+  assert.match(timing, /timing-exact10-records\.js\?v=20261215-1/);
   assert.match(rhythm, /rhythm-dash-v11\.js\?v=20260916-1/);
   assert.equal((patience.match(/patience-tower-rework\.js/g) || []).length, 1);
   assert.equal((patience.match(/patience-tower-duel-entry\.js/g) || []).length, 1);
