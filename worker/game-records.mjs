@@ -1,3 +1,4 @@
+import {shop,wornItem} from './season-shop.mjs';
 import {seasonAt,seasonProfile} from './seasons.mjs';
 import {authorizeTeacherAccess} from './teacher-auth.mjs';
 import {overallSkills,skillFor,piDetails,pilotDefinition} from './skill-ranks.mjs';
@@ -404,7 +405,8 @@ async function summary(request,env){
     SELECT season,game_id,SUM(value) AS best FROM season_bests
     WHERE student_id=? AND season IN (?,?) GROUP BY season,game_id
   `).bind(auth.row.student_id,current.id,previous.id).all();
-  return json({ok:true,...overallSkills(results),seasons:[current,previous].map(s=>seasonProfile(s,history.results))});
+  const outfit=env.KIDSCADE_SEASON_SHOP==='1'?await wornItem(env.DB,auth.row.student_id):null;
+  return json({ok:true,outfit,shop:env.KIDSCADE_SEASON_SHOP==='1',...overallSkills(results),seasons:[current,previous].map(s=>seasonProfile(s,history.results))});
 }
 
 async function hidden(db,id){
@@ -428,6 +430,13 @@ async function competition(request,env){
 export async function handleGameRecordRequest(request, env) {
   const path = new URL(request.url).pathname;
   try {
+    if(path==='/api/account/game-records/shop'){
+      if(env.KIDSCADE_SEASON_SHOP!=='1')return json({ok:false},404);
+      const auth=await requireStudent(request,env);
+      if(auth.response)return auth.response;
+      if(request.headers.get('x-kidscade-login')!==auth.row.login_id)return json({ok:false},409);
+      return await shop(request,env.DB,auth.row.student_id);
+    }
     if(path==='/api/account/game-records/summary')return request.method==='GET'?await summary(request,env):methodNotAllowed('GET');
     if(path==='/api/account/game-records/competition')return await competition(request,env);
     if (path !== '/api/account/game-records/submit' && path !== '/api/account/game-records/ranking') return null;

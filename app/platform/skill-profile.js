@@ -37,7 +37,9 @@ export async function openSkills(account){
         return;
       }
       const tabs=document.createElement('div');
-      const buttons=['이번 시즌','역대 기록','지난 시즌'].map((name,i)=>{
+      const labels=['이번 시즌','역대 기록','지난 시즌'];
+      if(data.shop)labels.push('SP 상점');
+      const buttons=labels.map((name,i)=>{
         const button=document.createElement('button');
         button.textContent=name;
         button.style.cssText='border:0;border-radius:10px;padding:10px 8px;margin:2px;font-weight:bold';
@@ -53,11 +55,21 @@ export async function openSkills(account){
           b.style.color=i===index?'white':'#173459';
           b.setAttribute('aria-pressed',String(i===index));
         });
+        if(index===3||data.outfit){
+          const host=document.createElement('div');
+          body.append(host);
+          import('./season-shop.js').then(mod=>{
+            if(!host.isConnected)return;
+            if(index===3)return mod.openShop(host,headers,data);
+            if(data.outfit&&(!data.outfit.expires||data.outfit.expires>Date.now()))mod.portrait(host,data.outfit.item);
+          }).catch(()=>{host.textContent='장식을 불러오지 못했어요.';});
+          if(index===3){status.textContent='시즌 상점';return;}
+        }
         status.textContent='종합 '+view.tier+(view.score===null?' · '+view.areas+'/5개 분야 참여':' · '+view.score+'/1,000점');
         if(view.id)status.textContent=view.title+' · '+view.earned+' SP · '+status.textContent;
         const help=document.createElement('p');
         help.textContent='다섯 분야의 최고 실력 점수를 평균해요. 스포츠는 두 게임 중 높은 점수만 써요. ✓는 반영할 기록이에요.';
-        if(view.id)help.textContent='시즌마다 실버에 도달하면 첫 100 SP를 받아요. 이후 승급 보상은 한 번씩만 계산해요. 현재는 적립 내역만 볼 수 있어요.';
+        if(view.id)help.textContent='시즌마다 실버에 도달하면 첫 100 SP를 받아요. 이후 승급 보상은 한 번씩만 계산해요. 표시된 SP는 사용 전 누적액이에요.';
         body.append(help);
         for(const r of view.records){
           const card=document.createElement('article');
