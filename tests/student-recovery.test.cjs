@@ -130,6 +130,33 @@ test('one game changed on both devices keeps the draft and blocks a blind replay
   assert.equal([...h.sessionStorage.map.keys()].some(k=>k.startsWith('kc_pending')),true);
 });
 
+test('client restores dated goals and partial progress across isolated student stores',async()=>{
+  function device(){
+    const window={KidscadeCatalog:require('../data/games.json')};
+    const context=vm.createContext({window,document:{readyState:'loading',addEventListener(){},
+      dispatchEvent(){}},CustomEvent:class {},crypto:require('node:crypto'),
+      localStorage:storage(),sessionStorage:storage(),clearTimeout(){},setTimeout(){}});
+    for(const path of ['achievement-state.js','app/features/achievements/game-outcome-profiles.js',
+      'app/features/avatar/avatar-achievement-rewards.js','achievement-catalog.js'])
+      vm.runInContext(require('node:fs').readFileSync(path,'utf8'),context);
+    window.KidscadeAchievementCatalog.register();
+    vm.runInContext(source.replace('window.hooks = {','window.hooks = {restoreWardrobe,'),context);
+    return {...window.hooks,api:window.KidscadeAchievements};
+  }
+  const a=device(),b=device();
+  await a.start(student,{});
+  await b.start(student,{});
+  const id='kidscade.explorer_5', earned='kidscade.first_result';
+  a.api.saveAchievementState({unlocked:{[earned]:{unlockedAt:1700000000000}},progress:{[id]:3}});
+  b.api.saveAchievementState({unlocked:{[earned]:{unlockedAt:1710000000000}},progress:{[id]:2}});
+  const merged=b.mergeStudentState({},b.collectState(),a.collectState());
+  b.restoreWardrobe({state:merged});
+  assert.equal(b.api.loadAchievementState().unlocked[earned].unlockedAt,1700000000000);
+  assert.equal(b.api.loadAchievementState().progress[id],3);
+  await b.start({...student,loginId:'B'},{});
+  assert.equal(b.api.loadAchievementState().progress[id],undefined);
+});
+
 test('conflict replay merges two equal-duration plays through the real history module',()=>{
   const profile=require('../profile-history.js');
   const window={KidscadeProfileHistory:profile};

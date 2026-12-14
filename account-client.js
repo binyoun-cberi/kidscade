@@ -112,12 +112,14 @@
     if (!local || !remote || !Object.hasOwn(remote,'seeds')) return false;
     return ['profile','seeds','sproutPower','inventory','equipped','avatarV4','playHistory']
       .every(field=>same(local[field],remote[field])) &&
+      !hasNewGoals(local.goals,remote.goals) &&
       (local.wardrobeGoals || []).every(id=>remote.wardrobeGoals?.includes(id));
   }
 
   function mergeStudentState(base, local, remote) {
     if (!base || !local || !remote) return null;
     const merged = {...remote, wardrobeOwner:local.wardrobeOwner};
+    merged.goals = combineGoals(remote.goals,local.goals);
     merged.wardrobeGoals = [...new Set([...(remote.wardrobeGoals || []),
       ...(local.wardrobeGoals || [])])].sort();
     // Treat a purchase, its balance and inventory as one indivisible change.
@@ -378,22 +380,59 @@
 
   function cleanAvatarV4(code) { return typeof code==='string'&&/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(code)?code:null; }
 
+  function goalHistory() {
+    const api = window.KidscadeAchievements;
+    if (!api?.getDefinitions || account?.role !== 'student') return {};
+    const state = api.loadAchievementState();
+    const goals = {};
+    for (const {id,target} of api.getDefinitions()) {
+      const stamp = state.unlocked[id]?.unlockedAt;
+      const at = Number.isSafeInteger(stamp) && stamp > 0 && stamp <= Date.now()+300000 ? stamp : 0;
+      const progress = Math.min(target || 1,Math.floor(state.progress[id] || 0));
+      if (at || progress) goals[id] = [at,progress];
+    }
+    return goals;
+  }
+
+  function combineGoals(first={},second={}) {
+    const combined = {...first};
+    for (const [id,[at,progress]] of Object.entries(second)) {
+      const [old=0,best=0] = combined[id] || [];
+      combined[id] = [at && old ? Math.min(at,old) : at || old,Math.max(progress,best)];
+    }
+    return combined;
+  }
+
+  function hasNewGoals(local={},remote={}) {
+    return Object.entries(local).some(([id,[at,progress]])=>{
+      const [old=0,best=0] = remote[id] || [];
+      return (at && (!old || at < old)) || progress>best;
+    });
+  }
+
   function wardrobeState(){
     if(account?.role!=='student')return {};
     const unlocked=window.KidscadeAchievements?.loadAchievementState?.().unlocked||{};
     const wardrobeGoals=(window.KidscadeAvatarRewards?.rewards||[])
       .flatMap(r=>r.achievementIds).filter(id=>unlocked[id]?.unlockedAt>0).sort();
-    return {wardrobeOwner:JSON.stringify([account.classCode,account.loginId]),wardrobeGoals};
+    return {goals:goalHistory(),wardrobeOwner:JSON.stringify([account.classCode,account.loginId]),wardrobeGoals};
   }
   function restoreWardrobe(body){
     if(account?.role!=='student')return;
     const ids=body.state?.wardrobeGoals||[];
-    const owner=account.loginId;
+    const owner=identity(account);
     const restore=()=>{
-      if(account?.loginId!==owner||account.role!=='student')return;
+      if(account?.role!=='student'||identity(account)!==owner)return;
       const api=window.KidscadeAchievements;
       if(!api||!window.KidscadeAvatarRewards)return;
       const state=api.loadAchievementState();
+      for (const [id,[at,progress]] of Object.entries(body.state?.goals || {})) {
+        const def = api.getDefinition(id);
+        if (!def?.enabled) continue;
+        if (at && (!state.unlocked[id] || state.unlocked[id].unlockedAt>at))
+          state.unlocked[id] = {unlockedAt:at};
+        if (progress) state.progress[id] = Math.max(state.progress[id] || 0,Math.min(progress,def.target || 1));
+      }
       for(const id of ids)if(api.getDefinition(id)?.enabled&&!state.unlocked[id])state.unlocked[id]={unlockedAt:Date.now()};
       api.saveAchievementState(state);
       const code=cleanAvatarV4(store()?.getRaw?.('avatarV4',null));
@@ -403,7 +442,8 @@
         if(code!==safe)store().setRaw('avatarV4',safe);
       }
       window.KidscadeAchievementGallery?.render?.();
-      if(wardrobeState().wardrobeGoals.some(id=>!ids.includes(id)))scheduleSync();
+      if (wardrobeState().wardrobeGoals.some(id=>!ids.includes(id)) ||
+          hasNewGoals(goalHistory(),body.state?.goals)) scheduleSync();
     };
     if(window.KidscadeAchievements?.getDefinition?.('high_quarantine_17.mastery'))restore();
     else document.addEventListener('kidscade:achievement-catalog-ready',restore,{once:true});
@@ -428,6 +468,7 @@
 
   function hasMeaningfulProgress(state = collectState()) {
     const defaultName = profileApi()?.DEFAULT_NICKNAME || '새싹 게이머';
+    if (Object.keys(state.goals || {}).length) return true;
     if (Number(state.seeds || 0) > 0) return true;
     if (Number(state.sproutPower || 0) > 0) return true;
     if (state.profile?.nickname && state.profile.nickname !== defaultName) return true;
@@ -1081,6 +1122,7 @@
     if (qrToken) loginWithQrToken(qrToken, { automatic:true });
     else checkSession();
     document.addEventListener('kidscade:achievement-unlocked', scheduleSync);
+    document.addEventListener('kidscade:achievements-changed', scheduleSync);
     document.addEventListener('kidscade:profile-history-changed', scheduleSync);
     document.addEventListener('kidscade:storage-changed', scheduleSync);
     window.addEventListener('storage', event => {

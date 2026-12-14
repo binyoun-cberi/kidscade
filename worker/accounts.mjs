@@ -1,3 +1,4 @@
+import {targets} from './student-goals.mjs';
 import {mergeRewards,wearable} from './earned-wardrobe.mjs';
 import { sanitizeChibiAccountAvatar } from '../chibi/account-avatar-policy.mjs';
 import { authorizeGlobalAdmin, authorizeTeacherForClass, ensureTeacherCredential } from './teacher-auth.mjs';
@@ -275,10 +276,28 @@ export function sanitizeSyncState(input) {
 }
 
 // Student Chibi is archival only: never accept a new value from an old client.
+// Sync evidence for personal history only. Never use client timestamps or
+// progress to authorize currency, roles, competitive scores or new purchases.
+export function mergeGoalHistory(stored, incoming, now = Date.now()) {
+  const goals = {...safeObject(stored)};
+  for (const [id,pair] of Object.entries(safeObject(incoming))) {
+    if (!Object.hasOwn(targets,id) || !Array.isArray(pair) || pair.length !== 2) continue;
+    const [at,progress] = pair;
+    if (!Number.isSafeInteger(at) || at<0 || at>now+300000 ||
+        !Number.isSafeInteger(progress) || progress<0) continue;
+    const [previous=0,best=0] = goals[id] || [];
+    const earliest = previous && at ? Math.min(previous,at) : previous || at;
+    const value = Math.max(best,Math.min(progress,targets[id]));
+    if (earliest || value) goals[id] = [earliest,value];
+  }
+  return goals;
+}
+
 export function sanitizeStudentSyncState(input, storedState) {
   const state=sanitizeSyncState({...safeObject(input), chibiAvatar: safeObject(storedState).chibiAvatar});
   if (new TextEncoder().encode(JSON.stringify(input?.playHistory || {})).length > 56*1024)
     throw new Error('state-too-large');
+  state.goals=mergeGoalHistory(storedState?.goals,input?.goals);
   state.wardrobeGoals=mergeRewards(storedState?.wardrobeGoals,input?.wardrobeGoals);
   state.avatarV4=wearable(state.avatarV4,state.wardrobeGoals);
   if(new TextEncoder().encode(JSON.stringify(state)).byteLength>MAX_STATE_BYTES)throw new Error('state-too-large');
