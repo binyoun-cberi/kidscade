@@ -329,6 +329,65 @@
     return modal;
   }
 
+  function showJoin(code=''){
+    if(account || document.getElementById('kc-class-join'))return;
+    stopQrScanner();
+    const dialog=document.createElement('dialog');
+    dialog.id='kc-class-join';
+    dialog.style.cssText='width:min(360px,88vw);padding:22px;border:none;border-radius:20px;color:#243e60';
+    dialog.innerHTML=`<form><h2>학급 코드로 가입하기</h2>
+      <p>이미 계정이 있다면 기존 ID로 로그인하세요.</p>
+      <label>선생님이 준 코드<input name="code" required maxlength="12" autocomplete="off"></label>
+      <label>별명 (실명은 쓰지 마세요)<input name="nickname" required maxlength="12" autocomplete="off"></label>
+      <label>나만의 숫자 6자리<input name="pin" required type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password"></label>
+      <p role="status" style="white-space:pre-line"></p>
+      <button type="submit">가입하기</button> <button type="button">돌아가기</button></form>`;
+    const form=dialog.querySelector('form'),fields=form.elements,submit=form.querySelector('[type=submit]');
+    const status=form.querySelector('[role=status]');
+    fields.code.value=code;
+    for(const el of form.querySelectorAll('input'))el.style.cssText='display:block;box-sizing:border-box;width:100%;padding:12px;border:1px solid #94a8c3;border-radius:10px;font-size:18px;margin:5px 0 14px';
+    for(const el of form.querySelectorAll('button'))el.style.cssText='padding:12px 18px;background:#2758ac;color:white;border:0;border-radius:12px;font-weight:bold';
+    const requestId=crypto.randomUUID();
+    const close=form.querySelector('[type=button]');
+    close.onclick=()=>dialog.close();
+    dialog.oncancel=e=>{if(submit.disabled)e.preventDefault();};
+    dialog.onclose=()=>{form.reset();dialog.remove();};
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if(submit.disabled || account)return;
+      submit.disabled=close.disabled=true;
+      status.textContent='가입을 확인하고 있어요…';
+      try{
+        const {body}=await api('/api/class-invites/join',{method:'POST',body:JSON.stringify({
+          code:fields.code.value,nickname:fields.nickname.value.trim(),pin:fields.pin.value,requestId
+        })});
+        if(!body.ok){
+          status.textContent=body.error==='try_later'?'잠시 후 다시 시도하세요.':
+            body.error==='invalid_form'?'코드와 별명, 숫자 6자리를 확인하세요.':'코드가 만료되었거나 자리가 없어요. 선생님에게 알려 주세요.';
+          return;
+        }
+        fields.pin.value='';
+        for(const el of form.querySelectorAll('label')) el.hidden=true;
+        status.textContent='가입했어요! 내 ID를 적어 두세요.\n'+body.loginId;
+        close.hidden=true;
+        form.noValidate=true;
+        submit.textContent='로그인하러 가기';
+        form.onsubmit=e=>{
+          e.preventDefault();
+          dialog.close();
+          openLogin();
+          document.getElementById('kca-login-id').value=body.loginId;
+          const pin=document.getElementById('kca-login-pin');
+          pin.value='';
+          pin.focus();
+        };
+      }catch(_){status.textContent='연결이 끊겼어요. 이 창에서 다시 시도하세요.';}
+      finally{submit.disabled=close.disabled=false;}
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
   function openLogin() {
     const modal = ensureModal();
     modal.classList.remove('hidden');
@@ -696,6 +755,23 @@
       let { response, body } = await api('/api/account/me');
       if (!response.ok || !body.ok) {
         const teacherSession = await api('/api/teacher/auth/me');
+        if (teacherSession.response.status===401 && teacherSession.response.headers?.get?.('x-kidscade-invites')==='1') {
+          const modal=ensureModal();
+          if(!modal.querySelector('[data-class-join]')){
+            const join=document.createElement('button');
+            join.type='button';
+            join.className='kca-qr-start';
+            join.dataset.classJoin='1';
+            join.textContent='학급 코드로 가입하기';
+            join.onclick=()=>showJoin();
+            modal.querySelector('.kca-qr-start')?.after(join);
+          }
+          const match=location.hash.match(/^#join=([A-Z2-9]{10})$/);
+          if(match){
+            history.replaceState(null,'',location.pathname+location.search);
+            showJoin(match[1]);
+          }
+        }
         if (teacherSession.response.ok && teacherSession.body.ok && teacherSession.body.account) {
           response = teacherSession.response;
           body = teacherSession.body;

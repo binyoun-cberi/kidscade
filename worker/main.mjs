@@ -2,6 +2,7 @@ import statsWorker from './index.mjs';
 import { handleAccountRequest } from './accounts.mjs';
 import { handleTeacherManagementRequest } from './teacher-admin.mjs';
 import { handleTeacherAuthRequest } from './teacher-auth.mjs';
+import {handleClassInvite} from './class-invites.mjs';
 import { handleEconomyRequest } from './economy.mjs';
 import { handleSproutPowerRequest } from './sprout-power.mjs';
 import { handleGameRecordRequest } from './game-records.mjs';
@@ -66,11 +67,19 @@ function multiplayerDatabaseError(error) {
 export default {
   async fetch(request, env, ctx) {
     const teacherAuthResponse = await handleTeacherAuthRequest(request, env);
-    if (teacherAuthResponse) return teacherAuthResponse;
+    if (teacherAuthResponse) {
+      if(env.KIDSCADE_CLASS_INVITES==='1') teacherAuthResponse.headers.set('x-kidscade-invites','1');
+      return teacherAuthResponse;
+    }
 
     const teacherResponse = await handleTeacherManagementRequest(request, env);
-    if (teacherResponse) return teacherResponse;
+    if (teacherResponse) {
+      if(env.KIDSCADE_CLASS_INVITES==='1') teacherResponse.headers.set('x-kidscade-invites','1');
+      return teacherResponse;
+    }
 
+    if (new URL(request.url).pathname.startsWith('/api/class-invites/'))
+      return await handleClassInvite(request,env) || new Response(null,{status:404});
     const economyResponse = await handleEconomyRequest(request, env);
     if (economyResponse) return economyResponse;
 
