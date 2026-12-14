@@ -201,6 +201,8 @@
     });
     let body = {};
     try { body = await response.json(); } catch (_) {}
+    if (body?.account?.role==='student' && response.headers?.get?.('x-kidscade-light-saves')==='1')
+      body.account.lightSaves=true;
     return { response, body };
   }
 

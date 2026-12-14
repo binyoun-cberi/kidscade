@@ -132,3 +132,22 @@ test('client reads nothing automatically and refuses stale imports and changed s
   assert.equal((await tablet.load()).error,'account_changed');
   assert.equal(writes(),1);
 });
+
+test('both pilots select student keys only when enabled and perform no automatic network requests',()=>{
+  for(const [id,key] of [[game,'kidscade_takoyaki_holes_v1'],[other,'nyamUniverse_v4']]){
+    const window={parent:{KidscadeAccount:{account:null}}};
+    const context={window,document:{getElementById:()=>null}};
+    runInNewContext(read('app/platform/cloud-save.js'),context);
+    const attach=()=>runInNewContext(read('app/platform/light-save-controls.js'),context);
+    attach();
+    assert.equal(window.KidscadeLightSlot,undefined);
+    window.parent.KidscadeAccount.account={role:'student',loginId:'A'};
+    attach();
+    assert.equal(window.KidscadeLightSlot,undefined);
+    window.parent.KidscadeAccount.account.lightSaves=true;
+    attach();
+    assert.equal(window.KidscadeLightSlot(id,key),key+':student:A');
+    assert.ok(read(id===game?'games/job_takoyaki_simulator/빙글빙글 타코야키집.html':
+      'games/low_nyam_universe/nyam-universe-v2.js').includes('KidscadeLightSlot'));
+  }
+});

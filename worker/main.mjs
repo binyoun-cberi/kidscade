@@ -118,7 +118,11 @@ export default {
     const sproutPowerResponse = await handleSproutPowerRequest(request, env);
     if (sproutPowerResponse) return sproutPowerResponse;
     const accountResponse = await handleAccountRequest(request, env);
-    if (accountResponse) return accountResponse;
+    if (accountResponse) {
+      if (env.KIDSCADE_LIGHT_SAVES==='1' && accountResponse.ok)
+        accountResponse.headers.set('x-kidscade-light-saves','1');
+      return accountResponse;
+    }
     return statsWorker.fetch(request, env, ctx);
   }
 };
