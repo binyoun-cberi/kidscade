@@ -95,9 +95,9 @@ test('signed-in play record copy describes account synchronization', () => {
   assert.match(accountGate, /학생 계정에 동기화해요/);
 });
 
-test('growth modal no longer presents profile wording or tab duplication', () => {
+test('mission and recommendation modal excludes the retired world and duplicate tabs', () => {
   assert.match(source, /#pet-modal \.sook-main-tabs \{ display:none !important; \}/);
-  assert.match(source, /room: \['🌱 씨앗 월드', '씨앗 월드'\]/);
+  assert.doesNotMatch(source, /room:\s*\[/);
   assert.match(source, /missions: \['🎯 오늘의 미션', '오늘의 미션'\]/);
   assert.match(source, /recommend: \['💬 게임 추천', '게임 추천'\]/);
 });
