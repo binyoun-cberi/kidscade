@@ -89,3 +89,28 @@ export function pilotDefinition(id,metric,mode){
   return {personal:true,pilot:true,stages:id===bridge,strategy:'best',
     normalizeDetails:validators.get(id),computeValue:d=>d.score};
 }
+
+const games=[
+  ['high_classroom_war_3d','교실전쟁 3D','액션','점'],
+  ['math_pi_memory','원주율 외우기','기억','자리'],
+  [spelling,'마춤뻡 뀌주','국어','문제'],
+  [bridge,'다리야 버텨줘!','설계','별'],
+  [volleyball,'씨앗 배구','스포츠','점'],
+  [football,'풋살 히스토리그','스포츠','점']
+];
+
+export function overallSkills(rows){
+  const leaders=new Map();
+  const records=games.map(([id,title,area,unit])=>{
+    const best=rows.find(row=>row.game_id===id)?.best??null;
+    const skill=skillFor(id,best);
+    const item={id,title,area,unit,best,...skill};
+    if(skill.points!==null && skill.points>(leaders.get(area)?.points??-1))leaders.set(area,item);
+    return item;
+  });
+  const selected=[...leaders.values()].sort((a,b)=>b.points-a.points).slice(0,5);
+  for(const item of selected)item.counted=true;
+  const score=selected.length===5?Math.floor(selected.reduce((n,r)=>n+r.points,0)/5):null;
+  const tier=score===null?'배치 전':tiers[points.findLastIndex(p=>score>=p)];
+  return {score,tier,areas:selected.length,records};
+}

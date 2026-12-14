@@ -97,6 +97,11 @@
     const subtitle = document.getElementById('kcExact10Subtitle');
     const body = document.getElementById('kcExact10Body');
     if (!subtitle || !body) return;
+    if(data.competitionDisabled){
+      subtitle.textContent='개인 기록은 계속 저장돼요.';
+      body.textContent='선생님이 학급 순위를 껐어요.';
+      return;
+    }
     subtitle.textContent = `${data.className || '우리 반'} · ${Number(data.participantCount || 0)}명 기록 등록`;
     const rows = Array.isArray(data.top) ? data.top : [];
     if (!rows.length) {

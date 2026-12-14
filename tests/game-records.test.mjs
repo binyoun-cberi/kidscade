@@ -106,7 +106,7 @@ test('server checks full capped challenge against actual game digits',()=>{
 test('SQLite: isolated personal best, replay, forged results, class skill and privacy',async t=>{
   const db=new DatabaseSync(':memory:');
   t.after(()=>db.close());
-  for(const name of ['0002_student_accounts','0004_game_records'])db.exec(fs.readFileSync('migrations/'+name+'.sql','utf8'));
+  for(const name of ['0002_student_accounts','0004_game_records','0012_class_teacher_accounts','0013_teacher_main_profile','0021_class_ranking'])db.exec(fs.readFileSync('migrations/'+name+'.sql','utf8'));
   db.exec("INSERT INTO kidscade_classes VALUES('c','C','class','2026')");
   for(const id of ['a','b']){
     db.prepare("INSERT INTO student_accounts(id,login_id,class_id,pin_hash,created_at,updated_at) VALUES(?,?,'c','x','2026','2026')").run(id,id);
@@ -160,6 +160,29 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   assert.deepEqual(board.top[0].skill,saved.skill);
   assert.equal(board.top[0].studentId,undefined);
   assert.equal(board.self,null);
+  const env={DB,KIDSCADE_ACCOUNT_PEPPER:'fixture'};
+  const endpoint='https://test.invalid/api/account/game-records/';
+  const summary=login=>handleGameRecordRequest(new Request(endpoint+'summary',{headers:{
+    cookie:'kc_session='+'a'.repeat(64),'x-kidscade-login':login}}),env);
+  assert.equal((await summary('b')).status,409);
+  const profile=await (await summary('a')).json();
+  assert.equal(profile.areas,4);
+  assert.equal(profile.score,null);
+  assert.equal(profile.records.find(r=>r.id===bridge.gameId).best,6);
+  db.exec("INSERT INTO class_teacher_accounts(class_id,login_id,password_hash,password_ciphertext,password_iv,created_at,updated_at) VALUES('c','teacher','x','x','x','2026','2026')");
+  db.prepare("INSERT INTO class_teacher_sessions VALUES(?,'c','2026','2099-01-01')").run(createHash('sha256').update('d'.repeat(64)).digest('hex'));
+  const set=(enabled,origin='https://test.invalid',cookie='kc_teacher_session='+'d'.repeat(64))=>
+    handleGameRecordRequest(new Request(endpoint+'competition',{method:'POST',headers:{
+      origin,cookie,'x-kidscade-login':'teacher','content-type':'application/json'
+    },body:JSON.stringify({enabled})}),env);
+  assert.equal((await set(false,'https://other.test')).status,403);
+  assert.equal((await set(false,undefined,'kc_session='+'a'.repeat(64))).status,401);
+  assert.equal((await set(false)).status,200);
+  assert.deepEqual((await call('b',war)).top,[]);
+  assert.deepEqual(await (await summary('a')).json(),profile);
+  assert.equal((await set(true)).status,200);
+  assert.deepEqual(await call('b',war),board);
+
 });
 
 test('Pi UI loads once, skips lower scores and refuses to submit after student change',async()=>{
@@ -214,4 +237,18 @@ test('pilot clients shipped alongside linked games',()=>{
     assert.match(fs.readFileSync('dist/'+file,'utf8'),/app\/platform\/personal-rank\.js/);
   }
   new vm.Script(fs.readFileSync('dist/app/platform/personal-rank.js','utf8'));
+});
+
+import {overallSkills} from '../worker/skill-ranks.mjs';
+test('overall counts only one sport and requires five areas for a perfect rank',()=>{
+  const rows=Object.entries({high_seed_volleyball:100,high_seed_fc_manager:700,math_pi_memory:100,
+    high_bridge_builder:120,swipe_spelling:20,high_classroom_war_3d:20000}).map(([game_id,best])=>({game_id,best}));
+  assert.equal(overallSkills(rows.slice(0,5)).score,null);
+  const all=overallSkills(rows);
+  assert.equal(all.tier,'레전드');
+  assert.equal(all.score,1000);
+  assert.equal(all.records.filter(r=>r.counted).length,5);
+  assert.equal(all.records.find(r=>r.id==='high_seed_volleyball').counted,undefined);
+  rows[2].best=99;
+  assert.ok(overallSkills(rows).score<1000);
 });
