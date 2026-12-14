@@ -182,6 +182,8 @@ const TEST_FILES = [
   "tests/ui-information-architecture.test.cjs",
   "tests/ui-visual-polish.test.cjs",
   "tests/accounts.test.mjs",
+  "tests/student-revision.test.mjs",
+  "tests/student-recovery.test.cjs",
   "tests/account-ui-observer.test.cjs",
   "tests/teacher-management.test.mjs",
   "tests/teacher-classroom-v73.test.mjs",

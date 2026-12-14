@@ -1,0 +1,131 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const source = require('node:fs').readFileSync(require.resolve('../account-client.js'),'utf8')
+  .replace('  window.KidscadeAccount =',`  window.hooks = {mergeStudentState,checkpoint,syncNow,collectState,
+    start(a,state){account=a; return resumeStudent({state});}};
+  window.KidscadeAccount =`);
+const student = {role:'student',loginId:'A',classCode:'X',revision:4};
+const storage = () => {
+  const map=new Map();
+  return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k),map};
+};
+function setup(sessionStorage=storage()) {
+  const data={}, requests=[], responses=[],timers=[];
+  const window={KidscadeStorage:{
+    getInt:k=>Number(data[k]),getRaw:k=>data[k],getJson:k=>data[k],
+    setRaw:(k,v)=>data[k]=v,setJson:(k,v)=>data[k]=v,remove:k=>delete data[k]
+  }};
+  vm.runInNewContext(source,{window,document:{readyState:'loading',addEventListener(){},getElementById(){},
+    createElement:()=>({setAttribute(){},style:{},append(){}}),body:{append(){}}},
+    navigator:{locks:{request:(k,o,fn)=>fn()}},sessionStorage,localStorage:storage(),crypto:require('node:crypto'),
+    setTimeout:(f,ms)=>timers.push([f,ms]),clearTimeout(){},
+    async fetch(path,o){
+      requests.push([path,o.body&&JSON.parse(o.body)]);
+      const reply=responses.shift();
+      if (!reply) throw Error('offline');
+      const [status,body]=reply;
+      return {status,ok:status===200,json:async()=>body};
+    }});
+  return {...window.hooks,sessionStorage,data,requests,responses,timers};
+}
+const reply=(revision,state,loginId='A')=>[200,{ok:true,state,account:{...student,loginId,revision}}];
+const conflict=[409,{error:'state_conflict'}];
+
+test('unions goals and independent games, refuses conflicting balances and game counters',()=>{
+  const {mergeStudentState:merge}=setup();
+  const base={seeds:10,wardrobeGoals:['a']};
+  const a={...base,seeds:7,wardrobeGoals:['a','b'],playHistory:{games:{one:{plays:1}}}};
+  const b={...base,wardrobeGoals:['a','c'],playHistory:{games:{two:{plays:2}}}};
+  const result=merge(base,a,b);
+  assert.deepEqual([...result.wardrobeGoals],['a','b','c']);
+  assert.deepEqual(Object.keys(result.playHistory.games).sort(),['one','two']);
+  assert.equal(result.seeds,7);
+  assert.equal(merge(base,a,{...b,seeds:4}),null);
+  assert.equal(merge(base,a,{...b,inventory:{item:1}}),null);
+  assert.equal(merge(base,a,{...b,playHistory:{games:{one:{plays:2}}}}),null);
+});
+
+test('rebase once against latest revision while preserving remote spending',async()=>{
+  const h=setup();
+  await h.start(student,{});
+  h.data.seeds=10;
+  const base=h.collectState();
+  await h.start(student,base);
+  h.data.avatarV4='000000001';
+  const remote={...base,seeds:3};
+  h.responses.push(conflict,reply(5,remote),reply(6,{...remote,avatarV4:h.data.avatarV4}));
+  assert.equal(await h.syncNow(),true);
+  assert.equal(h.requests.length,3);
+  assert.equal(h.requests[2][1].baseRevision,5);
+  assert.equal(h.requests[2][1].state.seeds,3);
+  assert.equal(h.requests[2][1].state.avatarV4,'000000001');
+  assert.equal(h.data.seeds,3);
+});
+
+test('network failure survives reload in tab, isolated by student and class',async()=>{
+  const h=setup();
+  await h.start(student,{});
+  h.data.seeds=4;
+  assert.equal(await h.syncNow(),false);
+  assert.equal(h.timers[0][1],3000);
+  const next=setup(h.sessionStorage);
+  for (const changed of [{loginId:'B'},{classCode:'Y'}])
+    assert.equal(await next.start({...student,...changed},{}),false);
+  assert.equal(next.requests.length,0);
+  next.responses.push(reply(5,h.collectState()));
+  assert.equal(await next.start(student,{}),true);
+  assert.equal(next.requests[0][1].state.seeds,4);
+  assert.equal(next.requests.length,1);
+  assert.equal([...h.sessionStorage.map.keys()].some(k=>k.startsWith('kc_pending')),false);
+});
+
+test('different session or a second race stops retries',async()=>{
+  for(const id of ['A','B']){
+    const h=setup();
+    await h.start(student,{});
+    h.responses.push(conflict,reply(5,{},id),conflict);
+    assert.equal(await h.syncNow(),false);
+    assert.equal(await h.syncNow(),false);
+    assert.equal(h.requests.length,id==='A'?3:2);
+    assert.equal(h.timers.length,0);
+  }
+});
+
+test('a new student does not import the previous profile, currency or avatar',async()=>{
+  const h=setup();
+  Object.assign(h.data,{seeds:20,avatarV4:'000000001',profile:{nickname:'Old'},playHistory:{games:{old:{plays:9}}}});
+  await h.start({...student,revision:0,nickname:'New'},{});
+  assert.equal(h.data.seeds,0);
+  assert.equal(h.data.avatarV4,undefined);
+  assert.equal(h.data.profile.nickname,'New');
+  assert.equal(Object.keys(h.data.playHistory.games).length,0);
+  assert.equal(h.requests.length,0);
+});
+
+test('a change during a pending acknowledgement is checkpointed under the new revision',async()=>{
+  const h=setup();
+  await h.start(student,{});
+  const original=h.collectState();
+  h.responses.push(reply(5,original));
+  const pending=h.syncNow();
+  h.data.seeds=8;
+  assert.equal(await pending,false);
+  const entry=[...h.sessionStorage.map.entries()].find(([k])=>k.startsWith('kc_pending'));
+  const draft=JSON.parse(entry[1]);
+  assert.equal(draft.revision,5);
+  assert.equal(draft.state.seeds,8);
+});
+
+test('one game changed on both devices keeps the draft and blocks a blind replay',async()=>{
+  const h=setup();
+  await h.start(student,{});
+  h.data.playHistory={games:{g:{plays:2}}};
+  h.responses.push(conflict,reply(5,{playHistory:{games:{g:{plays:4}}}}));
+  assert.equal(await h.syncNow(),false);
+  const after=setup(h.sessionStorage);
+  assert.equal(await after.start({...student,revision:5},{playHistory:{games:{g:{plays:4}}}}),true);
+  assert.equal(after.requests.length,0);
+  assert.equal(after.data.playHistory.games.g.plays,4);
+  assert.equal([...h.sessionStorage.map.keys()].some(k=>k.startsWith('kc_pending')),true);
+});
