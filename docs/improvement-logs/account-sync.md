@@ -8,3 +8,5 @@
 3. 빌드 전 game-records 테스트의 dist 파일 누락을 확인했다. npm run build로 산출물 생성 후 node --test tests/{student-revision,accounts,earned-wardrobe,account-ui-observer,game-records,chibi-account,class-teacher-accounts,avatar-wardrobe}.test.* 51건 통과. node --check account-client.js 통과.
 
 구버전 탭은 409가 발생하므로 서비스 전환 전에 캐시 갱신과 구버전 안내 필요. 재로딩하면 로컬 변경이 사라질 수 있어 자동 병합, 계정별 복구 대기열 및 공용 태블릿 전환 검증 전 병합 보류. 실기기, 브라우저, 원격 DB 검증 없음. 병합 및 배포 안 함.
+
+[fix/student-revision-guard](https://github.com/binyoun-cberi/kidscade/pull/810)
