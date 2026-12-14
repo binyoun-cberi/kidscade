@@ -24,6 +24,13 @@ footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49
 .choice[hidden]{display:none}#tabs{grid-template-columns:repeat(5,1fr)}#tabs button{padding:2px;font-size:13px}#tabs button:nth-child(10){color:#934029}#tabs button[aria-pressed=true]{color:white}
 @media(max-width:680px){#tabs button{font-size:12px}}
 .try{display:flex;align-items:center;justify-content:space-evenly;margin-top:6px;font-size:13px;z-index:1}.try select,.try button{font:inherit;min-height:38px;border-radius:10px;padding:0 8px}
+#goalDialog{width:min(390px,92vw);max-height:90dvh;padding:0 22px 22px;border:2px solid #bedaca;border-radius:22px;color:#253b39;background:#fffef9;box-shadow:0 16px 55px #102d2840;word-break:keep-all;overflow-wrap:anywhere}
+#goalDialog::backdrop{background:#132e32a6}
+.goalTop{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fffef9;padding:12px 0;color:#306b55;font-size:14px}
+#goalClose{width:44px;height:44px;border-radius:50%;font-size:27px;line-height:1;background:#edf5ed}
+#goalItem{margin:0 0 14px;font-size:23px}
+#goalGame{display:block;color:#225e47;background:#e6f4e9;padding:10px 14px;border-radius:12px}
+#goalText{margin:14px 0 0;line-height:1.65;font-size:17px}
 </style>
 <main>
 <header><div><small>KIDSCADE / V4.5</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>↶ 이전</button><button id="random">랜덤 코디</button></div></header>
@@ -39,6 +46,14 @@ footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49
 <footer><small>씨앗 차감 없이 자유롭게 입어 보세요.</small><button id="save">코디 저장</button></footer>
 </section></div>
 <p id="message" role="status">그림을 불러오고 있어요.</p></main>
+<dialog id="goalDialog" aria-labelledby="goalItem" aria-describedby="goalGame goalText">
+ <div class="goalTop">🔒 아이템 획득 조건
+  <button id="goalClose" type="button" aria-label="획득 조건 닫기" autofocus>×</button>
+ </div>
+ <h2 id="goalItem"></h2>
+ <strong id="goalGame"></strong>
+ <p id="goalText"></p>
+</dialog>
 <script src="app/features/avatar/avatar-v4-runtime.js?v=1"></script>
 <script>
 'use strict';
@@ -51,10 +66,14 @@ let category=0,page=0;
 const policy=connected?window.parent.KidscadeAvatarRewards:null;
 const allowed=(i,j)=>!connected || (policy?.canWear?.(i,j) ?? j<(i<6?2:1));
 const choices=i=>groups[i].slice(1).map((_,j)=>j).filter(j=>allowed(i,j));
+$('goalClose').onclick=()=>$('goalDialog').close();
 function explain(i,j){
  const reward=policy?.getReward(i,j);
  const game=window.parent.KidscadeCatalog?.games?.find(g=>g.id===reward?.gameId);
- msg(reward?'🔒 '+(game?.title||reward.gameId)+' · '+reward.condition:'업적을 불러오는 중이에요.');
+ $('goalItem').textContent=groups[i][j+1];
+ $('goalGame').textContent=game?.title||reward?.gameId||'새싹 옷장';
+ $('goalText').textContent=reward?.condition||'업적을 불러오는 중이에요. 잠시 후 다시 눌러 주세요.';
+ $('goalDialog').showModal();
 }
 let state=blank(),historyList=[],paused=matchMedia('(prefers-reduced-motion: reduce)').matches,action='',start=0,raf=0;
 const msg=t=>$('message').textContent=t;
@@ -138,7 +157,7 @@ function options(){
    const btn=document.createElement('button');btn.className='choice';btn.innerHTML='<canvas width="230" height="180" aria-hidden="true"></canvas><span>'+label+'</span>';
    if(!allowed(i,j)){
     btn.lastChild.textContent='🔒 '+label;
-    btn.title=policy?.getReward(i,j)?.condition||label;
+    btn.setAttribute('aria-haspopup','dialog');
     btn.style.opacity='.67';
    }
    btn.onclick=()=>allowed(i,j)?choose(state.map((v,k)=>i===k?j:v)):explain(i,j);row.append(btn)
