@@ -7,3 +7,5 @@
 3. node scripts/cloud-save-audit.cjs | cmp - docs/cloud-save-audit.md 일치. npm run health:strict 통과. 기존 루트 HTML 114개, games 밖 24개, 커버 누락 11개 경고 유지.
 
 실기기 및 브라우저 미실행. 다음 단계는 가상 두 계정으로 저장 용량, 빈도, 키 분리 실측 및 분류 보정이다. 병합·배포 없음.
+
+[docs/cloud-save-audit](https://github.com/binyoun-cberi/kidscade/pull/811)
