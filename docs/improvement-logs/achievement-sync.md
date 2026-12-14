@@ -9,3 +9,11 @@
 서로 다른 기기의 업적 진행량을 이벤트별로 더하는 처리, 세부 gameStats·playedGames 및 통합 보상 검증은 남았다. 전체 학생 상태는 기존 96KiB 한도를 유지한다. 실기기, 실제 서버 및 전체 CI 미실행. 브라우저 실행 파일 설치가 네트워크 정책으로 차단되어 이번 검증은 Node와 모의 환경이다. 병합·배포·원격 DB 변경 없음.
 
 [PR #812](https://github.com/binyoun-cberi/kidscade/pull/812) · #810 선행 필요.
+
+## 2026-12-14 · 3차 프로필 확장
+
+feat/student-goal-history [PR #812](https://github.com/binyoun-cberi/kidscade/pull/812). main d757a5d 및 #810 ca61c3a 기반.
+
+- 최신 저장에서 즐겨찾기 삭제가 복구되지 않도록 기준 목록 대비 추가·삭제를 반영한다. 최근 게임 4개, 출석일 최근 90개, 마지막 일일 보상 수령일과 당일 미션 진행 3종을 학생 상태에 추가했다. 과거 로컬 출석은 저장된 마지막 날짜만 이전 가능하다.
+- 보상 금액과 미션 제목은 입력으로 받지 않는다. 화면 상태를 복구할 때 보상 함수를 호출하지 않는다. 날짜와 진행 상한을 검증한다. 동시 기기의 재화 지급에 대한 원자적 거래 처리는 미완료다.
+- node --test tests/{student-recovery,student-revision,accounts,profile-history,daily-progress,daily-ui,index-base-daily-progress,earned-wardrobe,achievement-state}.test.* 72건 통과. git diff --check 통과. 모의 계정 및 저장소에서 삭제 병합, 계정 교체와 수령 표시 복원을 확인했다. 실제 브라우저·운영 서버·전체 CI 미검증. 다음 작업은 동시 지급 및 세부 누적 통계 검증이다. 미병합·미배포.

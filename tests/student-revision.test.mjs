@@ -90,3 +90,16 @@ test('worker goal allowlist matches the enabled catalog',async()=>{
   const {execFileSync}=await import('node:child_process');
   execFileSync(process.execPath,['scripts/build-student-goals.cjs','--check'],{cwd:new URL('../',import.meta.url)});
 });
+
+test('profile extras reject future dates and unsafe IDs, preserve claims and cap progress',async()=>{
+  const {sanitizeExtras}=await import('../worker/accounts.mjs');
+  const now=Date.UTC(2026,11,14,1);
+  const d='2026-12-14';
+  const input={favorites:['one','one','<tag>'],recents:['a','b','c','d','e'],
+    claimed:d,attendance:[d,'2027-12-14','2026-02-30'],daily:{date:d,progress:[8,8,8],reward:500}};
+  const state=sanitizeExtras(input,{},now);
+  assert.deepEqual(state,{favorites:['one'],recents:['a','b','c','d'],claimed:d,
+    attendance:[d],daily:{date:d,progress:[1,1,2]}});
+  assert.deepEqual(sanitizeExtras({daily:{date:d,progress:[0,0,0]}},state,now),state);
+  assert.equal(sanitizeExtras({daily:{date:'2026-12-15',progress:[0,0,0]}},state,now+86400000).daily.progress[2],0);
+});

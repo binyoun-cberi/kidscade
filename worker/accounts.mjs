@@ -293,10 +293,34 @@ export function mergeGoalHistory(stored, incoming, now = Date.now()) {
   return goals;
 }
 
+// Profile display state only. No client-supplied reward amount or mission text.
+export function sanitizeExtras(value, previous={}, now=Date.now()) {
+  const input=safeObject(value);
+  const ids=(list,limit)=>[...new Set((Array.isArray(list)?list:[]).filter(id=>
+    typeof id==='string' && /^[a-z0-9_-]{1,80}$/i.test(id)))].slice(0,limit);
+  const today=new Date(now+9*3600000).toISOString().slice(0,10);
+  const valid=d=>typeof d==='string' && /^20\d\d-\d\d-\d\d$/.test(d) && d<=today &&
+    Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
+  const attendance=[...new Set([...(previous.attendance||[]),
+    ...(Array.isArray(input.attendance)?input.attendance:[])].filter(valid))].sort().slice(-90);
+  const claimed=[previous.claimed,input.claimed].filter(valid).sort().pop() || '';
+  let daily=previous.daily || null;
+  if(valid(input.daily?.date) && Array.isArray(input.daily.progress) &&
+      (!daily || input.daily.date>=daily.date)){
+    const date=input.daily.date;
+    const progress=[1,1,2].map((limit,i)=>Math.max(date===daily?.date?daily.progress[i]:0,
+      clampInt(input.daily.progress[i],0,limit)));
+    daily={date,progress};
+  }
+  return {favorites:ids(input.favorites??previous.favorites,256),
+    recents:ids(input.recents??previous.recents,4),attendance,claimed,daily};
+}
+
 export function sanitizeStudentSyncState(input, storedState) {
   const state=sanitizeSyncState({...safeObject(input), chibiAvatar: safeObject(storedState).chibiAvatar});
   if (new TextEncoder().encode(JSON.stringify(input?.playHistory || {})).length > 56*1024)
     throw new Error('state-too-large');
+  state.extras=sanitizeExtras(input?.extras,storedState?.extras);
   state.goals=mergeGoalHistory(storedState?.goals,input?.goals);
   state.wardrobeGoals=mergeRewards(storedState?.wardrobeGoals,input?.wardrobeGoals);
   state.avatarV4=wearable(state.avatarV4,state.wardrobeGoals);

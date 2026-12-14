@@ -112,6 +112,7 @@
     if (!local || !remote || !Object.hasOwn(remote,'seeds')) return false;
     return ['profile','seeds','sproutPower','inventory','equipped','avatarV4','playHistory']
       .every(field=>same(local[field],remote[field])) &&
+      same(local.extras,remote.extras) &&
       !hasNewGoals(local.goals,remote.goals) &&
       (local.wardrobeGoals || []).every(id=>remote.wardrobeGoals?.includes(id));
   }
@@ -119,6 +120,7 @@
   function mergeStudentState(base, local, remote) {
     if (!base || !local || !remote) return null;
     const merged = {...remote, wardrobeOwner:local.wardrobeOwner};
+    merged.extras = mergeExtras(base.extras,local.extras,remote.extras);
     merged.goals = combineGoals(remote.goals,local.goals);
     merged.wardrobeGoals = [...new Set([...(remote.wardrobeGoals || []),
       ...(local.wardrobeGoals || [])])].sort();
@@ -380,6 +382,75 @@
 
   function cleanAvatarV4(code) { return typeof code==='string'&&/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(code)?code:null; }
 
+  // Rebase changes relative to the device's last acknowledged list. An
+  // unchanged stale favourite cannot resurrect a deletion on another device.
+  function mergeExtras(base={},local={},remote={}) {
+    const before=base.favorites || [], mine=local.favorites || before;
+    const favorites=[...new Set([...(remote.favorites || []).filter(id=>!before.includes(id)||mine.includes(id)),
+      ...mine.filter(id=>!before.includes(id))])];
+    const recent=local.recents || [], old=base.recents || [];
+    let n=0;
+    while(n<recent.length && !same(recent.slice(n),old.filter(id=>!recent.slice(0,n).includes(id)).slice(0,recent.length-n))) n++;
+    const recents=[...new Set([...recent.slice(0,n),...(remote.recents||[])])].slice(0,4);
+    const attendance=[...new Set([...(remote.attendance||[]),...(local.attendance||[])])].sort().slice(-90);
+    const claimed=[remote.claimed||'',local.claimed||''].sort().pop();
+    const left=local.daily, right=remote.daily;
+    let daily=right || null;
+    if(left && (!right || left.date>right.date)) daily=left;
+    else if(left && left.date===right.date) daily={date:left.date,
+      progress:left.progress.map((v,i)=>Math.max(v,right.progress[i]))};
+    return {favorites,recents,attendance,claimed,daily};
+  }
+
+  const dailyIds=['play_any','play_category','play_two'];
+  function dayKey(value) {
+    const match=String(value||'').match(/^(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?$/);
+    return match ? [match[1],match[2].padStart(2,'0'),match[3].padStart(2,'0')].join('-') : '';
+  }
+
+  function profileExtras(){
+    const s=store();
+    const extras=cloudBase?.extras || {};
+    const attended=dayKey(s?.getRaw?.('attendance',''));
+    const missions=s?.getJson?.('dailyMissions',null);
+    const date=dayKey(missions?.date);
+    const daily=date && Array.isArray(missions.missions) ? {date,progress:dailyIds.map((id,i)=>{
+      const item=missions.missions.find(m=>m.id===id);
+      const limit=i===2?2:1;
+      return item?.claimed ? limit : Math.min(limit,Math.max(0,Math.floor(item?.progress||0)));
+    })} : null;
+    const result=mergeExtras({}, {attendance:attended?[attended]:[],claimed:dayKey(s?.getRaw?.('dailyRewardClaimed','')),daily},extras);
+    result.favorites=s?.getJson?.('favorites',[]) || [];
+    result.recents=s?.getJson?.('recents',[]) || [];
+    return result;
+  }
+
+  function applyExtras(extras={}) {
+    const s=store();
+    const today=new Date().toLocaleDateString('ko-KR'), iso=dayKey(today);
+    const favorites=extras.favorites || [], recents=extras.recents || [];
+    s.setJson('favorites',favorites);
+    s.setJson('recents',recents);
+    if(iso && extras.attendance?.includes(iso)) s.setRaw('attendance',today);
+    else s.remove('attendance');
+    if(iso && extras.claimed===iso) s.setRaw('dailyRewardClaimed',today);
+    else s.remove('dailyRewardClaimed');
+    const template=window.KidscadeDaily?.buildMissionState?.();
+    if(template && iso && extras.daily?.date===iso){
+      for(const mission of template.missions){
+        const index=dailyIds.indexOf(mission.id);
+        if(index<0) continue;
+        mission.progress=extras.daily.progress[index] || 0;
+        mission.claimed=mission.progress>=mission.goal;
+      }
+      s.setJson('dailyMissions',template);
+    } else s.remove('dailyMissions');
+    for(const [name,ids] of [['favorites',favorites],['recents',recents]]){
+      try {document.dispatchEvent(new CustomEvent('kidscade:'+name+'-changed',{detail:{ids}}));} catch (_) {}
+    }
+    window.KidscadeDashboard?.refresh?.();
+  }
+
   function goalHistory() {
     const api = window.KidscadeAchievements;
     if (!api?.getDefinitions || account?.role !== 'student') return {};
@@ -415,7 +486,7 @@
     const unlocked=window.KidscadeAchievements?.loadAchievementState?.().unlocked||{};
     const wardrobeGoals=(window.KidscadeAvatarRewards?.rewards||[])
       .flatMap(r=>r.achievementIds).filter(id=>unlocked[id]?.unlockedAt>0).sort();
-    return {goals:goalHistory(),wardrobeOwner:JSON.stringify([account.classCode,account.loginId]),wardrobeGoals};
+    return {extras:profileExtras(),goals:goalHistory(),wardrobeOwner:JSON.stringify([account.classCode,account.loginId]),wardrobeGoals};
   }
   function restoreWardrobe(body){
     if(account?.role!=='student')return;
@@ -498,6 +569,7 @@
       if (state.playHistory) p?.saveHistory?.(state.playHistory) || s.setJson('playHistory', state.playHistory);
       s.setJson('inventory', state.inventory || {});
       s.setJson('equipped', state.equipped || {});
+      if (account?.role==='student') applyExtras(state.extras);
     } finally {
       applyingCloud = false;
     }
@@ -1123,6 +1195,8 @@
     else checkSession();
     document.addEventListener('kidscade:achievement-unlocked', scheduleSync);
     document.addEventListener('kidscade:achievements-changed', scheduleSync);
+    document.addEventListener('kidscade:favorites-changed', scheduleSync);
+    document.addEventListener('kidscade:recents-changed', scheduleSync);
     document.addEventListener('kidscade:profile-history-changed', scheduleSync);
     document.addEventListener('kidscade:storage-changed', scheduleSync);
     window.addEventListener('storage', event => {
