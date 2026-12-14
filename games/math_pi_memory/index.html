@@ -143,7 +143,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
     </div>
     <aside class="card stats">
       <div class="stat-title">나의 기록</div>
-      <div class="big-stat"><b id="bestHome">0</b><span>최고 기록 · 소수점 아래 자리</span></div>
+      <div class="big-stat"><b id="bestHome">0</b><span>기기 최고 · 소수점 아래 자리</span><span id="piRankHome" aria-live="polite"></span></div>
       <div class="big-stat"><b id="nextGoal">10</b><span>다음 목표 자리</span></div>
       <div class="stat-title">기록 표지판</div>
       <div class="milestones" id="milestoneList"></div>
@@ -201,6 +201,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
   <div class="result">
     <div class="mini" id="resultTitle">이번 기록</div>
     <h3><span id="resultDigits">0</span>자리</h3>
+    <div id="piRankResult" role="status"></div>
     <div class="newbest" id="newBest">새로운 최고 기록!</div>
     <canvas id="resultSpiral" class="result-spiral" width="520" height="416" aria-label="이번 도전에서 만든 원주율 나선"></canvas>
     <div class="answer-note" id="answerNote"></div>
@@ -220,6 +221,46 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
   var audioOn=true, audioCtx=null, toastTimer=0;
 
   function $(id){return document.getElementById(id)}
+  function student(){
+    try{
+      const a=parent.KidscadeAccount?.account;
+      return a?.role==='student'?a.loginId:null;
+    }catch{return null;}
+  }
+  const owner=student();
+  const key={gameId:'math_pi_memory',metric:'digits',mode:'challenge_v1'};
+  let saved=null,version=0;
+  async function personal(sequence){
+    const result=$('piRankResult');
+    const home=$('piRankHome');
+    const current=++version;
+    result.textContent='';
+    if(!owner||owner!==student()){home.textContent='';return;}
+    const value=sequence?.length;
+    if(value!==undefined && (value===0 || (saved && value<=saved.best))){
+      result.textContent=home.textContent;
+      return;
+    }
+    if(value)result.textContent='내 기록 저장 중…';
+    try{
+      const url='/api/account/game-records/';
+      const response=value
+        ?await fetch(url+'submit',{method:'POST',headers:{'content-type':'application/json'},
+          body:JSON.stringify({...key,loginId:owner,value,details:{digits:sequence}})})
+        :await fetch(url+'ranking?'+new URLSearchParams(key),{headers:{'x-kidscade-login':owner},cache:'no-store'});
+      const data=await response.json();
+      if(!response.ok||!data.ok||!data.skill)throw Error();
+      if(current!==version||owner!==student())return;
+      saved=data;
+      const {tier,points,next}=data.skill;
+      home.textContent=points===null?'내 계정 · 배치 전':`내 계정 최고 ${data.best}자리${data.best===1000?"(저장 한도)":""} · ${tier} ${points}점`+
+        (next?` · ${next.tier} 목표 ${next.target}자리`:' · 최고 등급');
+      if(value)result.textContent=home.textContent;
+    }catch{
+      if(current===version)(value?result:home).textContent=value?'계정 저장 실패 · 기기 기록을 확인해 주세요.':'계정 기록을 불러오지 못했어요.';
+    }
+  }
+  personal();
   function computePiDigits(count){
     var guard=12;
     var scale=10n**BigInt(count+guard);
@@ -343,6 +384,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
   }
   function finishChallenge(wrongDigit){
     if(!running)return; running=false;
+    personal(digits.slice(0,1000));
     var count=digits.length, expected=piDigits[count], elapsed=Math.max(.001,(performance.now()-startedAt)/1000), oldBest=best(), result=null;
     soundWrong();drawPiSpiral($("piSpiral"),digits,wrongDigit);$("playCard").classList.remove("flash");void $("playCard").offsetWidth;$("playCard").classList.add("flash");
     try{
@@ -367,6 +409,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
     digits+=d;soundCorrect();renderChallenge();celebrateMilestone(digits.length);
     if(digits.length>=piLimit&&piLimit>=20000){
       running=false;
+      personal(digits.slice(0,1000));
       try{KidscadeGame.result({scope:"session",status:"completed",outcome:"clear",score:digits.length,scoreOptions:{unit:"digits"},digits:digits.length})}catch(e){}
       $("resultDigits").textContent=digits.length;$("answerNote").textContent="준비된 20,000자리를 모두 외웠어요!";$("newBest").classList.add("show");$("resultOverlay").classList.add("show");burst();
     }

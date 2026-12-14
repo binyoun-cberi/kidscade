@@ -6,6 +6,10 @@
   const MODE = 'v4';
   const MODAL_ID = 'kc-classwar-record-modal';
   const STYLE_ID = 'kc-classwar-record-style';
+  const owner=(()=>{
+    try{return window.parent===window ? undefined : window.parent.KidscadeAccount?.account?.loginId ?? null;}
+    catch{return null;}
+  })();
   let latestRanking = null;
   let busy = false;
 
@@ -58,11 +62,17 @@
     return `${rank}위`;
   }
 
+  function skillText(skill) {
+    if (!skill) return '';
+    const goal=skill.next ? ` · ${skill.next.tier}목표 ${fmt(skill.next.target)}점` : ' · 최고 등급';
+    return escapeHtml(`${skill.tier} ${skill.points}/1,000${goal}`);
+  }
+
   function renderRow(row) {
     const d = row?.details || {};
     return `<div class="kcr-row${row?.self ? ' self' : ''}">
       <div class="kcr-rank">${escapeHtml(rankMark(Number(row?.rank || 0)))}</div>
-      <div class="kcr-name">${escapeHtml(row?.nickname || '새싹 게이머')}${row?.self ? '<small>나</small>' : ''}<div class="kcr-detail">생존 ${fmtTime(d.survivalTenths)} · 적 ${fmt(d.kills)} · 최대 병력 ${fmt(d.maxArmy)}</div></div>
+      <div class="kcr-name">${escapeHtml(row?.nickname || '새싹 게이머')}${row?.self ? '<small>나</small>' : ''}<div class="kcr-detail">생존 ${fmtTime(d.survivalTenths)} · 적 ${fmt(d.kills)} · 최대 병력 ${fmt(d.maxArmy)}${row.skill ? '<br>'+escapeHtml(row.skill.tier) : ''}</div></div>
       <div class="kcr-score">${fmt(row?.value)}점</div>
     </div>`;
   }
@@ -102,6 +112,7 @@
       return;
     }
     if (sub) sub.textContent = `${latestRanking.className || '우리 반'} · ${latestRanking.participantCount || 0}명 참여 · 최고 점수 TOP 10`;
+    if(sub)sub.textContent+=latestRanking.self?.skill?' · 내 랭크 '+latestRanking.self.skill.tier:' · 배치 전';
     const top = Array.isArray(latestRanking.top) ? latestRanking.top : [];
     if (!top.length) {
       list.innerHTML = '<div class="kcr-empty">아직 등록된 기록이 없어요.<br>첫 번째 기록의 주인공이 되어 보세요!</div>';
@@ -180,6 +191,7 @@
     }
     try {
       const payload = {
+        loginId: owner,
         gameId: GAME_ID,
         metric: METRIC,
         mode: MODE,
@@ -211,9 +223,9 @@
       }
 
       const params = new URLSearchParams({ gameId: GAME_ID, metric: METRIC, mode: MODE });
-      const rankResponse = await fetch(`/api/account/game-records/ranking?${params}`, { credentials:'same-origin', cache:'no-store' });
-      const rankBody = await rankResponse.json().catch(() => ({}));
-      if (rankResponse.ok && rankBody.ok) latestRanking = rankBody;
+      const rankResponse = await fetch(`/api/account/game-records/ranking?${params}`, { credentials:'same-origin', cache:'no-store' }).catch(()=>null);
+      const rankBody = await rankResponse?.json().catch(() => ({}));
+      latestRanking = rankResponse?.ok && rankBody?.ok ? rankBody : null;
       const self = latestRanking?.self;
       if (box) {
         box.className = `kcr-save-box ${body.improved ? 'good' : ''}`;
@@ -221,6 +233,7 @@
         box.innerHTML = body.improved
           ? `<strong>🏆 새 개인 최고 기록 ${fmt(body.best)}점${escapeHtml(rankText)}</strong>우리 반 기록에 새 최고 점수가 등록됐어요.`
           : `<strong>☁️ 이번 점수 ${fmt(detail.score)}점${escapeHtml(rankText)}</strong>내 최고 기록은 ${fmt(body.best)}점이에요.`;
+        if(body.skill)box.innerHTML+=`<br>내 랭크 · ${skillText(body.skill)}`;
       }
     } catch (_) {
       if (box) {

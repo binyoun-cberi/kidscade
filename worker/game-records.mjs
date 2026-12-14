@@ -1,3 +1,4 @@
+import {skillFor,piDetails} from './skill-ranks.mjs';
 const JSON_HEADERS = Object.freeze({
   'content-type': 'application/json; charset=utf-8',
   'cache-control': 'no-store',
@@ -55,7 +56,7 @@ async function requireStudent(request, env) {
   if (!/^[0-9a-f]{64}$/i.test(token)) return { response: json({ ok: false, error: 'not_authenticated' }, 401) };
   const tokenHash = await sha256(token);
   const row = await env.DB.prepare(`
-    SELECT a.id AS student_id, a.class_id, a.nickname, a.disabled,
+    SELECT a.id AS student_id, a.login_id, a.class_id, a.nickname, a.disabled,
            c.name AS class_name, c.class_code,
            s.expires_at
     FROM student_sessions s
@@ -100,7 +101,8 @@ function normalizeClassroomWarDetails(raw = {}) {
   const hazardsDestroyed = integer(raw.hazardsDestroyed, 0, 50000);
   const maxArmy = integer(raw.maxArmy, 1, 99999);
   if (![survivalTenths, kills, bossKills, hazardsDestroyed, maxArmy].every(Number.isFinite)) return null;
-  if (bossKills > kills) return null;
+  // v4 reset starts at 48 s. Subsequent bosses are at least 28 s apart.
+  if (bossKills > kills || (bossKills>0 && survivalTenths < 479+(bossKills-1)*280)) return null;
   return {
     survivalTenths,
     kills,
@@ -119,6 +121,9 @@ export function normalizeExact10Details(raw = {}) {
 }
 
 function definitionFor(gameId, metric, mode) {
+  if(gameId==='math_pi_memory' && metric==='digits' && mode==='challenge_v1'){
+    return {normalizeDetails:piDetails,computeValue:d=>d.count,strategy:'best',personal:true};
+  }
   if (gameId === CLASSROOM_WAR_GAME_ID && metric === CLASSROOM_WAR_METRIC && mode === CLASSROOM_WAR_MODE) {
     return {
       normalizeDetails: normalizeClassroomWarDetails,
@@ -181,6 +186,9 @@ async function submitRecord(request, env) {
   const definition = definitionFor(gameId, metric, mode);
   if (!definition) return json({ ok: false, error: 'unsupported_game_record' }, 400);
 
+  if((definition.personal || Object.hasOwn(body,'loginId')) && (!body.loginId || body.loginId!==auth.row.login_id)){
+    return json({ok:false,error:'account_changed'},409);
+  }
   const details = definition.normalizeDetails(body?.details || {});
   if (!details) return json({ ok: false, error: 'invalid_record_details' }, 400);
   const computedValue = definition.computeValue(details);
@@ -269,13 +277,14 @@ async function submitRecord(request, env) {
   `).bind(auth.row.student_id, gameId, metric, mode).first();
 
   const savedValue = Math.max(0, Number(saved?.value || submittedValue));
-  const improved = definition.strategy === 'sum' ? true : previousBest === null || submittedValue > previousBest;
+  const improved = definition.strategy === 'sum' || (savedValue===submittedValue && (previousBest===null || submittedValue>previousBest));
   return json({
     ok: true,
     accepted: true,
     improved,
     previousBest,
     best: savedValue,
+    skill: skillFor(gameId,savedValue),
     details: parseDetails(saved?.details_json || JSON.stringify(details)),
     achievedAt: saved?.achieved_at || now
   });
@@ -293,6 +302,12 @@ async function getRanking(request, env) {
     return json({ ok: false, error: 'unsupported_game_record' }, 400);
   }
 
+  if(gameId==='math_pi_memory'){
+    if(request.headers.get('x-kidscade-login')!==auth.row.login_id)return json({ok:false,error:'account_changed'},409);
+    const row=await env.DB.prepare('SELECT value FROM game_records WHERE student_id=? AND game_id=? AND metric=? AND mode=?')
+      .bind(auth.row.student_id,gameId,metric,mode).first();
+    return json({ok:true,best:row?.value??null,skill:skillFor(gameId,row?.value)});
+  }
   const result = await env.DB.prepare(`
     SELECT a.id AS student_id,
            a.nickname,
@@ -310,6 +325,9 @@ async function getRanking(request, env) {
 
   const rows = result?.results || [];
   const ranked = rankGameRecordRows(rows, auth.row.student_id);
+  if(gameId===CLASSROOM_WAR_GAME_ID){
+    for(const row of ranked)row.skill=skillFor(gameId,row.value);
+  }
   const classCountRow = await env.DB.prepare(`
     SELECT COUNT(*) AS count
     FROM student_accounts

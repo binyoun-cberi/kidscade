@@ -13,7 +13,7 @@ test('game-specific integrations live in source files instead of deployment muta
   const patience = read('인내의 탑.html');
   const dog = read('games/low_math_dog_runner/멍멍 곱셈 러너.html');
 
-  assert.match(classroom, /classroom-war-records\.js\?v=20260916-1/);
+  assert.match(classroom, /classroom-war-records\.js\?v=20261214-1/);
   assert.match(classroom, /classroom-war-records-observer\.js\?v=20260916-1/);
   assert.match(timing, /timing-exact10-records\.js\?v=20260916-1/);
   assert.match(rhythm, /rhythm-dash-v11\.js\?v=20260916-1/);
