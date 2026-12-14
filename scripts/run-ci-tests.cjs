@@ -194,6 +194,7 @@ const TEST_FILES = [
   "tests/economy-real-estate.test.mjs",
   "tests/sprout-power.test.mjs",
   "tests/game-records.test.mjs",
+  "tests/cloud-saves.test.mjs",
   "tests/multiplayer.test.mjs",
   "tests/wordchain.test.mjs",
   "tests/wordchain-realtime-v2.test.mjs",

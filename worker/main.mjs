@@ -1,3 +1,4 @@
+import {handleGameSave} from './cloud-saves.mjs';
 import statsWorker from './index.mjs';
 import { handleAccountRequest } from './accounts.mjs';
 import { handleTeacherManagementRequest } from './teacher-admin.mjs';
@@ -65,6 +66,7 @@ function multiplayerDatabaseError(error) {
 
 export default {
   async fetch(request, env, ctx) {
+    if (new URL(request.url).pathname.startsWith("/api/account/game-save/")) return handleGameSave(request,env);
     const teacherAuthResponse = await handleTeacherAuthRequest(request, env);
     if (teacherAuthResponse) return teacherAuthResponse;
 
