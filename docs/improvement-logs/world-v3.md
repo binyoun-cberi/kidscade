@@ -14,3 +14,4 @@
 - 1차: 카탈로그 게임이 아닌 로비 기능. garden.js에 V4가 함께 있어 통째로 제거하지 않고 아바타 스크립트 3개를 보존했다. main-bootstrap.js, index_base.html, UI 보정 2종에서 진입·구형 방·상점을 제거하고 미션과 추천을 분리. 기존 추천 버튼 연결 대상이 없어 sidebar-recommend를 복구. 월드 선물과 펫 쓰기 중단. daily-ui.js와 activity-feed.js에서 출석 친밀도를 제외하고 씨앗 보상은 유지.
 - 2차: scripts/build-cloudflare.cjs에서 월드 전용 파일을 제외하고 예전 HTML 주소 세 곳을 로비 귀환 페이지로 대체. 보관용 소스와 공유 에셋, 저장 키, 계정, D1, Worker, 카탈로그 유지. 복구는 PR 변경을 되돌려 재빌드.
 - 검증: 변경 JS와 로비 인라인 구문 통과. Node 24에서 node --test tests/*.cjs (임시 검증 폴더에 daily-ui와 retired-seed-world 두 파일만 복사) 6/6 통과. Node 모의 DOM에서 추천 선택지, 닫기, Enter 미션 전환, room 차단 확인. Edge headless 출력이 비어 실기기·브라우저 플레이 미확인. GitHub Actions 최종 결과는 PR 참조.
+- 3차: 첫 GitHub Actions에서 빌드·아바타 계정 검사 통과, 공통 검사 2956건 통과/2건 실패. 퇴역된 상점 bind 및 씨앗 월드 모달 레이블의 기존 기대값을 보존 대상(장착 스킨 적용, 미션·추천)과 퇴역 대상 부재 검사로 교체. #806의 로그 변경을 유지. 수정 후 CI 재검증 필요, 실기기 미검증.
