@@ -1,4 +1,4 @@
-import {skillFor,piDetails} from './skill-ranks.mjs';
+import {skillFor,piDetails,pilotDefinition} from './skill-ranks.mjs';
 const JSON_HEADERS = Object.freeze({
   'content-type': 'application/json; charset=utf-8',
   'cache-control': 'no-store',
@@ -121,6 +121,8 @@ export function normalizeExact10Details(raw = {}) {
 }
 
 function definitionFor(gameId, metric, mode) {
+  const pilot=pilotDefinition(gameId,metric,mode);
+  if(pilot)return pilot;
   if(gameId==='math_pi_memory' && metric==='digits' && mode==='challenge_v1'){
     return {normalizeDetails:piDetails,computeValue:d=>d.count,strategy:'best',personal:true};
   }
@@ -182,7 +184,7 @@ async function submitRecord(request, env) {
 
   const gameId = String(body?.gameId || '').trim();
   const metric = String(body?.metric || '').trim();
-  const mode = String(body?.mode || 'default').trim();
+  let mode = String(body?.mode || 'default').trim();
   const definition = definitionFor(gameId, metric, mode);
   if (!definition) return json({ ok: false, error: 'unsupported_game_record' }, 400);
 
@@ -196,7 +198,8 @@ async function submitRecord(request, env) {
     return json({ ok: false, error: 'invalid_record_value' }, 400);
   }
 
-  const submittedValue = integer(body?.value, 0, 1000000000);
+  if(definition.stages)mode+='_'+details.stage;
+  const submittedValue = definition.pilot ? computedValue : integer(body?.value, 0, 1000000000);
   if (!Number.isFinite(submittedValue) || submittedValue !== computedValue) {
     return json({ ok: false, error: 'record_value_mismatch', expected: computedValue }, 400);
   }
@@ -270,6 +273,10 @@ async function submitRecord(request, env) {
     }
   }
 
+  if(definition.pilot){
+    const best=await personalBest(env.DB,auth.row.student_id,gameId,metric,definition);
+    return json({ok:true,best,skill:skillFor(gameId,best)});
+  }
   const saved = await env.DB.prepare(`
     SELECT value, details_json, achieved_at
     FROM game_records
@@ -290,6 +297,14 @@ async function submitRecord(request, env) {
   });
 }
 
+async function personalBest(db,student,game,metric,definition){
+  // Up to 40 tiny rows, one maximum per stage. Repeated clears cannot inflate the sum.
+  const query=definition.stages
+    ? "SELECT SUM(value) AS value FROM game_records WHERE student_id=? AND game_id=? AND metric=? AND mode GLOB 'pilot_v1_[0-9]*'"
+    : "SELECT value FROM game_records WHERE student_id=? AND game_id=? AND metric=? AND mode='pilot_v1'";
+  return (await db.prepare(query).bind(student,game,metric).first())?.value??null;
+}
+
 async function getRanking(request, env) {
   const auth = await requireStudent(request, env);
   if (auth.response) return auth.response;
@@ -298,12 +313,18 @@ async function getRanking(request, env) {
   const gameId = String(url.searchParams.get('gameId') || '').trim();
   const metric = String(url.searchParams.get('metric') || '').trim();
   const mode = String(url.searchParams.get('mode') || 'default').trim();
-  if (!definitionFor(gameId, metric, mode)) {
+  const definition=definitionFor(gameId,metric,mode);
+  if (!definition) {
     return json({ ok: false, error: 'unsupported_game_record' }, 400);
   }
 
-  if(gameId==='math_pi_memory'){
+  if(definition.personal){
     if(request.headers.get('x-kidscade-login')!==auth.row.login_id)return json({ok:false,error:'account_changed'},409);
+    if(definition.pilot){
+      const best=await personalBest(env.DB,auth.row.student_id,gameId,metric,definition);
+      const owner=gameId==='high_seed_fc_manager'?await sha256('league/'+auth.row.student_id):undefined;
+      return json({ok:true,best,skill:skillFor(gameId,best),owner});
+    }
     const row=await env.DB.prepare('SELECT value FROM game_records WHERE student_id=? AND game_id=? AND metric=? AND mode=?')
       .bind(auth.row.student_id,gameId,metric,mode).first();
     return json({ok:true,best:row?.value??null,skill:skillFor(gameId,row?.value)});

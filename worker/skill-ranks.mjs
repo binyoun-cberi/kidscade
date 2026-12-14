@@ -35,3 +35,57 @@ export function piDetails(raw){
   }
   return prefix.startsWith(digits)?{count:digits.length}:null;
 }
+
+const volleyball='high_seed_volleyball', spelling='swipe_spelling';
+const football='high_seed_fc_manager', bridge='high_bridge_builder';
+rules.set(volleyball,[0,100,200,300,400,450,500]);
+rules.set(spelling,[0,10,14,16,18,19,20]);
+rules.set(football,[0,100,200,300,400,600,700]);
+rules.set(bridge,[0,10,25,45,65,90,120]);
+
+// Accept only game outcomes. Never trust a submitted skill score or tier.
+function volley(d){
+  const level=['easy','normal','hard','boss'].indexOf(d.difficulty);
+  if(level<0 || d.mode!=='cpu'||![7,11].includes(d.target)||
+     ![d.player,d.cpu].every(n=>Number.isInteger(n)&&n>=0&&n<=9999)||
+     Math.max(d.player,d.cpu)<d.target||Math.abs(d.player-d.cpu)<2||
+     (Math.max(d.player,d.cpu)>d.target&&Math.abs(d.player-d.cpu)!==2))return null;
+  const won=d.player>d.cpu;
+  const score=won?[100,200,300,400][level]+Math.floor((level===3?100:99)*(d.player-d.cpu)/d.target)
+    :Math.floor(99*d.player/d.cpu);
+  return {score};
+}
+
+function league(d){
+  if(![1,2].includes(d.division)||!Array.isArray(d.table)||d.table.length!==4||
+    !Number.isInteger(d.rank)||d.rank<1||d.rank>4)return null;
+  let balance=0,goals=0,draws=0,previous;
+  for(const row of d.table){
+    const {w,l,draw,gf,ga}=row||{};
+    if(![w,l,draw,gf,ga].every(n=>Number.isInteger(n)&&n>=0&&n<=999)||
+       w+l+draw!==12||gf<w||ga<l)return null;
+    balance+=w-l;goals+=gf-ga;draws+=draw;
+    const pts=3*w+draw,gd=gf-ga;
+    if(previous&&(pts>previous.pts || (pts===previous.pts&&
+      (gd>previous.gd||(gd===previous.gd&&gf>previous.gf)))))return null;
+    previous={pts,gd,gf};
+  }
+  if(balance||goals||draws%2)return null;
+  const team=d.table[d.rank-1];
+  const bonus=Math.min(99,Math.max(0,team.gf-team.ga));
+  return {score:(2-d.division)*400+(4-d.rank)*100+bonus};
+}
+
+const validators=new Map([
+  [volleyball,volley],[football,league],
+  [spelling,d=>d.mode==='standard'&&d.total===20&&Number.isInteger(d.correct)&&
+    d.correct>=0&&d.correct<=20?{score:d.correct}:null],
+  [bridge,d=>Number.isInteger(d.stage)&&d.stage>=1&&d.stage<=40&&
+    Number.isInteger(d.stars)&&d.stars>=1&&d.stars<=3?{stage:d.stage,score:d.stars}:null]
+]);
+
+export function pilotDefinition(id,metric,mode){
+  if(metric!=='performance'||mode!=='pilot_v1'||!validators.has(id))return null;
+  return {personal:true,pilot:true,stages:id===bridge,strategy:'best',
+    normalizeDetails:validators.get(id),computeValue:d=>d.score};
+}
