@@ -1,0 +1,32 @@
+# 2026-12-15 · 계정 및 시즌 통합 검증
+
+[PR #822](https://github.com/binyoun-cberi/kidscade/pull/822) · 기존 동일 로그 없음. #821 위의 검증 전용 초안이며 원본 변경을 다시 병합하지 않는다. Git fetch는 TLS 인증서 오류로 실패했다. GitHub PR 메타데이터의 main 기준 d757a5d와 로컬 main이 일치했다.
+
+## 검토 대상
+
+- [#810](https://github.com/binyoun-cberi/kidscade/pull/810) fix/student-revision-guard · ca61c3a7b
+- [#811](https://github.com/binyoun-cberi/kidscade/pull/811) docs/cloud-save-audit · cb3a1c698
+- [#812](https://github.com/binyoun-cberi/kidscade/pull/812) feat/student-goal-history · a6f4dbf9f
+- [#813](https://github.com/binyoun-cberi/kidscade/pull/813) feat/bounded-cloud-save · 98c4ddc07
+- [#814](https://github.com/binyoun-cberi/kidscade/pull/814) feat/class-invite-self-signup · 2f2ffb5d0
+- [#815](https://github.com/binyoun-cberi/kidscade/pull/815) feat/google-student-login · 1c874ee77
+- [#816](https://github.com/binyoun-cberi/kidscade/pull/816) feat/skill-ranks · ca4deedbe
+- [#817](https://github.com/binyoun-cberi/kidscade/pull/817) feat/rank-four · 51de3a794
+- [#818](https://github.com/binyoun-cberi/kidscade/pull/818) feat/overall-skills · 90d02cc57
+- [#819](https://github.com/binyoun-cberi/kidscade/pull/819) feat/season-skills · 1f8bd4bfe
+- [#820](https://github.com/binyoun-cberi/kidscade/pull/820) feat/season-shop · 44f171a4f
+- [#821](https://github.com/binyoun-cberi/kidscade/pull/821) feat/season-v4 · 0fec22ebc
+
+로컬에서 각 단계의 변경을 합친 뒤 #821 기준의 추가 변경을 커밋했다. 개별 PR 병합 이력을 만들지 않았다. 검증 브랜치의 업로드 트리 SHA를 로컬과 비교했다.
+
+## 결과
+
+1. 전체 마이그레이션 25개 파일을 순서대로 로컬 SQLite에 적용했다. 기존에 번호 0013이 두 개라 전체 파일명으로 정렬했다. 운영 DB의 적용 내역은 미확인이다. 0017까지의 스키마에서 시즌 테이블이 없어도 교실전쟁 개인 최고 기록을 보존하고 공개 순위는 숨긴다. 다른 SQL 실패는 재시도하지 않는다. 신규 기능은 해당 스키마가 필요하다.
+2. Worker 통합 검사에서 딱! 타임 동시 성공 요청 8개를 1회만 반영했다. 계정 불일치, 게임 저장 버전 충돌, 게스트 누적 분리, 시즌 SP의 누적 게임 제외를 검토했다. 133건 통과 후 로그아웃 실패를 무시하던 경로를 수정했다. 응답 누락·500·성공 본문 누락 및 중복 탭을 VM으로 확인했다.
+3. 최종 Node 20개 파일 134건 통과. npm run build, npm run health:strict, deployment-audit.cjs --strict, storage-audit.cjs --strict, architecture-ratchet.cjs 통과. 별도 avatar-v4 및 seed-fc-manager 17건 중 12건 통과. Chrome 실행 파일 부재 1건과 기존 풋살 분류·효과음·리플레이 인원·저장 버전 불일치 4건 실패. 전체 원격 CI와 실제 브라우저 플레이를 대신하지 않는다.
+
+## 운영 전 남은 확인
+
+- 실제 Google·학교 계정 정책과 공용 기기 세션, 학급 이동·삭제, 동의 절차 확인. 오프라인 로그아웃은 서버 확인 전까지 끝나지 않는다.
+- 경량 게임 저장은 타코야키와 냠냠 우주 여행 2개로 제한한다. 전체 월드 이전, 전 게임 랭크, 자동 입력 판별은 지원하지 않는다.
+- 0018~0024 스키마와 각 기능 플래그, 테스트 환경 검증 및 실제 부하 측정 필요. GitHub Actions 배포와 원격 마이그레이션은 별도 절차다. 이번 작업에서 병합·배포·원격 데이터 변경을 하지 않았다.
