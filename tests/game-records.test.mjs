@@ -106,13 +106,17 @@ test('server checks full capped challenge against actual game digits',()=>{
 test('SQLite: isolated personal best, replay, forged results, class skill and privacy',async t=>{
   const db=new DatabaseSync(':memory:');
   t.after(()=>db.close());
-  for(const name of ['0002_student_accounts','0004_game_records','0012_class_teacher_accounts','0013_teacher_main_profile','0021_class_ranking'])db.exec(fs.readFileSync('migrations/'+name+'.sql','utf8'));
+  for(const name of ['0002_student_accounts','0004_game_records','0012_class_teacher_accounts','0013_teacher_main_profile','0021_class_ranking','0022_season_bests'])db.exec(fs.readFileSync('migrations/'+name+'.sql','utf8'));
   db.exec("INSERT INTO kidscade_classes VALUES('c','C','class','2026')");
   for(const id of ['a','b']){
     db.prepare("INSERT INTO student_accounts(id,login_id,class_id,pin_hash,created_at,updated_at) VALUES(?,?,'c','x','2026','2026')").run(id,id);
     db.prepare("INSERT INTO student_sessions VALUES(?,?,'2026','2099-01-01')").run(createHash('sha256').update(id.repeat(64)).digest('hex'),id);
   }
-  const DB={prepare:sql=>({bind:(...args)=>({
+  const DB={async batch(items){
+    db.exec('BEGIN');
+    try{for(const q of items)await q.run();db.exec('COMMIT');}
+    catch(e){db.exec('ROLLBACK');throw e;}
+  },prepare:sql=>({bind:(...args)=>({
     first:()=>db.prepare(sql).get(...args),all:()=>({results:db.prepare(sql).all(...args)}),
     run:()=>({meta:db.prepare(sql).run(...args)})
   })})};
@@ -167,6 +171,12 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   assert.equal((await summary('b')).status,409);
   const profile=await (await summary('a')).json();
   assert.equal(profile.areas,4);
+  const current=profile.seasons[0];
+  assert.equal(current.records.find(r=>r.id===bridge.gameId).best,6);
+  assert.equal(profile.seasons[1].earned,0);
+  assert.ok(current.earned>0);
+  await answer('standard');
+  assert.equal((await (await summary('a')).json()).seasons[0].earned,current.earned);
   assert.equal(profile.score,null);
   assert.equal(profile.records.find(r=>r.id===bridge.gameId).best,6);
   db.exec("INSERT INTO class_teacher_accounts(class_id,login_id,password_hash,password_ciphertext,password_iv,created_at,updated_at) VALUES('c','teacher','x','x','x','2026','2026')");
@@ -182,10 +192,25 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   assert.deepEqual(await (await summary('a')).json(),profile);
   assert.equal((await set(true)).status,200);
   assert.deepEqual(await call('b',war),board);
+  t.mock.timers.enable({apis:['Date'],now:current.end});
+  const fresh=await (await summary('a')).json();
+  assert.equal(fresh.seasons[0].earned,0);
+  assert.deepEqual(fresh.seasons[1],current);
+  assert.equal((await clear(40,1)).best,6);
+  const next=await (await summary('a')).json();
+  assert.equal(next.seasons[0].records.find(r=>r.id===bridge.gameId).best,1);
+  assert.deepEqual(next.seasons[1],current);
+  db.exec("CREATE TRIGGER fail_best BEFORE UPDATE ON game_records BEGIN SELECT RAISE(ABORT,'mock failure'); END");
+  t.mock.method(console,'error',()=>{});
+  assert.equal((await clear(1,3)).best,6);
+  assert.equal((await clear(2,3)).best,9);
+  const before=await (await summary('a')).json();
+  assert.equal((await call('a',pi,{loginId:'a',value:6,details:{digits:'141592'}})).ok,false);
+  assert.deepEqual(await (await summary('a')).json(),before);
 
 });
 
-test('Pi UI loads once, skips lower scores and refuses to submit after student change',async()=>{
+test('Pi UI sends first seasonal attempt even below lifetime best, skips repeats and refuses to submit after student change',async()=>{
   const html=fs.readFileSync('games/math_pi_memory/index.html','utf8');
   const source=html.slice(html.indexOf('  function student()'),html.indexOf('  function computePiDigits'));
   const account={role:'student',loginId:'A'};
@@ -195,16 +220,17 @@ test('Pi UI loads once, skips lower scores and refuses to submit after student c
     fetch:async(url,options)=>{
       requests.push(url);
       const best=options.body?JSON.parse(options.body).value:5;
-      return {ok:true,json:async()=>({ok:true,best,skill:skillFor('math_pi_memory',best)})};
+      return {ok:true,json:async()=>({ok:true,best,seasonEnd:Date.now()+60000,skill:skillFor('math_pi_memory',best)})};
     }};
   await vm.runInNewContext(source,context);
   await context.personal('14');
-  assert.equal(requests.length,1);
+  await context.personal('1');
+  assert.equal(requests.length,2);
   await context.personal('1415926535');
   assert.match(elements.piRankResult.textContent,/골드/);
   account.loginId='B';
   await context.personal('1415926535897');
-  assert.equal(requests.length,2);
+  assert.equal(requests.length,3);
   assert.equal(elements.piRankHome.textContent,'');
 });
 
@@ -251,4 +277,20 @@ test('overall counts only one sport and requires five areas for a perfect rank',
   assert.equal(all.records.find(r=>r.id==='high_seed_volleyball').counted,undefined);
   rows[2].best=99;
   assert.ok(overallSkills(rows).score<1000);
+});
+
+import {seasonAt,seasonProfile} from '../worker/seasons.mjs';
+test('season boundaries follow midnight in Korea, winter spans calendar years',()=>{
+  for(const [i,month] of ['03','06','09','12'].entries()){
+    const time=Date.parse('2026-'+month+'-01T00:00:00+09:00');
+    assert.equal(seasonAt(time).id,'2026-'+(i+1));
+    assert.equal(seasonAt(time-1).end,time);
+    assert.equal(seasonAt(time).start,time);
+  }
+  assert.equal(seasonAt(Date.parse('2028-02-29T10:00Z')).id,'2027-4');
+});
+test('SP derives from season best and never from the number of attempts',()=>{
+  const sp=best=>seasonProfile({id:'a'},[{season:'a',game_id:'math_pi_memory',best},
+    {season:'b',game_id:'math_pi_memory',best:100}]).earned;
+  assert.deepEqual([1,5,10,20,30,50,100,999].map(sp),[0,100,180,300,480,730,1080,1080]);
 });

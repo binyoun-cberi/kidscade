@@ -36,21 +36,43 @@ export async function openSkills(account){
         body.append(toggle);
         return;
       }
-      status.textContent='종합 '+data.tier+(data.score===null?' · '+data.areas+'/5개 분야 참여':' · '+data.score+'/1,000점');
-      const help=document.createElement('p');
-      help.textContent='다섯 분야의 최고 실력 점수를 평균해요. 스포츠는 두 게임 중 높은 점수만 써요. ✓는 반영할 기록이에요.';
-      body.append(help);
-      for(const r of data.records){
-        const card=document.createElement('article');
-        card.style.cssText='background:white;border-radius:14px;padding:12px;margin:9px 0';
-        const title=document.createElement('strong');
-        title.textContent=(r.counted?'✓ ':'')+r.title+' · '+r.area;
-        const detail=document.createElement('div');
-        detail.textContent=r.points===null?'배치 전':r.tier+' '+r.points+'점 · 최고 '+r.best+r.unit+
-          (r.next?' · '+r.next.tier+' 목표 '+r.next.target+r.unit:' · 최고 등급');
-        card.append(title,detail);
-        body.append(card);
+      const tabs=document.createElement('div');
+      const buttons=['이번 시즌','역대 기록','지난 시즌'].map((name,i)=>{
+        const button=document.createElement('button');
+        button.textContent=name;
+        button.style.cssText='border:0;border-radius:10px;padding:10px 8px;margin:2px;font-weight:bold';
+        button.onclick=()=>render(i);
+        tabs.append(button);
+        return button;
+      });
+      function render(index){
+        const view=[data.seasons[0],data,data.seasons[1]][index];
+        body.replaceChildren(tabs);
+        buttons.forEach((b,i)=>{
+          b.style.background=i===index?'#2359aa':'#e0eafa';
+          b.style.color=i===index?'white':'#173459';
+          b.setAttribute('aria-pressed',String(i===index));
+        });
+        status.textContent='종합 '+view.tier+(view.score===null?' · '+view.areas+'/5개 분야 참여':' · '+view.score+'/1,000점');
+        if(view.id)status.textContent=view.title+' · '+view.earned+' SP · '+status.textContent;
+        const help=document.createElement('p');
+        help.textContent='다섯 분야의 최고 실력 점수를 평균해요. 스포츠는 두 게임 중 높은 점수만 써요. ✓는 반영할 기록이에요.';
+        if(view.id)help.textContent='시즌마다 실버에 도달하면 첫 100 SP를 받아요. 이후 승급 보상은 한 번씩만 계산해요. 현재는 적립 내역만 볼 수 있어요.';
+        body.append(help);
+        for(const r of view.records){
+          const card=document.createElement('article');
+          card.style.cssText='background:white;border-radius:14px;padding:12px;margin:9px 0';
+          const title=document.createElement('strong');
+          title.textContent=(r.counted?'✓ ':'')+r.title+' · '+r.area;
+          const detail=document.createElement('div');
+          detail.textContent=r.points===null?'배치 전':r.tier+' '+r.points+'점 · 최고 '+r.best+r.unit+
+            (r.next?' · '+r.next.tier+' 목표 '+r.next.target+r.unit:' · 최고 등급');
+          if(r.sp)detail.textContent+=' · '+r.sp+' SP';
+          card.append(title,detail);
+          body.append(card);
+        }
       }
+      render(0);
     }catch{
       body.replaceChildren();
       status.textContent='확인하지 못했어요. 닫고 다시 열어 주세요.';

@@ -1,3 +1,4 @@
+import {seasonAt,seasonProfile} from './seasons.mjs';
 import {authorizeTeacherAccess} from './teacher-auth.mjs';
 import {overallSkills,skillFor,piDetails,pilotDefinition} from './skill-ranks.mjs';
 const JSON_HEADERS = Object.freeze({
@@ -250,8 +251,14 @@ async function submitRecord(request, env) {
     ).run();
   } else {
     const improved = previousBest === null || submittedValue > previousBest;
+    const season=seasonAt(nowDate.getTime());
+    const writes=[env.DB.prepare(`
+      INSERT INTO season_bests(student_id,season,game_id,mode,value) VALUES(?,?,?,?,?)
+      ON CONFLICT(student_id,season,game_id,mode) DO UPDATE SET value=excluded.value
+      WHERE excluded.value>season_bests.value
+    `).bind(auth.row.student_id,season.id,gameId,mode,submittedValue)];
     if (improved) {
-      await env.DB.prepare(`
+      writes.push(env.DB.prepare(`
         INSERT INTO game_records (
           student_id, game_id, metric, mode, value, details_json, achieved_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -270,13 +277,14 @@ async function submitRecord(request, env) {
         JSON.stringify(details),
         now,
         now
-      ).run();
+      ));
     }
+    await env.DB.batch(writes);
   }
 
   if(definition.pilot){
     const best=await personalBest(env.DB,auth.row.student_id,gameId,metric,definition);
-    return json({ok:true,best,skill:skillFor(gameId,best)});
+    return json({ok:true,best,skill:skillFor(gameId,best),seasonEnd:seasonAt(nowDate.getTime()).end});
   }
   const saved = await env.DB.prepare(`
     SELECT value, details_json, achieved_at
@@ -291,6 +299,7 @@ async function submitRecord(request, env) {
     accepted: true,
     improved,
     previousBest,
+    seasonEnd:seasonAt(nowDate.getTime()).end,
     best: savedValue,
     skill: skillFor(gameId,savedValue),
     details: parseDetails(saved?.details_json || JSON.stringify(details)),
@@ -389,7 +398,13 @@ async function summary(request,env){
       (game_id='high_bridge_builder' AND metric='performance' AND mode GLOB 'pilot_v1_[0-9]*')
     ) GROUP BY game_id
   `).bind(auth.row.student_id).all();
-  return json({ok:true,...overallSkills(results)});
+  const current=seasonAt(Date.now());
+  const previous=seasonAt(current.start-1);
+  const history=await env.DB.prepare(`
+    SELECT season,game_id,SUM(value) AS best FROM season_bests
+    WHERE student_id=? AND season IN (?,?) GROUP BY season,game_id
+  `).bind(auth.row.student_id,current.id,previous.id).all();
+  return json({ok:true,...overallSkills(results),seasons:[current,previous].map(s=>seasonProfile(s,history.results))});
 }
 
 async function hidden(db,id){
