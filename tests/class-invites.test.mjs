@@ -134,3 +134,109 @@ test('Worker exposes opt-in UI flag and routes teacher QR issue and student regi
   assert.equal(joined.status,200);
   assert.equal(joined.headers.get('cache-control'),'no-store');
 });
+
+import {handleGoogle} from '../worker/google-students.mjs';
+import {generateKeyPairSync,sign} from 'node:crypto';
+const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+const encode=obj=>Buffer.from(JSON.stringify(obj)).toString('base64url');
+function googleFixture(t){
+  const fixture=setup(t);
+  const {db,env,post}=fixture;
+  db.exec(readFileSync(new URL('../migrations/0020_google_students.sql',import.meta.url),'utf8'));
+  env.GOOGLE_CLIENT_ID='123-test.apps.googleusercontent.com';
+  env.KIDSCADE_GOOGLE_ORIGIN=origin;
+  t.mock.method(globalThis,'fetch',async url=>{
+    assert.equal(url,'https://www.googleapis.com/oauth2/v3/certs');
+    return Response.json({keys:[{...publicKey.export({format:'jwk'}),kid:'key',alg:'RS256',use:'sig'}]});
+  });
+  async function browser(sub='first'){
+    const start=await handleGoogle(post('/api/google/start',{}),env);
+    const {nonce}=await start.json();
+    const cookie=start.headers.get('set-cookie').split(';')[0];
+    function send(action,body){
+      const req=post('/api/google/'+action,body);
+      req.headers.set('cookie',cookie);
+      return handleGoogle(req,env);
+    }
+    function verify(changes={},bad=false){
+      const iat=Math.floor(Date.now()/1000);
+      const part=encode({alg:'RS256',kid:'key'})+'.'+encode({nonce,iat,exp:iat+3600,
+        aud:env.GOOGLE_CLIENT_ID,iss:'https://accounts.google.com',sub,...changes});
+      const sig=sign('sha256',Buffer.from(part+(bad?'x':'')),privateKey);
+      return send('verify',{credential:part+'.'+sig.toString('base64url')});
+    }
+    return {send,verify};
+  }
+  return {...fixture,browser};
+}
+
+test('Google requires explicit origin, valid signature, claims and unspent browser challenge',async t=>{
+  const {env,post,browser}=googleFixture(t);
+  const b=await browser();
+  for(const changes of [{aud:'wrong'},{azp:'wrong'},{nonce:'foreign'},{exp:0},{iss:'elsewhere'},{sub:''}])
+    assert.equal((await b.verify(changes)).status,401);
+  assert.equal((await b.verify({},true)).status,401);
+  assert.ok((await (await b.verify()).json()).choose);
+  assert.equal((await b.verify()).status,409);
+  assert.equal((await handleGoogle(post('/api/google/start',{},false,'https://clone.test'),env)).status,403);
+  assert.equal((await handleGoogle(post('/api/google/start',{},true),env)).status,403);
+  delete env.GOOGLE_CLIENT_ID;
+  assert.equal((await handleGoogle(post('/api/google/start',{}),env)).status,404);
+});
+
+test('link needs fresh PIN proof, preserves state and signs in as same student elsewhere',async t=>{
+  const {env,db,join,manage,browser}=googleFixture(t);
+  const {loginId}=await (await join((await (await manage()).json()).code)).json();
+  db.exec(`UPDATE student_accounts SET state_json='{"seeds":23}',state_revision=9`);
+  const b=await browser();
+  await b.verify();
+  const proof={loginId,pin:'123456'};
+  assert.equal((await b.send('link',{loginId,pin:'111111'})).status,401);
+  assert.equal((await b.send('link',proof)).status,401);
+  const c=await browser();
+  await c.verify();
+  assert.equal((await c.send('link',proof)).status,200);
+  const other=await browser('other');
+  await other.verify();
+  assert.equal((await other.send('link',proof)).status,409);
+  const result=await (await browser()).verify();
+  const cookie=result.headers.get('set-cookie').split(';')[0];
+  const me=await handleAccountRequest(new Request(origin+'/api/account/me',{headers:{cookie}}),env);
+  const {account}=await me.json();
+  assert.equal(account.loginId,loginId);
+  assert.equal(account.role,'student');
+  const row=db.prepare('SELECT * FROM student_accounts').get();
+  assert.equal(row.state_revision,9);
+  assert.equal(row.state_json,'{"seeds":23}');
+  assert.equal(row.class_id,'a');
+  db.exec('UPDATE student_accounts SET disabled=1');
+  assert.equal((await (await browser()).verify()).status,403);
+});
+
+test('concurrent Google registration consumes just one account and seat',async t=>{
+  const {db,browser,manage}=googleFixture(t);
+  const {code}=await (await manage()).json();
+  const students=await Promise.all([browser(),browser()]);
+  await Promise.all(students.map(s=>s.verify()));
+  const results=await Promise.all(students.map(s=>s.send('join',{code,nickname:'별',pin:'123456',requestId:randomUUID()})));
+  assert.equal(results.filter(res=>res.ok).length,1);
+  for(const table of ['student_accounts','student_google','class_join_receipts'])
+    assert.equal(db.prepare('SELECT count(*) n FROM '+table).get().n,1);
+  assert.match((await (await browser()).verify()).headers.get('set-cookie'),/^kc_session=/);
+});
+
+test('Worker advertises Google only on configured host and pending links expire',async t=>{
+  const {env,db,browser,post}=googleFixture(t);
+  const {default:worker}=await import('../worker/main.mjs');
+  for(const host of [origin,'https://preview.test']){
+    const res=await worker.fetch(new Request(host+'/api/teacher/auth/me'),env,{});
+    assert.equal(res.headers.get('x-kidscade-google'),host===origin?'1':null);
+  }
+  const res=await worker.fetch(post('/api/google/start',{}),env,{});
+  assert.match(res.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Strict/);
+  const b=await browser();
+  await b.verify();
+  db.exec('UPDATE google_attempts SET deadline=0');
+  assert.equal((await b.send('link',{})).status,401);
+  assert.equal((await b.verify()).status,409);
+});

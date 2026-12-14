@@ -755,6 +755,22 @@
       let { response, body } = await api('/api/account/me');
       if (!response.ok || !body.ok) {
         const teacherSession = await api('/api/teacher/auth/me');
+        if (teacherSession.response.status===401 && teacherSession.response.headers?.get?.('x-kidscade-google')==='1') {
+          const modal=ensureModal();
+          if(!modal.querySelector('[data-google-start]')){
+            const button=document.createElement('button');
+            button.type='button';
+            button.className='kca-qr-start';
+            button.dataset.googleStart='1';
+            button.textContent='Google 계정으로 시작하기';
+            button.onclick=async()=>{
+              if(account)return;
+              try{await (await import('/app/platform/google-student.js')).beginGoogle();}
+              catch{button.textContent='Google 연결 실패 · 다시 시도';}
+            };
+            modal.querySelector('.kca-qr-start')?.after(button);
+          }
+        }
         if (teacherSession.response.status===401 && teacherSession.response.headers?.get?.('x-kidscade-invites')==='1') {
           const modal=ensureModal();
           if(!modal.querySelector('[data-class-join]')){
