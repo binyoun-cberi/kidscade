@@ -16,3 +16,5 @@
 4. Worker 경로와 QR SVG 생성 검사 추가 후 단독 브랜치에서 node --test tests/{class-invites,accounts,class-teacher-accounts,account-ui-observer,teacher-management}.test.* 35건 통과.
 
 기본 비활성. 0019 및 KIDSCADE_CLASS_INVITES 설정은 운영 환경에 적용하지 않았다. 실기기 화면, 실제 QR 스캔, 운영 부하, 전체 CI 미검증. 다음 단계는 테스트 학급의 실제 가입과 로그인·계정 전환 검수다. 병합·배포·원격 DB 변경 없음.
+
+[PR #814](https://github.com/binyoun-cberi/kidscade/pull/814) · 초안
