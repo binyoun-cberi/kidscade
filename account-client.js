@@ -131,12 +131,16 @@
     const games = {...theirs.games};
     for (const [id,value] of Object.entries(mine.games || {})) {
       if (same(value,before.games?.[id])) continue;
-      if (!same(theirs.games?.[id],before.games?.[id]) && !same(theirs.games?.[id],value)) return null;
-      Object.defineProperty(games,id,{value,enumerable:true,configurable:true});
+      let combined = value;
+      if (!same(theirs.games?.[id],before.games?.[id])) {
+        combined = profileApi()?.mergeConcurrentGame?.(id,before,mine,theirs);
+        if (!combined && !same(theirs.games?.[id],value)) return null;
+      }
+      Object.defineProperty(games,id,{value:combined || value,enumerable:true,configurable:true});
     }
     const recent = new Map();
     for (const entry of [...(theirs.recent || []), ...(mine.recent || [])])
-      recent.set(JSON.stringify(entry),entry);
+      recent.set(entry.eventId || JSON.stringify(entry),entry);
     merged.playHistory = {...mine,...theirs,games,recent:[...recent.values()]
       .sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30)};
     return merged;
@@ -257,7 +261,9 @@
     const notice = document.createElement('div');
     notice.setAttribute('role', 'alert');
     notice.style.cssText = 'position:fixed;bottom:12px;left:5%;width:90%;z-index:2147483647;background:#fff4d5;color:#482f00;padding:12px;border-radius:12px;box-sizing:border-box;text-align:center';
-    notice.textContent = reason === 'draft_error'
+    notice.textContent = reason === 'too_large'
+      ? '저장할 기록이 너무 커요. 기록을 지우지 말고 선생님에게 알려 주세요.'
+      : reason === 'draft_error'
       ? '임시 기록을 자동으로 합칠 수 없어요. 서버 기록을 확인해 주세요.'
       : reason === 'storage_unavailable'
       ? '브라우저 저장 공간을 사용할 수 없어요. 선생님에게 알려 주세요.'
@@ -933,6 +939,7 @@
         if (!response.ok || !body.ok) {
           if (owner.role === 'student' && response.status === 409) pauseStudentSync(owner, body.error);
           else if (body.error === 'state_conflict') scheduleSync();
+          else if (owner.role === 'student' && body.error === 'state_too_large') pauseStudentSync(owner,'too_large');
           else if (response.status >= 500) retryLater(owner);
           return false;
         }

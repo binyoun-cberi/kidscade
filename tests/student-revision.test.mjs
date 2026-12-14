@@ -62,3 +62,8 @@ test('offline recovery material is stable per student, separate from PIN hashes 
   assert.equal(response.headers.get('cache-control'),'no-store');
   assert.equal(Object.hasOwn(await response.json(),'recoveryKey'),false);
 });
+
+test('oversize play history cannot silently replace the existing one',async()=>{
+  const {sanitizeStudentSyncState}=await import('../worker/accounts.mjs');
+  assert.throws(()=>sanitizeStudentSyncState({playHistory:{bad:'한'.repeat(20000)}},{}),/state-too-large/);
+});

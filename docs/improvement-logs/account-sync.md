@@ -31,3 +31,13 @@ main d757a5d, fix/student-revision-guard의 76ff030 후속, [PR #810](https://gi
 3. npm run build, npm run health:strict, git diff --check 및 앞 절과 같은 node --test 선택 검사 75건 통과. CHROMIUM_PATH=/tmp/kc-chrome node scripts/check-student-recovery.cjs 및 dist에서 같은 명령(스크립트 경로 ../scripts/) 통과. 가상 API, Chromium 143, 실제 저장 및 계정 모듈로 A의 실패 저장 → 탭 닫기 → B 전환 → A 재인증 복구 → 재방문 → 손상 거부를 확인했다. 총 성공 쓰기 5회. 전체 CI·실제 운영 인증·실기기 미검증.
 
 브라우저 강제 종료로 암호화가 끝나지 않았거나 기기 저장 공간이 부족하면 복구를 보장하지 않는다. 기존 일반 로컬 프로필과 게임 키 전체의 암호화는 포함하지 않는다. 같은 출처의 실행 코드와 로그인 세션을 신뢰하므로 XSS 방어를 대체하지 않는다. 인증 비밀값 변경 시 기존 복구본을 열 수 없다. 키 교체·보관 기한·학급 이전 및 같은 게임의 누적 이벤트 중복 제거가 다음 검토 대상이다. 초안 유지, 병합·배포·운영 DB 변경 없음.
+
+## 2026-12-14 · 같은 게임 세션 합산
+
+main d757a5d 기준 fix/student-revision-guard [PR #810](https://github.com/binyoun-cberi/kidscade/pull/810) 후속. 공통 프로필 대상, 개별 게임 변경 없음.
+
+1. 누적값만 있으면 같은 시간의 서로 다른 플레이를 구분할 수 없었다. 익명 통계 ID와 별도로 실행 시 프로필 이벤트 ID를 생성한다. 기존 최근 30건에 ID와 주차를 저장한다.
+2. 양쪽 증가 횟수와 시간이 최근 이벤트로 모두 설명되면 고유 ID별로 한 번씩 더한다. 근거가 부족한 상충 기록은 보류한다. 56KiB 초과 학생 이력은 빈 이력으로 저장하지 않고 거부한다.
+3. 첫 수정에서 기본 프로필까지 이벤트 코드가 들어간 오류를 테스트로 발견해 제거했다. node --test tests/{student-recovery,student-revision,accounts,profile-history,game-launcher}.test.* 44건 및 git diff --check 통과. 같은 시각의 30초 두 건, 공통 세션 중복, 재전송과 31건 범위 초과를 모의 검증했다.
+
+브라우저 설치가 네트워크 정책으로 차단되어 이번 변경은 실기기·브라우저 미검증. 재화 거래 원장 및 장기 오프라인 이벤트는 별도 과제. 병합·배포 없음.

@@ -129,3 +129,19 @@ test('one game changed on both devices keeps the draft and blocks a blind replay
   assert.equal(after.data.playHistory.games.g.plays,4);
   assert.equal([...h.sessionStorage.map.keys()].some(k=>k.startsWith('kc_pending')),true);
 });
+
+test('conflict replay merges two equal-duration plays through the real history module',()=>{
+  const profile=require('../profile-history.js');
+  const window={KidscadeProfileHistory:profile};
+  vm.runInNewContext(source,{window,document:{readyState:'loading',addEventListener(){}},crypto:require('node:crypto')});
+  const base={playHistory:profile.emptyHistory()};
+  const device=eventId=>({playHistory:profile.recordSessionState(base.playHistory,{id:'g',seconds:30,eventId},1700000000000)});
+  const a=device('tablet-play-01'), b=device('desktop-play-1');
+  const combined=window.hooks.mergeStudentState(base,a,b);
+  assert.equal(combined.playHistory.games.g.plays,2);
+  assert.equal(combined.playHistory.games.g.seconds,60);
+  assert.equal(combined.playHistory.recent.length,2);
+  const retry=window.hooks.mergeStudentState(base,a,combined);
+  assert.equal(retry.playHistory.games.g.plays,2);
+  assert.equal(retry.playHistory.recent.length,2);
+});

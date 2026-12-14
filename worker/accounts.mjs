@@ -277,6 +277,8 @@ export function sanitizeSyncState(input) {
 // Student Chibi is archival only: never accept a new value from an old client.
 export function sanitizeStudentSyncState(input, storedState) {
   const state=sanitizeSyncState({...safeObject(input), chibiAvatar: safeObject(storedState).chibiAvatar});
+  if (new TextEncoder().encode(JSON.stringify(input?.playHistory || {})).length > 56*1024)
+    throw new Error('state-too-large');
   state.wardrobeGoals=mergeRewards(storedState?.wardrobeGoals,input?.wardrobeGoals);
   state.avatarV4=wearable(state.avatarV4,state.wardrobeGoals);
   if(new TextEncoder().encode(JSON.stringify(state)).byteLength>MAX_STATE_BYTES)throw new Error('state-too-large');
