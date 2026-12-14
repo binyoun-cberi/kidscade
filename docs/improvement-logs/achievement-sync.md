@@ -7,3 +7,5 @@
 3. node --test tests/{student-recovery,student-revision,accounts,earned-wardrobe,account-ui-observer,game-records,chibi-account,class-teacher-accounts,avatar-wardrobe,ui-information-architecture,ci-scope,profile-history,game-launcher,achievement-state,achievement-system,index-base-achievement,rich-achievements-batch}.test.* 143건 통과. 분리한 JS 환경에서 달성일·진행률 복원과 다른 학생 분리를 확인했다. npm run build, npm run health:strict, node scripts/storage-audit.cjs --strict, node scripts/deployment-audit.cjs --strict, node scripts/architecture-ratchet.cjs, git diff --check 통과.
 
 서로 다른 기기의 업적 진행량을 이벤트별로 더하는 처리, 세부 gameStats·playedGames 및 통합 보상 검증은 남았다. 전체 학생 상태는 기존 96KiB 한도를 유지한다. 실기기, 실제 서버 및 전체 CI 미실행. 브라우저 실행 파일 설치가 네트워크 정책으로 차단되어 이번 검증은 Node와 모의 환경이다. 병합·배포·원격 DB 변경 없음.
+
+[PR #812](https://github.com/binyoun-cberi/kidscade/pull/812) · #810 선행 필요.
