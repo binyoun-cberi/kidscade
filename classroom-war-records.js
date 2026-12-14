@@ -106,6 +106,11 @@
       list.innerHTML = '<div class="kcr-empty">기록을 불러오는 중...</div>';
       return;
     }
+    if(latestRanking.competitionDisabled){
+      if(sub)sub.textContent='개인 기록은 계속 저장돼요.';
+      list.textContent='선생님이 학급 순위를 껐어요.';
+      return;
+    }
     if (latestRanking.error) {
       list.innerHTML = `<div class="kcr-empty">${escapeHtml(latestRanking.error)}</div>`;
       if (sub) sub.textContent = '로그인 계정 기준 기록 경쟁';
@@ -187,7 +192,7 @@
     const box = ensureSaveBox();
     if (box) {
       box.className = 'kcr-save-box';
-      box.innerHTML = '<strong>☁️ 기록 확인 중...</strong>로그인 계정이면 우리 반 기록에 자동 등록합니다.';
+      box.innerHTML = '<strong>☁️ 기록 확인 중...</strong>로그인하면 개인 기록을 저장해요.';
     }
     try {
       const payload = {
@@ -231,7 +236,7 @@
         box.className = `kcr-save-box ${body.improved ? 'good' : ''}`;
         const rankText = self ? ` · 우리 반 ${self.rank}위` : '';
         box.innerHTML = body.improved
-          ? `<strong>🏆 새 개인 최고 기록 ${fmt(body.best)}점${escapeHtml(rankText)}</strong>우리 반 기록에 새 최고 점수가 등록됐어요.`
+          ? `<strong>🏆 새 개인 최고 기록 ${fmt(body.best)}점${escapeHtml(rankText)}</strong>내 기록을 저장했어요.`
           : `<strong>☁️ 이번 점수 ${fmt(detail.score)}점${escapeHtml(rankText)}</strong>내 최고 기록은 ${fmt(body.best)}점이에요.`;
         if(body.skill)box.innerHTML+=`<br>내 랭크 · ${skillText(body.skill)}`;
       }

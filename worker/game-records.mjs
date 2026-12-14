@@ -1,4 +1,5 @@
-import {skillFor,piDetails,pilotDefinition} from './skill-ranks.mjs';
+import {authorizeTeacherAccess} from './teacher-auth.mjs';
+import {overallSkills,skillFor,piDetails,pilotDefinition} from './skill-ranks.mjs';
 const JSON_HEADERS = Object.freeze({
   'content-type': 'application/json; charset=utf-8',
   'cache-control': 'no-store',
@@ -329,6 +330,9 @@ async function getRanking(request, env) {
       .bind(auth.row.student_id,gameId,metric,mode).first();
     return json({ok:true,best:row?.value??null,skill:skillFor(gameId,row?.value)});
   }
+  if(await hidden(env.DB,auth.row.class_id)){
+    return json({ok:true,competitionDisabled:true,top:[],self:null});
+  }
   const result = await env.DB.prepare(`
     SELECT a.id AS student_id,
            a.nickname,
@@ -372,14 +376,50 @@ function methodNotAllowed(allow) {
   return json({ ok: false, error: 'method_not_allowed' }, 405, { allow });
 }
 
+async function summary(request,env){
+  const auth=await requireStudent(request,env);
+  if(auth.response)return auth.response;
+  if(request.headers.get('x-kidscade-login')!==auth.row.login_id)return json({ok:false},409);
+  const {results}=await env.DB.prepare(`
+    SELECT game_id,SUM(value) AS best FROM game_records WHERE student_id=? AND (
+      (game_id='high_classroom_war_3d' AND metric='score' AND mode='v4') OR
+      (game_id='math_pi_memory' AND metric='digits' AND mode='challenge_v1') OR
+      (game_id IN ('high_seed_volleyball','high_seed_fc_manager','swipe_spelling')
+        AND metric='performance' AND mode='pilot_v1') OR
+      (game_id='high_bridge_builder' AND metric='performance' AND mode GLOB 'pilot_v1_[0-9]*')
+    ) GROUP BY game_id
+  `).bind(auth.row.student_id).all();
+  return json({ok:true,...overallSkills(results)});
+}
+
+async function hidden(db,id){
+  return !!await db.prepare('SELECT 1 FROM hidden_class_rankings WHERE class_id=?').bind(id).first();
+}
+
+async function competition(request,env){
+  const auth=await authorizeTeacherAccess(request,env);
+  if(auth.response)return auth.response;
+  if(auth.global||!auth.classId||request.headers.get('x-kidscade-login')!==auth.loginId)return json({ok:false},403);
+  if(request.method==='POST'){
+    if(request.headers.get('origin')!==new URL(request.url).origin)return json({ok:false},403);
+    const input=await parseJson(request).catch(()=>null);
+    if(typeof input?.enabled!=='boolean')return json({ok:false},400);
+    await env.DB.prepare(input.enabled?'DELETE FROM hidden_class_rankings WHERE class_id=?':
+      'INSERT OR IGNORE INTO hidden_class_rankings(class_id) VALUES (?)').bind(auth.classId).run();
+  }else if(request.method!=='GET')return methodNotAllowed('GET, POST');
+  return json({ok:true,enabled:!await hidden(env.DB,auth.classId)});
+}
+
 export async function handleGameRecordRequest(request, env) {
   const path = new URL(request.url).pathname;
-  if (path !== '/api/account/game-records/submit' && path !== '/api/account/game-records/ranking') return null;
   try {
+    if(path==='/api/account/game-records/summary')return request.method==='GET'?await summary(request,env):methodNotAllowed('GET');
+    if(path==='/api/account/game-records/competition')return await competition(request,env);
+    if (path !== '/api/account/game-records/submit' && path !== '/api/account/game-records/ranking') return null;
     if (path === '/api/account/game-records/submit') {
-      return request.method === 'POST' ? submitRecord(request, env) : methodNotAllowed('POST');
+      return request.method === 'POST' ? await submitRecord(request, env) : methodNotAllowed('POST');
     }
-    return request.method === 'GET' ? getRanking(request, env) : methodNotAllowed('GET');
+    return request.method === 'GET' ? await getRanking(request, env) : methodNotAllowed('GET');
   } catch (error) {
     const message = String(error?.message || '');
     if (/no such table: game_records|SQLITE_ERROR.*game_records/i.test(message)) {
