@@ -200,6 +200,18 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   assert.equal((await readBoard('a',bridge.gameId)).participantCount,1);
   assert.equal((await readBoard('b',bridge.gameId)).personalBest,3);
   assert.equal((await seasonalBoard('a','math_timing_lcd')).status,400);
+  for(const gameId of ['math_quiz','fraction_quiz']){
+    const key={gameId,metric:'performance',mode:'rank_accuracy_v1'};
+    const details={mode:'rank',total:20,timeLimit:30,quizType:'word',correct:17};
+    assert.equal((await call('a',key,{loginId:'a',value:17,details:{...details,mode:'normal'}})).error,'invalid_record_details');
+    assert.equal((await call('a',key,{loginId:'a',value:17,details:{...details,timeLimit:60}})).error,'invalid_record_details');
+    assert.equal((await call('a',key,{loginId:'a',value:17,details:{...details,total:19}})).error,'invalid_record_details');
+    assert.equal((await call('a',key,{loginId:'a',value:20,details})).error,'record_value_mismatch');
+    assert.equal((await call('a',key,{loginId:'a',value:17,details})).best,17);
+    assert.equal((await call('a',key,{loginId:'a',value:12,details:{...details,correct:12}})).best,17);
+    assert.equal((await readBoard('a',gameId)).self.score,17);
+    assert.equal((await readBoard('a',gameId,'class')).self.score,17);
+  }
   assert.equal(current.records.find(r=>r.id===bridge.gameId).best,6);
   assert.equal(profile.seasons[1].earned,0);
   assert.ok(current.earned>0);

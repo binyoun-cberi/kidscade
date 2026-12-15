@@ -125,6 +125,9 @@ export function normalizeExact10Details(raw = {}) {
 }
 
 function definitionFor(gameId, metric, mode) {
+  if(['math_quiz','fraction_quiz'].includes(gameId)&&metric==='performance'&&mode==='rank_accuracy_v1'){
+    return {personal:true,strategy:'best',normalizeDetails:d=>d.mode==='rank'&&d.total===20&&d.timeLimit===30&&d.quizType==='word'&&Number.isInteger(d.correct)&&d.correct>=0&&d.correct<=20?{correct:d.correct}:null,computeValue:d=>d.correct};
+  }
   const pilot=pilotDefinition(gameId,metric,mode);
   if(pilot)return pilot;
   if(gameId==='math_pi_memory' && metric==='digits' && mode==='challenge_v1'){
@@ -429,7 +432,9 @@ const seasonBoardGames = Object.freeze({
   high_seed_volleyball: ['pilot_v1','점'],
   high_seed_fc_manager: ['pilot_v1','점'],
   swipe_spelling: ['pilot_v1','문제'],
-  high_bridge_builder: ['pilot_v1_*','별']
+  high_bridge_builder: ['pilot_v1_*','별'],
+  math_quiz: ['rank_accuracy_v1','문제'],
+  fraction_quiz: ['rank_accuracy_v1','문제']
 });
 
 function boardMode(gameId) {

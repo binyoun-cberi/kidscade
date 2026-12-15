@@ -777,7 +777,30 @@
     function closeHint() { document.getElementById('hint-modal').classList.remove('show'); }
 
     // 게임 상태 변수
-    const TOTAL_QUESTIONS = 20; 
+    const TOTAL_QUESTIONS = 20;
+    // Separate fixed-condition seasonal record from configurable local ranks.
+    let seasonRoundOwner=null, seasonRoundEpoch=0, seasonRoundAnswers=[], seasonQuestionSettled=false;
+    function seasonAccount(){
+        try { const a=window.parent.KidscadeAccount?.account; return a?.role==='student'&&a.loginId?a.loginId:null; } catch(_){return null;}
+    }
+    function seasonResultNote(message){
+        let note=document.getElementById('season-record-note');
+        if(!note){note=document.createElement('p');note.id='season-record-note';note.setAttribute('role','status');document.getElementById('result-subtitle').after(note);}
+        note.textContent=message;
+    }
+    function submitSeasonRound(){
+        const owner=seasonRoundOwner,epoch=seasonRoundEpoch;
+        if(currentMode!=='rank')return;
+        if(timeLimit!==30||quizType!=='word'){seasonResultNote('시즌 순위는 문제 보고 답 맞히기 · 30초 승급전에서만 기록돼요.');return;}
+        if(!owner||seasonAccount()!==owner){seasonResultNote('시즌 기록은 로그인 후 시작한 경기만 저장돼요.');return;}
+        if(seasonRoundAnswers.length!==TOTAL_QUESTIONS||currentIndex!==TOTAL_QUESTIONS)return;
+        seasonRoundOwner=null;
+        const correct=seasonRoundAnswers.filter(Boolean).length;
+        seasonResultNote('시즌 기록 저장 중…');
+        fetch('/api/account/game-records/submit',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-kidscade-login':owner},body:JSON.stringify({gameId:'fraction_quiz',metric:'performance',mode:'rank_accuracy_v1',loginId:owner,value:correct,details:{mode:'rank',total:20,timeLimit:30,quizType:'word',correct}})})
+          .then(async response=>{const data=await response.json();if(epoch===seasonRoundEpoch&&seasonAccount()===owner)seasonResultNote(response.ok&&data.ok?'시즌 기록 제출 완료 · '+correct+'/20':'시즌 기록을 저장하지 못했어요.');})
+          .catch(()=>{if(epoch===seasonRoundEpoch&&seasonAccount()===owner)seasonResultNote('시즌 기록을 저장하지 못했어요.');});
+    } 
     const TOTAL_ROUNDS = 5;
     let currentMode = 'normal'; // 'normal' | 'rank'
     let currentRound = 1;
@@ -1019,6 +1042,9 @@
     }
 
     function startRound() {
+        seasonRoundEpoch++; seasonRoundAnswers=[]; seasonQuestionSettled=false;
+        seasonRoundOwner=currentMode==='rank'&&timeLimit===30&&quizType==='word'?seasonAccount():null;
+        const note=document.getElementById('season-record-note');if(note)note.textContent='';
         const shuffledWords = shuffleArray([...wordDictionary]);
         currentQuestions = shuffledWords.slice(0, TOTAL_QUESTIONS);
         
@@ -1053,6 +1079,7 @@
     }
 
     function loadQuestion() {
+        seasonQuestionSettled=false;
         clearInterval(timerInterval);
         const currentQ = currentQuestions[currentIndex];
         multiFound = 0; // 다중 선택 카운트 초기화
@@ -1149,6 +1176,7 @@
     }
 
     function submitAnswer(userAnswer, btnElement = null) {
+        if(seasonQuestionSettled||currentIndex>=TOTAL_QUESTIONS||btnElement?.disabled)return;
         clearInterval(timerInterval);
         const currentQ = currentQuestions[currentIndex];
         
@@ -1186,6 +1214,9 @@
     }
 
     function finishQuestion(isSuccess, btnElement) {
+        if(seasonQuestionSettled)return;
+        seasonQuestionSettled=true;
+        seasonRoundAnswers.push(isSuccess);
         const currentQ = currentQuestions[currentIndex];
         const choiceButtons = document.querySelectorAll('.choice-btn');
         choiceButtons.forEach(b => b.disabled = true);
@@ -1268,7 +1299,9 @@
             ui.currentScore.textContent = `[연습모드] 점수: ${totalScore}점`;
         }
 
+        const roundEpoch=seasonRoundEpoch;
         setTimeout(() => {
+            if(roundEpoch!==seasonRoundEpoch)return;
             currentIndex++;
             if (currentIndex < TOTAL_QUESTIONS) {
                 loadQuestion();
@@ -1291,6 +1324,7 @@
     }
 
     function endGame() {
+        submitSeasonRound();
         bgmController.stop(); 
         stopDistractions(); 
 
@@ -1379,6 +1413,8 @@
     }
 
     function goHome() {
+        seasonRoundEpoch++;seasonRoundOwner=null;seasonQuestionSettled=true;
+        clearInterval(timerInterval);
         bgmController.stop(); 
         stopDistractions();
         showScreen('start');

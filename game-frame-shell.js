@@ -22,7 +22,9 @@
     high_seed_volleyball:'7점·11점 CPU 경기 성과 (난이도와 점수 차 반영)',
     high_seed_fc_manager:'리그 등급·최종 순위·득실 차',
     swipe_spelling:'일반 모드 20문제 중 첫 시도 정답 수',
-    high_bridge_builder:'40개 스테이지별 최고 별 합계 (최대 120별)'
+    high_bridge_builder:'40개 스테이지별 최고 별 합계 (최대 120별)',
+    math_quiz:'30초 · 문제 보고 답 맞히기 · 승급전 한 라운드 20문제 정답 수',
+    fraction_quiz:'30초 · 문제 보고 답 맞히기 · 승급전 한 라운드 20문제 정답 수'
   });
 
   function cleanText(value) {
@@ -219,7 +221,7 @@
       const join=board.querySelector('[data-board-join]');
       join.hidden=data.competitionDisabled||data.participating;
       join.onclick=()=>{
-        if(!root.confirm('이번 시즌 6개 게임의 기록을 무작위 닉네임으로 공개 순위에 표시할까요? 실명과 학교는 공개되지 않아요.'))return;
+        if(!root.confirm('이번 시즌 대상 8개 게임의 기록을 무작위 닉네임으로 공개 순위에 표시할까요? 실명과 학교는 공개되지 않아요.'))return;
         loadSeasonBoard(board,true);
       };
       const withdraw=board.querySelector('[data-board-withdraw]');
