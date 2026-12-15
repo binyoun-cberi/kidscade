@@ -207,3 +207,48 @@ test('rank profile mirrors authoritative tier thresholds and counted fields',asy
     assert.equal(model.next?.[0],RANKS[i+1]?.[0]);
   }
 });
+
+
+test('rank profile keeps actual data, previous hall and teacher controls separate',async()=>{
+  const source=readFileSync('app/platform/skill-profile.js','utf8').replace(/^export /gm,'');
+  const vm=await import('node:vm');
+  const {overallSkills}=await import('../worker/skill-ranks.mjs');
+  const rows=[{game_id:'high_classroom_war_3d',best:2500},{game_id:'math_pi_memory',best:10},{game_id:'swipe_spelling',best:14},{game_id:'high_bridge_builder',best:25},{game_id:'high_seed_volleyball',best:200},{game_id:'high_seed_fc_manager',best:300}];
+  const profile=overallSkills(rows);
+  function element(tag){
+    return {tag,children:[],parent:null,style:{},dataset:{},attributes:{},textContent:'',open:false,
+      get isConnected(){return tag==='body'||!!this.parent?.isConnected},
+      append(...nodes){for(const n of nodes){n.remove();n.parent=this;this.children.push(n)}},
+      replaceChildren(...nodes){for(const n of this.children)n.parent=null;this.children=[];this.textContent='';this.append(...nodes)},
+      remove(){if(this.parent){this.parent.children=this.parent.children.filter(n=>n!==this);this.parent=null}},
+      replaceWith(n){const p=this.parent;if(p){const i=p.children.indexOf(this);p.children[i]=n;n.parent=p;this.parent=null}},
+      setAttribute(k,v){this.attributes[k]=v},showModal(){this.open=true},close(){this.open=false;this.onclose?.()}
+    };
+  }
+  const all=n=>[n,...n.children.flatMap(all)];
+  const body=element('body'),events=new Map();
+  const doc={body,createElement:element,createElementNS:(_,tag)=>element(tag),querySelector:()=>body.children.find(n=>n.dataset.skillPanel),addEventListener:(k,v)=>events.set(k,v),removeEventListener:k=>events.delete(k)};
+  const calls=[];let pendingHall;
+  const current={...profile,id:'2026-4',title:'겨울 왕국',earned:1200,start:Date.parse('2026-12-01T00:00:00+09:00'),end:Date.parse('2027-03-01T00:00:00+09:00')};
+  const previous={...overallSkills([]),id:'2026-3',title:'가을 챔피언',earned:0,start:Date.parse('2026-09-01T00:00:00+09:00'),end:current.start};
+  const result=data=>({ok:true,json:async()=>data});
+  const ctx={document:doc,fetch:async(url,opt)=>{calls.push({url,opt});if(url.endsWith('/hall'))return new Promise(resolve=>pendingHall=resolve);return result(url.endsWith('/competition')?{ok:true,enabled:opt.method==='GET'}:{ok:true,...profile,seasons:[current,previous],shop:false})}};
+  vm.runInNewContext(source+';this.openSkills=openSkills;',ctx);
+  await ctx.openSkills({role:'student',loginId:'fixture'});
+  const text=()=>all(body).filter(n=>n.tag!=='style').map(n=>n.textContent).join(' ');
+  const find=t=>all(body).find(n=>n.tag==='button'&&n.textContent===t);
+  assert.match(text(),/골드/);assert.match(text(),/1,200 SP/);assert.match(text(),/현재 잔액과 달라요/);assert.equal(find('SP 상점'),undefined);
+  assert.equal(all(body).filter(n=>n.className==='sk-area').length,5);
+  find('지난 시즌').onclick();assert.match(text(),/배치 전/);
+  const hall=find('지난 시즌 순위 보기').onclick();
+  find('역대 기록').onclick();pendingHall(result({season:previous.id,top:[{nickname:'fixture name',score:999}]}));await hall;
+  assert.ok(!text().includes('fixture name'));
+  events.get('kidscade:account-changed')();assert.equal(body.children.length,0);
+  await ctx.openSkills({role:'teacher',loginId:'teacher'});
+  assert.match(text(),/공개 경쟁 켜짐/);assert.equal(find('지난 시즌'),undefined);
+  find('학급 순위 끄기').onclick();await Promise.resolve();await Promise.resolve();await Promise.resolve();
+  assert.equal(calls.at(-1).opt.method,'POST');
+  assert.equal(calls.at(-1).opt.body,JSON.stringify({enabled:false}));
+  assert.match(text(),/공개 경쟁 꺼짐/);
+  find('×').onclick();assert.equal(body.children.length,0);
+});

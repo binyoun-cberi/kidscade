@@ -26,12 +26,12 @@ function rankView(view){
     remaining:next&&score!==null?Math.max(0,next[1]-score):null};
 }
 const css=`
-[data-skill-panel]{--ink:#eef2fa;--muted:#b9c6da;--line:#43506a;--panel:#263145;box-sizing:border-box;width:min(94vw,900px);max-height:min(90dvh,900px);overflow:auto;margin:auto;padding:0;border:1px solid var(--line);border-radius:14px;background:#1c2435;color:var(--ink);font:500 14px/1.55 system-ui,-apple-system,"Noto Sans KR",sans-serif;overscroll-behavior:contain}
+[data-skill-panel]{--ink:#eef2fa;--muted:#b9c6da;--line:#43506a;--panel:#263145;box-sizing:border-box;width:min(94vw,900px);max-height:85vh;max-height:min(90dvh,900px);overflow:auto;margin:auto;padding:0;border:1px solid var(--line);border-radius:14px;background:#1c2435;color:var(--ink);font:500 14px/1.55 system-ui,-apple-system,"Noto Sans KR",sans-serif;overscroll-behavior:contain}
 [data-skill-panel]::backdrop{background:#111827aa}
 [data-skill-panel] *{box-sizing:border-box}
 [data-skill-panel] .sk-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;border-bottom:1px solid var(--line);background:#1c2435}
 [data-skill-panel] .sk-head h2{margin:0;font-size:20px;line-height:1.3}
-[data-skill-panel] button:not(.kc-season-shop button){font:inherit;cursor:pointer;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:7px;color:var(--ink);background:#303c53;font-weight:750;touch-action:manipulation}
+[data-skill-panel] button:where(:not(.kc-season-shop button)){font:inherit;cursor:pointer;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:7px;color:var(--ink);background:#303c53;font-weight:750;touch-action:manipulation}
 [data-skill-panel] button:focus-visible{outline:2px solid #c9b9ff;outline-offset:2px}
 [data-skill-panel] button:disabled{opacity:.6;cursor:default}
 [data-skill-panel] .sk-close{font-size:24px!important;padding:0!important;width:44px;flex:0 0 44px}
@@ -71,7 +71,7 @@ const css=`
 [data-skill-panel] details.sk-help summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 [data-skill-panel] .sk-primary:not(.kc-season-shop button){background:#6251bd;border-color:#8778dc;color:white}
 @media(max-width:640px){
- [data-skill-panel]{width:calc(100vw - 16px);max-height:calc(100dvh - 20px)}
+ [data-skill-panel]{width:calc(100vw - 16px);max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px)}
  [data-skill-panel] .sk-head{padding:10px 14px}
  [data-skill-panel] .sk-content{padding:12px 14px 18px}
  [data-skill-panel] .sk-hero{grid-template-columns:minmax(0,1fr)}
@@ -193,7 +193,7 @@ export async function openSkills(account){
         const records=node('div','sk-records');
         for(const r of view.records||[]){
           const card=node('article','sk-record'),row=node('div','sk-record-head');
-          row.append(node('strong',null,r.title),node('span',r.counted?'sk-counted':'sk-muted',r.counted?'종합 반영':r.area));
+          row.append(node('strong',null,r.title),node('span',r.counted?'sk-counted':'sk-muted',r.counted?r.area+' · 종합 반영':r.area));
           const score=node('div','sk-record-score');
           score.append(node('strong',null,r.points===null?'배치 전':r.tier+' · '+format(r.points)+'점'),node('span',null,r.best==null?'기록 없음':'최고 '+format(r.best)+r.unit));
           card.append(row,score,meter(number(r.points)?r.points/10:0,r.title+' 실력 점수'));
