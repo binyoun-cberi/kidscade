@@ -10,3 +10,14 @@
 - 요청: 성취 보상 연결. 라일락 — 분수 주문 한 개 완성. 성공 지점에 milestone 추가. 공통 정의·후보표·검사 갱신.
 - 경로: games/high_fraction_smith/index.html, games/high_fraction_smith/game.js
 - V8에서 조건 미달 제외 및 달성 후보 모의 검사 통과. 실제 플레이 미확인. 다음은 로비에서 직접 조건 달성 후 업적 확인. 계정 지급 제외. [PR #804](https://github.com/binyoun-cberi/kidscade/pull/804) feature/avatar-achievement-rewards-phase1 작성 시점 미병합·미배포.
+
+
+### 2026-12-16 — 대장간 작업대 리워크 (부분 검증)
+- 요청: 저품질 슬롭 게임부터 개선, 프랙션 스미스 우선. 픽셀 스타일 강제 금지, 기존 에셋 고려.
+- 기준: revernus-dev/kidscade main `83a5df925cc50611c8190af5137215fd32bc9646`. 기존에는 두 부품 제작, 재단, 연산, 타이밍, 강화, 납품이 있었으나 작업대 밖 공구/재료함이 모바일에서 인물·납품대 뒤로 밀리고 연산 직후 render가 식을 지움. 실제 이전 브라우저 화면은 확인하지 못함.
+- 회차 1: 작업대 안에 재료 서랍/공구 배치, 제작 중 숨김, 문서 스크롤 및 모바일 터치 영역, 양피지 주문서·철제 작업대·벡터 공방. `index.html`, `workshop-v3.css`, `workshop-interior.svg`. 기존 금속 텍스처, 손님 스프라이트, V4 아바타, 음향 및 파티클 재사용.
+- 회차 2: 식과 재단 결과 지속 표시 및 목표 달성 안내, 여덟 제작품의 금속/황동 그라데이션 및 도감 표현 통일, 고유 SVG ID. `game.js`, `workshop-art.js`, `tests/fraction-smith.test.cjs`.
+- 검증: GitHub 브랜치 재조회로 HTML ID 전체 보존/중복 없음, 작업대 내부 컨트롤, 단계별 숨김, 배경 연결, 업적 이벤트, 연산 결과 표시 확인. 격리 JS 런타임 new Function으로 game.js/art 문법 및 두 제품의 고유 gradient ID 확인. 실제 모듈 실행으로 산술 1, 생성 퍼즐 최단경로 36, 제작 과정 1, 8종 렌더 문자열, 재단 길이 보존 1, 진행 보상 1 통과. 전체 Node suite/CI/실기기·브라우저는 미확인; 컨테이너 git ls-remote DNS 실패. 신규 회귀 테스트 2개 작성했지만 node --test 미실행.
+- 남은 문제: 전체 플레이 및 화면 스크린샷, 작은 화면에서 터치/스크롤, 제작 단계 및 납품, 카탈로그의 60초 문구(실제 90초) 수정. 공용 카탈로그와 SDK/저장 스키마는 충돌 방지를 위해 변경하지 않음. 실제 재미와 시각 품질은 아직 검증되지 않음.
+- 브랜치: `feature/fraction-smith-workshop-rework`, [PR #843](https://github.com/revernus-dev/kidscade/pull/843) 작성 시 미병합·미배포. 원격 D1/학생 기록/비밀정보 변경 없음.
+- 다음 시작점: CI 결과 확인 후 390px 모바일/태블릿/데스크톱에서 견습 주문 한 건 실제 완성 및 화면 검수.
