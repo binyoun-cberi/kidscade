@@ -729,8 +729,10 @@ function succeed(){
   var efficiency=S.drawLength/Math.max(1,direct);
   var relative=efficiency/Math.max(1,L.par||1);
   var stars=relative<1.09?3:relative<1.24?2:1;
-  el.resultIcon.textContent="🏁";
-  el.resultTitle.textContent="건넜다!";
+  el.resultIcon.textContent="✓";
+  document.getElementById("resultStage").textContent="다리야 버텨줘! · "+(S.level+1)+" / "+LEVELS.length+" 단계";
+  el.resultTitle.textContent=(S.level+1)+"단계 성공!";
+  document.getElementById("resultRating").textContent="획득 별 "+stars+" / 3";
   el.resultText.textContent=stars===3?"장애물을 깔끔하게 피했어요!":"자동차가 무사히 건넜어요.";
   window.KidscadeRank?.submit(el.resultText,{stage:S.level+1,stars});
   el.stars.textContent="★".repeat(stars)+"☆".repeat(3-stars);

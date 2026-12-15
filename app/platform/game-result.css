@@ -1,0 +1,32 @@
+/* Shared presentation only; result values and awards remain owned by each game. */
+.kc-result{--kr-bg:#192338;--kr-surface:#25334b;--kr-line:#465675;--kr-ink:#f4f7fd;--kr-muted:#c0cce0;--kr-gold:#f8d58c;box-sizing:border-box;text-align:center;color:var(--kr-ink);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;overflow-wrap:anywhere}
+#result .panel.kc-result,.kc-result.result-card{background:var(--kr-bg);border:1px solid var(--kr-line);border-radius:16px;box-shadow:0 16px 40px #08111f66;padding:clamp(14px,3vw,28px);max-width:min(720px,100%);overflow:auto}
+.kc-result .kr-kicker{color:var(--kr-muted);font-size:12px;font-weight:750;letter-spacing:.06em;margin:0 0 10px}
+.kc-result .kr-emblem{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 8px;background:#39465c;border:2px solid #b8a16e;color:var(--kr-gold);border-radius:16px;font-size:20px;font-weight:950;line-height:1}
+.kc-result .kr-title{margin:0 0 12px;font-size:clamp(23px,4vw,38px);line-height:1.25;font-weight:950;color:var(--kr-ink);letter-spacing:-.045em}
+.kc-result .kr-summary{font-size:14px;color:var(--kr-muted);line-height:1.55;margin:10px 0}
+.kc-result .kr-summary [role=status]{padding:8px 10px;background:#1c2940;border:1px solid var(--kr-line);border-radius:8px;color:var(--kr-ink)}
+.kc-result .kr-scoreboard{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:12px;background:var(--kr-surface);border-radius:10px;border:1px solid var(--kr-line)}
+.kc-result .kr-scoreboard div{min-width:0;display:grid;gap:4px}
+.kc-result .kr-scoreboard span,.kc-result .kr-hero span{color:var(--kr-muted);font-size:13px}
+.kc-result .kr-scoreboard strong,.kc-result .kr-hero strong{font-size:clamp(30px,6vw,56px);line-height:1.12;font-variant-numeric:tabular-nums}
+.kc-result .kr-scoreboard div:first-child strong{color:#b5ebcb}.kc-result .kr-scoreboard div:last-child strong{color:#aed5ff}
+.kc-result .kr-hero{display:grid;gap:6px;place-items:center;background:var(--kr-surface);border:1px solid var(--kr-line);border-radius:10px;padding:12px}
+.kc-result .kr-record{color:var(--kr-gold)!important;font-weight:850}.kc-result .kr-record[hidden]{display:none}
+.kc-result .kr-actions,.kc-result .result-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px;margin-top:12px}
+.kc-result button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.kc-result button:focus-visible{outline:3px solid #f8d58c;outline-offset:2px}
+#result .kc-result button.primary,.kc-result button.primary{background:#f3d185;color:#172136;border:1px solid #f3d185;border-radius:8px;box-shadow:none;font-size:16px;font-weight:900}
+#result .kc-result button.secondary,.kc-result button.soft{background:#35435c;color:var(--kr-ink);border:1px solid #62728d;border-radius:8px;box-shadow:none;font-size:14px}
+.kc-result .kr-actions button{margin:0}
+#result .kc-result-quiz .result-grid{border:0;gap:8px;margin:12px 0;padding:0}
+.kc-result-quiz .stat{background:var(--kr-surface);border:1px solid var(--kr-line);border-radius:8px;padding:9px 4px;color:var(--kr-muted)}
+#result .kc-result-quiz .stat b{color:var(--kr-ink);text-decoration:none;font-size:clamp(20px,4vw,28px)}
+.kc-result-quiz .setting{text-align:left;border-top:1px solid var(--kr-line);padding-top:9px;margin:12px 0}
+.kc-result-quiz .wrong-item span,.kc-result-quiz .row{color:var(--kr-muted)}
+.kc-result-quiz .wrong-list{max-height:230px;overflow:auto}
+.kc-result.result-card{width:min(520px,92%);max-height:calc(100% - 12px);max-width:92%}
+.kc-result-stage .stars{font-size:clamp(25px,5vw,40px);margin:5px 0;color:var(--kr-gold)}
+.kc-result-stage .kr-rating{font-size:13px;color:var(--kr-muted)}
+@media(max-height:480px) and (orientation:landscape){.kc-result .kr-emblem{width:42px;height:42px;font-size:14px;margin-bottom:4px}.kc-result .kr-kicker{margin-bottom:4px}.kc-result .kr-title{margin-bottom:6px;font-size:24px}.kc-result .kr-summary{margin:5px 0}.kc-result .kr-scoreboard{padding:6px}.kc-result .kr-scoreboard strong{font-size:34px}.kc-result .kr-actions,.kc-result .result-actions{margin-top:6px}.kc-result.result-card{padding:8px 12px}}
+@media(prefers-reduced-motion:no-preference){.kc-result .kr-emblem{animation:kc-result-in .24s ease-out both}@keyframes kc-result-in{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}}
