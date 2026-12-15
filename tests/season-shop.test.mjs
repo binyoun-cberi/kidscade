@@ -246,7 +246,7 @@ test('rank profile keeps actual data, previous hall and teacher controls separat
   events.get('kidscade:account-changed')();assert.equal(body.children.length,0);
   await ctx.openSkills({role:'teacher',loginId:'teacher'});
   assert.match(text(),/공개 경쟁 켜짐/);assert.equal(find('지난 시즌'),undefined);
-  find('학급 순위 끄기').onclick();await Promise.resolve();await Promise.resolve();await Promise.resolve();
+  find('학급 순위 끄기').onclick();await new Promise(resolve=>setImmediate(resolve));
   assert.equal(calls.at(-1).opt.method,'POST');
   assert.equal(calls.at(-1).opt.body,JSON.stringify({enabled:false}));
   assert.match(text(),/공개 경쟁 꺼짐/);
