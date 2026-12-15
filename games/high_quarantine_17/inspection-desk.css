@@ -135,3 +135,31 @@ button:focus-visible{outline:3px solid #e9d18c!important;outline-offset:2px}
 
 #game .citizen-wrap:has(.probe-targets:not([hidden])){z-index:5}
 #game .probe-region.positive span{border-color:#85d5cc;color:#c3f2e9}
+
+/* v33: documents stay on the desk below the tools; paper records do not obscure the citizen. */
+#game .desk-papers{min-width:0}
+#game .desk-papers .id-card,#game .desk-papers .bag-panel,#game .desk-papers .test-review{margin:10px 0 0;width:auto;max-width:100%;box-sizing:border-box}
+#game .desk-paper-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid #8d8469;margin-bottom:8px}
+#game .desk-paper-head h3{margin:0;font-size:15px}
+#game .desk-paper-head button{background:#514b3a;color:#f3e6c5;border:1px solid #77694f;min-height:36px;padding:4px 10px;cursor:pointer}
+#game .paper-pair{display:grid;grid-template-columns:1fr;gap:9px;align-items:start}
+#game .paper-pair:has(#docCompare:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
+#game .permit-paper,#game .paper-pair .doc-compare:not([hidden]){min-width:0;padding:10px;border:1px solid #91836b;box-shadow:2px 3px #8f826966;background:repeating-linear-gradient(0deg,#e0d2af 0 23px,#d9caa5 23px 24px);color:#29271f}
+#game .paper-pair .doc-compare:not([hidden]){display:block;margin:0}
+#game .paper-pair .doc-compare[hidden]{display:none}
+#game .registry-photo{display:flex;gap:6px;align-items:flex-end}
+#game .doc-compare h4{font-size:12px;margin:0 0 6px}
+#game .doc-checklist{border-top:1px solid #8e836b;margin:9px 0;padding-top:8px}
+#game #docProgress{font-weight:400;color:#594b32;display:block}
+#game .doc-check-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(42px,auto) minmax(52px,auto);gap:3px;align-items:center;margin:3px 0}
+#game .doc-check-row b{font-size:11px;overflow-wrap:anywhere}
+#game .doc-check-row button{min-height:40px;padding:3px 4px;background:#e8dab8;color:#302d23;border:1px solid #9b8c69;font-size:11px;cursor:pointer}
+#game .doc-check-row button[aria-pressed=true]{background:#455740;color:#fff5d8;border:2px solid #293b2a;font-weight:800}
+#game .doc-check-row button[data-doc-judgment=mismatch][aria-pressed=true]{background:#744e38;border-color:#4e3027}
+#game .bag-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px}
+#game .bag-grid .bag-item{display:flex;min-width:0;min-height:76px;gap:8px;text-align:left;border:1px solid #86795d;background:#c3b48e;color:#29271e;padding:8px;cursor:pointer}
+#game .bag-grid .bag-item.opened{background:#e0d2af}
+#game .bag-grid small,#game .bag-grid b{display:block;overflow-wrap:anywhere}
+#game .bag-packet{width:32px;height:42px;flex:0 0 32px;display:grid;place-items:center;border:2px solid #8b7958;background:linear-gradient(145deg,#ad9871 49%,#8d7853 50% 52%,#c6b68d 53%);color:#332d20;font:bold 18px monospace}
+#game .opened .bag-packet{background:#a9af8d;border-color:#68795e;color:#34472e}
+@media(max-width:1100px){#game .paper-pair:has(#docCompare:not([hidden])){grid-template-columns:1fr}}
