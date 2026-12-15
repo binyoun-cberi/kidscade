@@ -431,3 +431,41 @@ test('home character lobby retains one live profile and restores it in library/p
   assert.equal(plaza.parentElement,card);
   assert.equal(card.listeners,1);
 });
+
+
+test('home sidebar transfers live achievement, rank, seeds and footer without duplicating them', () => {
+  const fs = require('node:fs'), vm = require('node:vm');
+  const source = fs.readFileSync(require.resolve('../ui-information-architecture.js'), 'utf8');
+  function node(name) {
+    const classes = new Set();
+    return {name,children:[],parentElement:null,classList:{contains:k=>classes.has(k),add:k=>classes.add(k),remove:k=>classes.delete(k)},
+      appendChild(child){child.remove();this.children.push(child);child.parentElement=this;},
+      prepend(child){this.appendChild(child);this.children.unshift(this.children.pop());},
+      insertBefore(child,before){this.appendChild(child);if(before){this.children.splice(this.children.indexOf(before),0,this.children.pop());}},
+      after(child){const parent=this.parentElement;parent.appendChild(child);parent.children.splice(parent.children.indexOf(this)+1,0,parent.children.pop());},
+      remove(){if(this.parentElement){this.parentElement.children.splice(this.parentElement.children.indexOf(this),1);this.parentElement=null;}},
+      querySelector(sel){for(const child of this.children){if(child.name===sel||'.'+child.className===sel||'#'+child.id===sel)return child;const found=child.querySelector(sel);if(found)return found;}return null;}
+    };
+  }
+  const sidebar=node('sidebar'),shell=node('.avatar-shell'),arcade=node('arcade'),card=node('card'),profile=node('.kc-profile-row'),achievement=node('#kc-achievement-entry'),rank=node('#kc-sprout-power-entry'),stats=node('#kc-live-stats'),credits=node('.kc-credits');
+  sidebar.appendChild(shell);shell.appendChild(profile);shell.appendChild(achievement);sidebar.appendChild(rank);sidebar.appendChild(stats);sidebar.appendChild(credits);
+  arcade.appendChild(card);
+  const nodes={'kc-home-profile-card':card,'kc-achievement-entry':achievement,'kc-sprout-power-entry':rank,'kc-live-stats':stats};
+  let docked=true;
+  const document={readyState:'loading',addEventListener(){},body:{classList:{contains:()=>docked}},createElement:tag=>node(tag),
+    querySelector:sel=>({'.kc-myspace-inner':sidebar,'.kc-arcade':arcade,'.kc-profile-row':profile,'.kc-credits':credits}[sel]),
+    getElementById:id=>nodes[id]||arcade.querySelector('#'+id)};
+  const window={innerWidth:1200};
+  vm.runInNewContext(source.replace("  if (document.readyState === 'loading')","  window.testSidebar = syncHomeSidebar;\n  if (document.readyState === 'loading')"),{window,document});
+  window.testSidebar();window.testSidebar();
+  const tools=card.querySelector('.kc-home-profile-tools'),footer=arcade.querySelector('#kc-home-footer');
+  assert.deepEqual(tools.children,[profile,achievement,rank]);
+  assert.deepEqual(footer.children,[stats,credits]);
+  docked=false;window.testSidebar();
+  assert.deepEqual(shell.children,[profile,achievement]);
+  assert.equal(rank.parentElement,sidebar);
+  assert.equal(stats.parentElement,sidebar);
+  assert.equal(credits.parentElement,sidebar);
+  assert.equal(tools.parentElement,null);
+  assert.equal(footer.parentElement,null);
+});

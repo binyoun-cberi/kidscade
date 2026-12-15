@@ -262,9 +262,6 @@
     const labelText = account ? 'MY CHARACTER' : '게스트 프로필';
     if (label && label.textContent !== labelText) label.textContent = labelText;
 
-    const avatarButton = document.getElementById('avatar-open-btn');
-    if (avatarButton && avatarButton.textContent !== '👕 아바타 꾸미기 ›') avatarButton.textContent = '👕 아바타 꾸미기 ›';
-
     return true;
   }
 
@@ -301,6 +298,114 @@
         if (!preview || event.target.closest?.('button, a, input')) return;
         preview.querySelector('#avatar-open-btn')?.click();
       });
+    }
+  }
+
+  function showcaseSeason(date = new Date()) {
+    const month = Number(new Intl.DateTimeFormat('en-US', { timeZone:'Asia/Seoul', month:'numeric' }).format(date));
+    return month >= 3 && month <= 5 ? 'spring' : month >= 6 && month <= 8 ? 'summer' :
+      month >= 9 && month <= 11 ? 'autumn' : 'winter';
+  }
+
+  // A native disclosure keeps the original account controls and their handlers.
+  // Only the recommended home uses the compact menu; the full profile stays unchanged.
+  function syncShowcaseMenu() {
+    const identity = document.getElementById(PROFILE_IDENTITY_ID);
+    const card = document.getElementById('kc-home-profile-card');
+    if (!identity || !card) return;
+    const docked = identity.parentElement === card;
+    const season = showcaseSeason();
+    if (card.dataset.kcShowcaseSeason !== season) card.dataset.kcShowcaseSeason = season;
+    const signedIn = Boolean(window.KidscadeAccount?.account);
+    const top = identity.querySelector('.kc-profile-id-top');
+    const edit = identity.querySelector('.kc-profile-id-edit');
+    const slot = document.getElementById('kc-account-slot');
+    let menu = identity.querySelector('.kc-showcase-account');
+    const compact = docked && signedIn && Boolean(slot && top && edit);
+    if (compact) {
+      if (!menu) {
+        menu = document.createElement('details');
+        menu.className = 'kc-showcase-account';
+        menu.innerHTML = '<summary aria-label="계정 메뉴" title="계정 메뉴">계정 <span aria-hidden="true">⌄</span></summary><div class="kc-showcase-account-panel"></div>';
+        identity.appendChild(menu);
+        menu.addEventListener('keydown', event => {
+          if (event.key !== 'Escape' || !menu.open) return;
+          event.stopPropagation();
+          menu.open = false;
+          menu.querySelector('summary')?.focus();
+        });
+      }
+      const panel = menu.querySelector('.kc-showcase-account-panel');
+      if (edit.parentElement !== panel) panel.appendChild(edit);
+      if (slot.parentElement !== panel) panel.appendChild(slot);
+    } else if (menu) {
+      if (edit && top && edit.parentElement !== top) top.appendChild(edit);
+      if (slot && slot.parentElement !== identity) identity.appendChild(slot);
+      menu.remove();
+    }
+    const gate = document.getElementById('kc-account-profile-gate');
+    const title = gate?.querySelector('.kpg-title');
+    const copy = gate?.querySelector('.kpg-copy');
+    const titleText = docked ? '나만의 캐릭터 만들기' : '게스트 아바타로 바로 체험 중';
+    const copyText = docked ? '로그인하면 캐릭터와 게임 기록을 저장할 수 있어요. 게스트 꾸미기도 가능해요.' :
+      '기본 아바타가 바로 제공돼요. 위의 👕 꾸미기에서 로그인 없이 조합을 확인할 수 있고, 변경 내용은 이 브라우저에 임시 저장돼요.';
+    if (title && title.textContent !== titleText) title.textContent = titleText;
+    if (copy && copy.textContent !== copyText) copy.textContent = copyText;
+  }
+
+  // Keep the original nodes and event handlers, but remove the desktop home sidebar.
+  // Search/library and the mobile profile tab keep the original profile layout.
+  function syncHomeSidebar() {
+    const card = document.getElementById('kc-home-profile-card');
+    const sidebar = document.querySelector('.kc-myspace-inner');
+    const shell = sidebar?.querySelector('.avatar-shell');
+    const arcade = document.querySelector('.kc-arcade');
+    if (!card || !sidebar || !shell || !arcade) return;
+    const docked = document.body.classList.contains('kc-home-profile-docked');
+    let tools = card.querySelector('.kc-home-profile-tools');
+    let footer = document.getElementById('kc-home-footer');
+    if (docked) {
+      if (!tools) {
+        tools = document.createElement('div');
+        tools.className = 'kc-home-profile-tools';
+        card.appendChild(tools);
+      }
+      if (!footer) {
+        footer = document.createElement('footer');
+        footer.id = 'kc-home-footer';
+        arcade.appendChild(footer);
+      }
+      const profile = document.querySelector('.kc-profile-row');
+      const achievement = document.getElementById('kc-achievement-entry');
+      const rank = document.getElementById('kc-sprout-power-entry');
+      const stats = document.getElementById('kc-live-stats');
+      const credits = document.querySelector('.kc-credits');
+      for (const node of [profile, achievement, rank]) {
+        if (node && node.parentElement !== tools) tools.appendChild(node);
+      }
+      if (stats && stats.parentElement !== footer) footer.prepend(stats);
+      if (stats?.classList.contains('kc-stats-sidebar')) stats.classList.remove('kc-stats-sidebar');
+      if (credits && credits.parentElement !== footer) footer.appendChild(credits);
+    } else {
+      const profile = tools?.querySelector('.kc-profile-row');
+      const achievement = tools?.querySelector('#kc-achievement-entry');
+      const rank = tools?.querySelector('#kc-sprout-power-entry');
+      const credits = footer?.querySelector('.kc-credits');
+      const stats = footer?.querySelector('#kc-live-stats');
+      if (profile) shell.appendChild(profile);
+      if (achievement) shell.appendChild(achievement);
+      if (rank) shell.after(rank);
+      if (credits) sidebar.appendChild(credits);
+      if (stats) {
+        const list = document.getElementById('game-list');
+        if (window.innerWidth > 940) {
+          stats.classList.add('kc-stats-sidebar');
+          sidebar.insertBefore(stats, credits || null);
+        } else if (list?.parentElement) list.before(stats);
+        else sidebar.appendChild(stats);
+      }
+      tools?.remove();
+      footer?.remove();
     }
   }
 
@@ -377,6 +482,8 @@
     addStyles();
     ensureProfileIdentity();
     syncHomeProfile();
+    syncShowcaseMenu();
+    syncHomeSidebar();
     normalizePlayRecordCard();
     ensureMobileNav();
     removeLegacyWording();
@@ -417,7 +524,11 @@
     document.addEventListener('kidscade:profile-history-changed', scheduleSync);
     document.addEventListener('kidscade:dashboard-rendered', scheduleSync);
     document.addEventListener('kidscade:catalog-ready', scheduleSync);
-    document.addEventListener('kidscade:account-changed', scheduleSync);
+    document.addEventListener('kidscade:account-changed', () => {
+      const menu = document.querySelector('.kc-showcase-account');
+      if (menu?.open) menu.open = false;
+      scheduleSync();
+    });
     document.addEventListener('kidscade:home-layout-changed', scheduleSync);
   }
 
