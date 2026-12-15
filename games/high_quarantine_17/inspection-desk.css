@@ -188,3 +188,94 @@ button:focus-visible{outline:3px solid #e9d18c!important;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){#game .citizen.arriving .body,#game .citizen.coughing.arriving .body,#game .citizen.departing .body{animation:none}}
 
 #game .citizen.departing .cough-fx{opacity:0}
+
+/* v35: hold-and-sweep UV light, with the original tap and keyboard targets retained. */
+#game .probe-targets[data-tool="uv"]{pointer-events:auto;touch-action:none;cursor:crosshair}
+#game .probe-targets[data-tool="uv"] .probe-region{touch-action:none}
+#game .probe-targets.sweeping:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--uv-x,50%) var(--uv-y,50%),#c6f8f23b 0 13px,#69d6e52c 14px 29px,transparent 54px);mix-blend-mode:screen}
+#game .probe-targets.sweeping .probe-region{cursor:crosshair}
+
+/* v37: current obligations, never the correct verdict. */
+#game .case-checklist{margin:8px 12px;padding:9px;background:#303e30;color:#e0e2c6;border:1px solid #7b866c}
+#game .case-checklist[hidden]{display:none}
+#game .checklist-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px}
+#game .checklist-head span{font:700 11px ui-monospace,monospace;color:#c8d3b4}
+#game .checklist-items{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+#game .checklist-items span{font-size:11px;padding:4px 7px;border:1px solid #87937b;background:#263229}
+#game .checklist-items .done{background:#586949;border-color:#93a181;color:#ecf0d4}
+#game .case-checklist small{display:block;color:#c2cbb0;font-size:10px;line-height:1.4}
+
+/* v39: a restrained idle breath after arrival; freeze the body while scanning. */
+#game .citizen.arriving:not(.coughing) .body{animation:q17Arrive .38s ease-out both,q17Breathe 3.8s .4s ease-in-out infinite}
+#game .citizen:has(.probe-targets:not([hidden])) .body{animation:none}
+@keyframes q17Breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.008)}}
+@media(prefers-reduced-motion:reduce){#game .citizen.arriving:not(.coughing) .body{animation:none}}
+/* Match targets to the actual 96x128 portrait (face at x=24..72, neck at y=72..85). */
+#game .probe-region.forehead{left:50%;top:26%}
+#game .probe-region.left-cheek{left:33%;top:43%}
+#game .probe-region.right-cheek{left:67%;top:43%}
+#game .probe-region.neck{left:50%;top:62%}
+#game .probe-region.chest{left:50%;top:84%}
+
+/* v40: mission first, a two-column workstation instead of a three-column dashboard. */
+#game .mission-bar{display:grid;grid-template-columns:minmax(190px,.9fr) minmax(0,1.5fr);gap:7px 14px;margin-top:10px;padding:10px 14px;background:#2c352b;border:1px solid #6d795f;box-shadow:0 3px #131a14}
+#game .mission-heading{display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:center;min-width:0;color:#d9d6b9;font-size:11px}
+#game .mission-heading b{color:#dcca91}
+#game .mission-heading progress{grid-column:1/-1;width:100%;height:8px;accent-color:#bdad74}
+#game .mission-heading small{grid-column:1/-1;color:#b7c0a9}
+.mission-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mission-stat{padding:5px 8px;border:1px solid #70785e;background:#202d24;display:grid;gap:2px;color:#dedbc3}
+.mission-stat b{font:800 18px ui-monospace,monospace;color:#ddc58b}
+.mission-stat span,.mission-stat small{font-size:10px}.mission-stat small{color:#b7bda6}
+.mission-stat.met{border-color:#98a879}.mission-stat.met b{color:#c5d6a3}
+#game .mission-caption{grid-column:1/-1;color:#b9c3ad;font-size:10px;line-height:1.4}
+#game .layout{grid-template-columns:minmax(0,1fr) minmax(285px,340px);grid-template-areas:"booth rules" "queue queue";align-items:start}
+#game .booth{grid-area:booth}#game .rules-panel{grid-area:rules}#game .queue-panel{grid-area:queue}
+#game .queue{display:flex;gap:6px;flex-wrap:wrap;padding:6px}
+#game .queue-person{min-height:38px;flex:1;margin:0;padding:6px 8px}
+#game .queue-person:after{height:1px}
+#game .queue-panel .panel-title{padding:6px 9px}
+#game .rulebook{display:block}
+#game .rules-panel .paper{margin:8px;padding:12px}
+#game .tool[hidden]{display:none!important}
+#game .decision h3 small{display:block;font:400 10px system-ui;color:#b7c1ad;margin-top:4px}
+#game .decision-grid{display:grid;grid-template-columns:1fr;gap:8px}
+#game .decide{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;min-height:54px;padding:7px 10px;border:1px solid #737c62;border-bottom:5px solid #141c15;box-shadow:inset 0 1px #9da487,2px 2px #171f17;letter-spacing:0}
+#game .decide .stamp-face{font-size:16px;font-weight:900;border:2px double currentColor;padding:5px 8px;line-height:1.15;transform:rotate(-1deg)}
+#game .decide small{font:700 10px system-ui;letter-spacing:0}
+#game .decide:active{transform:translateY(3px);border-bottom-width:2px}
+#introModal .opening-card{width:min(740px,100%);max-height:90dvh;overflow:auto;padding:0;display:grid;grid-template-columns:34% minmax(0,1fr);background:#282f26;border:2px solid #777e69}
+.opening-art{min-height:310px;display:flex;flex-direction:column;justify-content:space-between;padding:16px;background:linear-gradient(#18231e66,#111b16de),url("./checkpoint-backdrop.svg") center/cover;border-right:3px solid #71765e;color:#e4d4a7;font:800 11px ui-monospace,monospace;letter-spacing:.06em}
+.opening-art b{font-size:clamp(42px,7vw,80px);line-height:1;letter-spacing:-.07em}
+.opening-copy{padding:22px;min-width:0}.opening-kicker{font:700 10px ui-monospace,monospace;color:#b4bc9e;letter-spacing:.1em}
+.opening-copy h1{font-size:clamp(27px,5vw,43px);margin:8px 0 12px;color:#e4d5ac;line-height:1}
+.opening-copy .opening-lead{font-size:19px;color:#e5d4a0;font-weight:800}
+.opening-copy p{font-size:13px;line-height:1.65;margin:9px 0}
+.opening-targets{display:flex;flex-wrap:wrap;gap:5px;padding:9px;background:#17231b;border:1px solid #68775e}
+.opening-targets b{width:100%;font-size:11px;color:#e1d3a4}.opening-targets span{font-size:11px;background:#394635;padding:5px;color:#e3dfc6}
+.opening-copy .opening-note{font-size:11px;color:#aebba6}.opening-copy .primary{width:100%;min-height:48px;margin-top:8px}
+.week-guide{background:#303e31;border:1px solid #7b8b70;padding:10px 12px;margin:9px 0;color:#e3e1cb}
+.week-guide .guide-label{font-size:10px;font-weight:800;color:#bbca9c}.week-guide h3{font-size:15px;margin:3px 0 6px}.week-guide ol{font-size:12px;margin:0;padding-left:20px;line-height:1.6}
+.final-mission{margin:8px 0}
+@media(max-width:760px){#game .mission-bar{grid-template-columns:1fr;padding:8px}#game .layout{display:flex;flex-direction:column}#game .queue-panel{display:none}#game .mission-stat b{font-size:16px}#game .mission-caption{font-size:10px}#introModal .opening-card{grid-template-columns:1fr}.opening-art{min-height:100px;border-right:0;border-bottom:3px solid #71765e;padding:10px}.opening-art b{font-size:42px}.opening-copy{padding:15px}#game .decision-grid{grid-template-columns:1fr}}
+
+/* Keep examination actions before optional dialogue; on small screens use native anchors. */
+#game .practice-hint{margin:0 0 8px;padding:8px 10px;background:#c7bb96;color:#282c22;border-left:4px solid #8e8057;font-size:12px;font-weight:800;line-height:1.5}
+#game .practice-hint[hidden]{display:none}
+#game .desk-shortcuts,#game .back-to-desk{display:none}
+#game #paper,#game #decisionPanel,#game #booth{scroll-margin-top:12px}
+#game .interview{margin:12px 0 0}
+#game .topbar .meter:has(#trust),#game .topbar .meter:has(#infection){display:none}
+@media(max-width:760px){#game .desk-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}#game .desk-shortcuts a,#game .back-to-desk{display:flex;align-items:center;justify-content:center;min-height:44px;background:#344033;border:1px solid #859177;color:#e4dfc2;text-decoration:none;font-size:12px;font-weight:800}#game .back-to-desk{margin-bottom:8px}}
+
+/* v41 facility workload: distinguish completed tests from actual danger. */
+#q17Isolation .q17-iso-overview{margin:10px 14px;padding:10px;background:#26352b;border:1px solid #77846c;color:#dfdfc6}
+#q17IsoSummary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#q17IsoSummary span{display:grid;gap:4px;padding:6px;background:#1b2920;border:1px solid #60705d;font-size:11px}
+#q17IsoSummary b{font-size:17px;color:#cedcaf}
+#q17IsoPriority{font-size:12px;line-height:1.5;margin:8px 0 0;color:#c9d5b8}
+#q17IsoPriority.urgent{color:#f0c1a5}
+#q17Isolation .q17-detainee-actions button{min-height:44px;font-size:11px;line-height:1.35}
+#q17ViewDock .q17-view-badge.ready{background:#a9bd83;color:#1c2b1c}
+#q17ViewDock .q17-view-badge{white-space:nowrap;font-size:9px;min-width:18px;width:auto}
+@media(max-width:760px){#q17IsoSummary{grid-template-columns:repeat(2,minmax(0,1fr))}#q17Isolation .q17-iso-room{padding:10px;grid-template-columns:1fr}#q17Isolation .q17-room-zone{grid-column:1/-1}}

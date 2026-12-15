@@ -477,7 +477,7 @@ test('phase 7 game boundaries emit only on successful play',()=>{
   const q='games/high_quarantine_17/game-v2.js';
   check('q17_trust',new Function('window','weekIndex','totalCorrect','trust','infection',
     'const weeks=Array(8),state={weekIndex,totalCases:100,totalCorrect,trust,infection};'+
-    part(q,'function endingData()','let best=state.score;')+'}finalText();'),
+    part(q,'const MISSION_TARGETS=','function missionStatus(')+part(q,'function endingData()','let best=state.score;')+'}finalText();'),
     [7,88,72,8],[6,100,100,0],[7,87,72,8],[7,88,71,8],[7,88,72,9]);
   const promote=part('games/high_byeokrando_voyage/벽란도 상행기-launch.html','const promotion=','const baseHref=');
   const original='if(idx>State.rankSeen){State.rankSeen=idx;showRankUp(idx)}';
