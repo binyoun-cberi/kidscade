@@ -160,3 +160,4 @@
 - [원소주기율표 외우기](./science_periodic_memory.md) — 시즌 순위 및 정확도/시간 동점 판정, 실기기 미검증.
 
 - [딱! 타임 LCD](./math_timing_lcd.md) — 클래식 5회 평균 오차 시즌 순위, 실기기 미검증.
+| `high_fraction_smith` | 프랙션 스미스 | [개선 이력](./high_fraction_smith.md) | PR #843 CI 및 390px 모바일/태블릿/데스크톱 주문 완성·시각 검수 |
