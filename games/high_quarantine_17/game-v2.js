@@ -137,7 +137,7 @@ const weeks=[
    p('한가은',42,'B-7','교사','female',37.2,true,false,false,{resp:false})
   ]},
  {week:8,title:'최종 변이 · 복합 판정',rev:'08',newTool:'전 검사 체계',bloodKits:6,time:102,
-  rules:['모든 시민은 신원 대조와 UV 검사를 받는다. 표식 검사는 빠짐없이 실시한다. 기침이 있으면 체온과 호흡을 검사하고, D-7 외 혈액 양성자는 호흡도 검사한다.','D-7 혈액 양성 또는 기침 + 비정상 호흡은 즉시 격리·소각한다.','D-7 외 시민은 혈액 양성과 UV/호흡 이상이 함께 있을 때 즉시 격리·소각한다. 혈액 단독 양성은 추가검사·관찰이다.','고열 + 기침만 있는 경우는 계절성 감염 가능성 때문에 추가검사·관찰로 보낸다.','신원 불일치·단독 UV 반응은 추가검사·관찰, 오염 생체시료는 즉시 격리·소각한다.'],
+  rules:['모든 시민은 신원 대조와 UV 검사를 받는다. 표식 검사는 빠짐없이 실시한다. 기침이 있으면 체온과 호흡을 검사하고, D-7 외 혈액 양성자는 호흡도 검사한다.','D-7 혈액 양성 또는 기침 + 비정상 호흡은 즉시 격리·소각한다.','D-7 외 시민은 혈액 양성과 UV/호흡 이상이 함께 있을 때 즉시 격리·소각한다. 혈액 단독 양성은 추가검사·관찰이다.','고열 + 기침만 있는 경우는 계절성 감염 가능성 때문에 추가검사·관찰로 보낸다.','신원 불일치·단독 UV 반응은 추가검사·관찰, 오염 생체시료는 즉시 격리·소각한다. 기침 및 소지품 표식에 따른 의무 검사도 유지한다.'],
   memo:'마지막 주입니다. 초기에 배운 규칙 중 일부는 더 이상 유효하지 않습니다. 현재 지침만 따르십시오.',
   citizens:[
    p('정세아',30,'D-7','연구원','female',36.7,false,false,true,{infected:true}),
@@ -518,7 +518,7 @@ function requiredChecks(pp,wi,tests={}){
  if(wi>=2&&pp.district==='D-7')req.push('blood');
  if(wi>=6&&pp.bloodRequired)req.push('blood');
  if(wi>=4&&pp.bagRequired)req.push('bag');
- if(wi>=5&&pp.cough||wi===7&&tests.blood&&pp.blood&&pp.district!=='D-7')req.push('resp');
+ if((wi>=5&&pp.cough)||(wi===7&&tests.blood&&pp.blood&&pp.district!=='D-7'))req.push('resp');
  return Array.from(new Set(req));
 }
 const CHECK_NAMES={id:'통행증',doc:'문서 대조',temp:'체온',uv:'UV',blood:'혈액',resp:'호흡',bag:'소지품'};
