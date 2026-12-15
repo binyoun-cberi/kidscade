@@ -2,6 +2,8 @@
 (function(root){
 'use strict';
 const atlasSource=new URL('../../../assets/avatar-v4/seed-pair.png',document.currentScript?.src||document.baseURI).href;
+// The build enables this only after emitting and validating the optimized asset.
+const hasOptimizedAtlas=false;
 let atlas=document.createElement('canvas'),loaded=false,pending=null;
 const groups=[
  ['헤어','새싹 숏컷','리본 웨이브','밤하늘','벚꽃 웨이브','꿀빛 숏컷','바다 물결','은빛 숏컷','포도 웨이브'],
@@ -914,7 +916,7 @@ function init(){
  if(pending)return pending;
  // The deployed build may provide a lossless, smaller WebP; raw source and
  // older browsers retain the original PNG. Both paths have a finite timeout.
- const preferred=/^https?:/.test(atlasSource)?atlasSource.replace(/\.png$/,'.webp'):atlasSource;
+ const preferred=hasOptimizedAtlas&&/^https?:/.test(atlasSource)?atlasSource.replace(/\.png$/,'.webp'):atlasSource;
  pending=loadAtlas(preferred).catch(error=>{
   if(preferred===atlasSource)throw error;
   return loadAtlas(atlasSource);
