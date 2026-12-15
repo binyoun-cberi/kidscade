@@ -236,3 +236,57 @@ test('Workshop artwork uses distinct gradient IDs for each rendered product',()=
   assert.ok(!second.includes('id="'+id+'"'));
   for(const item of O.ITEMS)assert.match(V.model(item.id,2),/class="item-art"/);
 });
+
+
+test('Workshop families differ in forge timing while rush remains unchanged',()=>{
+  const families=['blade','tool','guard','royal'];
+  const profiles=families.map(family=>F.profileFor(family));
+  assert.equal(new Set(profiles.map(p=>p.period)).size,4);
+  for(const family of families){
+    for(const part of [0,1]){
+      const p=F.profileFor(family,part,'practice');
+      const session=F.create({basePumps:p.pumps,hammerCount:p.hits,center:p.center,period:p.period,window:p.window});
+      for(let i=0;i<session.requiredPumps;i++)F.act(session);
+      assert.equal(session.stage,'hammer');
+      for(let i=0;i<session.requiredHits;i++)F.act(session,session.timingCenter);
+      F.act(session);
+      assert.equal(session.quality,100);
+      assert.equal(session.done,true);
+    }
+    const rush=F.profileFor(family,0,'rush');
+    assert.deepEqual([rush.pumps,rush.hits,rush.period,rush.center,rush.window],[3,2,1500,.75,.30]);
+  }
+});
+
+test('Commission choice respects unlocks and does not change ranked rush',()=>{
+  for(let count=0;count<=16;count++){
+    const available=O.unlockedItems(count).map(x=>x.id);
+    const choices=O.choices(count,count,'sword');
+    assert.equal(new Set(choices.map(x=>x.id)).size,choices.length);
+    assert.ok(choices.length<=3);
+    for(const item of choices){
+      assert.ok(available.includes(item.id));
+      assert.equal(O.create(count,'practice',count,item.id).item.id,item.id);
+    }
+    assert.equal(O.create(count,'rush',count,'crown').item.id,O.create(count,'rush',count).item.id);
+    assert.equal(O.create(count,'master',count,'crown').item.id,O.create(count,'master',count).item.id);
+  }
+  assert.notEqual(O.create(0,'practice',0,'crown').item.id,'crown');
+});
+
+test('Personal quality records migrate and retain a personal best',()=>{
+  const prior=globalThis.localStorage;
+  const memory=new Map();
+  globalThis.localStorage={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)};
+  try{
+    memory.set(S.KEY,JSON.stringify({gold:25,crafted:2,collection:{sword:2}}));
+    const original=S.load();
+    assert.equal(original.bestQuality.sword,0);
+    const first=S.reward(original,'sword',10,96);
+    const second=S.reward(first,'sword',10,80);
+    assert.equal(second.bestQuality.sword,96);
+    assert.equal(S.load().bestQuality.sword,96);
+    assert.equal(second.collection.sword,4);
+    assert.equal(second.gold,45);
+  }finally{if(prior===undefined)delete globalThis.localStorage;else globalThis.localStorage=prior}
+});
