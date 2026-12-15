@@ -431,3 +431,102 @@ test('home character lobby retains one live profile and restores it in library/p
   assert.equal(plaza.parentElement,card);
   assert.equal(card.listeners,1);
 });
+
+
+test('home sidebar transfers live achievement, rank, seeds and footer without duplicating them', () => {
+  const fs = require('node:fs'), vm = require('node:vm');
+  const source = fs.readFileSync(require.resolve('../ui-information-architecture.js'), 'utf8');
+  function node(name) {
+    const classes = new Set();
+    return {name,children:[],parentElement:null,classList:{contains:k=>classes.has(k),add:k=>classes.add(k),remove:k=>classes.delete(k)},
+      appendChild(child){child.remove();this.children.push(child);child.parentElement=this;},
+      prepend(child){this.appendChild(child);this.children.unshift(this.children.pop());},
+      insertBefore(child,before){this.appendChild(child);if(before){this.children.splice(this.children.indexOf(before),0,this.children.pop());}},
+      after(child){const parent=this.parentElement;parent.appendChild(child);parent.children.splice(parent.children.indexOf(this)+1,0,parent.children.pop());},
+      remove(){if(this.parentElement){this.parentElement.children.splice(this.parentElement.children.indexOf(this),1);this.parentElement=null;}},
+      querySelector(sel){for(const child of this.children){if(child.name===sel||'.'+child.className===sel||'#'+child.id===sel)return child;const found=child.querySelector(sel);if(found)return found;}return null;}
+    };
+  }
+  const sidebar=node('sidebar'),shell=node('.avatar-shell'),arcade=node('arcade'),card=node('card'),profile=node('.kc-profile-row'),achievement=node('#kc-achievement-entry'),rank=node('#kc-sprout-power-entry'),stats=node('#kc-live-stats'),credits=node('.kc-credits');
+  sidebar.appendChild(shell);shell.appendChild(profile);shell.appendChild(achievement);sidebar.appendChild(rank);sidebar.appendChild(stats);sidebar.appendChild(credits);
+  arcade.appendChild(card);
+  const nodes={'kc-home-profile-card':card,'kc-achievement-entry':achievement,'kc-sprout-power-entry':rank,'kc-live-stats':stats};
+  let docked=true;
+  const document={readyState:'loading',addEventListener(){},body:{classList:{contains:()=>docked}},createElement:tag=>node(tag),
+    querySelector:sel=>({'.kc-myspace-inner':sidebar,'.kc-arcade':arcade,'.kc-profile-row':profile,'.kc-credits':credits}[sel]),
+    getElementById:id=>nodes[id]||arcade.querySelector('#'+id)};
+  const window={innerWidth:1200};
+  vm.runInNewContext(source.replace("  if (document.readyState === 'loading')","  window.testSidebar = syncHomeSidebar;\n  if (document.readyState === 'loading')"),{window,document});
+  window.testSidebar();window.testSidebar();
+  const tools=card.querySelector('.kc-home-profile-tools'),footer=arcade.querySelector('#kc-home-footer');
+  assert.deepEqual(tools.children,[profile,achievement,rank]);
+  assert.deepEqual(footer.children,[stats,credits]);
+  docked=false;window.testSidebar();
+  assert.deepEqual(shell.children,[profile,achievement]);
+  assert.equal(rank.parentElement,sidebar);
+  assert.equal(stats.parentElement,sidebar);
+  assert.equal(credits.parentElement,sidebar);
+  assert.equal(tools.parentElement,null);
+  assert.equal(footer.parentElement,null);
+});
+
+test('showcase seasons use Korean calendar boundaries and account controls retain identity', () => {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const source = fs.readFileSync(require.resolve('../ui-information-architecture.js'), 'utf8');
+  function node() {
+    return {
+      dataset:{}, children:[], parentElement:null, open:false,
+      appendChild(child) { if(child.parentElement)child.parentElement.children.splice(child.parentElement.children.indexOf(child),1); this.children.push(child); child.parentElement=this; },
+      remove() { if(this.parentElement)this.parentElement.children.splice(this.parentElement.children.indexOf(this),1); this.parentElement=null; },
+      addEventListener(){},
+      querySelector(){return null;}
+    };
+  }
+  const sidebar=node(), card=node(), identity=node(), top=node(), edit=node(), slot=node(), panel=node(), menu=node();
+  menu.className='kc-showcase-account';
+  menu.querySelector=selector=>selector==='.kc-showcase-account-panel'?panel:null;
+  menu.appendChild(panel);
+  function contains(root,target){return root===target||root.children.some(child=>contains(child,target));}
+  identity.querySelector=selector=>selector==='.kc-profile-id-top'?top:selector==='.kc-profile-id-edit'&&contains(identity,edit)?edit:selector==='.kc-showcase-account'&&contains(identity,menu)?menu:null;
+  card.appendChild(identity); identity.appendChild(top); top.appendChild(edit); identity.appendChild(slot);
+  const document={readyState:'loading',addEventListener(){},createElement:()=>menu,getElementById:id=>({'kc-profile-identity':identity,'kc-home-profile-card':card,'kc-account-slot':slot}[id])};
+  const window={KidscadeAccount:{account:{role:'student'}}};
+  vm.runInNewContext(source.replace("  if (document.readyState === 'loading')", "  window.testSeason = showcaseSeason; window.testMenu = syncShowcaseMenu;\n  if (document.readyState === 'loading')"),{window,document});
+  assert.equal(window.testSeason(new Date('2026-02-28T15:00:00Z')),'spring');
+  assert.equal(window.testSeason(new Date('2026-05-31T15:00:00Z')),'summer');
+  assert.equal(window.testSeason(new Date('2026-08-31T15:00:00Z')),'autumn');
+  assert.equal(window.testSeason(new Date('2026-11-30T15:00:00Z')),'winter');
+  window.testMenu(); window.testMenu();
+  assert.deepEqual(panel.children,[edit,slot]);
+  sidebar.appendChild(identity); window.testMenu();
+  assert.equal(edit.parentElement,top);
+  assert.equal(slot.parentElement,identity);
+  assert.equal(menu.parentElement,null);
+  card.appendChild(identity); window.testMenu();
+  assert.equal(slot.parentElement,panel);
+  window.KidscadeAccount.account=null; window.testMenu();
+  assert.equal(slot.parentElement,identity);
+  assert.equal(edit.parentElement,top);
+});
+
+
+test('home portrait layout: real CSS keeps preview and edit button wide when sidebar is hidden', {timeout:90000}, () => {
+  const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+  const {spawnSync}=require('node:child_process'),{pathToFileURL}=require('node:url');
+  const chrome=process.env.CHROME_BIN||(process.platform==='win32'?'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe':'google-chrome');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'kc-home-layout-'));
+  try {
+    const css=fs.readFileSync(path.join(__dirname,'../main-shell.css'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'../home-v2.css'),'utf8');
+    const page=path.join(dir,'index.html');
+    fs.writeFileSync(page,`<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><body class="kc-home-v2-ready kc-home-profile-docked" data-kc-home-mode="home" data-kc-profile-access="account" data-kc-mobile-section="games"><main class="kc-lobby"><aside class="kc-myspace">old sidebar</aside><section class="kc-arcade"><div class="kc-home-feature-row"><div class="kc-home-hero-slot"><div class="kc-home-hero">Banner</div></div><section id="kc-home-profile-card"><div id="kc-profile-identity">Nickname</div><section id="avatar-plaza" class="avatar-plaza"><div class="avatar-plaza-card"><div id="avatar-plaza-preview" class="avatar-plaza-preview" style="position:relative"><div id="kidscade-deluxe-avatar-preview" style="position:absolute;inset:0"></div><button id="avatar-open-btn" style="position:absolute;bottom:8px" class="avatar-preview-edit">꾸미기</button></div></div></section><div class="kc-home-profile-tools">Rank</div></section></div></section></main><script>
+    const p=document.getElementById('avatar-plaza-preview').getBoundingClientRect(),c=document.getElementById('kc-home-profile-card').getBoundingClientRect(),b=document.getElementById('avatar-open-btn').getBoundingClientRect();
+    document.title=(getComputedStyle(document.querySelector('.kc-myspace')).display==='none'&&p.width>=180&&p.width>=c.width-32&&p.height>=126&&b.width>0&&document.documentElement.scrollWidth<=innerWidth+1)?'HOME_LAYOUT_PASS':'HOME_LAYOUT_FAIL '+JSON.stringify({p:p.width,c:c.width,b:b.width,doc:document.documentElement.scrollWidth,innerWidth});
+    </script></html>`);
+    for(const size of ['1280,900','800,900','390,844']){
+      const result=spawnSync(chrome,['--headless=new','--disable-gpu','--no-first-run','--disable-background-networking','--window-size='+size,'--user-data-dir='+path.join(dir,size.replace(',','-')),'--virtual-time-budget=1000','--dump-dom',pathToFileURL(page).href],{encoding:'utf8',windowsHide:true,timeout:25000,maxBuffer:5*1024*1024});
+      assert.equal(result.status,0,result.error?.message||result.stderr.slice(-200));
+      assert.equal(result.stdout.match(/<title>([^<]*)<\/title>/)?.[1],'HOME_LAYOUT_PASS',size);
+    }
+  } finally {fs.rmSync(dir,{recursive:true,force:true,maxRetries:3})}
+});

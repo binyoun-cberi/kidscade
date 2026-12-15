@@ -220,7 +220,7 @@
       host.appendChild(button);
     }
     button.classList.add('avatar-open-btn','avatar-preview-edit');
-    button.textContent = '👕 아바타 꾸미기 ›';
+    if (button.textContent !== '👕 꾸미기') button.textContent = '👕 꾸미기';
     button.setAttribute('aria-label','내 캐릭터 꾸미기');
     return button;
   }
@@ -294,11 +294,11 @@
     }
 
     const summary = document.getElementById('avatar-collection-summary');
-    if (summary) summary.textContent = ownedSummary();
+    const collectionText = ownedSummary();
+    if (summary && summary.textContent !== collectionText) summary.textContent = collectionText;
     const equipped = document.getElementById('avatar-equipped-summary');
-    if (equipped) equipped.textContent = equippedSummary();
-    const button = ensurePreviewEditButton(host);
-    if (button) button.textContent = '👕 꾸미기';
+    const equippedText = equippedSummary();
+    if (equipped && equipped.textContent !== equippedText) equipped.textContent = equippedText;
   }
 
   function watchPreview() {
@@ -494,9 +494,10 @@
     installStyles();
     buildOverlay();
     setTimeout(async () => {
-      await ensureGuestDefaultPreview().catch(() => '');
+      // Keep the edit button and a visible fallback even before the atlas is ready.
       ensurePreviewLayer();
       watchPreview();
+      await ensureGuestDefaultPreview().catch(() => '');
       startLivePreview();
     }, 0);
   });
