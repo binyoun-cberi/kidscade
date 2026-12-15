@@ -6,7 +6,7 @@ const path=require('node:path');
 const ROOT=path.resolve(__dirname,'..');
 const gameDir=path.join(ROOT,'games','high_quarantine_17');
 
-test('격리구역 17 v34 prioritizes 2D inspection and preserves emergency response',()=>{
+test('격리구역 17 v35 prioritizes 2D inspection and preserves emergency response',()=>{
   const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
   const outbreak=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
   const field=fs.readFileSync(path.join(gameDir,'field-topdown-v18.js'),'utf8');
@@ -21,9 +21,9 @@ test('격리구역 17 v34 prioritizes 2D inspection and preserves emergency resp
   assert.match(html,/surveillance-v11\.js\?v=13/);
   assert.match(html,/field-topdown-v18\.js\?v=13/);
   assert.doesNotMatch(html,/<script[^>]+(?:quarantine-3d-v22|facility-3d-v20|field-3d-v21|three-r160)/);
-  assert.match(html,/inspection-desk\.css\?v=5/);
+  assert.match(html,/inspection-desk\.css\?v=6/);
   assert.match(html,/id="docCompare"/);
-  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=34');
+  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=35');
 
   assert.match(field,/api\.respondCamp=function/);
   assert.match(field,/api\.respondGlobal=function/);
@@ -285,8 +285,8 @@ test('Q17 analyzer shows only recorded evidence and resets between citizens',()=
 test('Q17 body probes reveal evidence only on the right target and UV needs all three regions',()=>{
  const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
  const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
- const start=game.indexOf('const PROBE_REGIONS='),end=game.indexOf('const STORY_GROUPS=',start);
- const part=game.slice(start,end);
+ const start=game.indexOf('const PROBE_REGIONS='),end=game.indexOf('function createUvSweep(',start);
+ const part=game.slice(start,end)+'\nconst uvSweep={stop(){}};'
  const state={started:true,locked:false,tests:{}};
  const buttons=Object.fromEntries(['temp','uv','resp'].map(k=>[k,{disabled:false,classList:{add(){}},setAttribute(){}}]));
  const regions=['forehead','leftCheek','rightCheek','neck','chest'].map(region=>({dataset:{probeRegion:region},classList:{toggle(){}},setAttribute(){}}));
@@ -375,4 +375,20 @@ test('Q17 interview notes are optional, case-scoped and cannot change the decisi
  assert.deepEqual(state.tests,{});assert.equal(state.time,20);assert.equal(state.score,7);
  state.locked=true;api.askCitizen('route');assert.equal(api.notes().length,3);
  state.locked=false;api.beginInterview({name:'가상 시민 B',job:'간호사',district:'D-7'},1);assert.equal(api.notes().length,1);
+});
+
+test('Q17 UV sweep scans only touched regions once per gesture and releases on cancellation',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const fn=new Function('const PROBE_REGIONS={uv:["leftCheek","rightCheek","neck"]};'+game.slice(game.indexOf('function createUvSweep('),game.indexOf('function uvRegionAt('))+'return createUvSweep;')();
+ const scans=[],captures=new Set(),classes=new Set();let active=true;
+ const layer={classList:{add:k=>classes.add(k),remove:k=>classes.delete(k)},style:{setProperty(){}},getBoundingClientRect:()=>({left:0,top:0,width:100,height:100}),setPointerCapture:id=>captures.add(id),hasPointerCapture:id=>captures.has(id),releasePointerCapture:id=>captures.delete(id)};
+ const sweep=fn(layer,(x,y)=>x<20?'leftCheek':x>80?'rightCheek':y>70?'neck':null,x=>scans.push(x),()=>active);
+ const event=(x,y,id=1,button=0)=>({clientX:x,clientY:y,pointerId:id,button,isPrimary:true,preventDefault(){}});
+ sweep.start(event(10,40));sweep.sample(event(11,40));sweep.sample(event(90,40,2));sweep.sample(event(50,80));sweep.end(event(90,40));
+ assert.deepEqual(scans,['leftCheek','neck','rightCheek']);assert.equal(captures.size,0);assert.equal(classes.size,0);
+ sweep.start(event(10,40,1,2));assert.equal(captures.size,0);
+ sweep.start(event(50,40));sweep.cancel(event(50,40));sweep.sample(event(10,40));assert.equal(scans.length,3);
+ sweep.start(event(10,40));active=false;sweep.sample(event(90,40));assert.equal(captures.size,0);assert.equal(scans.length,4);
+ active=true;sweep.start(event(50,80));sweep.stop();assert.equal(captures.size,0);
+ assert.match(game,/if\(tool!=='uv'\)uvSweep\.stop\(\)/);
 });
