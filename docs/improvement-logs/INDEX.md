@@ -8,7 +8,7 @@
 | 게임 ID | 게임명 | 이력 파일 | 다음 시작점 |
 | --- | --- | --- | --- |
 | `click_to_best` | Click to Best | [개선 이력](./click_to_best.md) | 터치 및 저장 복원 확인 |
-| `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | v40 작전 목표·검사대·8주 실기기 검수 |
+| `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | v41 시설 관리·업적 CI·실기기 검수 |
 | `high_byeokrando_voyage` | 벽란도 상행기 | [개선 이력](./high_byeokrando_voyage.md) | 7차 보상 실플레이 |
 | `high_outbreak_korea` | OUTBREAK KOREA | [개선 이력](./high_outbreak_korea.md) | 7차 보상 실플레이 |
 | `physics_lab` | 와르르! 물리 연구소 | [개선 이력](./physics_lab.md) | 보상 실기기 확인 |
