@@ -6,7 +6,7 @@ const path=require('node:path');
 const ROOT=path.resolve(__dirname,'..');
 const gameDir=path.join(ROOT,'games','high_quarantine_17');
 
-test('격리구역 17 v32 prioritizes 2D inspection and preserves emergency response',()=>{
+test('격리구역 17 v33 prioritizes 2D inspection and preserves emergency response',()=>{
   const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
   const outbreak=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
   const field=fs.readFileSync(path.join(gameDir,'field-topdown-v18.js'),'utf8');
@@ -21,9 +21,9 @@ test('격리구역 17 v32 prioritizes 2D inspection and preserves emergency resp
   assert.match(html,/surveillance-v11\.js\?v=13/);
   assert.match(html,/field-topdown-v18\.js\?v=13/);
   assert.doesNotMatch(html,/<script[^>]+(?:quarantine-3d-v22|facility-3d-v20|field-3d-v21|three-r160)/);
-  assert.match(html,/inspection-desk\.css\?v=3/);
+  assert.match(html,/inspection-desk\.css\?v=4/);
   assert.match(html,/id="docCompare"/);
-  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=32');
+  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=33');
 
   assert.match(field,/api\.respondCamp=function/);
   assert.match(field,/api\.respondGlobal=function/);
@@ -222,7 +222,7 @@ test('Q17 portraits and physical permit comparison are consistent',()=>{
  const inspect=game.slice(game.indexOf('function inspectDocument()'),game.indexOf('function inspectTemp()'));
  assert.match(inspect,/docCompare'\)\.hidden=false/);
  assert.doesNotMatch(inspect,/documentCheck|pp\.forged/);
- assert.match(game,/pp\.docIssue==='expired'\?state\.weekIndex:8/);
+ assert.match(game,/pp\.docIssue==='expired'\?wi:8/);
  assert.match(game,/buttons\.id\.disabled=wi<2/);
  for(const id of ['idExpiry','livePhoto','liveDistrict','docStandard'])assert.ok(html.includes('id="'+id+'"'));
  assert.match(css,/@media\(max-width:760px\)/);
@@ -276,7 +276,7 @@ test('Q17 analyzer shows only recorded evidence and resets between citizens',()=
  const fn=new Function('$id',game.slice(game.indexOf('function setInstrument('),game.indexOf('function addChip('))+'return setInstrument;')(id=>nodes[id]);
  fn('체온','38.4℃');assert.equal(nodes.instrumentValue.textContent,'38.4℃');assert.equal(nodes.instrumentLabel.textContent,'체온');
  fn('대기 중','--','검사 장비를 선택하십시오.');assert.equal(nodes.instrumentValue.textContent,'--');
- assert.match(game,/function resetTests\(\)\{uvReadings\.clear\(\);cancelProbe\(\);setInstrument\('대기 중','--'/);
+ assert.match(game,/function resetTests\(\)\{docNotes\.clear\(\);bagOpened\.clear\(\);renderDocNotes\(\);uvReadings\.clear\(\);cancelProbe\(\);setInstrument\('대기 중','--'/);
  assert.match(game,/function addChip\(label,value,cls\)\{if\(\[/);
  for(const id of Object.keys(nodes))assert.ok(html.includes('id="'+id+'"'));
  assert.match(game,/if\(state.tests.blood\)\{setInstrument\('혈액'/);
@@ -285,7 +285,7 @@ test('Q17 analyzer shows only recorded evidence and resets between citizens',()=
 test('Q17 body probes reveal evidence only on the right target and UV needs all three regions',()=>{
  const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
  const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
- const start=game.indexOf('const PROBE_REGIONS='),end=game.indexOf('function resetTests()',start);
+ const start=game.indexOf('const PROBE_REGIONS='),end=game.indexOf('const DOC_FIELDS=',start);
  const part=game.slice(start,end);
  const state={started:true,locked:false,tests:{}};
  const buttons=Object.fromEntries(['temp','uv','resp'].map(k=>[k,{disabled:false,classList:{add(){}},setAttribute(){}}]));
@@ -310,4 +310,30 @@ test('Q17 body probes reveal evidence only on the right target and UV needs all 
  assert.equal(state.tests.uv,true);assert.deepEqual(chips[3],['UV','반응 없음','']);
  state.locked=true;api.selectProbe('resp');api.scanRegion('chest');assert.equal(state.tests.resp,undefined);
  for(const region of regions)assert.ok(html.includes('data-probe-region="'+region.dataset.probeRegion+'"'));
+});
+
+test('Q17 manual document notes and bag reveal do not expose answers or charge twice',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
+ const part=game.slice(game.indexOf('const DOC_FIELDS='),game.indexOf('function resetTests()'));
+ const state={started:true,locked:false,tests:{id:true}};
+ const buttons=Object.fromEntries(['doc','bag'].map(k=>[k,{disabled:false,classList:{add(){}}}]));
+ const nodes={docCompare:{hidden:false,querySelectorAll:()=>[]},idCard:{classList:{contains:()=>true}},docProgress:{}};
+ const bagPanel={innerHTML:'',classList:{contains:()=>true}};
+ let pp={bagItems:['장갑','비밀 샘플','도시락'],bioSample:true},cost=0,chips=[];
+ const api=new Function('state','buttons','$id','bagPanel','current','esc','spendTime','addChip','setInstrument',part+'return {recordDocument,documentNotesText,renderBag,revealBagItem,permitNumber,permitExpiry,clear:()=>{docNotes.clear();bagOpened.clear()}};')(state,buttons,id=>nodes[id],bagPanel,()=>pp,String,n=>{cost+=n},(...args)=>chips.push(args),()=>{});
+ api.recordDocument('invalid','match');assert.equal(cost,0);
+ api.recordDocument('photo','mismatch');api.recordDocument('photo','match');api.recordDocument('code','match');api.recordDocument('expiry','match');assert.equal(state.tests.doc,undefined);assert.equal(cost,0);
+ api.recordDocument('district','mismatch');assert.equal(state.tests.doc,true);assert.equal(cost,2);assert.match(api.documentNotesText(),/거주지 불일치/);
+ api.recordDocument('district','match');assert.equal(cost,2);assert.equal(chips.length,1);
+ api.renderBag();assert.doesNotMatch(bagPanel.innerHTML,/비밀 샘플|도시락|장갑/);
+ api.revealBagItem(1);assert.match(bagPanel.innerHTML,/비밀 샘플/);assert.doesNotMatch(bagPanel.innerHTML,/도시락|장갑|danger/);
+ api.revealBagItem(1);assert.equal(cost,2);api.revealBagItem(0);assert.equal(state.tests.bag,undefined);
+ api.revealBagItem(2);assert.equal(state.tests.bag,true);assert.equal(cost,5);assert.equal(chips.length,2);
+ api.revealBagItem(2);assert.equal(cost,5);
+ api.clear();state.tests={id:true};pp={bagItems:['다른 물품']};api.renderBag();assert.doesNotMatch(bagPanel.innerHTML,/다른 물품|비밀 샘플/);assert.equal(api.documentNotesText(),'');
+ nodes.docCompare.hidden=true;api.recordDocument('photo','match');assert.equal(api.documentNotesText(),'');
+ assert.match(api.permitNumber({},3,2),/^#17\d{4}-\d{2}$/);assert.equal(api.permitExpiry({docIssue:'expired'},3),3);
+ for(const field of ['photo','code','expiry','district'])assert.ok(html.includes('data-doc-field="'+field+'"'));
+ assert.ok(html.indexOf('id="deskPapers"')>html.indexOf('id="testStrip"'));
 });
