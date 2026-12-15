@@ -103,7 +103,7 @@
     try { localStorage.removeItem(OWNER_KEY); } catch (_) {}
   }
   let retryTimer, retryCount = 0;
-  const identity = a => JSON.stringify([a.classCode, a.loginId]);
+  const identity = a => JSON.stringify([/^KC-P[A-F0-9]{24}$/.test(a.loginId)?'personal':a.classCode, a.loginId]);
   const draftKey = a => 'kc_pending_student_v1:' + identity(a);
   const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -486,7 +486,7 @@
     const unlocked=window.KidscadeAchievements?.loadAchievementState?.().unlocked||{};
     const wardrobeGoals=(window.KidscadeAvatarRewards?.rewards||[])
       .flatMap(r=>r.achievementIds).filter(id=>unlocked[id]?.unlockedAt>0).sort();
-    return {extras:profileExtras(),goals:goalHistory(),wardrobeOwner:JSON.stringify([account.classCode,account.loginId]),wardrobeGoals};
+    return {extras:profileExtras(),goals:goalHistory(),wardrobeOwner:identity(account),wardrobeGoals};
   }
   function restoreWardrobe(body){
     if(account?.role!=='student')return;
@@ -772,6 +772,45 @@
     dialog.showModal();
   }
 
+  function attachPersonalClass(code=''){
+    if(!account?.personal||account.role!=='student'||document.getElementById('kc-personal-attach'))return;
+    const owner=identity(account);
+    const dialog=document.createElement('dialog');
+    dialog.id='kc-personal-attach';
+    dialog.style.cssText='width:min(360px,88vw);padding:22px;border:none;border-radius:20px;color:#243e60';
+    dialog.innerHTML=`<form><h2>내 계정에 학급 연결하기</h2>
+      <p>지금 쓰는 계정과 게임 기록을 그대로 연결해요. 연결하면 담임 선생님의 학급 관리 대상이 되고 학급 순위 등에 기록이 표시될 수 있어요.</p>
+      <label>선생님이 준 학급 초대 코드<input name="code" required maxlength="14" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin:12px 0"></label>
+      <p role="status"></p><button type="submit">기록 저장 후 연결</button> <button type="button">취소</button></form>`;
+    const form=dialog.querySelector('form'),submit=form.querySelector('[type=submit]'),close=form.querySelector('[type=button]'),status=form.querySelector('[role=status]');
+    form.elements.code.value=code;
+    close.onclick=()=>dialog.close();
+    dialog.oncancel=e=>{if(submit.disabled)e.preventDefault();};
+    dialog.onclose=()=>dialog.remove();
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(submit.disabled||!account?.personal||identity(account)!==owner)return;
+      submit.disabled=close.disabled=true;
+      status.textContent='먼저 게임 기록을 저장하고 있어요…';
+      try{
+        if(!await syncNow()||!account?.personal||identity(account)!==owner){
+          status.textContent='아직 저장되지 않았어요. 다른 탭을 닫고 다시 시도해 주세요.';return;
+        }
+        const {response,body}=await api('/api/class-invites/attach',{method:'POST',body:JSON.stringify({
+          code:form.elements.code.value,loginId:account.loginId,baseRevision:account.revision
+        })});
+        if(!response.ok||!body.ok){
+          status.textContent=response.status===409?'계정 상태가 바뀌었어요. 새로고침 후 확인해 주세요.':
+            response.status===429?'잠시 후 다시 시도해 주세요.':'코드가 유효한지, 학급에 빈자리가 있는지 확인해 주세요.';
+          return;
+        }
+        location.reload();
+      }catch{status.textContent='연결을 확인하지 못했어요. 새로고침하여 학급 소속을 확인해 주세요.';}
+      finally{submit.disabled=close.disabled=false;}
+    };
+    document.body.append(dialog);dialog.showModal();
+  }
+
   function openLogin() {
     const modal = ensureModal();
     modal.classList.remove('hidden');
@@ -972,7 +1011,7 @@
   }
 
   async function loadEconomySummary() {
-    if (!account || account.role === 'teacher' || economySummaryLoading) return;
+    if (!account || account.role === 'teacher' || account.personal || economySummaryLoading) return;
     economySummaryLoading = true;
     try {
       const { response, body } = await api('/api/economy/summary');
@@ -1007,6 +1046,7 @@
       }catch{window.alert('랭크 화면을 열지 못했어요.');}
     });
     slot.querySelector(selector)?.addEventListener('click', handler);
+    slot.querySelector('[data-kca-attach]')?.addEventListener('click',()=>attachPersonalClass());
   }
 
   function renderSlot() {
@@ -1025,6 +1065,10 @@
     if (account.role === 'teacher') {
       const teacherEconomyHref = '/teacher/economy.html?classId=' + encodeURIComponent(account.classId || '') + '&className=' + encodeURIComponent(account.className || '');
       updateSlot(slot, `<div class="kca-row"><div class="kca-copy"><div class="kca-title">👩‍🏫 ${escapeHtml(account.loginId)}</div><div class="kca-sub">${escapeHtml(account.className || 'Kidscade')} 교사 · 게임 기록 동기화됨</div></div><div class="kca-buttons"><button class="kca-logout" type="button" data-skill-open>${account.role==="teacher"?"순위 설정":"내 랭크"}</button><button class="kca-logout" type="button" data-kca-logout>↪ 로그아웃</button></div></div><div class="kca-teacher-actions"><a class="kca-teacher-action manage" href="/teacher/"><span class="kca-action-icon" aria-hidden="true">👩‍🏫</span><span class="kca-action-copy"><strong>교사 관리</strong><span>학생 계정 · 반 관리</span></span><span class="kca-action-arrow" aria-hidden="true">›</span></a><a class="kca-teacher-action economy" href="${escapeHtml(teacherEconomyHref)}"><span class="kca-action-icon" aria-hidden="true">💰</span><span class="kca-action-copy"><strong>학급경제 관리</strong><span>급여 · 은행 · 부동산</span></span><span class="kca-action-arrow" aria-hidden="true">›</span></a></div>`, '[data-kca-logout]', logout);
+      return true;
+    }
+    if(account.personal){
+      updateSlot(slot,`<div class="kca-row"><div class="kca-copy"><div class="kca-title">☁️ ${escapeHtml(account.nickname||'새싹 게이머')}</div><div class="kca-sub">개인 계정 · 동기화됨</div></div><div class="kca-buttons"><button class="kca-logout" type="button" data-skill-open>내 랭크</button><button class="kca-logout" type="button" data-kca-logout>로그아웃</button></div></div><button class="kca-qr-start" type="button" data-kca-attach>학급 코드 연결하기</button>`, '[data-kca-logout]', logout);
       return true;
     }
     const economyView = economyCardView();
@@ -1277,7 +1321,10 @@
       account = body.account;
       restoreWardrobe(body);
       emitAccountChanged();
-      if (await resumeStudent(body)) { renderSlot(); return; }
+      const joinHash=account.personal&&location.hash.match(/^#join=([A-Z2-9]{10})$/);
+      if(joinHash){history.replaceState(null,'',location.pathname+location.search);}
+      if (await resumeStudent(body)) { renderSlot(); if(joinHash)attachPersonalClass(joinHash[1]); return; }
+      if(joinHash)attachPersonalClass(joinHash[1]);
       const meta = readMeta();
       const revision = Number(account.revision || 0);
       if (revision > 0 && (meta.loginId !== account.loginId || Number(meta.revision || -1) !== revision)) {
