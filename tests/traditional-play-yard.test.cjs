@@ -14,7 +14,7 @@ test('traditional play yard stays registered as an easy toddler social playgroun
   assert.equal(game.subject, 'social');
   assert.equal(game.genre, 'sports');
   assert.equal(game.difficulty, 'easy');
-  assert.match(game.href, /toddler_traditional_play_yard\/우리나라 전통놀이 마당\.html\?v=3/);
+  assert.match(game.href, /toddler_traditional_play_yard\/우리나라 전통놀이 마당\.html\?v=4/);
 });
 
 test('reworked yard is an explorable space with Kidscade avatar support', () => {
@@ -40,7 +40,7 @@ test('first phase minigames use three different direct interactions', () => {
 });
 
 test('progression unlocks hopscotch after one stamp and grows yard rewards', () => {
-  assert.match(html, /id!=='hop'\|\|state\.stamps\.length>=1/);
+  assert.match(html, /id!=='hop'\|\|coreStampCount\(\)>=1/);
   assert.match(html, /state\.coins\+=3/);
   assert.match(html, /state\.coins\+=1/);
   assert.match(html, /decor1/);
@@ -52,4 +52,20 @@ test('traditional play inline runtime compiles', () => {
   const match = html.match(/<script>([\s\S]*?)<\/script>\s*<\/body>/);
   assert.ok(match, 'inline game script missing');
   assert.doesNotThrow(() => new Function(match[1]));
+});
+
+test('bonus ddakji is playable without changing the three core stamps',()=>{
+ assert.match(html,/data-game="ddakji"/);
+ assert.match(html,/function renderDdakji\(/);
+ assert.match(html,/core\.includes\(id\)&&coreStampCount\(\)===3/);
+ assert.doesNotMatch(html,/다음 리워크/);
+ const source=html.match(/function ddakjiPower\(elapsed\)\{[^\n]+\}/)[0];
+ const power=new Function(source+';return ddakjiPower')();
+ assert.equal(power(0),0);assert.equal(power(900),1);assert.equal(power(1800),0);
+ assert.ok(power(630)>=.58&&power(630)<=.83);
+});
+test('hop pointer handlers are bound to the removed stone, not document',()=>{
+ assert.doesNotMatch(html,/document\.addEventListener\('pointer(move|up)',stone/);
+ assert.match(html,/stone\.addEventListener\('pointercancel'/);
+ assert.match(html,/if\(!stonePlaced\)\{if\(n===target\)placeStone\(\)/);
 });
