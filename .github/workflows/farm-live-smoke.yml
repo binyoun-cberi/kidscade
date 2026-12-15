@@ -15,7 +15,8 @@ env:
 
 jobs:
   farm-public-route:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # A successful quality-only run during cutover has not published anything.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_dispatch' || vars.KIDSCADE_REVERNUS_AUTO_DEPLOY == '1')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
