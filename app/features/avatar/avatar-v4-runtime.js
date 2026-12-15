@@ -894,14 +894,30 @@ function prepare(image){
  const pix=c.getImageData(0,0,1024,1536);for(let i=3;i<pix.data.length;i+=4)if(pix.data[i]<125)pix.data[i]=0;c.putImageData(pix,0,0);
  loaded=true;
 }
+function loadAtlas(url){
+ return new Promise((resolve,reject)=>{
+  const image=new Image();
+  let settled=false;
+  const finish=(error)=>{
+   if(settled)return;
+   settled=true;clearTimeout(timer);image.onload=image.onerror=null;
+   if(error){image.removeAttribute('src');reject(error)}else resolve(true)
+  };
+  const timer=setTimeout(()=>finish(new Error('V4 avatar atlas timed out')),10000);
+  image.onload=()=>{if(settled)return;try{prepare(image);finish()}catch(e){finish(e)}};
+  image.onerror=()=>finish(new Error('V4 avatar atlas unavailable'));
+  image.src=url;
+ });
+}
 function init(){
  if(loaded)return Promise.resolve(true);
  if(pending)return pending;
- pending=new Promise((resolve,reject)=>{
-  const image=new Image();
-  image.onload=()=>{try{prepare(image);resolve(true)}catch(e){reject(e)}};
-  image.onerror=()=>reject(new Error('V4 avatar atlas unavailable'));
-  image.src=atlasSource;
+ // The deployed build may provide a lossless, smaller WebP; raw source and
+ // older browsers retain the original PNG. Both paths have a finite timeout.
+ const preferred=/^https?:/.test(atlasSource)?atlasSource.replace(/\.png$/,'.webp'):atlasSource;
+ pending=loadAtlas(preferred).catch(error=>{
+  if(preferred===atlasSource)throw error;
+  return loadAtlas(atlasSource);
  }).finally(()=>{pending=null});
  return pending;
 }

@@ -4,8 +4,10 @@ function runtime(){
   return loading ||= new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     script.src='/app/features/avatar/avatar-v4-runtime.js';
-    script.onload=()=>resolve(window.KidscadeAvatarV4);
-    script.onerror=()=>{loading=null;reject(Error());};
+    const fail=()=>{clearTimeout(timer);script.onload=script.onerror=null;script.remove();loading=null;reject(Error('V4 runtime unavailable'));};
+    const timer=setTimeout(fail,10000);
+    script.onload=()=>{if(!window.KidscadeAvatarV4)return fail();clearTimeout(timer);resolve(window.KidscadeAvatarV4);};
+    script.onerror=fail;
     document.head.append(script);
   });
 }
@@ -27,7 +29,13 @@ export async function portrait(host,item,theme){
     if(item)pose.seasonGear={id:item,theme};
     api.render(canvas.getContext('2d'),api.decode(code)||api.blank(),pose,false);
     box.append(canvas);
-  }catch{box.textContent='미리보기 불러오기 실패';}
+  }catch{
+    if(!box.isConnected)return;
+    const retry=document.createElement('button');
+    retry.type='button';retry.textContent='미리보기 다시 불러오기';
+    retry.onclick=()=>portrait(host,item,theme);
+    box.replaceChildren(retry);
+  }
 }
 
 export async function openShop(host,headers,profile,onChange){

@@ -255,7 +255,12 @@
     const hasImage = !!liveImg?.getAttribute('src');
     if (liveImg) liveImg.style.display = hasImage ? 'block' : 'none';
     if (liveShadow) liveShadow.style.display = hasImage ? 'block' : 'none';
-    if (empty) empty.style.display = hasImage ? 'none' : 'grid';
+    if (empty) {
+      empty.style.display = hasImage ? 'none' : 'grid';
+      const signedIn=!!window.KidscadeAccount?.account;
+      const message=signedIn?'내 캐릭터 · 꾸미기에서 다시 불러오기':'로그인하면 내 캐릭터를 저장할 수 있어요';
+      if(empty.textContent!==message)empty.textContent=message;
+    }
 
     const summary = document.getElementById('avatar-collection-summary');
     if (summary) summary.textContent = ownedSummary();

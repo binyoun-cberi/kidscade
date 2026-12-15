@@ -18,7 +18,7 @@ const chrome = process.env.CHROME_BIN || (win ?
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' : 'google-chrome');
 
 test('V4 standalone assets and published paths', () => {
-  assert.ok(html.includes(sprite));
+  assert.ok(runtimeSource.includes(sprite));
   assert.ok(html.includes(runtimePath));
   assert.equal(png.readUInt32BE(16),1024);
   assert.equal(png.readUInt32BE(20),1536);
@@ -34,7 +34,7 @@ test('V4 standalone assets and published paths', () => {
     if (/\.webp$/i.test(rel)) assert.equal(bytes.toString('ascii',8,12),'WEBP',rel);
   }
   if (process.env.GITHUB_ACTIONS) {
-    assert.ok(fs.readFileSync(path.join(root,'dist',page),'utf8').includes(sprite));
+    assert.ok(fs.readFileSync(path.join(root,'dist',page),'utf8').includes(runtimePath));
     assert.ok(fs.readFileSync(path.join(root,'dist',sprite)).equals(png));
     assert.equal(fs.readFileSync(path.join(root,'dist',runtimePath),'utf8'),runtimeSource);
   }
@@ -46,6 +46,7 @@ function check() {
     const expect = (ok,why) => { if (!ok) throw Error(why); };
     const buttons = document.querySelectorAll('.choice');
     expect(buttons.length === 184,'wardrobe options');
+    expect(document.querySelectorAll('.choice canvas').length===8,'only current page canvases');
     if (!sessionStorage.getItem('restore')) {
       localStorage.setItem(key,'1101');
       sessionStorage.setItem('restore','1');
@@ -76,6 +77,7 @@ function check() {
     const tabs=$('tabs').children;
     for(let j=0;j<10;j++){
       tabs[j].click();
+      expect(document.querySelectorAll('.choice canvas').length===8,'release hidden category canvases');
       const looks=new Set();
       const choices=document.querySelectorAll('.row')[j].querySelectorAll('button');
       for(let k=0;k<choices.length;k++){
@@ -209,9 +211,10 @@ test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:900
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'kc-v4-'));
   try {
     const file=path.join(tmp,'avatar-v4.html');
+    const inlineRuntime=runtimeSource.replace(/const atlasSource=.*?;\n/,()=> 'const atlasSource="data:image/png;base64,'+png.toString('base64')+'";\n');
     // A file: canvas needs an embedded image to stay origin-clean.
-    fs.writeFileSync(file,html.replace('<script src="'+runtimePath+'?v=2"></script>',()=>'<script>'+runtimeSource+'</script>').replace("src.src='"+sprite+"'","src.src='data:image/png;base64,"+png.toString('base64')+"'")
-      + '<script>addEventListener("load",'+check.toString()+')</script>');
+    fs.writeFileSync(file,html.replace('<script src="'+runtimePath+'?v=3"></script>',()=>'<script>'+inlineRuntime+'</script>')
+      + '<script>addEventListener("load",async()=>{await bootTask;('+check.toString()+')()})</script>');
     for (const size of ['1024,720','600,960']) {
       const result=spawnSync(chrome,['--headless=new','--no-first-run','--disable-gpu',
         '--disable-background-networking',...(win?['--disable-crashpad-for-testing']:[]),
@@ -224,4 +227,42 @@ test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:900
       assert.equal(title,'V4_PASS',size+' '+title);
     }
   } finally { fs.rmSync(tmp,{force:true,recursive:true,maxRetries:4,retryDelay:150}); }
+});
+
+test('V4 atlas loader: fallback, timeout, late callback and retry', async () => {
+  const vm=require('node:vm');
+  function harness(src='https://example.test/app/features/avatar/avatar-v4-runtime.js'){
+    const images=[],timers=new Map(),window={};let id=0,draws=0,failPrepare=false;
+    const ctx={drawImage(){draws++;if(failPrepare)throw Error('prepare failed')},
+      getImageData(){return {data:new Uint8ClampedArray([10,20,30,125])}},putImageData(){}};
+    const document={currentScript:{src},createElement(){return {getContext:()=>ctx}}};
+    class Image {constructor(){images.push(this)} set src(v){this.url=v} removeAttribute(){this.url=''}}
+    vm.runInNewContext(runtimeSource,{window,document,Image,URL,
+      setTimeout(fn,ms){timers.set(++id,{fn,ms});return id},
+      clearTimeout(n){timers.delete(n)}});
+    return {api:window.KidscadeAvatarV4,images,timers,get draws(){return draws},fail(){failPrepare=true}};
+  }
+  const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve()};
+  let h=harness(),p=h.api.init();
+  assert.equal(h.api.init(),p);
+  assert.equal(h.images.length,1);
+  assert.match(h.images[0].url,/\.webp$/);
+  h.images[0].onerror();await flush();
+  assert.match(h.images[1].url,/\.png$/);
+  h.images[1].onload();
+  assert.equal(await p,true);assert.equal(h.api.ready,true);assert.equal(h.draws,1);
+  assert.equal(h.timers.size,0);
+  await h.api.init();assert.equal(h.images.length,2);
+  h=harness();p=h.api.init();const failed=assert.rejects(p,/timed out/);
+  const late=h.images[0].onload;
+  assert.equal([...h.timers.values()][0].ms,10000);
+  [...h.timers.values()][0].fn();await flush();
+  late();assert.equal(h.draws,0);
+  [...h.timers.values()][0].fn();await failed;
+  assert.equal(h.api.ready,false);
+  p=h.api.init();h.images[2].onload();assert.equal(await p,true);
+  h=harness('file:///tmp/app/features/avatar/avatar-v4-runtime.js');
+  p=h.api.init();const broken=assert.rejects(p,/prepare failed/);
+  assert.match(h.images[0].url,/\.png$/);h.fail();h.images[0].onload();await broken;
+  assert.equal(h.api.ready,false);
 });
