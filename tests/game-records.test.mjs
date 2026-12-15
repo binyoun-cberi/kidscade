@@ -106,7 +106,7 @@ test('server checks full capped challenge against actual game digits',()=>{
 test('SQLite: isolated personal best, replay, forged results, class skill and privacy',async t=>{
   const db=new DatabaseSync(':memory:');
   t.after(()=>db.close());
-  for(const name of ['0002_student_accounts','0004_game_records','0012_class_teacher_accounts','0013_teacher_main_profile','0021_class_ranking','0022_season_bests','0024_season_class_scores'])db.exec(fs.readFileSync('migrations/'+name+'.sql','utf8'));
+  for(const name of ['0002_student_accounts','0004_game_records','0012_class_teacher_accounts','0013_teacher_main_profile','0021_class_ranking','0022_season_bests','0024_season_class_scores','0025_game_season_leaderboards'])db.exec(fs.readFileSync('migrations/'+name+'.sql','utf8'));
   db.exec("INSERT INTO kidscade_classes VALUES('c','C','class','2026')");
   for(const id of ['a','b']){
     db.prepare("INSERT INTO student_accounts(id,login_id,class_id,pin_hash,created_at,updated_at) VALUES(?,?,'c','x','2026','2026')").run(id,id);
@@ -172,6 +172,62 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   const profile=await (await summary('a')).json();
   assert.equal(profile.areas,4);
   const current=profile.seasons[0];
+  const seasonalBoard=(id,gameId,scope='global',period='current',enabled,origin='https://test.invalid')=>
+    handleGameRecordRequest(new Request(endpoint+'leaderboard?'+new URLSearchParams({gameId,scope,period}),{
+      method:typeof enabled==='boolean'?'POST':'GET',
+      headers:{cookie:'kc_session='+id.repeat(64),'x-kidscade-login':id,origin,'content-type':'application/json'},
+      body:typeof enabled==='boolean'?JSON.stringify({enabled}):undefined
+    }),env);
+  const readBoard=async(...args)=>(await seasonalBoard(...args)).json();
+  assert.equal((await readBoard('a',bridge.gameId)).participantCount,0);
+  assert.equal((await readBoard('a',bridge.gameId)).personalBest,6);
+  assert.equal((await seasonalBoard('a',bridge.gameId,'global','current',true,'https://evil.invalid')).status,403);
+  const firstBoard=await readBoard('a',bridge.gameId,'global','current',true);
+  assert.equal(firstBoard.self.score,6);
+  assert.match(firstBoard.self.alias,/^새싹-[A-F0-9]{12}$/);
+  assert.deepEqual(Object.keys(firstBoard.top[0]).sort(),['alias','rank','score','self']);
+  assert.equal((await readBoard('a',bridge.gameId,'class')).self.score,6);
+  await readBoard('b',bridge.gameId,'global','current',true);
+  db.exec("INSERT INTO kidscade_classes VALUES('outside','OUT','other class','2026'); UPDATE student_accounts SET class_id='outside' WHERE id='b'");
+  await call('b',bridge,{loginId:'b',details:{stage:40,stars:3}});
+  const cross=await readBoard('a',bridge.gameId);
+  assert.equal(cross.participantCount,2);
+  assert.equal(cross.top[1].score,3);
+  assert.equal((await readBoard('a',bridge.gameId,'class')).participantCount,1);
+  db.exec("UPDATE student_accounts SET class_id='c' WHERE id='b'");
+  assert.equal((await readBoard('a',bridge.gameId,'class')).participantCount,1);
+  await readBoard('b',bridge.gameId,'global','current',false);
+  assert.equal((await readBoard('a',bridge.gameId)).participantCount,1);
+  assert.equal((await readBoard('b',bridge.gameId)).personalBest,3);
+  assert.equal((await seasonalBoard('a','math_timing_lcd')).status,200);
+  const timing={gameId:'math_timing_lcd',metric:'performance',mode:'classic5_error_v1'};
+  const timingDetails={mode:'classic',targetHundredths:1000,attempts:[1000,1001,999,1002,998]};
+  assert.equal((await call('a',timing,{loginId:'a',value:44989,details:timingDetails})).best,44989);
+  assert.equal((await readBoard('a',timing.gameId)).self.score,.012);
+  assert.equal((await call('a',timing,{loginId:'a',value:44995,details:timingDetails})).error,'record_value_mismatch');
+  const periodic={gameId:'science_periodic_memory',metric:'performance',mode:'table20_time_v1'};
+  const periodicDetails={mode:'table',range:20,answers:Array.from({length:20},(_,i)=>[i+1,i+1]),ticks:500};
+  assert.equal((await call('a',periodic,{loginId:'a',value:20*36001+35500,details:periodicDetails})).best,20*36001+35500);
+  assert.equal((await readBoard('a',periodic.gameId)).self.score,20);
+  assert.equal((await readBoard('a',periodic.gameId)).self.ticks,500);
+  for(const gameId of ['math_quiz','fraction_quiz']){
+    const key={gameId,metric:'performance',mode:'rank_accuracy_v1'};
+    const details={mode:'rank',total:20,timeLimit:30,quizType:'word',correct:17};
+    assert.equal((await call('a',key,{loginId:'a',value:17,details:{...details,mode:'normal'}})).error,'invalid_record_details');
+    assert.equal((await call('a',key,{loginId:'a',value:17,details:{...details,timeLimit:60}})).error,'invalid_record_details');
+    assert.equal((await call('a',key,{loginId:'a',value:17,details:{...details,total:19}})).error,'invalid_record_details');
+    assert.equal((await call('a',key,{loginId:'a',value:20,details})).error,'record_value_mismatch');
+    assert.equal((await call('a',key,{loginId:'a',value:17,details})).best,17);
+    assert.equal((await call('a',key,{loginId:'a',value:12,details:{...details,correct:12}})).best,17);
+    const timed={...key,mode:'rank_accuracy_time_v2'};
+    const encode=(correct,ticks)=>correct*36001+36000-ticks;
+    assert.equal((await call('a',timed,{loginId:'a',value:encode(17,300),details:{...details,ticks:300}})).best,encode(17,300));
+    assert.equal((await call('a',timed,{loginId:'a',value:encode(17,200),details:{...details,ticks:200}})).best,encode(17,200));
+    assert.equal((await call('a',timed,{loginId:'a',value:encode(16,1),details:{...details,correct:16,ticks:1}})).best,encode(17,200));
+    const timedBoard=await readBoard('a',gameId);
+    assert.equal(timedBoard.self.score,17);assert.equal(timedBoard.self.ticks,200);
+    assert.equal((await readBoard('a',gameId,'class')).self.score,17);
+  }
   assert.equal(current.records.find(r=>r.id===bridge.gameId).best,6);
   assert.equal(profile.seasons[1].earned,0);
   assert.ok(current.earned>0);
@@ -189,10 +245,21 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   assert.equal((await set(false,undefined,'kc_session='+'a'.repeat(64))).status,401);
   assert.equal((await set(false)).status,200);
   assert.deepEqual((await call('b',war)).top,[]);
+  assert.equal((await readBoard('a',bridge.gameId)).competitionDisabled,true);
+  assert.deepEqual((await readBoard('a',bridge.gameId)).top,[]);
   assert.deepEqual(await (await summary('a')).json(),profile);
   assert.equal((await set(true)).status,200);
   assert.deepEqual(await call('b',war),board);
   t.mock.timers.enable({apis:['Date'],now:current.end});
+  const resetBoard=await readBoard('a',bridge.gameId);
+  assert.equal(resetBoard.participating,false);
+  assert.equal(resetBoard.hasParticipation,true,'past participation remains withdrawable after reset');
+  assert.equal(resetBoard.personalBest,null);
+  assert.equal(resetBoard.lifetimeBest,6);
+  assert.deepEqual(resetBoard.top,[]);
+  assert.equal((await readBoard('a',bridge.gameId,'global','previous')).self.score,6);
+  assert.equal((await readBoard('a',bridge.gameId,'global','current',false)).hasParticipation,false);
+  assert.deepEqual((await readBoard('a',bridge.gameId,'global','previous')).top,[]);
   const hall=async()=> (await handleGameRecordRequest(new Request(endpoint+'hall',{headers:{
     cookie:'kc_session='+'b'.repeat(64),'x-kidscade-login':'b'}}),env)).json();
   assert.deepEqual((await hall()).top,[{nickname:'새싹 게이머',score:saved.best}]);
@@ -209,8 +276,17 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   const next=await (await summary('a')).json();
   assert.equal(next.seasons[0].records.find(r=>r.id===bridge.gameId).best,1);
   assert.deepEqual(next.seasons[1],current);
-  db.exec("CREATE TRIGGER fail_best BEFORE UPDATE ON game_records BEGIN SELECT RAISE(ABORT,'mock failure'); END");
+  // An optional class projection failure must not partially save a new season best.
+  db.exec("CREATE TRIGGER fail_class_projection BEFORE INSERT ON season_game_class_bests BEGIN SELECT RAISE(ABORT,'class projection failure'); END");
   t.mock.method(console,'error',()=>{});
+  assert.equal((await clear(3,3)).ok,false);
+  assert.equal((await readBoard('a',bridge.gameId)).personalBest,1);
+  db.exec('DROP TRIGGER fail_class_projection');
+  // Staged deployment: old personal writes still succeed if 0025 is not applied.
+  db.exec('DROP TABLE season_game_class_bests');
+  assert.equal((await clear(40,1)).best,6);
+  db.exec(fs.readFileSync('migrations/0025_game_season_leaderboards.sql','utf8'));
+  db.exec("CREATE TRIGGER fail_best BEFORE UPDATE ON game_records BEGIN SELECT RAISE(ABORT,'mock failure'); END");
   assert.equal((await clear(1,3)).best,6);
   assert.equal((await clear(2,3)).best,9);
   const before=await (await summary('a')).json();
@@ -302,4 +378,49 @@ test('SP derives from season best and never from the number of attempts',()=>{
   const sp=best=>seasonProfile({id:'a'},[{season:'a',game_id:'math_pi_memory',best},
     {season:'b',game_id:'math_pi_memory',best:100}]).earned;
   assert.deepEqual([1,5,10,20,30,50,100,999].map(sp),[0,100,180,300,480,730,1080,1080]);
+});
+
+
+test('ranked arithmetic and fraction clients submit only complete fixed-condition rounds',async()=>{
+  for(const [gameId,path] of [['math_quiz','games/math_quiz/사칙연산 퀴즈.html'],['fraction_quiz','games/fraction_quiz/약분과 통분 퀴즈.html']]){
+    const html=fs.readFileSync(path,'utf8');
+    const source=html.slice(html.indexOf('    const TOTAL_QUESTIONS = 20;'),html.indexOf('    const TOTAL_ROUNDS = 5;'));
+    let calls=[],pending=[],note={textContent:''};
+    const account={role:'student',loginId:'fixture'};
+    const parent={KidscadeAccount:{account},document:{addEventListener(){},removeEventListener(){}}};
+    const context={window:{parent,addEventListener(){}},document:{getElementById:()=>note},fetch:(_,options)=>{calls.push(JSON.parse(options.body));return new Promise(resolve=>pending.push(resolve));}};
+    vm.runInNewContext(source+";let currentMode='rank',timeLimit=30,quizType='word',currentIndex=20;this.prepare=(mode,time,type,count)=>{seasonRoundEpoch++;currentMode=mode;timeLimit=time;quizType=type;currentIndex=count;seasonRoundOwner=seasonAccount();seasonRoundAnswers=Array.from({length:count},(_,i)=>i<17)};this.submit=submitSeasonRound;this.changed=seasonAccountChanged;",context);
+    context.prepare('normal',30,'word',20);context.submit();
+    context.prepare('rank',60,'word',20);context.submit();
+    context.prepare('rank',30,'desc',20);context.submit();
+    context.prepare('rank',30,'word',19);context.submit();
+    assert.equal(calls.length,0);
+    context.prepare('rank',30,'word',20);context.submit();context.submit();
+    assert.equal(calls.length,1);assert.equal(calls[0].gameId,gameId);assert.equal(calls[0].value,17*36001+35999);assert.equal(calls[0].details.ticks,1);
+    parent.KidscadeAccount.account={role:'student',loginId:'other'};context.changed();
+    parent.KidscadeAccount.account=account;context.changed();
+    pending.shift()({ok:true,json:async()=>({ok:true})});
+    await Promise.resolve();await Promise.resolve();await Promise.resolve();
+    assert.equal(note.textContent,'');
+    context.prepare('rank',30,'word',20);
+    parent.KidscadeAccount.account={role:'student',loginId:'other'};context.changed();
+    parent.KidscadeAccount.account=account;context.changed();
+    context.submit();assert.equal(calls.length,1);
+  }
+});
+
+
+test('periodic timed board verifies distinct questions and accuracy outranks time',async()=>{
+ const src=fs.readFileSync('worker/game-records.mjs','utf8');
+ const code=src.slice(src.indexOf('const TIMED_BASE='),src.indexOf('function definitionFor('));
+ const ctx={};vm.runInNewContext(code+';this.details=timedDetails;this.score=timedScore;this.decode=decodeTimed;',ctx);
+ const answers=Array.from({length:20},(_,i)=>[i+1,i+1]);
+ const details={mode:'table',range:20,answers,ticks:500};
+ const best=ctx.details('science_periodic_memory',details);
+ assert.equal(best.correct,20);assert.equal(ctx.decode(ctx.score(best)).ticks,500);
+ assert.equal(ctx.details('science_periodic_memory',{...details,answers:[...answers.slice(0,19),[1,1]]}),null);
+ assert.equal(ctx.details('science_periodic_memory',{...details,range:118}),null);
+ assert.equal(ctx.details('science_periodic_memory',{...details,ticks:0}),null);
+ assert.ok(ctx.score({correct:20,ticks:36000})>ctx.score({correct:19,ticks:1}));
+ assert.ok(ctx.score({correct:20,ticks:100})>ctx.score({correct:20,ticks:101}));
 });

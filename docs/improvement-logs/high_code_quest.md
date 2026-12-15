@@ -13,3 +13,7 @@
 - V8 변경 JS 구문 파싱 및 모의 캔버스 공격 캐시·기본 캐릭터 대체 조건 확인. 정식 Node 테스트/CI/실제 PC·모바일 게임 플레이는 미실행.
 - 다음: 실제 방향·피격·물체 집기·스테이지/전투 가독성 확인. 시즌 전용 장식 미적용. main 미병합·미배포.
 - 2회: 동시 main 변경(d45ac28)과 카탈로그/INDEX 충돌을 조정, 격리구역 및 옷장 변경 보존. [PR #835](https://github.com/revernus-dev/kidscade/pull/835). 실제 CI/플레이 미확인.
+
+
+### 2026-12-16 — 미병합 PR #835 최신 main 동기화
+- 기준 main 3085ac60. 사용자 요청에 따라 기존 PR 브랜치만 갱신. 공통 변경은 INDEX.md 한 개로 기존 계정·로비·시즌 기록을 보존하고 세 게임의 V4 검수 행을 반영. 게임 코드와 테스트 blob 변경 없음. 기존 품질 감사·독립 smoke 성공, architecture CI 취소 확인. 새 CI 및 실기기 검증 대기. [PR #835](https://github.com/revernus-dev/kidscade/pull/835) 미병합·미배포.

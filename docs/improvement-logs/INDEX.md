@@ -149,7 +149,16 @@
 | 공통 | Google 학생·개인 계정 | [통합 기록](platform-integration.md) · [#824](https://github.com/revernus-dev/kidscade/pull/824) · [#825](https://github.com/revernus-dev/kidscade/pull/825) · [#826](https://github.com/revernus-dev/kidscade/pull/826) | G-KEY 수정 CI 및 실제 Google 가입·로그인 검증 |
 
 
-공통 UI: [캐릭터 로비](./home-character-lobby.md) — 반응형 화면·계정 상태 실기기 검증.
+공통 UI: [캐릭터 로비](./home-character-lobby.md) — #841 배포 차단 테스트 수정, CI·배포 및 실계정 화면 검증 대기.
 
 공통 UI: [V4 캐릭터 꾸미기](./avatar-wardrobe-ui.md) — 모바일 및 시즌 상점 실기기 검증.
+
+공통 시즌: [게임별 공개·학급 리더보드](./seasons.md) — 6게임 시범 적용, 개인정보 비공개·시즌별 참가 동의, 실기기 및 D1 검증 필요.
+
+- [사칙연산 퀴즈](./math_quiz.md) · [약분과 통분 퀴즈](./fraction_quiz.md) — 시즌 순위 8게임 확대, #840, 실기기 확인 필요.
+
+- [원소주기율표 외우기](./science_periodic_memory.md) — 시즌 순위 및 정확도/시간 동점 판정, 실기기 미검증.
+
+- [딱! 타임 LCD](./math_timing_lcd.md) — 클래식 5회 평균 오차 시즌 순위, 실기기 미검증.
+
 | `high_code_quest` | 버그월드: 코드 원정대 | [개선 이력](./high_code_quest.md) | V4 4방향·전투 실기기 확인 |

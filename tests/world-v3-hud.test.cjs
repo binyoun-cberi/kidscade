@@ -20,7 +20,8 @@ test('avatar customize action lives inside the avatar preview and the world entr
   assert.doesNotMatch(indexBase,/id="btn-open-shop"|data-open-life-world|씨앗 월드/);
   assert.match(avatar,/function ensurePreviewEditButton/);
   assert.match(avatar,/z-index:80/);
-  assert.match(avatar,/button\.textContent = '👕 아바타 꾸미기 ›'/);
+  assert.match(avatar,/button\.textContent !== '👕 꾸미기'\) button\.textContent = '👕 꾸미기'/);
+  assert.match(avatar,/button\.setAttribute\('aria-label','내 캐릭터 꾸미기'\)/);
 });
 
 test('Seed World uses the compact survival HUD instead of the old debug panels',()=>{
