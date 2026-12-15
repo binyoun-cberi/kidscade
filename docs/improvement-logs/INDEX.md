@@ -149,8 +149,12 @@
 | 공통 | Google 학생·개인 계정 | [통합 기록](platform-integration.md) · [#824](https://github.com/revernus-dev/kidscade/pull/824) · [#825](https://github.com/revernus-dev/kidscade/pull/825) · [#826](https://github.com/revernus-dev/kidscade/pull/826) | G-KEY 수정 CI 및 실제 Google 가입·로그인 검증 |
 
 
-공통 UI: [캐릭터 로비](./home-character-lobby.md) — 반응형 화면·계정 상태 실기기 검증.
+공통 UI: [캐릭터 로비](./home-character-lobby.md) — #841 배포 차단 테스트 수정, CI·배포 및 실계정 화면 검증 대기.
 
 공통 UI: [V4 캐릭터 꾸미기](./avatar-wardrobe-ui.md) — 모바일 및 시즌 상점 실기기 검증.
 
-| `toddler_traditional_play_yard` | 우리나라 전통놀이 마당 | [개선 이력](./toddler_traditional_play_yard.md) | 사방치기 선택·타이밍 및 픽셀 아트 실제 브라우저 검수 |
+공통 시즌: [게임별 공개·학급 리더보드](./seasons.md) — 6게임 시범 적용, 개인정보 비공개·시즌별 참가 동의, 실기기 및 D1 검증 필요.
+
+- [사칙연산 퀴즈](./math_quiz.md) · [약분과 통분 퀴즈](./fraction_quiz.md) — 시즌 순위 8게임 확대, #840, 실기기 확인 필요.
+
+| `toddler_traditional_play_yard` | 우리나라 전통놀이 마당 | [개선 이력](./toddler_traditional_play_yard.md) | 딱지·윷놀이·잔치 대회 실제 브라우저 검수 |
