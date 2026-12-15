@@ -188,3 +188,9 @@ button:focus-visible{outline:3px solid #e9d18c!important;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){#game .citizen.arriving .body,#game .citizen.coughing.arriving .body,#game .citizen.departing .body{animation:none}}
 
 #game .citizen.departing .cough-fx{opacity:0}
+
+/* v35: hold-and-sweep UV light, with the original tap and keyboard targets retained. */
+#game .probe-targets[data-tool="uv"]{pointer-events:auto;touch-action:none;cursor:crosshair}
+#game .probe-targets[data-tool="uv"] .probe-region{touch-action:none}
+#game .probe-targets.sweeping:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--uv-x,50%) var(--uv-y,50%),#c6f8f23b 0 13px,#69d6e52c 14px 29px,transparent 54px);mix-blend-mode:screen}
+#game .probe-targets.sweeping .probe-region{cursor:crosshair}
