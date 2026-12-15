@@ -107,3 +107,13 @@ html:has(.smith-v3),body.smith-v3{height:auto;min-height:100%;overflow:auto;back
 .smith-v3[data-counter="1"] .delivery-plinth{background:linear-gradient(#667769,#38483e);border:2px solid #a7b49d}
 .smith-v3[data-counter="2"] .delivery-plinth{background:linear-gradient(#806b42,#473a29);border:4px double #ebc67b;box-shadow:0 0 10px #ffcf7850}
 @media(max-width:420px){.smith-v3 .measure-result{padding:7px}.smith-v3 .measure-row{grid-template-columns:49px minmax(0,1fr) 45px;gap:5px}.smith-v3 .measure-label,.smith-v3 .measure-values{font-size:10px}.smith-v3 .measure-track{height:17px}.smith-v3 .workshop-rank{margin-top:5px}}
+
+/* Expanded collection: keep category navigation and model space on narrow screens. */
+.smith-v3 .collection-filter{display:flex;align-items:center;gap:9px;color:#e8d7b6;font-size:12px;margin:8px 0}
+.smith-v3 .collection-filter select{background:#27332e;color:#f5ead5;border:1px solid #84917f;border-radius:3px;padding:8px;min-height:40px;max-width:100%;font:inherit}
+.smith-v3 .collection-card{min-width:0;overflow:hidden;background:#354138;border:1px solid #75816e;border-radius:3px}
+.smith-v3 .collection-card.locked{background:#202622;border-style:dashed}
+.smith-v3 .collection-card strong{color:#f2d7a2;overflow-wrap:anywhere}
+.smith-v3 .collection-card small{color:#d4cbb9;line-height:1.5;overflow-wrap:anywhere}
+.smith-v3 .collection-card .collection-material-icon{width:20px;height:20px;object-fit:contain;margin-top:auto;image-rendering:auto}
+.smith-v3 .craft-scene[data-family="precision"] .craft-glow{background:radial-gradient(ellipse,#9cd9d04a,transparent 70%)}
