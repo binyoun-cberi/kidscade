@@ -2743,3 +2743,8 @@ body.kc-lobby-booting .kc-lobby-boot-screen {
 .kc-game-season-board li.is-self{background:#6544c7}
 .kc-game-season-board [data-board-self]{font-weight:900;color:#fbcfe8}
 .kc-game-season-board :focus-visible{outline:2px solid white;outline-offset:2px}
+
+/* Tall expanded leaderboards must remain reachable on short screens. */
+.kc-game-stage{align-items:flex-start}
+.kc-game-stage-card{margin-block:auto;flex-shrink:0}
+.kc-game-season-board [data-board-withdraw]{margin-top:5px}

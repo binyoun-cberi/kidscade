@@ -247,8 +247,17 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   const next=await (await summary('a')).json();
   assert.equal(next.seasons[0].records.find(r=>r.id===bridge.gameId).best,1);
   assert.deepEqual(next.seasons[1],current);
-  db.exec("CREATE TRIGGER fail_best BEFORE UPDATE ON game_records BEGIN SELECT RAISE(ABORT,'mock failure'); END");
+  // An optional class projection failure must not partially save a new season best.
+  db.exec("CREATE TRIGGER fail_class_projection BEFORE INSERT ON season_game_class_bests BEGIN SELECT RAISE(ABORT,'class projection failure'); END");
   t.mock.method(console,'error',()=>{});
+  assert.equal((await clear(3,3)).ok,false);
+  assert.equal((await readBoard('a',bridge.gameId)).personalBest,1);
+  db.exec('DROP TRIGGER fail_class_projection');
+  // Staged deployment: old personal writes still succeed if 0025 is not applied.
+  db.exec('DROP TABLE season_game_class_bests');
+  assert.equal((await clear(40,1)).best,6);
+  db.exec(fs.readFileSync('migrations/0025_game_season_leaderboards.sql','utf8'));
+  db.exec("CREATE TRIGGER fail_best BEFORE UPDATE ON game_records BEGIN SELECT RAISE(ABORT,'mock failure'); END");
   assert.equal((await clear(1,3)).best,6);
   assert.equal((await clear(2,3)).best,9);
   const before=await (await summary('a')).json();

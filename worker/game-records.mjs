@@ -295,8 +295,23 @@ async function submitRecord(request, env) {
         now
       ));
     }
+    // Commit personal, seasonal and class-at-play records atomically.
+    const classProjection=isPersonalClass(auth.row.class_id)?null:env.DB.prepare(`
+        INSERT INTO season_game_class_bests(class_id,season,game_id,student_id,mode,value)
+        SELECT class_id,?,?,id,?,? FROM student_accounts
+        WHERE id=? AND class_id=? AND disabled=0
+          AND NOT EXISTS(SELECT 1 FROM hidden_class_rankings WHERE class_id=?)
+        ON CONFLICT(class_id,season,game_id,student_id,mode) DO UPDATE SET value=excluded.value
+        WHERE excluded.value>season_game_class_bests.value
+      `).bind(season.id,gameId,mode,submittedValue,auth.row.student_id,auth.row.class_id,auth.row.class_id);
     try{
-      await env.DB.batch(writes);
+      try{
+        await env.DB.batch(classProjection?[...writes,classProjection]:writes);
+      }catch(error){
+        // A staged rollout may briefly lack the new migration; retain legacy saves.
+        if(!classProjection||!/no such table: (?:main\.)?(?:season_game_class_bests|hidden_class_rankings)\b/i.test(String(error?.message)))throw error;
+        await env.DB.batch(writes);
+      }
     }catch(error){
       // The pre-season classroom game must still save if code arrives before D1 migrations.
       // Never retry a currency/accumulation operation or mask a real write failure.
@@ -306,24 +321,6 @@ async function submitRecord(request, env) {
     }
   }
 
-  if(definition.strategy==='best' && !isPersonalClass(auth.row.class_id)){
-    // This optional projection does not replace personal records or SP. Never
-    // transfer points to a new class if the account moved during the request.
-    try {
-      await env.DB.prepare(`
-        INSERT INTO season_game_class_bests(class_id,season,game_id,student_id,mode,value)
-        SELECT class_id,?,?,id,?,? FROM student_accounts
-        WHERE id=? AND class_id=? AND disabled=0
-          AND NOT EXISTS(SELECT 1 FROM hidden_class_rankings WHERE class_id=?)
-        ON CONFLICT(class_id,season,game_id,student_id,mode) DO UPDATE SET value=excluded.value
-        WHERE excluded.value>season_game_class_bests.value
-      `).bind(seasonAt(nowDate.getTime()).id,gameId,mode,submittedValue,auth.row.student_id,auth.row.class_id,auth.row.class_id).run();
-    } catch(error) {
-      // Older deployments may not yet have the new optional projection.
-      // Preserve existing personal-save success, and allow idempotent retry.
-      if(!/no such table: (?:main\.)?(?:season_game_class_bests|hidden_class_rankings)\b/i.test(String(error?.message)))throw error;
-    }
-  }
   if(definition.pilot){
     const best=await personalBest(env.DB,auth.row.student_id,gameId,metric,definition);
     return json({ok:true,best,skill:skillFor(gameId,best),seasonEnd:seasonAt(nowDate.getTime()).end});

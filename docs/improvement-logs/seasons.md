@@ -17,3 +17,5 @@
 - 변경: worker/game-records.mjs, migrations/0025_game_season_leaderboards.sql, game-frame-shell.js, main-shell.css, app/platform/skill-profile.js, tests/game-records.test.mjs. 검증 결과와 PR은 후속 기록. 브랜치 feature/game-season-leaderboards. 실제 배포/원격 D1 적용 없음.
 
 - 2차 검토: 마이그레이션 미적용 호환 정규식 수정. 새 시즌 미참가 상태에서도 지난 시즌 공개 동의를 철회할 수 있도록 별도 철회 버튼 및 hasParticipation 응답 추가. 실제 계정 데이터 조회/변경 없음.
+
+- 3차 검토: class-at-play 투영을 기존 D1 batch에 포함하여 원자적 저장, 0025 미적용 시 기존 배치 재시도. 짧은 모바일 화면에서 확장된 리더보드의 상단이 잘리지 않도록 세로 중앙 정렬을 안전하게 변경. 회귀 테스트에 투영 오류 롤백과 마이그레이션 미적용 호환 사례 추가.
