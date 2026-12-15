@@ -375,7 +375,7 @@ test('Google key network and crypto failures use fixed diagnostic labels and do 
 });
 
 test('Google public key import failure never creates a session',async t=>{
-  const {browser,db}=googleFixture(t,()=>Response.json({keys:[{kid:'key',kty:'RSA',alg:'RS256',use:'sig',n:'!',e:'!'}]}));
+  const {browser,db}=googleFixture(t,()=>Response.json({keys:[{kid:'key',kty:'RSA',alg:'RS256',use:'sig',n:undefined,e:undefined}]}));
   const res=await (await browser()).verify();
   assert.equal(res.status,503);
   assert.deepEqual(await res.json(),{ok:false,error:'google_crypto_import_failed'});
