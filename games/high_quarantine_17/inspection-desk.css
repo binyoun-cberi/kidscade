@@ -194,3 +194,13 @@ button:focus-visible{outline:3px solid #e9d18c!important;outline-offset:2px}
 #game .probe-targets[data-tool="uv"] .probe-region{touch-action:none}
 #game .probe-targets.sweeping:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--uv-x,50%) var(--uv-y,50%),#c6f8f23b 0 13px,#69d6e52c 14px 29px,transparent 54px);mix-blend-mode:screen}
 #game .probe-targets.sweeping .probe-region{cursor:crosshair}
+
+/* v37: current obligations, never the correct verdict. */
+#game .case-checklist{margin:8px 12px;padding:9px;background:#303e30;color:#e0e2c6;border:1px solid #7b866c}
+#game .case-checklist[hidden]{display:none}
+#game .checklist-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px}
+#game .checklist-head span{font:700 11px ui-monospace,monospace;color:#c8d3b4}
+#game .checklist-items{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+#game .checklist-items span{font-size:11px;padding:4px 7px;border:1px solid #87937b;background:#263229}
+#game .checklist-items .done{background:#586949;border-color:#93a181;color:#ecf0d4}
+#game .case-checklist small{display:block;color:#c2cbb0;font-size:10px;line-height:1.4}
