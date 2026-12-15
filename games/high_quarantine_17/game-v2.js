@@ -197,8 +197,8 @@ function missionMarkup(st){
 }
 function renderMission(){
  const node=$id('missionStatus');if(node)node.innerHTML=missionMarkup(state);
- const progress=$id('campaignProgress');if(progress){progress.max=62;progress.value=state.totalCases}
- const label=$id('campaignCount');if(label)label.textContent=state.totalCases+' / 62명 판정';
+ const progress=$id('campaignProgress');if(progress){progress.max=weeks.reduce((n,w)=>n+w.citizens.length,0);progress.value=state.totalCases}
+ const label=$id('campaignCount');if(label)label.textContent=state.totalCases+' / '+weeks.reduce((n,w)=>n+w.citizens.length,0)+'명 판정';
  const week=$id('missionWeek');if(week)week.textContent=(state.weekIndex+1)+' / 8주차';
 }
 const WEEK_GUIDES=[
@@ -211,6 +211,16 @@ const WEEK_GUIDES=[
  {tool:'선별 혈액 검사',key:'I / B',steps:['D-7 또는 R-혈액 표식 여부를 확인한다.','필수 대상의 혈액을 검사한다.','양성만으로 결론을 내리지 말고 현재 규정을 확인한다.']},
  {tool:'복합 판정',key:'V',steps:['의무 검사 목록을 확인한다.','필요하면 검사 기록을 다시 열어 근거를 비교한다.','마지막 주 규정으로 최종 판정한다.']}
 ];
+const PRACTICE_ACTIONS={temp:'체온계를 선택하고 이마를 누르세요.',uv:'UV 검사기로 양쪽 볼과 목을 조사하세요.',id:'통행증을 펼쳐 거주지와 표식을 확인하세요.',doc:'문서 대조를 열어 네 항목을 표시하세요.',blood:'혈액 검사기로 항원 반응을 확인하세요.',resp:'호흡 검사기를 선택하고 가슴을 누르세요.',bag:'가방을 열어 물품을 하나씩 확인하세요.'};
+function practiceHint(pp,wi,tests){
+ const view=visibleChecks(pp,wi,tests),next=view.checks.find(x=>!x.done);
+ return next?PRACTICE_ACTIONS[next.key]:'검사 기록을 금주의 지침과 비교한 뒤 판정 도장을 선택하세요.';
+}
+function renderPractice(){
+ const node=$id('practiceHint');if(!node)return;
+ node.hidden=!state.started||state.locked||state.caseIndex!==0;
+ if(!node.hidden)node.textContent=practiceHint(current(),state.weekIndex,state.tests);
+}
 function guideMarkup(wi){
  const guide=WEEK_GUIDES[wi];if(!guide)return '';
  return '<section class="week-guide"><span class="guide-label">이번 주 실습 · '+guide.key+'</span><h3>'+guide.tool+'</h3><ol>'+guide.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol></section>';
@@ -237,7 +247,7 @@ function equipmentSound(tool,positive=false){
 function showMsg(text,ms,big){const m=$id('statusMsg');m.textContent=text;m.classList.add('show');m.classList.toggle('big',!!big);clearTimeout(showMsg.t);showMsg.t=setTimeout(function(){m.classList.remove('show','big')},ms||1200)}
 function spendTime(n){state.time-=n;if(state.time<0){state.score=Math.max(0,state.score-n*8);showMsg('교대시간 초과 · 점수 감소',900)}renderHeader()}
 function cityHeadline(){if(state.infection>=28)return'도시 속보: <b>확산 경보</b> · 통제선 안쪽 신규 감염 급증';if(state.trust<45)return'시민 방송: <b>과잉 검역 논란</b> · 판정 기준 공개 요구';if(state.infection<=6&&state.trust>=78)return'도시 속보: <b>안정세</b> · 검역 정확도 상승';return'상황실: 감염률과 시민 신뢰를 동시에 관리하십시오.'}
-function renderHeader(){$id('weekBadge').textContent=(state.weekIndex+1)+'주차';$id('trust').textContent=state.trust;$id('infection').textContent=state.infection+'%';$id('score').textContent=state.score;$id('shiftTime').textContent=state.time;$id('streak').textContent=state.streak;const tm=$id('timeMeter');tm.classList.toggle('warn',state.time<=10&&state.time>=0);tm.classList.toggle('danger',state.time<0);$id('caseCounter').textContent=(state.caseIndex+1)+' / '+currentWeek().citizens.length;bulletin.innerHTML=window.Q17Systems?window.Q17Systems.bulletin():cityHeadline();renderChecklist();renderMission();emitMain3D('state')}
+function renderHeader(){$id('weekBadge').textContent=(state.weekIndex+1)+'주차';$id('trust').textContent=state.trust;$id('infection').textContent=state.infection+'%';$id('score').textContent=state.score;$id('shiftTime').textContent=state.time;$id('streak').textContent=state.streak;const tm=$id('timeMeter');tm.classList.toggle('warn',state.time<=10&&state.time>=0);tm.classList.toggle('danger',state.time<0);$id('caseCounter').textContent=(state.caseIndex+1)+' / '+currentWeek().citizens.length;bulletin.innerHTML=window.Q17Systems?window.Q17Systems.bulletin():cityHeadline();renderChecklist();renderMission();renderPractice();emitMain3D('state')}
 function renderRules(){const w=currentWeek();$id('ruleTitle').textContent=w.title;$id('paper').dataset.rev=w.rev;$id('rules').innerHTML=w.rules.map(function(r,i){return '<li'+(i===0&&state.weekIndex>0?' class="new"':'')+'>'+esc(r)+'</li>'}).join('');$id('memo').textContent=w.memo}
 function renderQueue(){
  const panel=document.querySelector('.queue-panel .panel-title span');if(panel)panel.textContent='처리 현황';
@@ -631,7 +641,7 @@ function saveBest(){try{const old=Number(localStorage.getItem(Q17_BEST_KEY)||loc
 function finalText(){const end=endingData(),accuracy=state.totalCases?Math.round(state.totalCorrect/state.totalCases*100):0;if(end[0]==='철벽과 신뢰'&&state.weekIndex===weeks.length-1){try{window.KidscadeGame?.milestone?.('q17_trust',{accuracy,final:true});}catch(_){}}
 let best=state.score;try{best=Math.max(best,Number(localStorage.getItem(Q17_BEST_KEY)||localStorage.getItem(Q17_BEST_LEGACY)||0))}catch(e){}const archive=threadReport(threadLedger).map(t=>'<li><b>'+esc(t.label)+'</b> · '+esc(t.name)+' · '+esc(decisionName(t.action))+' ('+t.week+'주차)</li>').join('');return'<div class="ending"><h3>엔딩 · '+esc(end[0])+'</h3>'+esc(end[1])+'</div><div class="brief-rules"><b>8주 작전 종료 · 안전구역 인계 보고</b><div class="mission-stats final-mission">'+missionMarkup(state)+'</div>정확도 '+accuracy+'% · 최고 연속 '+state.bestStreak+' · 최종 점수 '+state.score+'<br>시민 신뢰 '+state.trust+' · 도시 감염률 '+state.infection+'% · 개인 최고점 '+best+'</div>'+(archive?'<div class="brief-rules"><b>연결된 시민 기록 · 마지막 접수</b><ul>'+archive+'</ul></div>':'')+'<button class="primary" id="restartBtn" type="button">처음부터 다시</button>'}
 function prepareWeek(){const w=currentWeek();let prep={};if(window.Q17Systems&&typeof window.Q17Systems.prepareWeek==='function')prep=window.Q17Systems.prepareWeek(w,state.weekIndex)||{};state.bloodKits=Math.max(0,w.bloodKits+(prep.bloodKitsDelta||0));state.time=w.time;state.emergencyUsed=false;renderRules();renderHeader();setToolAvailability();if(window.Q17Systems){const b=$id('cityBulletin');if(b)b.innerHTML=window.Q17Systems.bulletin()}}
-function showBriefing(){const w=currentWeek();let extra='';const incident=window.Q17Systems&&window.Q17Systems.weekIncident?window.Q17Systems.weekIncident():null;if(incident)extra+='<div class="brief-rules"><b>상황실 특보 · '+esc(incident.label)+'</b><br>'+esc(incident.desc)+'</div>';if(w.bloodKits||state.bloodKits)extra+='<p>이번 주 혈액 키트: <b>'+state.bloodKits+'개</b>'+(state.bloodKits<w.bloodKits?' · 배송 지연으로 기본 보급보다 적습니다.':'. 잘못 소진하면 비상 보급을 받을 수 있지만 큰 페널티가 있습니다.')+'</p>';$id('briefContent').innerHTML='<div class="briefing"><img src="'+ITEM+'generic-item-color-033.png" alt="규정집"><div><h2>'+w.week+'주차 · '+esc(w.title)+'</h2><p>최종 안전구역 인계까지 '+(8-state.weekIndex)+'주. 이번 주 새 지침을 확인하세요.</p>'+guideMarkup(state.weekIndex)+'<div class="brief-rules"><ol>'+w.rules.map(function(r){return'<li>'+esc(r)+'</li>'}).join('')+'</ol></div>'+extra+'<p>이번 주 교대 여유: <b>'+w.time+'</b>. 검사를 많이 할수록 줄어들며 초과 근무는 점수를 깎습니다.</p><button class="primary" id="briefStart" type="button">검역 개시</button></div></div>';$id('briefModal').classList.add('show');$id('briefStart').addEventListener('click',function(){clickSound();$id('briefModal').classList.remove('show');loadCase()})}
+function showBriefing(){const w=currentWeek();let extra=state.weekIndex===0?'<div class="brief-rules"><b>판정과 시설</b><br>통과: 안전구역 입장 · 추가검사: A 관찰실 · 격리: 즉시 소각. 화면 하단에서 격리시설과 생존자 캠프를 확인하세요. 상세 도움말은 상단 안내 버튼에서 다시 열 수 있습니다.</div>':'';const incident=window.Q17Systems&&window.Q17Systems.weekIncident?window.Q17Systems.weekIncident():null;if(incident)extra+='<div class="brief-rules"><b>상황실 특보 · '+esc(incident.label)+'</b><br>'+esc(incident.desc)+'</div>';if(w.bloodKits||state.bloodKits)extra+='<p>이번 주 혈액 키트: <b>'+state.bloodKits+'개</b>'+(state.bloodKits<w.bloodKits?' · 배송 지연으로 기본 보급보다 적습니다.':'. 잘못 소진하면 비상 보급을 받을 수 있지만 큰 페널티가 있습니다.')+'</p>';$id('briefContent').innerHTML='<div class="briefing"><img src="'+ITEM+'generic-item-color-033.png" alt="규정집"><div><h2>'+w.week+'주차 · '+esc(w.title)+'</h2><p>최종 안전구역 인계까지 '+(8-state.weekIndex)+'주. 이번 주 새 지침을 확인하세요.</p>'+guideMarkup(state.weekIndex)+'<div class="brief-rules"><ol>'+w.rules.map(function(r){return'<li>'+esc(r)+'</li>'}).join('')+'</ol></div>'+extra+'<p>이번 주 교대 여유: <b>'+w.time+'</b>. 검사를 많이 할수록 줄어들며 초과 근무는 점수를 깎습니다.</p><button class="primary" id="briefStart" type="button">검역 개시</button></div></div>';$id('briefModal').classList.add('show');$id('briefStart').addEventListener('click',function(){clickSound();$id('briefModal').classList.remove('show');loadCase()})}
 function restart(){threadLedger.clear();activeStory=null;interviewNotes.clear();state={weekIndex:0,caseIndex:0,trust:82,infection:9,score:0,bloodKits:0,records:[],tests:{},locked:false,started:true,time:0,streak:0,bestStreak:0,totalCorrect:0,totalCases:0,emergencyUsed:false};if(window.Q17Outbreak&&window.Q17Outbreak.reset)window.Q17Outbreak.reset();$id('reportModal').classList.remove('show');prepareWeek();showBriefing()}
 
 const start=$id('startBtnV2');if(start)start.addEventListener('click',function(){clickSound();$id('introModal').classList.remove('show');state.started=true;prepareWeek();showBriefing()});
