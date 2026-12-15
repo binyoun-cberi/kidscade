@@ -264,7 +264,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
         if(typeof window==='undefined'||!window.KidscadeRank?.paintReceipt(result,data))result.textContent=home.textContent;
       }
     }catch{
-      if(current===version)(value?result:home).textContent=value?'계정 저장 실패 · 기기 기록을 확인해 주세요.':'계정 기록을 불러오지 못했어요.';
+      if(current===version&&owner===student())(value?result:home).textContent=value?'계정 저장 실패 · 기기 기록을 확인해 주세요.':'계정 기록을 불러오지 못했어요.';
     }
   }
   personal();

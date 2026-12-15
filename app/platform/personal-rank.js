@@ -143,7 +143,7 @@ function emblem(tier){
       }).catch(()=>{});
   }
   function paintReceipt(node,record){
-    if(student()!==loginId||!node||!record?.skill||!record.ok)return false;
+    if(student()!==loginId||!node||node.isConnected===false||!record?.skill||!record.ok)return false;
     const line=show(node,'');paint(node,line,record,true);return true;
   }
   window.KidscadeRank=Object.freeze({submit,paintReceipt,get seasonOwner(){return loginId===student()?seasonOwner:null;}});
