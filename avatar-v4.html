@@ -40,6 +40,10 @@ footer small{min-width:0;overflow-wrap:anywhere}#save{flex-shrink:0;background:v
 #goalDialog{width:min(390px,92vw);max-height:90dvh;padding:0 18px 18px;border:1px solid #6f9a7d;border-radius:9px;color:var(--ink);background:var(--paper);box-shadow:0 16px 55px #102d2840;word-break:keep-all;overflow-wrap:anywhere}#goalDialog::backdrop{background:#132e32a6}.goalTop{display:flex;align-items:center;justify-content:space-between;padding:12px 0;color:var(--green);font-size:14px}#goalClose{width:44px;font-size:24px}#goalItem{font-size:22px;margin:0 0 12px}#goalGame{display:block;background:#dceadd;padding:9px;border-radius:5px}#goalText{margin:12px 0 0;line-height:1.65}
 @media(max-width:760px){main{width:calc(100% - 16px);padding-top:8px}.layout{grid-template-columns:minmax(0,1fr)}.equipment-grid{min-height:280px;grid-template-rows:repeat(5,minmax(50px,1fr));grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)}.stage-body,.inventory-body{padding:9px}.choice{height:106px}.panel-title{padding:8px 10px}}
 @media(max-width:380px){.equipment-grid{gap:4px}.equip-slot{padding:4px}.equip-slot span{font-size:11px}.row{gap:4px}.choice span{font-size:11px}.choice{height:90px}.inventory-nav button{font-size:12px}}
+.equip-slot{display:grid;grid-template-columns:minmax(0,36px) minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:5px;row-gap:2px;padding:5px}.equip-slot .equip-art{grid-row:1/3;grid-column:1;width:100%;height:36px;object-fit:contain;background:#edf1e7;border:1px solid #c8d3c3;border-radius:4px}.equip-slot strong,.equip-slot span{grid-column:2}.equip-slot[data-kind="achievement"] .equip-art{border-color:#bca15e}.equip-slot[data-kind="basic"] .equip-art{border-color:#98b39b}
+.choice[data-kind="achievement"]{box-shadow:inset 0 2px #c8ac68}.choice[data-kind="basic"]{box-shadow:inset 0 2px #91b99a}
+#itemDetail{font-size:12px;white-space:nowrap;min-height:44px}#goalArt{display:block;width:116px;height:91px;object-fit:contain;margin:0 auto 10px;background:#e8eee2;border:1px solid #b6c6b4;border-radius:6px}#goalKind{font-size:12px;color:var(--muted);margin-bottom:5px}#goalState{font-size:13px;color:var(--green);margin-top:9px}#goalApply{width:100%;margin-top:14px;background:var(--green);color:white;border-color:var(--green)}
+@media(max-width:760px){.equipment-grid{grid-template-rows:repeat(5,minmax(66px,1fr))}.equip-slot{grid-template-columns:minmax(0,1fr);grid-template-rows:12px 29px auto;justify-items:center;text-align:center;gap:2px;padding:3px}.equip-slot strong,.equip-slot span{grid-column:1}.equip-slot strong{grid-row:1;font-size:10px}.equip-slot .equip-art{grid-column:1;grid-row:2;width:38px;height:29px}.equip-slot span{grid-row:3;font-size:10px}.equip-slot{min-height:66px}.doll canvas{height:89%}}
 </style>
 <main>
 <header><div><small>KIDSCADE · MY EQUIPMENT</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>되돌리기</button><button id="random">랜덤 코디</button></div></header>
@@ -58,19 +62,20 @@ footer small{min-width:0;overflow-wrap:anywhere}#save{flex-shrink:0;background:v
 <div class="inventory-body">
 <div class="inventory-nav" role="group" aria-label="아이템 보기"><button id="owned">보유 아이템</button><button id="all">전체 도감</button><button id="locked">미획득</button></div>
 <div class="bar"><span id="selected"></span><div class="pair"><button id="a">A 코디</button><button id="b">B 코디</button></div></div>
-<p id="itemCount" aria-live="polite"></p><div id="rows"></div><p id="emptyItems" hidden></p>
+<div class="bar"><p id="itemCount" aria-live="polite"></p><button id="itemDetail" type="button">착용 아이템 정보</button></div><div id="rows"></div><p id="emptyItems" hidden></p>
 <div class="pagebar"><button id="prev" aria-label="이전 페이지">←</button><span id="pageNumber"></span><button id="more" aria-label="다음 페이지">→</button></div>
 <p class="legend">착용 중인 아이템은 초록색으로 표시돼요. 미획득 아이템을 누르면 획득 조건을 볼 수 있어요.</p>
 </div></section></div>
 <footer><small id="saveInfo">코디를 변경하면 저장해 주세요.</small><button id="save">코디 저장</button></footer>
 </main>
 <dialog id="goalDialog" aria-labelledby="goalItem" aria-describedby="goalGame goalText">
- <div class="goalTop">🔒 아이템 획득 조건
+ <div class="goalTop">아이템 정보
   <button id="goalClose" type="button" aria-label="획득 조건 닫기" autofocus>×</button>
  </div>
- <h2 id="goalItem"></h2>
+ <img id="goalArt" alt="" hidden>
+ <p id="goalKind"></p><h2 id="goalItem"></h2>
  <strong id="goalGame"></strong>
- <p id="goalText"></p>
+ <p id="goalText"></p><p id="goalState"></p><button id="goalApply" type="button" hidden>착용하기</button>
 </dialog>
 <script src="app/features/avatar/avatar-v4-runtime.js?v=3"></script>
 <script>
@@ -88,7 +93,7 @@ const connected=new URLSearchParams(location.search).get('mode')==='account'&&wi
 let category=0,page=0,ready=false,bootTask=null,filter=connected?'owned':'all';
 const signedIn=()=>connected&&!!window.parent.KidscadeAccount?.account;
 const saveHint=()=>signedIn()?'저장하면 프로필과 게임에 적용돼요.':'로그인하면 다른 기기에서도 코디를 사용할 수 있어요. 지금은 이 기기에 저장돼요.';
-const controlIds=['a','b','random','undo','pause','wave','bow','jump','wink','play','mode','gear','save','more','prev','owned','all','locked'];
+const controlIds=['a','b','random','undo','pause','wave','bow','jump','wink','play','mode','gear','save','more','prev','owned','all','locked','itemDetail'];
 function setBusy(busy){for(const id of controlIds)$(id).disabled=busy;}
 const policy=connected?window.parent.KidscadeAvatarRewards:null;
 const allowed=(i,j)=>!connected || (policy?.canWear?.(i,j) ?? j<(i<6?2:1));
@@ -100,13 +105,19 @@ function pageCount(){return Math.max(1,Math.ceil(filteredIds(category).length/8)
 function selectedPage(){const at=filteredIds(category).indexOf(state[category]);return Math.max(0,Math.floor(at/8))}
 function setFilter(mode){filter=mode;page=selectedPage();refresh()}
 $('goalClose').onclick=()=>$('goalDialog').close();
+function itemKind(i,j){return j<(i<6?2:1)?'basic':policy?.getReward?.(i,j)?'achievement':'other'}
 function explain(i,j){
- const reward=policy?.getReward(i,j);
+ const reward=policy?.getReward?.(i,j),kind=itemKind(i,j),wearable=allowed(i,j);
  const game=window.parent.KidscadeCatalog?.games?.find(g=>g.id===reward?.gameId);
+ $('goalKind').textContent=groups[i][0]+' · '+(kind==='basic'?'기본 아이템':kind==='achievement'?'업적 보상':connected?'획득 정보 확인':'체험 아이템');
  $('goalItem').textContent=groups[i][j+1];
- $('goalGame').textContent=game?.title||reward?.gameId||'새싹 옷장';
- $('goalText').textContent=reward?.condition||'업적을 불러오는 중이에요. 잠시 후 다시 눌러 주세요.';
- $('goalDialog').showModal();
+ $('goalGame').textContent=game?.title||reward?.gameId||(kind==='basic'?'기본 지급':'새싹 옷장');
+ $('goalText').textContent=reward?.condition||(kind==='basic'?'처음부터 사용할 수 있어요.':!connected?'독립 옷장에서는 자유롭게 체험할 수 있어요.':'획득 조건이 아직 확인되지 않았어요.');
+ $('goalState').textContent=state[i]===j?'현재 착용 중':wearable?(connected?'착용 가능':'체험 가능'):'미획득 · 조건 달성 후 착용 가능';
+ const art=iconData(i,j);$('goalArt').hidden=!art;if(art)$('goalArt').src=art;else $('goalArt').removeAttribute('src');
+ const apply=$('goalApply');apply.hidden=!wearable||state[i]===j;
+ apply.onclick=()=>{if(!allowed(i,j))return;$('goalDialog').close();choose(state.map((v,k)=>i===k?j:v))};
+ if(!$('goalDialog').open)$('goalDialog').showModal();
 }
 let state=blank(),savedCode='',historyList=[],paused=matchMedia('(prefers-reduced-motion: reduce)').matches,action='',start=0,raf=0;
 const msg=t=>$('message').textContent=t;
@@ -156,6 +167,33 @@ function preview(c,i,j){
  }
  c.restore()
 }
+// Reuse the actual preview renderer with two small, detached scratch buffers.
+const equipIcons=new Map();
+let iconScratch=null,iconOutput=null;
+function visualKey(i,j){return [i,j,...(i===0?state.slice(1,3):[1,2,6,7].includes(i)?state.slice(0,3):[])].join(':')}
+function iconData(i,j){
+ try{
+  const key=visualKey(i,j),cached=equipIcons.get(i);
+  if(cached?.key===key)return cached.src;
+  if(!iconScratch){iconScratch=document.createElement('canvas');iconScratch.width=230;iconScratch.height=180}
+  if(!iconOutput){iconOutput=document.createElement('canvas');iconOutput.width=92;iconOutput.height=72}
+  const c=iconScratch.getContext('2d'),out=iconOutput.getContext('2d');
+  preview(c,i,j);out.clearRect(0,0,92,72);out.drawImage(iconScratch,0,0,92,72);
+  const src=iconOutput.toDataURL('image/png');
+  if(j===state[i])equipIcons.set(i,{key,src});
+  return src;
+ }catch{
+  if(iconScratch){iconScratch.width=0;iconScratch=null}
+  if(iconOutput){iconOutput.width=0;iconOutput=null}
+  return '';
+ }
+}
+function updateEquipmentArt(tab,i){
+ const img=tab.querySelector('.equip-art'),src=iconData(i,state[i]);
+ img.hidden=!src;if(src&&img.getAttribute('src')!==src)img.src=src;
+ tab.dataset.kind=itemKind(i,state[i]);
+}
+$('itemDetail').onclick=()=>explain(category,state[category]);
 $('more').onclick=()=>{page=(page+1)%pageCount();refresh()};
 $('prev').onclick=()=>{page=(page+pageCount()-1)%pageCount();refresh()};
 for(const mode of ['owned','all','locked'])$(mode).onclick=()=>setFilter(mode);
@@ -181,12 +219,12 @@ function refresh(){
  document.querySelectorAll('.row').forEach((r,i)=>{
   r.hidden=i!==category;
   const tab=$('tabs').children[i];tab.setAttribute('aria-pressed',String(!r.hidden));
-  tab.title=groups[i][state[i]+1];tab.lastChild.textContent=tab.title;tab.setAttribute('aria-label',groups[i][0]+' · '+tab.title);
+  tab.title=groups[i][state[i]+1];tab.lastChild.textContent=tab.title;tab.setAttribute('aria-label',groups[i][0]+' · '+tab.title);updateEquipmentArt(tab,i);
   r.querySelectorAll('button').forEach((el,j)=>{
    el.setAttribute('aria-pressed',String(state[i]===j));
    el.hidden=!visible.has(j)||r.hidden;
    const locked=!allowed(i,j);
-   el.dataset.locked=String(locked);
+   el.dataset.locked=String(locked);el.dataset.kind=itemKind(i,j);
    if(locked)el.setAttribute('aria-haspopup','dialog');else el.removeAttribute('aria-haspopup');
    let canvas=el.querySelector('canvas');
    if(el.hidden||r.hidden){
@@ -197,7 +235,7 @@ function refresh(){
     canvas=document.createElement('canvas');canvas.width=230;canvas.height=180;
     canvas.setAttribute('aria-hidden','true');el.prepend(canvas);
    }
-   const previewKey=[i,j,...(i===0?state.slice(1,3):[1,2,6,7].includes(i)?state.slice(0,3):[])].join(':');
+   const previewKey=visualKey(i,j);
    if(canvas.dataset.previewKey!==previewKey){
     preview(canvas.getContext('2d'),i,j);canvas.dataset.previewKey=previewKey;
    }
@@ -220,13 +258,14 @@ function choose(next){
 function options(){
  groups.forEach(([name,...labels],i)=>{
   const tab=document.createElement('button');tab.className='equip-slot';
-  const label=document.createElement('strong'),value=document.createElement('span');label.textContent=name;tab.append(label,value);
+  const label=document.createElement('strong'),value=document.createElement('span'),art=document.createElement('img');art.className='equip-art';art.alt='';art.hidden=true;label.textContent=name;tab.append(art,label,value);
   tab.onclick=()=>{category=i;page=selectedPage();refresh();};$('tabs').append(tab);
   const row=document.createElement('div');row.className='row';row.setAttribute('role','group');row.setAttribute('aria-label',name);row.innerHTML='<b>'+name+'</b>';
   labels.forEach((label,j)=>{
    const btn=document.createElement('button');btn.className='choice';btn.innerHTML='<span>'+label+'</span>';
    btn.setAttribute('aria-label',label);
-   btn.onclick=()=>allowed(i,j)?choose(state.map((v,k)=>i===k?j:v)):explain(i,j);row.append(btn)
+   btn.onclick=()=>allowed(i,j)?choose(state.map((v,k)=>i===k?j:v)):explain(i,j);
+   btn.oncontextmenu=event=>{event.preventDefault();explain(i,j)};row.append(btn)
   });$('rows').append(row)
  })
 }
@@ -270,7 +309,7 @@ async function boot(){
    const timer=setTimeout(resolve,80);
    requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(timer);resolve()}));
   });
-  $('tabs').replaceChildren();$('rows').replaceChildren();options();
+  equipIcons.clear();$('tabs').replaceChildren();$('rows').replaceChildren();options();
   setBusy(false);refresh();msg(saveHint());
  }catch(error){
   ready=false;if(raf)cancelAnimationFrame(raf);raf=0;
