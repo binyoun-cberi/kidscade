@@ -677,3 +677,33 @@ test('achievement album keeps real progress, subject filters and hidden reward c
   assert.ok(!markup(items[0],false).includes('비밀 모자'));
   assert.ok(!hidden.includes('비밀 이름'));assert.ok(!hidden.includes('비밀 조건'));assert.ok(!hidden.includes('98 / 99'));
 });
+
+
+test('achievement album opens one game at a time and caps initial cards',()=>{
+  const gallery=read('achievement-gallery.js');
+  const helpers=gallery.slice(gallery.indexOf('  function albumGroups('),gallery.indexOf('  function render()'));
+  const games=Array.from({length:30},(_,i)=>({id:'game'+i,title:'게임 '+String(i).padStart(2,'0'),subject:'math',disabled:i===1}));
+  const items=games.map(g=>({id:g.id+'.a',gameId:g.id,title:'목표 '+g.id,description:'완료 조건',target:1,unlocked:false}));
+  const apiState={getDefinitions:()=>items,getSummary:()=>({unlocked:0,total:30,percent:0}),getGameProgress:id=>({total:1,unlocked:0,percent:0,items:items.filter(i=>i.gameId===id)})};
+  const body={innerHTML:''},summary={innerHTML:''},query={value:''},mode={value:'all'},subject={value:'all'};
+  const nodes={'.kca-body':body,'.kca-summary':summary,input:query,'[data-album-mode]':mode,'[data-album-subject]':subject};
+  const document={getElementById:()=>({querySelector:k=>nodes[k]})};
+  const window={KidscadeCatalog:{games},KidscadePlay:{open(){}}};
+  const render=new Function('window','document','api','SUBJECTS','escapeHtml','clamp','badgeCard',
+    "const OVERLAY_ID='fixture';let selectedGame='',shown=24;"+helpers+";return {render:renderOverlay,select:id=>selectedGame=id,more:()=>shown+=24};"
+  )(window,document,()=>apiState,{math:'수학',other:'기타'},String,(x,a,b)=>Math.max(a,Math.min(b,x)),i=>'<article>'+i.title+'</article>');
+  render.render();
+  assert.equal((body.innerHTML.match(/data-album-game=/g)||[]).length,24);
+  assert.ok(body.innerHTML.includes('게임 더 보기 (24 / 30)'));
+  assert.ok(!body.innerHTML.includes('<article>'));
+  render.more();render.render();
+  assert.equal((body.innerHTML.match(/data-album-game=/g)||[]).length,30);
+  render.select('game0');render.render();
+  assert.ok(body.innerHTML.includes('data-album-back'));
+  assert.ok(body.innerHTML.includes('data-achievement-game="game0"'));
+  assert.equal((body.innerHTML.match(/<article>/g)||[]).length,1);
+  render.select('game1');render.render();
+  assert.ok(!body.innerHTML.includes('data-achievement-game='));
+  query.value='no matches';render.render();
+  assert.ok(body.innerHTML.includes('해당하는 업적이 없어요.'));
+});
