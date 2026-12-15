@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>다리야 버텨줘!</title>
-<link rel="stylesheet" href="bridge-builder.css?v=15">
+<link rel="stylesheet" href="bridge-builder.css?v=16">
 <link rel="stylesheet" href="../../app/platform/game-result.css?v=1">
 </head>
 <body>
 <div id="app">
   <header class="topbar">
-    <div class="brand"><span>✏️</span><b>다리야 버텨줘!</b></div>
+    <div class="brand"><span aria-hidden="true">↗</span><b>다리야 버텨줘!</b></div>
     <div class="stage">
       <button id="prevLevel" class="icon-btn" type="button" aria-label="이전 단계">‹</button>
       <div>
@@ -26,7 +26,7 @@
     <section class="board">
       <div class="canvas-wrap">
         <canvas id="game" width="1200" height="700" aria-label="한 줄을 그려 자동차가 건널 길을 만드는 게임"></canvas>
-        <div id="hint" class="hint">차 앞에서 반대쪽 벽까지 선을 그리면 자동으로 출발해요.</div>
+        <div id="hint" class="hint" aria-live="polite">차 앞에서 반대쪽 벽까지 선을 그리면 자동으로 출발해요.</div>
         <div id="toast" class="toast" aria-live="polite"></div>
         <button id="resetBtn" class="reset-floating" type="button">↻ 다시 그리기</button>
         <div class="assist-controls" aria-label="다리 그리기 조작">
@@ -71,6 +71,6 @@
 
 <script src="../../kidscade-game-sdk.js" data-game-id="high_bridge_builder" data-title="다리야 버텨줘!" data-shell="true" data-mute="false" data-orientation="landscape"></script>
 <script src="../../app/platform/personal-rank.js" data-rank-game="high_bridge_builder"></script>
-<script src="bridge-builder.js?v=18"></script>
+<script src="bridge-builder.js?v=19"></script>
 </body>
 </html>
