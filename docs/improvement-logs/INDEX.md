@@ -152,3 +152,5 @@
 공통 UI: [캐릭터 로비](./home-character-lobby.md) — 반응형 화면·계정 상태 실기기 검증.
 
 공통 UI: [V4 캐릭터 꾸미기](./avatar-wardrobe-ui.md) — 모바일 및 시즌 상점 실기기 검증.
+
+| `toddler_traditional_play_yard` | 우리나라 전통놀이 마당 | [개선 이력](./toddler_traditional_play_yard.md) | 캔버스 리워크 실제 브라우저 검수 |
