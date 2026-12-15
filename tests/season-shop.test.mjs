@@ -180,3 +180,30 @@ test('RPG season shop filters, previews and sends only confirmed orders; recover
   find('button','벗기').click();await flush();assert.equal(profile.outfit,null);assert.equal(renders.at(-1).pose.seasonGear,undefined);
   assert.equal(changes.length,5);
 });
+
+
+test('rank profile mirrors authoritative tier thresholds and counted fields',async()=>{
+  const src=readFileSync('app/platform/skill-profile.js','utf8');
+  const helpers=src.slice(src.indexOf('const RANKS='),src.indexOf('const css='));
+  const {rankView,RANKS}=new Function(helpers+';return {rankView,RANKS};')();
+  const {overallSkills}=await import('../worker/skill-ranks.mjs');
+  const ids=['high_classroom_war_3d','math_pi_memory','swipe_spelling','high_bridge_builder','high_seed_volleyball','high_seed_fc_manager'];
+  for(const values of [[],[1000],[2500,10,14,25,200,300],[20000,100,20,120,500,700]]){
+    const profile=overallSkills(values.map((best,i)=>({game_id:ids[i],best})));
+    const model=rankView(profile);
+    assert.equal(model.score,profile.score);
+    assert.equal(model.count,profile.areas);
+    assert.equal(model.areas.filter(a=>a.points!==null).length,profile.areas);
+    for(const area of model.areas)assert.equal(area.points,profile.records.find(r=>r.area===area.name&&r.counted)?.points??null);
+    if(profile.score===null)assert.equal(model.progress,profile.areas*20);
+    else{
+      assert.equal(model.rank[0],profile.tier);
+      assert.equal(model.remaining,model.next?model.next[1]-profile.score:null);
+    }
+  }
+  for(const [i,rank] of RANKS.entries()){
+    const model=rankView({tier:rank[0],score:rank[1],areas:5,records:[]});
+    assert.equal(model.progress,i===RANKS.length-1?100:0);
+    assert.equal(model.next?.[0],RANKS[i+1]?.[0]);
+  }
+});
