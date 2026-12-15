@@ -230,7 +230,9 @@ function updateThreats(dt,ms){
   if(victim.distance<3.0)biteResident(t,victim.target);
  });
 }
+function inspectionPaused(){return document.hidden||!!document.querySelector('.modal.show')}
 function simulationStep(){
+ if(inspectionPaused())return;
  if(window.Q17Outbreak.isCombatActive&&window.Q17Outbreak.isCombatActive())return;
  const dt=SIM_MS/1000;campSeconds+=dt;
  updateResidents(dt,SIM_MS);updateThreats(dt,SIM_MS);
@@ -241,6 +243,7 @@ function simulationStep(){
  renderCamp();
 }
 function isolationTick(){
+ if(inspectionPaused())return;
  if(window.Q17Outbreak.isCombatActive&&window.Q17Outbreak.isCombatActive())return;
  if(window.Q17Outbreak.tickIsolation)window.Q17Outbreak.tickIsolation();
  renderDock();
