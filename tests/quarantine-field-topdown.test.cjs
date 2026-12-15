@@ -6,7 +6,7 @@ const path=require('node:path');
 const ROOT=path.resolve(__dirname,'..');
 const gameDir=path.join(ROOT,'games','high_quarantine_17');
 
-test('격리구역 17 v38 prioritizes 2D inspection and preserves emergency response',()=>{
+test('격리구역 17 v39 prioritizes 2D inspection and preserves emergency response',()=>{
   const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
   const outbreak=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
   const field=fs.readFileSync(path.join(gameDir,'field-topdown-v18.js'),'utf8');
@@ -21,9 +21,9 @@ test('격리구역 17 v38 prioritizes 2D inspection and preserves emergency resp
   assert.match(html,/surveillance-v11\.js\?v=14/);
   assert.match(html,/field-topdown-v18\.js\?v=13/);
   assert.doesNotMatch(html,/<script[^>]+(?:quarantine-3d-v22|facility-3d-v20|field-3d-v21|three-r160)/);
-  assert.match(html,/inspection-desk\.css\?v=7/);
+  assert.match(html,/inspection-desk\.css\?v=8/);
   assert.match(html,/id="docCompare"/);
-  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=38');
+  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=39');
 
   assert.match(field,/api\.respondCamp=function/);
   assert.match(field,/api\.respondGlobal=function/);
@@ -506,4 +506,25 @@ test('Q17 inspection sounds use short local tones without continuous timers',()=
  assert.notEqual(calls[3][0],calls[6][0]);
  assert.ok(calls.every(x=>x[1]<=.13&&x[3]<=.03));
  assert.doesNotMatch(part,/setInterval|setTimeout|fetch\(/);
+});
+
+test('Q17 live portraits vary body silhouettes and blink without changing static identity or hidden evidence',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const css=fs.readFileSync(path.join(gameDir,'inspection-desk.css'),'utf8');
+ const portrait=new Function(game.slice(game.indexOf('function portrait('),game.indexOf('function loadCase('))+'return portrait;')();
+ const builds=new Set(),expressions=new Set();
+ for(let i=0;i<100;i++){
+  const p={name:'가상 시민 '+i,age:20+i%41},sprite=['player','female','adventurer','soldier'][i%4];
+  const still=decodeURIComponent(portrait(p,sprite)),live=decodeURIComponent(portrait(p,sprite,false,true));
+  builds.add(still.match(/data-build="(\d)"/)[1]);
+  assert.doesNotMatch(still,/q17-lids|@keyframes blink/);
+  assert.match(live,/@keyframes blink/);
+  assert.match(live,/prefers-reduced-motion:reduce/);
+  assert.equal(live,decodeURIComponent(portrait({...p,infected:true,uv:true,blood:true,resp:true},sprite,false,true)));
+  assert.equal(live.replace(/<g class="q17-lids"[\s\S]*?<\/g>/,''),still);
+ }
+ assert.equal(builds.size,4);
+ assert.match(game,/img\.src=portrait\(pp,pp\.sprite,pp\.redEyes,true\)/);
+ assert.match(css,/q17Breathe/);
+ assert.match(css,/\.citizen:has\(\.probe-targets:not\(\[hidden\]\)\) \.body\{animation:none\}/);
 });
