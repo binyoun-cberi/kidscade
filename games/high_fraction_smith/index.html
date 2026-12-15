@@ -6,7 +6,7 @@
 <title>프랙션 스미스</title>
 <link rel="stylesheet" href="style.css?v=5">
 <link rel="stylesheet" href="workshop-v2.css?v=1">
-<link rel="stylesheet" href="workshop-v3.css?v=3">
+<link rel="stylesheet" href="workshop-v3.css?v=4">
 </head>
 <body class="smith-v2 smith-v3">
 <div class="game-shell">
@@ -180,7 +180,8 @@
       <div class="shop-workshop-rank" id="shopWorkshopRank"></div>
       <div class="shop-wallet">보유 골드 <strong id="shopGold">0 G</strong></div>
       <div class="upgrade-grid" id="upgradeGrid"></div>
-      <div class="collection-heading"><h3>📖 제작품 도감</h3><span id="collectionCount">3/8종 해금</span></div>
+      <div class="collection-heading"><h3>📖 제작품 도감</h3><span id="collectionCount">3/40종 해금</span></div>
+      <label class="collection-filter">분류 <select id="collectionFilter" aria-label="제작품 분류"><option value="all">전체 제작품</option></select></label>
       <div class="collection-grid" id="collectionGrid"></div>
       <small class="shop-footnote">새 제작품은 누적 완성 수에 따라 열립니다. 강화는 모든 모드에 유지되며, 러시 중에는 공방을 열 수 없어요.</small>
     </div>
@@ -220,12 +221,13 @@
 <script src="../../app/features/avatar/game-avatar-bridge.js?v=4"></script>
 <script src="fraction-engine.js?v=1"></script>
 <script src="puzzle-generator.js?v=2"></script>
-<script src="order-generator.js?v=4"></script>
-<script src="forge-minigame.js?v=4"></script>
+<script src="product-expansion.js?v=1"></script>
+<script src="order-generator.js?v=5"></script>
+<script src="forge-minigame.js?v=5"></script>
 <script src="metal-workbench.js?v=2"></script>
-<script src="workshop-art.js?v=2"></script>
-<script src="progress-store.js?v=4"></script>
+<script src="workshop-art.js?v=3"></script>
+<script src="progress-store.js?v=5"></script>
 <script src="fraction-smith-avatar.js?v=1"></script>
-<script src="game.js?v=8"></script>
+<script src="game.js?v=9"></script>
 </body>
 </html>
