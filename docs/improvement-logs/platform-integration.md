@@ -77,3 +77,13 @@ revernus의 빈 kidscade-stats 생성 후 테이블 0개 확인. 배포 작업�
 - cdb4f3ea의 CI 49474295569: 일반 3017/3018, 격리 65/65. 나머지 4개 전용 워크플로, 꾀꼬리 브라우저 및 구조·저장·배포 경로 검사 통과. tests/return-nudge.test.cjs가 이전 D1 목록 명령과 DB 이름을 문자열로 요구하여 실패했다.
 - bbe2f8e5에서 기존 테스트를 현재 DB 바인딩·단일 마이그레이션 명령·별도 승인 조건 및 읽기 전용 사전 검사를 확인하도록 변경했다. 실제 소스 V8 재현에서 수정 전 실패, 수정 후 assertion 8개 통과. 승인 조건 제거 및 잘못된 DB 이름의 변형도 각각 실패 확인. 전체 CI 재검증 대기.
 - 사용자가 GitHub에서 신규 배포 토큰 이름의 존재 및 신규 계정 ID 항목 추가를 보고했다. 값은 열람하지 않았으며 실제 인증 유효성은 아직 검증하지 않았다. 다음 시작점: 신규 Worker의 계정 pepper 및 관리자 키 등록 여부 확인, OAuth 테스트 사용자 확인, 최신 CI 확인. 병합·배포·원격 DB 변경 없음.
+
+## 2026-12-15 · [PR #825](https://github.com/revernus-dev/kidscade/pull/825) · 개인 Google 가입과 학급 후연결
+
+- 사용자 요청: 교사가 계정을 먼저 생성하지 않아도 Google 개인 계정으로 가입하고 나중에 학급 코드를 연결한다. main 기준 a9e274c9 (#824 병합). 신규 배포 49478791928은 quality-gate, 실제 D1 연결 및 migration ledger, Worker/정적 자산 배포, 버전, 익명 Google start, 이미지 검사 성공. 마지막 Chrome 로컬 CDP 연결 fetch 실패. 사용자가 실제 /api/google/verify 400 및 ui-information-architecture.js의 normalizeGrowthArea ReferenceError 반복을 보고했다. 비로그인 상태의 /me 401은 정상.
+- 1차: 로비에서 삭제된 함수 호출 제거. Google 요청의 UTF-8 제한 버퍼, JWT base64url 패딩, RSA 공개 JWK 입력 정규화, 요청/서명 검증/저장 단계 실패 응답 분리. 서명·aud·iss·nonce·만료·일회성 검증 유지. 원래 verify 400의 정확한 예외 원인은 운영 로그를 확인하지 못해 확정하지 않는다.
+- 2차: 별명만으로 가입하는 개인 Google 계정 선택지, 개인별 격리 내부 class 행, 새 계정에 사용 불가능한 PIN hash 및 QR 미발급. 개인 클래스 교사 자격증 발급·명단·학급경제·교실전쟁 학급 경쟁 제외. 로그인 ID를 기준으로 신규 개인 계정의 소유 식별자를 고정했다. 기존 학급 ID·PIN·QR·Google 연동은 유지한다.
+- 3차: 학급 초대 코드·학생 세션·revision·정원·초대 한도를 검증해 기존 학생 ID를 같은 D1 batch에서 학급에 연결. 동시 요청에 중복 좌석 방지, 기존 상태 JSON·기록·Google 연결 유지. 학급 연결 전 저장 확인 및 관리 범위 안내. 개인 가입은 KIDSCADE_GOOGLE_PERSONAL=1일 때 활성화한다. 원격 스키마 변경 없음.
+- 변경: worker/personal-accounts.mjs, accounts, google-students, class-invites, teacher-auth, teacher-admin, economy-common, game-records; account-client.js, app/platform/google-student.js, ui-information-architecture.js, wrangler.jsonc 및 회귀 테스트 3개.
+- 실제 실행: V8 모의 DOM에서 수정 전 ReferenceError 재현, 수정 후 interval/resize sync 통과. 수정 중 관련 JS 14개에서 import/export를 제거한 V8 파싱 통과. 실제 SQL을 옮긴 로컬 Python SQLite 축소 스키마에서 중복 가입, 세션, revision, 초대 만료/정원, 기록 보존, FK 등 15개 assertion 통과. 로컬 git ls-remote는 DNS 오류로 실패. Node 전체 CI·실제 Google JWT·운영 D1·브라우저 UI는 미검증; 추가한 class-invites/student-recovery/main-architecture 회귀 검사 결과 확인 필요.
+- 개인 계정의 학급 탈퇴/이동, 계정 탈퇴/복구·운영자 관리, 학교 계정 정책과 개인정보 및 보호자 동의 절차는 정식 공개 전 검토해야 한다. 기존 OAuth 테스트 상태 유지. 새 PR 초안, main 병합·배포·원격 DB 변경 없음. 다음: #825 최종 CI 통과 확인 후 승인된 재배포, 실제 Google 인증 오류 코드/가입/학급 연결 및 두 기기 동기화 확인. 배포 Chrome 시작 문제와 Actions 버전 경고는 별도 개선.
