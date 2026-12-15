@@ -16,7 +16,14 @@
   let timer = 0;
   let runtimeCleanup = null;
   let boardRevision = 0;
-  const rankedGames = new Set(['high_classroom_war_3d','math_pi_memory','high_seed_volleyball','high_seed_fc_manager','swipe_spelling','high_bridge_builder']);
+  const boardRules = Object.freeze({
+    high_classroom_war_3d:'한 판의 최고 점수',
+    math_pi_memory:'도전 모드에서 정확히 입력한 연속 자릿수',
+    high_seed_volleyball:'7점·11점 CPU 경기 성과 (난이도와 점수 차 반영)',
+    high_seed_fc_manager:'리그 등급·최종 순위·득실 차',
+    swipe_spelling:'일반 모드 20문제 중 첫 시도 정답 수',
+    high_bridge_builder:'40개 스테이지별 최고 별 합계 (최대 120별)'
+  });
 
   function cleanText(value) {
     return String(value || '').replace(/\s+/g, ' ').trim();
@@ -67,6 +74,7 @@
           <div class="kc-game-stage-meta"></div>
           <details class="kc-game-season-board" hidden>
             <summary>시즌 리더보드</summary>
+            <p data-board-rule></p>
             <div class="kc-season-board-controls">
               <label>범위 <select data-board-scope><option value="global">전체</option><option value="class">우리 반</option></select></label>
               <label>시즌 <select data-board-period><option value="current">이번 시즌</option><option value="previous">지난 시즌</option></select></label>
@@ -76,6 +84,8 @@
             <button type="button" data-board-withdraw hidden>모든 시즌 공개 순위에서 숨기기</button>
             <ol data-board-rows></ol>
             <p data-board-self></p>
+            <p data-board-lifetime></p>
+            <button type="button" data-board-retry hidden>다시 불러오기</button>
           </details>
           <div class="kc-game-stage-status" hidden></div>
           <div class="kc-game-stage-actions">
@@ -86,7 +96,10 @@
       </div>`;
     refs.modal.appendChild(stage);
     const board=stage.querySelector('.kc-game-season-board');
-    board.addEventListener('toggle',()=>{if(board.open&&!board.hidden&&status==='intro')loadSeasonBoard(board);});
+    board.addEventListener('toggle',()=>{
+      if(board.open&&!board.hidden&&status==='intro')loadSeasonBoard(board);
+      else clearSeasonBoard(board);
+    });
     board.addEventListener('change',()=>loadSeasonBoard(board));
     root.document.addEventListener('kidscade:account-changed',()=>{
       clearSeasonBoard(board);
@@ -171,7 +184,8 @@
     board.querySelector('[data-board-rows]').replaceChildren();
     board.querySelector('[data-board-status]').textContent='';
     board.querySelector('[data-board-self]').textContent='';
-    for(const button of board.querySelectorAll('[data-board-join],[data-board-withdraw]')){
+    board.querySelector('[data-board-lifetime]').textContent='';
+    for(const button of board.querySelectorAll('[data-board-join],[data-board-withdraw],[data-board-retry]')){
       button.hidden=true;button.onclick=null;button.disabled=false;
     }
   }
@@ -188,7 +202,7 @@
     const period=board.querySelector('[data-board-period]').value;
     const headers={'x-kidscade-login':account.loginId};
     const query=new URLSearchParams({gameId,scope,period});
-    const valid=()=>revision===boardRevision&&status==='intro'&&current?.game?.id===gameId&&root.KidscadeAccount?.account?.loginId===account.loginId;
+    const valid=()=>revision===boardRevision&&board.open&&!board.hidden&&status==='intro'&&current?.game?.id===gameId&&root.KidscadeAccount?.account?.loginId===account.loginId;
     message.textContent='순위를 불러오는 중…';
     try{
       const options={headers,cache:'no-store',credentials:'same-origin'};
@@ -228,7 +242,14 @@
       }
       board.querySelector('[data-board-self]').textContent=(data.self?'내 순위 '+data.self.rank+'위 · '+data.self.score+' '+data.unit+' / ':'')+
         '개인 시즌 최고 기록: '+(data.personalBest===null?'기록 없음':data.personalBest+' '+data.unit);
-    }catch(error){if(valid())message.textContent='리더보드를 불러오지 못했어요. 다시 열어 주세요.';}
+      board.querySelector('[data-board-lifetime]').textContent='나의 역대 최고 기록: '+(data.lifetimeBest==null?'기록 없음':data.lifetimeBest+' '+data.unit);
+    }catch(error){
+      if(valid()){
+        message.textContent='리더보드를 불러오지 못했어요. 게임은 그대로 시작할 수 있어요.';
+        const retry=board.querySelector('[data-board-retry]');
+        retry.hidden=false;retry.onclick=()=>loadSeasonBoard(board);
+      }
+    }
   }
 
   function renderIntro(payload) {
@@ -257,7 +278,12 @@
     }
     p.status.hidden = true;
     clearSeasonBoard(p.board);
-    if(p.board){p.board.open=false;p.board.hidden=!rankedGames.has(game.id);}
+    if(p.board){
+      p.board.open=false;p.board.hidden=!Object.hasOwn(boardRules,game.id);
+      p.board.querySelector('[data-board-rule]').textContent=Object.hasOwn(boardRules,game.id)?'경쟁 기준: '+boardRules[game.id]:'';
+      p.board.querySelector('[data-board-scope]').value='global';
+      p.board.querySelector('[data-board-period]').value='current';
+    }
     p.actions.innerHTML = `
       <button class="kc-game-stage-primary" type="button" data-stage-action="start">게임 시작</button>
       <button class="kc-game-stage-secondary" type="button" data-stage-action="cancel">돌아가기</button>`;

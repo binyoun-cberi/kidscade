@@ -2748,3 +2748,5 @@ body.kc-lobby-booting .kc-lobby-boot-screen {
 .kc-game-stage{align-items:flex-start}
 .kc-game-stage-card{margin-block:auto;flex-shrink:0}
 .kc-game-season-board [data-board-withdraw]{margin-top:5px}
+
+.kc-game-season-board [data-board-rule],.kc-game-season-board [data-board-lifetime]{color:#cbd5e1;line-height:1.45}

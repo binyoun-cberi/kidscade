@@ -476,7 +476,13 @@ async function gameSeasonLeaderboard(request,env) {
     SELECT SUM(value) AS value FROM season_bests
     WHERE student_id=? AND season=? AND game_id=? AND mode GLOB ?
   `).bind(student,season.id,gameId,spec[0]).first();
+  const metric=gameId===CLASSROOM_WAR_GAME_ID?'score':gameId==='math_pi_memory'?'digits':'performance';
+  const lifetime=await env.DB.prepare(`
+    SELECT SUM(value) AS value FROM game_records
+    WHERE student_id=? AND game_id=? AND metric=? AND mode GLOB ?
+  `).bind(student,gameId,metric,spec[0]).first();
   const result={ok:true,gameId,scope,period,season,unit:spec[1],participating:!!optin,hasParticipation,alias:optin?.alias??null,
+    lifetimeBest:lifetime?.value??null,
     personalBest:selfBest?.value??null,competitionDisabled:blocked,classAvailable:!personal,
     participantCount:0,top:[],self:null};
   if(blocked||scope==='class'&&personal)return json(result);

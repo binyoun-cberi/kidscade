@@ -227,6 +227,7 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   assert.equal(resetBoard.participating,false);
   assert.equal(resetBoard.hasParticipation,true,'past participation remains withdrawable after reset');
   assert.equal(resetBoard.personalBest,null);
+  assert.equal(resetBoard.lifetimeBest,6);
   assert.deepEqual(resetBoard.top,[]);
   assert.equal((await readBoard('a',bridge.gameId,'global','previous')).self.score,6);
   assert.equal((await readBoard('a',bridge.gameId,'global','current',false)).hasParticipation,false);
