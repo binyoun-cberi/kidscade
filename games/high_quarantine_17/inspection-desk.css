@@ -267,3 +267,15 @@ button:focus-visible{outline:3px solid #e9d18c!important;outline-offset:2px}
 #game .interview{margin:12px 0 0}
 #game .topbar .meter:has(#trust),#game .topbar .meter:has(#infection){display:none}
 @media(max-width:760px){#game .desk-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}#game .desk-shortcuts a,#game .back-to-desk{display:flex;align-items:center;justify-content:center;min-height:44px;background:#344033;border:1px solid #859177;color:#e4dfc2;text-decoration:none;font-size:12px;font-weight:800}#game .back-to-desk{margin-bottom:8px}}
+
+/* v41 facility workload: distinguish completed tests from actual danger. */
+#q17Isolation .q17-iso-overview{margin:10px 14px;padding:10px;background:#26352b;border:1px solid #77846c;color:#dfdfc6}
+#q17IsoSummary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#q17IsoSummary span{display:grid;gap:4px;padding:6px;background:#1b2920;border:1px solid #60705d;font-size:11px}
+#q17IsoSummary b{font-size:17px;color:#cedcaf}
+#q17IsoPriority{font-size:12px;line-height:1.5;margin:8px 0 0;color:#c9d5b8}
+#q17IsoPriority.urgent{color:#f0c1a5}
+#q17Isolation .q17-detainee-actions button{min-height:44px;font-size:11px;line-height:1.35}
+#q17ViewDock .q17-view-badge.ready{background:#a9bd83;color:#1c2b1c}
+#q17ViewDock .q17-view-badge{white-space:nowrap;font-size:9px;min-width:18px;width:auto}
+@media(max-width:760px){#q17IsoSummary{grid-template-columns:repeat(2,minmax(0,1fr))}#q17Isolation .q17-iso-room{padding:10px;grid-template-columns:1fr}#q17Isolation .q17-room-zone{grid-column:1/-1}}
