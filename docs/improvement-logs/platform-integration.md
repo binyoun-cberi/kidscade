@@ -51,3 +51,24 @@ revernus의 빈 kidscade-stats 생성 후 테이블 0개 확인. 배포 작업�
 ### #823 · 신규 서비스로 전환
 
 기존 계정 이관 계획을 취소했다. 새 D1에 빈 상태로 25개 마이그레이션을 적용하고 미적용 0개, 외래 키 오류 0건, 학생·교사·학급·Google 연결·게임 저장·기록·시즌 최고 기록 0건을 확인했다. 기존 서비스 보호를 위해 Wrangler와 배포 검사는 revernus로 고정하고 Actions에서는 REVERNUS_CLOUDFLARE_API_TOKEN 및 REVERNUS_CLOUDFLARE_ACCOUNT_ID를 사용한다. 이전 KIDSCADE_TARGET 설정은 폐기했다. 새 Worker 전용 인증 설정과 실제 배포, 로그인 검증 대기 중.
+
+## 2026-12-15 · [PR #824](https://github.com/revernus-dev/kidscade/pull/824) · 통합 출시 후보 및 사전 검사
+
+- 요청: Google 학생 계정과 revernus 환경 출시 준비를 계속한다. main 기준 d757a5dd, #823 기준 b39d889f. GitHub 저장소 소유권 이전 및 새 계정 연동 후 작업 브랜치 fix/revernus-account-release-readiness에서 main 대상 단일 초안 PR 생성. #810~823은 원본으로 보존하고 중복 병합하지 않는다.
+- 이전 #823 CI 49470292353: 일반 회귀 3014/3015, 격리 65/65, 빌드 및 저장·배포 경로·구조 검사 통과. 배구 종료 함수의 줄바꿈을 잘못 추출한 tests/achievement-system.test.cjs의 SyntaxError를 실제 소스로 재현했다. d02c634b에서 추출 범위를 수정하고 V8 모의 경기 종료 검사의 기존 assertion 8개 통과. 게임 로직 변경 없음.
+- 자동 배포 opt-in(KIDSCADE_REVERNUS_AUTO_DEPLOY=1), 수동 배포 및 D1 별도 승인, 농장 라이브 검사 제한 추가. scripts/live-account-readiness-smoke.mjs에서 실제 승인 배포 후 익명 계정 API, Google 공개 ID·challenge·원본 제한 검사. V8 모의 승인 조건 5개 및 smoke 10개 assertion 통과. 실제 OAuth/사용자 데이터 검증 아님.
+- #824 c3cd3360에서 GitHub Actions의 Chibi 계정 의상, 아바타 리그, 타코야키 및 다리 브라우저 검사 통과. 종합 CI 49473606220은 후속 커밋으로 취소되었으며 최종 전체 CI 통과를 주장하지 않는다.
+- 다음 회차: 배포 전 scripts/check-revernus-d1.cjs로 정확한 신규 DB UUID·바인딩·서비스 원본, 접속 및 로컬 SQL 파일 전체와 원격 migration ledger의 일치 확인. SELECT 1과 SELECT name FROM d1_migrations만 실행하며 실제 학생 행을 읽지 않는다. 배포 워크플로에서 승인된 마이그레이션 이전 대상 확인, 이후 ledger 확인, 불일치 시 배포 중단. 마이그레이션 명령은 DB 바인딩을 사용하며 수동 승인 조건 유지. tests/deploy-freshness.test.cjs의 신규 V8 모의 assertion 11개 통과(중복 번호 파일명, 누락·추가·중복, 잘못된 대상, 오류 응답, 실행 순서). 이번에는 실제 원격 쿼리를 실행하지 않았다.
+- 측면 브라우저 list_tabs는 originating browser context 오류로 실패. 공개 버전 manifest도 확인 도구에서 접근 불가. 신규 Worker/D1 및 사용량을 재확인하지 못했고 기존 신규 서비스 정책은 이전 로그 기준으로 보존. main·실서비스·원격 D1·학생 기록·결제·비밀값에 변경 없음. 실제 Google 로그인 및 학교 계정/기기 간 복구 미검증.
+
+### 신규 환경 출시 체크리스트 (별도 승인 후)
+
+1. #824 최신 head의 종합 CI 및 관련 브라우저 검사 통과 확인. 기존 연쇄 PR을 따로 병합하지 않는다. 기존 학생 데이터 이관 취소 여부를 운영 전 확인하며 원본 서비스와 DB는 그대로 보존한다.
+2. revernus 대시보드에서 kidscade Worker, wrangler.jsonc의 신규 DB UUID, DB 바인딩 및 Durable Objects 3개 확인. Cloudflare 자체 Git 연동 빌드가 GitHub Actions와 중복되어 별도 배포하지 않는지 확인. 무료 요금제 유지.
+3. 신규 계정에 한정한 배포 권한 설정: GitHub Actions의 REVERNUS_CLOUDFLARE_API_TOKEN 및 REVERNUS_CLOUDFLARE_ACCOUNT_ID 존재 확인. Worker의 KIDSCADE_ACCOUNT_PEPPER 및 KIDSCADE_ADMIN_KEY는 비공개 환경에서 별도로 설정한다. 비밀값을 채팅·소스·로그에 출력하지 않는다. 새 계정용 pepper는 계정 생성 전에 준비하고 임의 변경하지 않는다.
+4. Google Auth Platform에서 승인된 JavaScript 원본이 https://kidscade.revernus.workers.dev 인지 확인. GIS 팝업, 테스트 상태, 성인 운영자 테스트 사용자 등록. 공개 전환 및 학교 계정 정책·학생 보호자 동의 검토는 별도 승인.
+5. 자동 배포 변수는 미설정/0 유지. main 병합 승인과 신규 Worker 첫 배포 승인을 구분한다. 승인 후 main의 Deploy Kidscade to Cloudflare 수동 실행, apply_d1_migrations 기본 false 유지. preflight 실패 시 원인을 확인하고 필요할 때만 별도 마이그레이션 승인. 구 서비스에 원격 명령 실행 금지.
+6. 배포된 버전 manifest 일치, 익명 계정/Google smoke, 홈 및 게임 검사를 확인한다. 실제 로그인은 별도 테스트 계정·테스트 학급으로만 수행: PIN/QR/Google 가입과 연결, 두 기기 동기화, 탭 전환/로그아웃, 오프라인 복구, 업적 중복·저장 충돌, 학급 초대와 순위 노출 확인. 실제 학생 데이터로 테스트하지 않는다.
+7. 초기 테스트 통과 후 자동 배포 복구 여부 및 OAuth 공개 전환 별도 결정. 실패 시 신규 자동 배포를 끄고 기존 서비스는 유지. 사용량 실측 후 게임별 저장·랭크 확대를 결정한다.
+
+다음 시작점: #824 최신 CI 결과와 2~4번 설정 확인. 브라우저 접근이 복구되지 않으면 운영 설정은 완료로 기록하지 않는다.
