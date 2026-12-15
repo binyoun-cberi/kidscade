@@ -8,3 +8,8 @@
 - 브랜치 ui/game-result-pilot-20261216; [PR #847](https://github.com/revernus-dev/kidscade/pull/847). 미병합·미배포. 다음: 실브라우저 및 실제 계정 성취 표시 확인 후 서버 응답 기반 보상 연출 확대.
 
 - 2차 검증: 기존 Node 테스트 파일을 JS 런타임에서 Node vm/fs/assert 대역으로 실행: tests/swipe-spelling.test.cjs 1개 통과, 0개 실패; tests/bridge-builder-interaction.test.cjs 6개 통과, 0개 실패. 실제 Node/Chrome 미실행.
+
+
+### 2026-12-16 · 결과 화면 성취 연동 2차
+- #847 main 병합 9a7817ef683a0426f55fcb10913d99aeb22b7e75; 당시 CI 및 실제 배포 미확인. 이번 PR은 실제 저장 상태의 전후 차이만 표시: 게임/공통 새 업적 및 연결 의상 해금 조건 후보. 중복, 실패 저장, 다른 게임, 오래된 결과 토큰, 계정 전환 차단. V4 렌더러 준비 시에만 기존 착용 예시 표시, 코디 저장/장비 지급 없음. SP·시즌 순위·랭크 변동은 아직 미연결. 기존 게임 결과·랭크 제출 유지.
+- 검증: 변경 스크립트/테스트 구문 파싱 9개 및 신규 모의 테스트 2/2 통과(JS 런타임 Node vm/assert 대역). 첫 검토에서 SDK milestone의 필드가 name임을 확인하고 수정. 실제 Node CI·브라우저·학생 계정 미검증. 브랜치 ui/game-result-achievements-20261216; 미병합·미배포. 다음: 실기기에서 새 업적과 의상 해금 확인, 서버 확정 SP·랭크 변화 연동.

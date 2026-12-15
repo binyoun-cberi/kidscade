@@ -566,9 +566,10 @@ function scorePoint(winner){
  p[winner].cheer=true;score[winner]++;updateScore();sound('cheer',winner===0?1.07:.98);serveSide=1-winner;setPhase('point',.75);serveText.textContent=(winner===0?'초록 팀':'파랑 팀')+' 득점!';serveText.classList.add('show');const a=score[0],bb=score[1],done=Math.max(a,bb)>=target&&Math.abs(a-bb)>=2;if(done){phase='finish';phaseTimer=.72;serveSide=a>bb?0:1}
 }
 function finish(winner){if(!playing)return;playing=false;renderDirty=true;serveText.classList.remove('show');document.getElementById('resultTitle').textContent=mode==='cpu'?(winner===0?'승리!':'아쉽지만 패배했어요'):(winner===0?'초록 팀':'파랑 팀')+' 승리!';document.getElementById('resultOutcome').textContent=mode==='cpu'?(winner===0?'WIN':'LOSS'):'MATCH';document.getElementById('resultTeamA').textContent=mode==='cpu'?'나 · 초록 팀':'초록 팀';document.getElementById('resultTeamB').textContent=mode==='cpu'?'CPU · 파랑 팀':'파랑 팀';document.getElementById('resultScoreA').textContent=String(score[0]);document.getElementById('resultScoreB').textContent=String(score[1]);document.getElementById('resultText').textContent='최고 랠리 '+matchBest+'회 · '+target+'점제';result.classList.remove('hidden');sound('win',1);
+ const resultViewToken=window.KidscadeResultAwards?.begin(document.getElementById('resultText'));
  window.KidscadeRank?.submit(document.getElementById('resultText'),mode==='cpu'&&target>=7?
    {mode,difficulty,target,player:score[0],cpu:score[1]}:null);
- try{window.KidscadeGame?.result?.({scope:'match',status:'completed',outcome:winner===0?'win':'loss',mode,difficulty,target,winner,playerScore:score[0],opponentScore:score[1],bestRally:matchBest})}catch(_){}}
+ try{window.KidscadeGame?.result?.({scope:'match',status:'completed',resultViewToken,outcome:winner===0?'win':'loss',mode,difficulty,target,winner,playerScore:score[0],opponentScore:score[1],bestRally:matchBest})}catch(_){}}
 function updateBall(dt){ball.hitLock=Math.max(0,ball.hitLock-dt);stepBallBody(ball,dt)}
 function updateParticles(dt){for(let i=particles.length-1;i>=0;i--){const q=particles[i];q.t-=dt;if(q.t<=0){particles.splice(i,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=420*dt}}
 function update(dt){

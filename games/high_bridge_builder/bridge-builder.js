@@ -734,13 +734,14 @@ function succeed(){
   el.resultTitle.textContent=(S.level+1)+"단계 성공!";
   document.getElementById("resultRating").textContent="획득 별 "+stars+" / 3";
   el.resultText.textContent=stars===3?"장애물을 깔끔하게 피했어요!":"자동차가 무사히 건넜어요.";
+  var resultViewToken=window.KidscadeResultAwards?.begin(el.resultText);
   window.KidscadeRank?.submit(el.resultText,{stage:S.level+1,stars});
   el.stars.textContent="★".repeat(stars)+"☆".repeat(3-stars);
   el.cont.textContent=S.level===LEVELS.length-1?"처음부터":"다음 단계";
   el.result.classList.remove("hidden");
   try{
-    window.KidscadeGame?.result?.({scope:"stage",status:"completed",outcome:"clear",stage:S.level+1,stars,endsSession:false});
-    window.KidscadeGame?.milestone?.("bridge_crossing",{stage:S.level+1,uniqueKey:String(S.level+1)});
+    window.KidscadeGame?.result?.({scope:"stage",status:"completed",resultViewToken,outcome:"clear",stage:S.level+1,stars,endsSession:false});
+    window.KidscadeGame?.milestone?.("bridge_crossing",{stage:S.level+1,uniqueKey:String(S.level+1),resultViewToken});
     window.KidscadeGame?.score?.((S.level+1)*100+stars*10);
     window.KidscadeGame?.sound?.("correct");
   }catch(_){}

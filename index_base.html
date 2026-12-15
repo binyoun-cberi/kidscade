@@ -1465,6 +1465,9 @@
             document.addEventListener('kidscade:game-stage-cancel', () => {
                 window.KidscadeGameLauncher.close(gameLauncherBridge);
             });
+            document.addEventListener('kidscade:account-changed', () => {
+                try { gameIframe.contentWindow?.postMessage({type:'kidscade:result-awards-clear'}, location.origin); } catch (_) {}
+            });
             window.addEventListener('message', (event) => {
                 if (event.origin !== location.origin || event.source !== gameIframe.contentWindow) return;
                 if (event.data?.type === 'kidscade:close-game') {
@@ -1472,9 +1475,14 @@
                     return;
                 }
                 if (event.data?.type === 'kidscade:game-event') {
-                    document.dispatchEvent(new CustomEvent('kidscade:game-event', {
-                        detail: event.data?.detail || {}
-                    }));
+                    const detail = event.data?.detail || {};
+                    const dispatch = () => document.dispatchEvent(new CustomEvent('kidscade:game-event', { detail }));
+                    const capture = window.KidscadeGameLauncher?.captureResultAwards;
+                    if (!capture) { dispatch(); return; }
+                    const awards = capture(detail, activeGameId, dispatch, window.KidscadeAchievements, window.KidscadeAvatarRewards);
+                    if (awards) {
+                        try { event.source.postMessage({type:'kidscade:result-awards', ...awards}, location.origin); } catch (_) {}
+                    }
                     return;
                 }
                 if (event.data?.type === 'kidscade:game-error' && event.data?.detail?.fatal !== false) {

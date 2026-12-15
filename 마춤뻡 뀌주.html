@@ -107,7 +107,7 @@ summary{cursor:pointer;padding:10px 0}
 @media(max-width:720px){.response{min-height:178px}}
 @media(max-height:520px){.response{min-height:0}}
 </style>
-<link rel="stylesheet" href="app/platform/game-result.css?v=1">
+<link rel="stylesheet" href="app/platform/game-result.css?v=2">
 </head>
 <body>
 <section id="start" class="screen">
@@ -190,6 +190,7 @@ summary{cursor:pointer;padding:10px 0}
  </div>
 </section>
 
+<script src="app/platform/game-result-awards.js?v=1"></script>
 <script src="app/platform/personal-rank.js" data-rank-game="swipe_spelling"></script>
 <script src="kidscade-game-sdk.js" data-game-id="swipe_spelling" data-title="마춤뻡 뀌주" data-shell="true" data-orientation="any"></script>
 <script src="data/spelling-quiz-expanded.js?v=20261212-3"></script>
@@ -306,9 +307,10 @@ function finishGame(){const attempted=Math.max(1,baseAnswered),accuracy=Math.rou
  $("category-result").innerHTML=Object.entries(categoryStats).sort((a,b)=>b[1].seen-a[1].seen).map(([k,v])=>'<div class="row"><span>'+k+'</span><b>'+v.correct+' / '+v.seen+'</b></div>').join("")||'<div class="row"><span>기록 없음</span><b>-</b></div>';
  $("wrong-list").innerHTML=roundWrong.length?roundWrong.map(q=>'<div class="wrong-item"><b>'+(q.prompt?q.prompt.replace('~',q.c):q.c)+' ← '+q.w+'</b><span>'+q.explain+'</span></div>').join(""):'<div class="row"><span>이번 판은 오답이 없어요!</span><b>✓</b></div>';
  $("btn-wrong-again").disabled=!filteredBank(true).length;setScreen("result");titleProgress();
+ const resultViewToken=window.KidscadeResultAwards?.begin($("result-message"));
  window.KidscadeRank?.submit($("result-message"),!practiceWrongOnly&&baseAnswered===20?
    {mode:"standard",total:baseAnswered,correct:firstCorrect}:null);
- try{window.KidscadeGame?.result?.({scope:"session",status:"completed",mode:practiceWrongOnly?"review":"standard",correct:firstCorrect,total:baseAnswered,accuracy})}catch(_){}}
+ try{window.KidscadeGame?.result?.({scope:"session",status:"completed",resultViewToken,mode:practiceWrongOnly?"review":"standard",correct:firstCorrect,total:baseAnswered,accuracy})}catch(_){}}
 function goHome(){practiceWrongOnly=false;titleProgress();updateBankCount();setScreen("start")}
 
 $("difficulty").addEventListener("click",e=>{const b=e.target.closest("button[data-value]");if(!b)return;selectedDifficulty=b.dataset.value;document.querySelectorAll("#difficulty .chip").forEach(x=>x.classList.toggle("active",x===b));updateBankCount()});
