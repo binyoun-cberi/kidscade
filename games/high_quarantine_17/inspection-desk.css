@@ -1,0 +1,71 @@
+/* Q17: original inspection booth, paper ledger and muted CCTV. No WebGL required. */
+:root{--paper:#d5c7a6;--ink:#28271f;--muted:#b3b3a2;--line:#535b51;color-scheme:dark}
+html,body{background:#171b18;color:#e2dfce}
+body{background:repeating-linear-gradient(0deg,#20241f 0 2px,#1d211d 2px 4px)}
+#game{max-width:1440px;padding:12px 16px 100px}
+#game .topbar{background:#252c25;border:2px solid #53594b;box-shadow:0 4px #101411;border-radius:0}
+.brand{font-family:ui-monospace,monospace;color:#e1d29f;letter-spacing:.13em}
+.week-badge{border-radius:0;background:#c9b279}
+#game .layout{grid-template-columns:160px minmax(0,1fr) 306px;gap:10px;align-items:start;min-height:0}
+#game .panel{border:2px solid #4b5145;box-shadow:0 3px #111611;background:#242b24}
+#game .panel-title{background:#373e33;border-color:#555d4e;color:#d5d0b7;font-size:13px;letter-spacing:.06em}
+#game .queue{padding:8px}
+#game .queue-person{height:auto;min-height:64px;background:#1c221c;border-color:#42493f;line-height:1.4}
+#game .qname{color:#b0b5a3}
+#game .booth{min-height:0!important;overflow:visible;background:#292d25}
+#game .window{inset:0 0 auto;height:330px;border:12px solid #4e5144;background:linear-gradient(90deg,#19221f99,transparent 30% 70%,#151c19b0),repeating-linear-gradient(90deg,#3a443e 0 42px,#2d3731 42px 44px);box-shadow:inset 0 0 0 3px #181d18,inset 0 -70px 65px #111a}
+#game .window:before{content:"";position:absolute;inset:45px 8px 70px;background:repeating-linear-gradient(90deg,transparent 0 35px,#1e2924 35px 39px);opacity:.7}
+#game .hazard{top:312px;height:12px;background:repeating-linear-gradient(135deg,#ae9651 0 12px,#242923 12px 24px)}
+.station-sign{position:absolute;top:20px;left:21px;color:#d7c99d;font:900 12px ui-monospace,monospace;letter-spacing:.05em;line-height:1.5;z-index:2}
+.station-sign small{font-size:9px;color:#a9b19e}
+#game .case-tag{top:72px;left:22px;background:#212820;border-color:#667060;max-width:42%;font-size:11px}
+#game .citizen-wrap{top:34px;left:50%;width:220px;height:286px}
+#game .citizen{width:220px;height:286px;animation:none}
+#game .citizen .body{width:220px;max-width:none;height:286px;object-fit:contain;image-rendering:pixelated}
+#game .citizen .eye{display:none}
+#game .cough-fx{top:130px;right:-6px;width:46px}
+#game .uv-spot{width:60px;top:196px}
+#game .uv-spot.s1{left:30px}#game .uv-spot.s2{right:24px;top:220px}
+#game .booth.uvmode .window{background:repeating-linear-gradient(90deg,#142935 0 42px,#17212b 42px 44px)}
+#game .speech{top:34px;right:15px;max-width:29%;background:#d9cfb0;border:1px solid #6c634c;border-radius:0;transform:none;font-size:12px;z-index:3}
+#game .desk{position:relative;margin-top:330px;inset:auto;height:auto!important;padding:12px;background:repeating-linear-gradient(0deg,#494332 0 3px,#453f30 3px 6px);border-top:7px solid #77705a;box-shadow:inset 0 4px #27291f}
+#game .tools{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px}
+#game .tool{height:auto;min-height:58px;border:1px solid #77725c;background:#302f25;color:#e0d8bf;box-shadow:0 2px #191b15;gap:6px;padding:7px}
+#game .tool img{width:26px;height:26px;filter:grayscale(.65) sepia(.15)}
+#game .tool small{font-size:10px;color:#c2b89f}
+#game .tool.done{outline:1px solid #adbb8b;background:#414b34}
+#game .tool:disabled{opacity:.44}
+#game .test-strip{height:auto;min-height:42px;flex-wrap:wrap;overflow:visible;align-content:center;background:#c7bb99;color:#292b21;padding:7px;border:1px solid #8d8469}
+#game .result-chip{white-space:normal;background:#ded1af;color:#302d24;border:1px solid #9f9478}
+#game .result-chip strong{color:#333526}
+#game .result-chip.warn,#game .result-chip.danger{background:#c6ad83;border-color:#97714f}
+#game .review-results{background:#34382c;border-color:#8c866c;color:#e1d7bc;min-height:34px}
+#game .id-card,#game .bag-panel,#game .test-review{position:static;width:auto;max-width:none;transform:none;margin:10px 0 0;box-shadow:2px 3px #22251b;animation:none}
+#game .id-card,#game .bag-panel{background:#d5c7a6;border:4px solid #9c9072;color:#28271f}
+#game .id-photo{width:64px;height:76px;background:#8a9582}
+#game .id-photo img{height:76px;image-rendering:pixelated}
+#game .id-card dl{font-size:13px;grid-template-columns:75px 1fr}
+.doc-compare:not([hidden]){display:grid;grid-template-columns:80px 1fr;gap:12px;margin-top:10px;border-top:2px solid #82775e;padding-top:8px;font-size:12px}
+.doc-compare img{display:block;width:64px;height:76px;object-fit:cover;background:#8a9582;image-rendering:pixelated}
+.doc-compare p{margin:4px 0;line-height:1.5}
+#game .paper{min-height:0;background:repeating-linear-gradient(0deg,#d7caaa 0 27px,#cfc2a2 27px 28px);transform:none;box-shadow:3px 4px #121811;margin:10px;padding:14px}
+#game .rules li{font-size:13px;line-height:1.55;margin-bottom:8px}
+#game .city-bulletin{margin:10px 10px 0;background:#1b241d;color:#c5ccb9}
+#game .decision{padding:10px}
+#game .decide{min-height:48px;background:#303b2c;border:3px double #96a781;color:#c3d2a6;box-shadow:2px 3px #111811}
+#game .decide.retest{background:#493d28;border-color:#c6af72;color:#e0cd9b}
+#game .decide.quarantine{background:#4b2d2a;border-color:#c58c80;color:#e0aea3}
+#game .status-msg{top:245px;max-width:90%;font-size:13px}
+#game .stamp{top:240px;font-size:25px}
+.modal-card{background:#272e25;border:2px solid #78806a;color:#e2deca}
+.modal-card p{color:#d4d2bf}
+.brief-rules,.ending{background:#d5c7a6;color:#28271f}
+.primary{background:#c9b279;color:#22271b}
+.q17-view-btn{min-height:44px}
+#q17ViewDock{border-radius:0;background:#222920!important;border-color:#79816b!important;backdrop-filter:none!important}
+#q17CampMap{filter:saturate(.65)}
+#q17IsoRoom img,#q17CampEntityLayer img{filter:saturate(.55)}
+button:focus-visible{outline:3px solid #e9d18c!important;outline-offset:2px}
+@media(max-width:1100px){#game .layout{grid-template-columns:minmax(0,1fr) 285px}#game .queue-panel{grid-column:1/-1}#game .queue{display:flex;gap:6px;flex-wrap:wrap}#game .queue-person{flex:1;margin:0;min-width:100px}#game .rules-panel{grid-column:auto}#game .rulebook{display:flex}}
+@media(max-width:760px){#game{padding:7px 7px 95px}#game .layout{display:flex;flex-direction:column}#game .booth,#game .rules-panel{width:100%;margin:0}#game .queue-panel{display:none}#game .window{height:285px}#game .hazard{top:269px}#game .citizen-wrap{top:31px;height:245px;width:180px}#game .citizen,#game .citizen .body{width:180px;height:245px}#game .desk{margin-top:285px;padding:8px}#game .speech{max-width:35%;top:30px;right:8px;font-size:11px;padding:6px}#game .station-sign{top:15px;left:15px;font-size:10px}#game .case-tag{top:56px;left:13px;font-size:9px}#game .tools{grid-template-columns:repeat(2,minmax(0,1fr))!important}#game .tool{min-height:48px}#game .status-msg,#game .stamp{top:220px}#game .decision-grid{grid-template-columns:1fr}#game .meters{gap:8px;font-size:11px}#game .paper{margin:8px}#game .summary-cards{grid-template-columns:repeat(2,1fr)}.modal{padding:8px}.modal-card{padding:12px}.report{display:block;overflow-x:auto}.report td:last-child{min-width:145px!important}}
+@media(prefers-reduced-motion:reduce){#game .citizen.coughing .body,#game .cough-fx{animation:none}#game .stamp.show{animation-duration:.2s}}
