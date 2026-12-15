@@ -6,7 +6,7 @@ const path=require('node:path');
 const ROOT=path.resolve(__dirname,'..');
 const gameDir=path.join(ROOT,'games','high_quarantine_17');
 
-test('격리구역 17 v39 prioritizes 2D inspection and preserves emergency response',()=>{
+test('격리구역 17 v40 prioritizes 2D inspection and preserves emergency response',()=>{
   const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
   const outbreak=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
   const field=fs.readFileSync(path.join(gameDir,'field-topdown-v18.js'),'utf8');
@@ -21,9 +21,9 @@ test('격리구역 17 v39 prioritizes 2D inspection and preserves emergency resp
   assert.match(html,/surveillance-v11\.js\?v=14/);
   assert.match(html,/field-topdown-v18\.js\?v=13/);
   assert.doesNotMatch(html,/<script[^>]+(?:quarantine-3d-v22|facility-3d-v20|field-3d-v21|three-r160)/);
-  assert.match(html,/inspection-desk\.css\?v=8/);
+  assert.match(html,/inspection-desk\.css\?v=9/);
   assert.match(html,/id="docCompare"/);
-  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=39');
+  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=40');
 
   assert.match(field,/api\.respondCamp=function/);
   assert.match(field,/api\.respondGlobal=function/);
@@ -527,4 +527,38 @@ test('Q17 live portraits vary body silhouettes and blink without changing static
  assert.match(game,/img\.src=portrait\(pp,pp\.sprite,pp\.redEyes,true\)/);
  assert.match(css,/q17Breathe/);
  assert.match(css,/\.citizen:has\(\.probe-targets:not\(\[hidden\]\)\) \.body\{animation:none\}/);
+});
+
+test('Q17 mission targets use the same existing best ending thresholds and weekly guides',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
+ const outbreak=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
+ const setup=game.slice(game.indexOf('const MISSION_TARGETS='),game.indexOf('let state='));
+ const end=game.slice(game.indexOf('function endingData('),game.indexOf('const Q17_BEST_KEY='));
+ const state={infection:8,trust:72,totalCases:50,totalCorrect:44};
+ const api=new Function('state',setup+end+'return {missionStatus,endingData,guideMarkup,WEEK_GUIDES};')(state);
+ assert.ok(api.missionStatus(state).checks.every(x=>x.met));
+ assert.equal(api.endingData()[0],'철벽과 신뢰');
+ for(const [key,bad,good] of [['infection',9,8],['trust',71,72],['totalCorrect',43,44]]){
+  state[key]=bad;assert.ok(!api.missionStatus(state).checks.every(x=>x.met));assert.notEqual(api.endingData()[0],'철벽과 신뢰');state[key]=good;
+ }
+ assert.equal(api.missionStatus({...state,totalCases:0,totalCorrect:0}).accuracy,null);
+ assert.equal(api.WEEK_GUIDES.length,8);
+ for(let wi=0;wi<8;wi++)assert.match(api.guideMarkup(wi),/<ol><li>/);
+ assert.match(html,/id="startBtnV2"/);assert.match(html,/id="campaignProgress"/);assert.match(html,/id="missionStatus"/);
+ assert.ok(html.indexOf('id="instrumentLabel"')<html.indexOf('id="interview"'));
+ assert.match(html,/href="#decisionPanel"/);assert.match(html,/href="#booth"/);
+ assert.doesNotMatch(outbreak,/startForTutorial/);
+ assert.match(game,/milestone\?\.\('q17_trust'/);
+});
+test('Q17 first-case practice follows outstanding visible checks without revealing a verdict',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const practice=game.slice(game.indexOf('const PRACTICE_ACTIONS='),game.indexOf('function renderPractice('));
+ const req=game.slice(game.indexOf('function requiredChecks('),game.indexOf('function renderChecklist('));
+ const hint=new Function(req+practice+'return practiceHint;')();
+ const p={district:'A-1',cough:false,bloodRequired:false,bagRequired:false};
+ assert.match(hint(p,0,{}),/이마/);
+ assert.match(hint(p,0,{temp:true}),/판정 도장/);
+ assert.equal(hint({...p,infected:true,forged:true,uv:true,blood:true},0,{}),hint(p,0,{}));
+ assert.match(hint(p,1,{temp:true}),/UV/);
 });
