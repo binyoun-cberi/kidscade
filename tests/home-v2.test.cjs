@@ -392,3 +392,42 @@ test('Home V2 only queues one mount while document is loading, even if script is
   assert.equal(listeners.length,1);
   assert.equal(listeners[0][0],'DOMContentLoaded');
 });
+
+
+test('home character lobby retains one live profile and restores it in library/profile modes', () => {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const source = fs.readFileSync(require.resolve('../ui-information-architecture.js'), 'utf8');
+  function node() {
+    return {
+      dataset:{}, children:[], parentElement:null, listeners:0,
+      appendChild(child) { child.parentElement?.children.splice(child.parentElement.children.indexOf(child),1); this.children.push(child); child.parentElement=this; },
+      prepend(child) { this.appendChild(child); this.children.unshift(this.children.pop()); },
+      after(child) { const parent=this.parentElement; parent.appendChild(child); parent.children.splice(parent.children.indexOf(this)+1,0,parent.children.pop()); },
+      addEventListener() { this.listeners++; }
+    };
+  }
+  const sidebar=node(), head=node(), identity=node(), plaza=node(), gate=node(), card=node();
+  sidebar.appendChild(head); head.appendChild(identity); sidebar.appendChild(plaza); sidebar.appendChild(gate);
+  sidebar.querySelector=()=>head;
+  const ids={'kc-profile-identity':identity,'avatar-plaza':plaza,'kc-account-profile-gate':gate,'kc-home-profile-card':card};
+  const classes=new Set(['kc-home-v2-ready']);
+  const body={dataset:{kcHomeMode:'home'},classList:{contains:key=>classes.has(key),toggle(key,on){on?classes.add(key):classes.delete(key);}}};
+  const window={innerWidth:1200};
+  const document={body,readyState:'loading',addEventListener(){},querySelector:()=>sidebar,getElementById:id=>ids[id]};
+  vm.runInNewContext(source.replace("  if (document.readyState === 'loading')", "  window.testDock = syncHomeProfile;\n  if (document.readyState === 'loading')"),{window,document});
+  window.testDock(); window.testDock();
+  assert.deepEqual(card.children,[identity,plaza,gate]);
+  assert.equal(card.listeners,1);
+  assert.ok(classes.has('kc-home-profile-docked'));
+  body.dataset.kcHomeMode='search'; window.testDock();
+  assert.deepEqual(head.children,[identity]);
+  assert.deepEqual(sidebar.children,[head,plaza,gate]);
+  assert.equal(classes.has('kc-home-profile-docked'),false);
+  body.dataset.kcHomeMode='home'; window.testDock();
+  window.innerWidth=800; body.dataset.kcMobileSection='profile'; window.testDock();
+  assert.equal(plaza.parentElement,sidebar);
+  body.dataset.kcMobileSection='games'; window.testDock();
+  assert.equal(plaza.parentElement,card);
+  assert.equal(card.listeners,1);
+});
