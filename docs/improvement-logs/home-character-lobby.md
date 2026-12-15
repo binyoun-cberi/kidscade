@@ -18,3 +18,6 @@
 - 미병합 PR #832의 계정 메뉴와 CSS 계절 무대 디자인을 최신 main에 반영. #832는 중복되므로 별도 병합하지 않는 것을 권장.
 - 변경: home-v2.css, ui-information-architecture.js, avatar-integration.js, server-stats.js, tests/home-v2.test.cjs. 데이터/인증/DB/배포 변경 없음.
 - 브랜치 fix/home-character-sidebar-20261215. 병합/배포 미실행.
+
+- 검증: 변경 JS 4개와 후속 테스트 구문 파싱 성공. 도킹·복원, 사이드바 노드 이동·복원, 계정 메뉴 및 계절 경계 테스트를 JS 도구에서 Node 모듈 모의 구현/가상 DOM으로 실행하여 3/3 통과. 로컬 Chromium 축소 재현 fixture 실행을 두 번 시도했지만 타임아웃으로 결과 없음. CI의 실제 CSS 브라우저 테스트(1280/800/390px) 추가, 실행 결과 미확인. 실제 로그인 화면 미확인.
+- PR: https://github.com/revernus-dev/kidscade/pull/837. 다음: CI 폭 테스트 결과 및 배포 후 로그인 상태의 캐릭터/버튼 실물 확인.
