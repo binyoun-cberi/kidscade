@@ -363,3 +363,32 @@ test('SP derives from season best and never from the number of attempts',()=>{
     {season:'b',game_id:'math_pi_memory',best:100}]).earned;
   assert.deepEqual([1,5,10,20,30,50,100,999].map(sp),[0,100,180,300,480,730,1080,1080]);
 });
+
+
+test('ranked arithmetic and fraction clients submit only complete fixed-condition rounds',async()=>{
+  for(const [gameId,path] of [['math_quiz','games/math_quiz/사칙연산 퀴즈.html'],['fraction_quiz','games/fraction_quiz/약분과 통분 퀴즈.html']]){
+    const html=fs.readFileSync(path,'utf8');
+    const source=html.slice(html.indexOf('    const TOTAL_QUESTIONS = 20;'),html.indexOf('    const TOTAL_ROUNDS = 5;'));
+    let calls=[],pending=[],note={textContent:''};
+    const account={role:'student',loginId:'fixture'};
+    const parent={KidscadeAccount:{account},document:{addEventListener(){},removeEventListener(){}}};
+    const context={window:{parent,addEventListener(){}},document:{getElementById:()=>note},fetch:(_,options)=>{calls.push(JSON.parse(options.body));return new Promise(resolve=>pending.push(resolve));}};
+    vm.runInNewContext(source+";let currentMode='rank',timeLimit=30,quizType='word',currentIndex=20;this.prepare=(mode,time,type,count)=>{seasonRoundEpoch++;currentMode=mode;timeLimit=time;quizType=type;currentIndex=count;seasonRoundOwner=seasonAccount();seasonRoundAnswers=Array.from({length:count},(_,i)=>i<17)};this.submit=submitSeasonRound;this.changed=seasonAccountChanged;",context);
+    context.prepare('normal',30,'word',20);context.submit();
+    context.prepare('rank',60,'word',20);context.submit();
+    context.prepare('rank',30,'desc',20);context.submit();
+    context.prepare('rank',30,'word',19);context.submit();
+    assert.equal(calls.length,0);
+    context.prepare('rank',30,'word',20);context.submit();context.submit();
+    assert.equal(calls.length,1);assert.equal(calls[0].gameId,gameId);assert.equal(calls[0].value,17);
+    parent.KidscadeAccount.account={role:'student',loginId:'other'};context.changed();
+    parent.KidscadeAccount.account=account;context.changed();
+    pending.shift()({ok:true,json:async()=>({ok:true})});
+    await Promise.resolve();await Promise.resolve();await Promise.resolve();
+    assert.equal(note.textContent,'');
+    context.prepare('rank',30,'word',20);
+    parent.KidscadeAccount.account={role:'student',loginId:'other'};context.changed();
+    parent.KidscadeAccount.account=account;context.changed();
+    context.submit();assert.equal(calls.length,1);
+  }
+});

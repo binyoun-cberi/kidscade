@@ -532,6 +532,7 @@
             <button class="btn" style="background-color: #2ecc71; flex: 1; font-size:14px;" onclick="startGame(false, 'normal')">연습 (1판)</button>
             <button class="btn" id="rank-btn" style="flex: 2; font-size:15px;" onclick="startGame(false, 'rank')">배치고사 시작 (5판)</button>
         </div>
+        <p style="font-size:13px;line-height:1.5;text-align:center;margin:8px 0">시즌 경쟁: 30초 · 문제 보고 답 찾기 · 승급전 20문제 정답 수</p>
     </div>
 
     <!-- 게임 화면 -->
@@ -663,13 +664,25 @@
     function seasonAccount(){
         try { const a=window.parent.KidscadeAccount?.account; return a?.role==='student'&&a.loginId?a.loginId:null; } catch(_){return null;}
     }
+    let seasonAccountRevision=0, seasonLastAccount=seasonAccount();
+    function seasonAccountChanged(){
+        const next=seasonAccount();
+        if(next===seasonLastAccount)return;
+        seasonLastAccount=next;seasonAccountRevision++;seasonRoundOwner=null;
+        const note=document.getElementById('season-record-note');if(note)note.textContent='';
+    }
+    try {
+        const parentDoc=window.parent.document;
+        parentDoc.addEventListener('kidscade:account-changed',seasonAccountChanged);
+        window.addEventListener('pagehide',()=>parentDoc.removeEventListener('kidscade:account-changed',seasonAccountChanged),{once:true});
+    } catch(_){}
     function seasonResultNote(message){
         let note=document.getElementById('season-record-note');
         if(!note){note=document.createElement('p');note.id='season-record-note';note.setAttribute('role','status');document.getElementById('result-subtitle').after(note);}
         note.textContent=message;
     }
     function submitSeasonRound(){
-        const owner=seasonRoundOwner,epoch=seasonRoundEpoch;
+        const owner=seasonRoundOwner,epoch=seasonRoundEpoch,accountRevision=seasonAccountRevision;
         if(currentMode!=='rank')return;
         if(timeLimit!==30||quizType!=='word'){seasonResultNote('시즌 순위는 문제 보고 답 맞히기 · 30초 승급전에서만 기록돼요.');return;}
         if(!owner||seasonAccount()!==owner){seasonResultNote('시즌 기록은 로그인 후 시작한 경기만 저장돼요.');return;}
@@ -678,8 +691,8 @@
         const correct=seasonRoundAnswers.filter(Boolean).length;
         seasonResultNote('시즌 기록 저장 중…');
         fetch('/api/account/game-records/submit',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-kidscade-login':owner},body:JSON.stringify({gameId:'math_quiz',metric:'performance',mode:'rank_accuracy_v1',loginId:owner,value:correct,details:{mode:'rank',total:20,timeLimit:30,quizType:'word',correct}})})
-          .then(async response=>{const data=await response.json();if(epoch===seasonRoundEpoch&&seasonAccount()===owner)seasonResultNote(response.ok&&data.ok?'시즌 기록 제출 완료 · '+correct+'/20':'시즌 기록을 저장하지 못했어요.');})
-          .catch(()=>{if(epoch===seasonRoundEpoch&&seasonAccount()===owner)seasonResultNote('시즌 기록을 저장하지 못했어요.');});
+          .then(async response=>{const data=await response.json();if(epoch===seasonRoundEpoch&&accountRevision===seasonAccountRevision&&seasonAccount()===owner)seasonResultNote(response.ok&&data.ok?'시즌 기록 제출 완료 · '+correct+'/20':'시즌 기록을 저장하지 못했어요.');})
+          .catch(()=>{if(epoch===seasonRoundEpoch&&accountRevision===seasonAccountRevision&&seasonAccount()===owner)seasonResultNote('시즌 기록을 저장하지 못했어요.');});
     } 
     const TOTAL_ROUNDS = 5;
     let currentMode = 'normal'; // 'normal' | 'rank'
