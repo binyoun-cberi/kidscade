@@ -1,11 +1,16 @@
-import {login,googleSession} from './accounts.mjs';
+import {login,googleSession,sanitizeNickname} from './accounts.mjs';
+import {createPersonalAccount} from './personal-accounts.mjs';
 import {join} from './class-invites.mjs';
 
 const enc=new TextEncoder();
 const cookie='__Host-kc-google';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}});
-const fail=status=>reply({ok:false},status);
-const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const fail=(status,error='google_request_failed')=>reply({ok:false,error},status);
+const bytes=s=>{
+  const base=s.replace(/-/g,'+').replace(/_/g,'/');
+  if(base.length%4===1)throw new Error('invalid_base64url');
+  return Uint8Array.from(atob(base.padEnd(Math.ceil(base.length/4)*4,'=')),c=>c.charCodeAt(0));
+};
 const decode=s=>JSON.parse(new TextDecoder().decode(bytes(s)));
 async function hash(value){
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(value))),
@@ -21,8 +26,10 @@ let keys=[],until=0;
 async function verify(token,audience,nonce){
   if(typeof token!=='string'||!/^[-\w]+\.[-\w]+\.[-\w]+$/.test(token))return null;
   const [header,payload,sig]=token.split('.');
-  const {alg,kid}=decode(header);
-  const p=decode(payload);
+  let h,p,signature;
+  try{h=decode(header);p=decode(payload);signature=bytes(sig);}catch{return null;}
+  if(!h||!p||typeof h!=='object'||typeof p!=='object')return null;
+  const {alg,kid}=h;
   const now=Math.floor(Date.now()/1000);
   if(alg!=='RS256'||typeof kid!=='string'||p.aud!==audience||
      (p.azp!==undefined && p.azp!==audience)||p.nonce!==nonce||
@@ -34,23 +41,28 @@ async function verify(token,audience,nonce){
     const res=await fetch('https://www.googleapis.com/oauth2/v3/certs',{redirect:'error'});
     if(!res.ok)throw Error();
     const age=Number(res.headers.get('cache-control')?.match(/max-age=(\d+)/)?.[1]||0);
-    keys=(await res.json()).keys;
+    const body=await res.json();
+    if(!Array.isArray(body?.keys))throw new Error('invalid_google_keys');
+    keys=body.keys;
     until=now+Math.min(600,Math.max(0,age-Number(res.headers.get('age')||0)));
   }
   const jwk=keys.find(k=>k.kid===kid&&k.kty==='RSA'&&k.alg==='RS256'&&k.use==='sig');
   if(!jwk)return null;
-  const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
-  if(!await crypto.subtle.verify(key.algorithm.name,key,bytes(sig),enc.encode(header+'.'+payload)))return null;
+  // Import only the RSA public parameters; avoid platform-specific optional JWK fields.
+  const algorithm={name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'};
+  const key=await crypto.subtle.importKey('jwk',{kty:'RSA',n:jwk.n,e:jwk.e,alg:'RS256',ext:true,key_ops:['verify']},algorithm,false,['verify']);
+  if(!await crypto.subtle.verify({name:algorithm.name},key,signature,enc.encode(header+'.'+payload)))return null;
   return {subject:await hash('google/'+p.sub),expires:p.exp*1000};
 }
 
 export async function handleGoogle(req,env){
-  if(!googleEnabled(req,env))return fail(404);
+  if(!googleEnabled(req,env))return fail(404,'google_not_enabled');
   if(req.method!=='POST'||req.headers.get('origin')!==env.KIDSCADE_GOOGLE_ORIGIN||
     !/^application\/json(;|$)/i.test(req.headers.get('content-type'))||
     /(?:^|;\s*)(kc_session|kc_teacher_session)=./.test(req.headers.get('cookie')||''))return fail(403);
   const length=req.headers.get('content-length');
   if(length && Number(length)>8192)return fail(413);
+  let stage='start';
   try{
     const path=new URL(req.url).pathname;
     if(path==='/api/google/start'){
@@ -59,8 +71,9 @@ export async function handleGoogle(req,env){
       res.headers.set('set-cookie',cookie+'='+secret+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=300');
       return res;
     }
+    stage='request';
     const secret=req.headers.get('cookie')?.match(/(?:^|;\s*)__Host-kc-google=([a-f0-9-]{36})(?:;|$)/)?.[1];
-    if(!secret)return fail(401);
+    if(!secret)return fail(401,'google_challenge_expired');
     const nonce=await hash(secret);
     const reader=req.body.getReader();
     const decoder=new TextDecoder();
@@ -75,10 +88,13 @@ export async function handleGoogle(req,env){
       raw+=decoder.decode(value,{stream:true});
     }
     const data=JSON.parse(raw+decoder.decode());
+    if(!data||typeof data!=='object'||Array.isArray(data))return fail(400,'google_invalid_request');
     const db=env.DB;
     if(path==='/api/google/verify'){
+      stage='signature';
       const verified=await verify(data.credential,env.GOOGLE_CLIENT_ID,nonce);
-      if(!verified)return fail(401);
+      if(!verified)return fail(401,'google_credential_invalid');
+      stage='storage';
       const {subject,expires}=verified;
       const linked=await db.prepare('SELECT 1 FROM student_google WHERE subject_hash=?').bind(subject).first();
       const now=Date.now();
@@ -86,9 +102,11 @@ export async function handleGoogle(req,env){
       const result=await db.prepare('INSERT OR IGNORE INTO google_attempts VALUES (?,?,?,?)')
         .bind(nonce,linked?null:subject,Math.min(now+300000,expires),expires).run();
       if(!result.meta.changes)return fail(409);
-      return linked?await googleSession(env,subject):reply({choose:true,join:env.KIDSCADE_CLASS_INVITES==='1'});
+      return linked?await googleSession(env,subject):reply({choose:true,join:env.KIDSCADE_CLASS_INVITES==='1',personal:env.KIDSCADE_GOOGLE_PERSONAL==='1'});
     }
-    if(path!=='/api/google/link'&&path!=='/api/google/join')return fail(404);
+    if(!['/api/google/link','/api/google/join','/api/google/personal'].includes(path))return fail(404);
+    if(path.endsWith('/personal')&&(env.KIDSCADE_GOOGLE_PERSONAL!=='1'||typeof data.nickname!=='string'||!data.nickname.trim()||sanitizeNickname(data.nickname)!==data.nickname))return fail(400,'google_invalid_nickname');
+    stage='storage';
     // Another tab can replace the shared challenge cookie while this form is open.
     if(data.attempt!==nonce)return fail(401);
     // Keep the spent nonce until the signed credential expires, including on failure.
@@ -98,6 +116,10 @@ export async function handleGoogle(req,env){
     const claim=await db.prepare('UPDATE google_attempts SET pending=NULL WHERE nonce=? AND pending=? AND deadline>?')
       .bind(nonce,subject,Date.now()).run();
     if(!claim.meta.changes)return fail(401);
+    if(path.endsWith('/personal')){
+      if(!await createPersonalAccount(env,subject,data.nickname))return fail(409,'google_already_linked');
+      return googleSession(env,subject);
+    }
     if(path.endsWith('/link')){
       const proof=new Request(req.url,{method:'POST',headers:{'content-type':'application/json'},body:raw});
       return await login(proof,env,async row=>{
@@ -109,5 +131,9 @@ export async function handleGoogle(req,env){
     if(env.KIDSCADE_CLASS_INVITES!=='1')return fail(404);
     const joined=await join(req,env,data,subject);
     return joined.ok?await googleSession(env,subject):joined;
-  }catch{return fail(400);}
+  }catch{
+    // Do not log credentials, raw JWTs, cookie values or SQL parameters.
+    if(stage==='request')return fail(400,'google_invalid_request');
+    return fail(503,stage==='signature'?'google_key_service_unavailable':stage==='storage'?'google_storage_unavailable':'google_start_unavailable');
+  }
 }
