@@ -108,7 +108,7 @@ function explain(i,j){
  $('goalText').textContent=reward?.condition||'업적을 불러오는 중이에요. 잠시 후 다시 눌러 주세요.';
  $('goalDialog').showModal();
 }
-let state=blank(),historyList=[],paused=matchMedia('(prefers-reduced-motion: reduce)').matches,action='',start=0,raf=0;
+let state=blank(),savedCode='',historyList=[],paused=matchMedia('(prefers-reduced-motion: reduce)').matches,action='',start=0,raf=0;
 const msg=t=>$('message').textContent=t;
 function pose(t){
  if(action&& !['bow','jump','wink','wave'].includes(action)){
@@ -159,6 +159,9 @@ function preview(c,i,j){
 $('more').onclick=()=>{page=(page+1)%pageCount();refresh()};
 $('prev').onclick=()=>{page=(page+pageCount()-1)%pageCount();refresh()};
 for(const mode of ['owned','all','locked'])$(mode).onclick=()=>setFilter(mode);
+function updateSaveInfo(){
+ $('saveInfo').textContent=runtime.encode(state)!==savedCode?'코디 변경 사항 · 저장해 주세요.':saveHint();
+}
 function refresh(){
  const ids=filteredIds(category),count=pageCount();
  page=Math.max(0,Math.min(page,count-1));
@@ -201,7 +204,7 @@ function refresh(){
   })
  });
  $('selected').textContent=groups[category][0]+' · '+groups[category][state[category]+1];
- $('saveInfo').textContent=historyList.length?'코디 변경 사항 · 저장해 주세요.':saveHint();
+ updateSaveInfo();
  hero.setAttribute('aria-label',state.map((v,i)=>groups[i][v+1]).join(', '));
  $('undo').disabled=!historyList.length;
  $('pause').textContent=paused?'▶':'Ⅱ';
@@ -218,7 +221,7 @@ function options(){
  groups.forEach(([name,...labels],i)=>{
   const tab=document.createElement('button');tab.className='equip-slot';
   const label=document.createElement('strong'),value=document.createElement('span');label.textContent=name;tab.append(label,value);
-  tab.onclick=()=>{category=i;page=selectedPage();refresh()};$('tabs').append(tab);
+  tab.onclick=()=>{category=i;page=selectedPage();refresh();};$('tabs').append(tab);
   const row=document.createElement('div');row.className='row';row.setAttribute('role','group');row.setAttribute('aria-label',name);row.innerHTML='<b>'+name+'</b>';
   labels.forEach((label,j)=>{
    const btn=document.createElement('button');btn.className='choice';btn.innerHTML='<span>'+label+'</span>';
@@ -246,10 +249,12 @@ function bindControls(){
   if(locked>=0)return explain(locked,state[locked]);
   const code=runtime.encode(state);
   if(connected){window.parent.postMessage({type:'kidscade:avatar-v4-save',code},location.origin);msg('새 아바타를 적용하고 있어요.');return}
-  try{localStorage.setItem(key,code);msg('이 기기에 코디를 저장했어요.')}catch{msg('이 브라우저에서는 저장할 수 없어요.')}
+  try{localStorage.setItem(key,code);savedCode=code;updateSaveInfo();msg('이 기기에 코디를 저장했어요.')}catch{msg('이 브라우저에서는 저장할 수 없어요.')}
  };
  if(connected)window.addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='kidscade:avatar-v4-result')return;
+  if(event.data.ok){try{savedCode=runtime.encode(runtime.decode(localStorage.getItem(runtime.CODE_KEY))||blank())}catch{}}
+  updateSaveInfo();
   msg(event.data.ok?'새 코디를 적용했어요!':'코디를 적용하지 못했어요. 다시 시도해 주세요.')
  });
 }
@@ -258,7 +263,7 @@ async function boot(){
  try{
   await runtime.init();
   try{state=runtime.decode(localStorage.getItem(connected?runtime.CODE_KEY:key))||blank()}catch{}
-  state=state.map((j,i)=>allowed(i,j)?j:0);page=selectedPage();
+  state=state.map((j,i)=>allowed(i,j)?j:0);savedCode=runtime.encode(state);page=selectedPage();
   ready=true;paint(performance.now());
   // Give the already-painted avatar a frame before creating item previews.
   await new Promise(resolve=>{
