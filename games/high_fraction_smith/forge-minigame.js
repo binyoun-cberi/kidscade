@@ -19,6 +19,7 @@
     blade:{label:'날 세우기',pumps:3,hits:2,period:1300,center:.72,window:.28},
     tool:{label:'강한 단조',pumps:4,hits:3,period:1850,center:.66,window:.34},
     guard:{label:'판금 성형',pumps:3,hits:3,period:1650,center:.56,window:.32},
+    precision:{label:'섬세한 세공',pumps:2,hits:3,period:1600,center:.60,window:.24},
     royal:{label:'정밀 세공',pumps:2,hits:2,period:1400,center:.70,window:.22}
   };
   function profileFor(family,partIndex=0,mode='practice'){
