@@ -28,11 +28,16 @@
     const count=Number.isSafeInteger(crafted)&&crafted>=0?crafted:0;
     return ITEMS.filter(item=>item.unlockAt<=count);
   }
-  function create(number=0,mode='practice',crafted=0){
+  function create(number=0,mode='practice',crafted=0,requestedId=null){
     const available=unlockedItems(crafted);
     const newest=available.find(item=>item.unlockAt>0&&item.unlockAt===crafted);
-    const item=newest||available[(number+(mode==='master'?2:0))%available.length];
+    const requested=mode==='practice'?available.find(item=>item.id===requestedId):null;
+    const item=requested||newest||available[(number+(mode==='master'?2:0))%available.length];
     return {item:{...item},customer:{...CUSTOMERS[item.customer]},number:number+1};
   }
-  return {ITEMS,CUSTOMERS,unlockedItems,create};
+  function choices(number=0,crafted=0,previousId=null){
+    const available=unlockedItems(crafted),suggested=create(number,'practice',crafted).item;
+    return [suggested,...available.filter(item=>item.id!==suggested.id&&item.id!==previousId),...available.filter(item=>item.id===previousId&&item.id!==suggested.id)].slice(0,3);
+  }
+  return {ITEMS,CUSTOMERS,unlockedItems,create,choices};
 });
