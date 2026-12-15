@@ -6,7 +6,7 @@ const path=require('node:path');
 const ROOT=path.resolve(__dirname,'..');
 const gameDir=path.join(ROOT,'games','high_quarantine_17');
 
-test('격리구역 17 v35 prioritizes 2D inspection and preserves emergency response',()=>{
+test('격리구역 17 v36 prioritizes 2D inspection and preserves emergency response',()=>{
   const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
   const outbreak=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
   const field=fs.readFileSync(path.join(gameDir,'field-topdown-v18.js'),'utf8');
@@ -18,12 +18,12 @@ test('격리구역 17 v35 prioritizes 2D inspection and preserves emergency resp
   const catalog=JSON.parse(fs.readFileSync(path.join(ROOT,'data','games.json'),'utf8'));
   const entry=(catalog.games||catalog).find(g=>g.id==='high_quarantine_17');
 
-  assert.match(html,/surveillance-v11\.js\?v=13/);
+  assert.match(html,/surveillance-v11\.js\?v=14/);
   assert.match(html,/field-topdown-v18\.js\?v=13/);
   assert.doesNotMatch(html,/<script[^>]+(?:quarantine-3d-v22|facility-3d-v20|field-3d-v21|three-r160)/);
   assert.match(html,/inspection-desk\.css\?v=6/);
   assert.match(html,/id="docCompare"/);
-  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=35');
+  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=36');
 
   assert.match(field,/api\.respondCamp=function/);
   assert.match(field,/api\.respondGlobal=function/);
@@ -391,4 +391,30 @@ test('Q17 UV sweep scans only touched regions once per gesture and releases on c
  sweep.start(event(10,40));active=false;sweep.sample(event(90,40));assert.equal(captures.size,0);assert.equal(scans.length,4);
  active=true;sweep.start(event(50,80));sweep.stop();assert.equal(captures.size,0);
  assert.match(game,/if\(tool!=='uv'\)uvSweep\.stop\(\)/);
+});
+
+test('Q17 CCTV floor uses all collision obstacle coordinates and compact state markers',()=>{
+ const source=fs.readFileSync(path.join(gameDir,'surveillance-v11.js'),'utf8');
+ const outbreak=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const bounds=source.slice(source.indexOf('const CAMP_OBSTACLES='),source.indexOf('const TASKS='));
+ const art=source.slice(source.indexOf('function campFloorArt('),source.indexOf('function syncEntities('));
+ const api=new Function('esc',bounds+art+'return {CAMP_OBSTACLES,campFloorArt,cctvMarker};')(String);
+ const svg=api.campFloorArt(api.CAMP_OBSTACLES);
+ assert.equal(api.CAMP_OBSTACLES.length,13);
+ assert.equal((svg.match(/data-obstacle=/g)||[]).length,api.CAMP_OBSTACLES.length);
+ for(const o of api.CAMP_OBSTACLES){
+  const prefix='<g data-obstacle="'+o.label+'"><rect x="'+o.x*10+'" y="'+o.y*5+'" width="'+o.w*10+'" height="'+o.h*5+'"';
+  assert.ok(svg.includes(prefix),o.label);
+ }
+ assert.match(svg,/viewBox="0 0 1000 500"/);
+ assert.notEqual(api.cctvMarker('player','safe'),api.cctvMarker('player','bitten'));
+ assert.notEqual(api.cctvMarker('player','safe'),api.cctvMarker('player','zombie'));
+ assert.notEqual(api.cctvMarker('female','safe'),api.cctvMarker('soldier','safe'));
+ assert.match(source,/img\.dataset\.artKey!==artKey/);
+ assert.match(source,/campFloorArt\(CAMP_OBSTACLES\)/);
+ assert.match(outbreak,/window\.Q17CitizenArt\(d,d\.status==='zombie'\)/);
+ assert.match(outbreak,/name:p\.name,age:p\.age,sprite:p\.sprite/);
+ assert.match(game,/name:pp\.name,age:pp\.age,sprite:pp\.sprite,job:pp\.job,district:pp\.district,infected:/);
+ assert.match(game,/window\.Q17CitizenArt=\(person,zombie=false\)=>portrait\(person,person\.sprite,!!zombie\)/);
 });
