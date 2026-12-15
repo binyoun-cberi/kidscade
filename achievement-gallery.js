@@ -276,7 +276,15 @@
       if (event.target === overlay) close();
     });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !overlay.hidden) close();
+      if(overlay.hidden)return;
+      if(event.key==='Escape'){event.preventDefault();close();return;}
+      if(event.key!=='Tab')return;
+      const nodes=[...overlay.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')].filter(el=>el.getClientRects().length);
+      if(!nodes.length)return;
+      const first=nodes[0],last=nodes[nodes.length-1],active=document.activeElement;
+      if(!overlay.contains(active)||event.shiftKey&&active===first||!event.shiftKey&&active===last){
+        event.preventDefault();(event.shiftKey?last:first).focus();
+      }
     });
     return overlay;
   }
@@ -334,18 +342,18 @@
     if(label.textContent!==title)label.textContent=title;
     label.style.backgroundColor=frames.get(id);
   }
-  function badgeCard(item){
-    const html=achievementMarkup(item);
+  function badgeCard(item,showReward=true){
+    const html=achievementMarkup(item,showReward);
     if(!frames.has(item.id))return html;
     const active=selectedFrame()===item.id;
     const action=item.unlocked&&frameKey()?'<button type="button" class="kca-equip" data-frame="'+item.id+'" aria-pressed="'+active+'">'+(active?'칭호 해제':'칭호 장착')+'</button>':'<small>칭호 · 초상화 테두리</small>';
     return html.replace('</article>',action+'</article>');
   }
-  function achievementMarkup(item) {
+  function achievementMarkup(item,showReward=true) {
     const hidden = item.hidden && !item.unlocked;
     const title = hidden ? '???' : item.title;
     const description = hidden ? '조건을 발견하면 공개되는 비밀 업적이에요.' : item.description;
-    const reward = hidden ? null : window.KidscadeAvatarRewards?.getGameReward?.(item.gameId);
+    const reward = hidden||!showReward ? null : window.KidscadeAvatarRewards?.getGameReward?.(item.gameId);
     const linked = reward?.achievementIds.includes(item.id)
       ? '<div class="kca-desc">연결 아이템 · ' + escapeHtml(reward.label) +
         (reward.achievementIds.length > 1 ? ' (관련 업적 모두 필요)' : '') + '</div>' : '';
@@ -377,7 +385,7 @@
       }:null;
       const items=group.items.filter(item=>{
         if(mode==='earned'&&!item.unlocked||mode==='pending'&&item.unlocked||mode==='secret'&&!item.hidden)return false;
-        const linked=reward?.achievementIds?.includes(item.id)&&(!item.hidden||item.unlocked);
+        const linked=!!visibleReward&&reward.achievementIds.includes(item.id);
         if(mode==='gear'&&!linked)return false;
         const info=item.hidden&&!item.unlocked?'':item.title+' '+item.description+' '+(linked?reward.label:'');
         return (name+' '+info).toLowerCase().includes(query);
@@ -388,8 +396,8 @@
       Number(b.group.unlocked>0)-Number(a.group.unlocked>0)||a.name.localeCompare(b.name,'ko'));
   }
   function coverMarkup(entry){
-    const cover=String(entry.game?.cover||'');
-    const safe=cover&&!/^[a-z][a-z0-9+.-]*:/i.test(cover)&&!cover.startsWith('//')&&!cover.includes('\\');
+    const cover=String(entry.game?.cover||'').trim();
+    const safe=cover&&!/^[a-z][a-z0-9+.-]*:/i.test(cover)&&!cover.startsWith('//')&&!cover.includes('\\')&&!/[\u0000-\u001f\u007f]/.test(cover);
     return '<span class="kca-album-art"><span aria-hidden="true">'+escapeHtml(entry.game?.icon||(entry.gameId==='kidscade'?'🏆':'🎮'))+'</span>'+
       (safe?'<img src="'+escapeHtml(cover)+'" alt="" loading="lazy" decoding="async">':'')+'</span>';
   }
@@ -423,7 +431,7 @@
       body.innerHTML='<div class="kca-album-toolbar"><button type="button" class="kca-album-button" data-album-back>‹ 전체 도감</button>'+play+'</div>'+
         '<div class="kca-album-detail">'+coverMarkup(entry)+'<div><h3>'+escapeHtml(name)+'</h3><span>'+group.unlocked+' / '+group.total+' 달성 · '+group.percent+'%</span>'+albumProgress(group)+'</div></div>'+
         (reward?'<section class="kca-album-rewardbox"><small>캐릭터 보상</small><p><b>'+escapeHtml(reward.label)+'</b> · '+(reward.complete?'연결 업적 조건 달성':'미달성')+'</p><p>'+escapeHtml(reward.condition)+'</p></section>':'')+
-        '<p class="kca-album-caption">표시 중인 업적 '+items.length+'개 / 전체 '+group.total+'개</p><div class="kca-grid">'+items.map(badgeCard).join('')+'</div>';
+        '<p class="kca-album-caption">표시 중인 업적 '+items.length+'개 / 전체 '+group.total+'개</p><div class="kca-grid">'+items.map(item=>badgeCard(item,!!reward)).join('')+'</div>';
       return true;
     }
     selectedGame='';
@@ -514,7 +522,7 @@
 
     document.addEventListener('kidscade:account-changed',()=>{close(false);applyFrame();render()});
     document.addEventListener('kidscade:portrait-ready',applyFrame);
-    document.addEventListener('kidscade:catalog-ready', mount);
+    document.addEventListener('kidscade:catalog-ready',()=>{mount();render()});
     document.addEventListener('kidscade:achievements-changed', render);
     document.addEventListener('kidscade:achievement-unlocked', event => {
       render();

@@ -666,10 +666,14 @@ test('achievement album keeps real progress, subject filters and hidden reward c
   assert.equal(albumGroups(achievements,'','gear','all').length,0);
   assert.equal(albumGroups(achievements,'','earned','all')[0].gameId,'h');
   assert.equal(albumGroups(achievements,'','secret','all')[0].items.length,1);
+  window.KidscadeAvatarRewards.getGameReward=id=>id==='g'?{label:'비밀 모자',condition:'비밀 조건',achievementIds:['g.a','g.b']}:null;
+  assert.equal(albumGroups(achievements,'비밀 모자','all','all').length,0);
+  assert.equal(albumGroups(achievements,'','gear','all').length,0);
   items[1].unlocked=true;
   const unlocked=albumGroups(achievements,'비밀 모자','gear','all')[0];
-  assert.equal(unlocked.reward.complete,true);assert.equal(unlocked.group.percent,50);assert.ok(albumCard(unlocked).includes('비밀 모자'));
+  assert.equal(unlocked.reward.complete,false);assert.equal(unlocked.group.percent,50);assert.ok(albumCard(unlocked).includes('비밀 모자'));
   const markup=new Function('window','escapeHtml','TYPE_LABELS','clamp',gallery.slice(gallery.indexOf('function achievementMarkup'),gallery.indexOf('function albumGroups'))+'return achievementMarkup;')(window,escape,{},Math.min);
   const hidden=markup({...items[1],unlocked:false});
+  assert.ok(!markup(items[0],false).includes('비밀 모자'));
   assert.ok(!hidden.includes('비밀 이름'));assert.ok(!hidden.includes('비밀 조건'));assert.ok(!hidden.includes('98 / 99'));
 });
