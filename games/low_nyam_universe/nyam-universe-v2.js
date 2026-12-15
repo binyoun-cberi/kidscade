@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 (()=>{'use strict';
-const $=id=>document.getElementById(id),T=THREE,KEY='nyamUniverse_v4',LEGACY_KEYS=['nyamUniverse_v2','nyamUniverse_v1'];
+const $=id=>document.getElementById(id),T=THREE,KEY=window.KidscadeLightSlot?.('low_nyam_universe','nyamUniverse_v4','continue','resume') || 'nyamUniverse_v4',LEGACY_KEYS=KEY!=='nyamUniverse_v4'?[]:['nyamUniverse_v2','nyamUniverse_v1'];
 const LOW_POWER=innerWidth<760||((navigator.hardwareConcurrency||8)<=4)||((navigator.deviceMemory||8)<=4);
 const SHADOWS=!LOW_POWER;
 const stages=[

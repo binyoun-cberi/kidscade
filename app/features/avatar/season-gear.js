@@ -1,0 +1,79 @@
+(() => {
+  const host=window.parent;
+  if(host===window)return;
+  let owner;
+  try{owner=host.KidscadeAccount?.account;}catch{return;}
+  if(owner?.role!=='student')return;
+  const login=owner.loginId;
+  const headers={'x-kidscade-login':login,'content-type':'application/json'};
+  let timer,version=0,dialog;
+  function valid(){
+    return host.KidscadeAccount?.account?.loginId===login && host.KidscadeAccount.account.role==='student';
+  }
+  function apply(value){
+    clearTimeout(timer);
+    window.KidscadeSeasonGear=value;
+    document.dispatchEvent(new CustomEvent('kidscade:season-gear'));
+  }
+  function update(data){
+    if(!valid())return reset();
+    const item=data.items.find(i=>i.worn);
+    const button=document.getElementById('seasonGear');
+    if(button){
+      button.hidden=false;
+      button.textContent=item?item.name+' · '+(item.expires?Math.max(1,Math.ceil((item.expires-data.now)/86400000))+'일 남음':'영구'):'시즌 장식';
+    }
+    apply(item?{id:item.id,theme:item.theme}:null);
+    if(item?.expires){
+      const end=Date.now()+item.expires-data.now;
+      const check=()=>{
+        const left=end-Date.now();
+        if(left>0)timer=setTimeout(check,Math.min(left,2147483647));
+        else{
+          apply(null);
+          if(button)button.textContent='시즌 장식';
+          dialog?.close();
+        }
+      };
+      check();
+    }
+  }
+  function reset(){
+    ++version;
+    apply(null);
+    dialog?.close();
+    const button=document.getElementById('seasonGear');
+    if(button)button.hidden=true;
+  }
+  async function refresh(){
+    const v=++version;
+    try{
+      const res=await fetch('/api/account/game-records/shop',{headers:{...headers,'x-kidscade-outfit':'1'},cache:'no-store'});
+      const data=await res.json();
+      if(v===version&&res.ok&&data.ok)update(data);
+    }catch{/* Optional decorations never block the base avatar. */}
+  }
+  const button=document.getElementById('seasonGear');
+  if(button)button.onclick=async()=>{
+    if(!valid()||dialog?.open)return;
+    dialog=document.createElement('dialog');
+    dialog.style.cssText='box-sizing:border-box;width:min(690px,94vw);max-height:90dvh;overflow:auto;border:1px solid #607e6c;border-radius:10px;background:#f3f5ed;color:#233b36;padding:14px;box-shadow:0 16px 55px #102d2840';
+    dialog.innerHTML='<header style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><h2 style="font-size:19px;margin:0">시즌 장식</h2><button type="button" aria-label="시즌 상점 닫기" style="min-width:44px;min-height:44px;font-size:22px">×</button></header><section></section>';
+    const panel=dialog;
+    panel.querySelector('button').onclick=()=>panel.close();
+    panel.onclose=()=>{panel.remove();if(valid())refresh();};
+    document.body.append(panel);
+    panel.showModal();
+    try{
+      const mod=await import('../../platform/season-shop.js');
+      if(panel.open&&valid())await mod.openShop(panel.querySelector('section'),headers,{},update);
+    }catch{panel.querySelector('section').textContent='장식을 불러오지 못했어요.';}
+  };
+  function changed(){if(!valid())reset();}
+  host.document.addEventListener('kidscade:account-changed',changed);
+  window.addEventListener('pagehide',()=>{
+    host.document.removeEventListener('kidscade:account-changed',changed);
+    reset();
+  },{once:true});
+  refresh();
+})();

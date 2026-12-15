@@ -2,6 +2,8 @@
 (function(root){
 'use strict';
 const atlasSource=new URL('../../../assets/avatar-v4/seed-pair.png',document.currentScript?.src||document.baseURI).href;
+// The build enables this only after emitting and validating the optimized asset.
+const hasOptimizedAtlas=false;
 let atlas=document.createElement('canvas'),loaded=false,pending=null;
 const groups=[
  ['헤어','새싹 숏컷','리본 웨이브','밤하늘','벚꽃 웨이브','꿀빛 숏컷','바다 물결','은빛 숏컷','포도 웨이브'],
@@ -807,6 +809,48 @@ function footwear(c,i,scale,flight,p){
   c.restore()
  }
 }
+function seasonalLayer(ctx,gear,front){
+ if(!gear)return;
+ const palettes=[['#e75e8f','#ffc5db','✿'],['#176bb7','#64f4ef','☀'],['#b74423','#ffbd4d','◆'],['#5342ad','#bdefff','❄']];
+ const [base,trim,mark]=palettes[gear.theme-1]||palettes[3];
+ ctx.save();
+ ctx.lineJoin='round';
+ if(!front&&gear.id==='cape'){
+  ctx.beginPath();ctx.moveTo(-92,-16);
+  ctx.quadraticCurveTo(-160,100,-273,334);
+  ctx.lineTo(-185,312);ctx.lineTo(-151,357);ctx.lineTo(0,316);ctx.lineTo(151,357);ctx.lineTo(185,312);
+  ctx.lineTo(273,334);ctx.quadraticCurveTo(160,100,92,-16);ctx.closePath();
+  ctx.fillStyle=base;ctx.fill();ctx.strokeStyle=trim;ctx.lineWidth=14;ctx.stroke();
+  ctx.fillStyle=trim;ctx.textAlign='center';ctx.font='bold 56px sans-serif';
+  for(const sign of [-1,1])ctx.fillText(mark,sign*180,285);
+ }
+ if(front&&gear.id==='crown'){
+  ctx.translate(0,-478);ctx.beginPath();ctx.moveTo(-105,0);ctx.lineTo(-126,-91);
+  ctx.lineTo(-51,-49);ctx.lineTo(0,-118);ctx.lineTo(51,-49);ctx.lineTo(126,-91);
+  ctx.lineTo(105,0);ctx.closePath();ctx.fillStyle='#ffcb45';ctx.fill();
+  ctx.lineWidth=12;ctx.strokeStyle='#974620';ctx.stroke();
+  ctx.fillStyle='#ba2258';ctx.beginPath();ctx.arc(0,-42,20,0,Math.PI*2);ctx.fill();
+ }
+ if(front&&gear.id==='orbit'){
+  ctx.fillStyle=trim;ctx.strokeStyle=base;ctx.lineWidth=8;ctx.textAlign='center';ctx.font='bold 76px sans-serif';
+  for(const [x,y] of [[-267,-220],[254,-350],[278,55],[-224,163]]){
+   ctx.strokeText('✦',x,y);ctx.fillText('✦',x,y);
+  }
+ }
+ ctx.restore();
+}
+// Draw the same seasonal layer alone in a 96px item slot. No atlas or account needed.
+function drawSeasonIcon(ctx,gear){
+ if(!ctx||!['cape','crown','orbit'].includes(gear?.id))return false;
+ ctx.save();
+ try{
+  ctx.clearRect(0,0,96,96);ctx.translate(48,48);
+  if(gear.id==='cape'){ctx.scale(.145,.145);ctx.translate(0,-170)}
+  else if(gear.id==='crown'){ctx.scale(.30,.30);ctx.translate(0,538)}
+  else{ctx.scale(.125,.125);ctx.translate(0,90)}
+  seasonalLayer(ctx,gear,gear.id!=='cape');return true;
+ }finally{ctx.restore()}
+}
 function render(ctx,state,p,shadow=true){
  const [h,f,m,b,l,s]=state;p={...p,glove:state[9]};
  ctx.clearRect(0,0,688,1080);ctx.save();ctx.translate(344,1056);
@@ -825,7 +869,7 @@ function render(ctx,state,p,shadow=true){
   if(p.mirrorHead)ctx.scale(-1,1);
   if(back)styleHair(ctx,h,true);else{portrait(ctx,h,f,m,p.blink,p.wink,state[6]);facewear(ctx,state[7]);fittedHat(ctx,state[6],h)}ctx.restore()
  }
- ctx.save();ctx.translate(lean,neck);wings(ctx,state[8]);ctx.restore();
+ ctx.save();ctx.translate(lean,neck);seasonalLayer(ctx,p.seasonGear,false);wings(ctx,state[8]);ctx.restore();
  drawHead(true);
  ctx.save();ctx.translate(0,-54);ctx.transform(1,0,lean/(neck+54),1,0,0);ctx.translate(0,54);
  ctx.translate(0,neck-37);ctx.scale(1,(-neck-17)/430);
@@ -833,6 +877,7 @@ function render(ctx,state,p,shadow=true){
  const bodyMatrix=ctx.getTransform();ctx.restore();
  s>=16?footwear(ctx,s,(-neck-17)/430,p.lift/110,p):dyed(ctx,s,k=>footwear(ctx,k,(-neck-17)/430,p.lift/110,p));
  drawHead(false);
+ if(p.seasonGear){ctx.save();ctx.translate(lean,neck);seasonalLayer(ctx,p.seasonGear,true);ctx.restore()}
  if(p.raise||p.reach){ctx.setTransform(bodyMatrix);shirt(ctx,b,p,true)}
  ctx.restore()
 }
@@ -863,14 +908,30 @@ function prepare(image){
  const pix=c.getImageData(0,0,1024,1536);for(let i=3;i<pix.data.length;i+=4)if(pix.data[i]<125)pix.data[i]=0;c.putImageData(pix,0,0);
  loaded=true;
 }
+function loadAtlas(url){
+ return new Promise((resolve,reject)=>{
+  const image=new Image();
+  let settled=false;
+  const finish=(error)=>{
+   if(settled)return;
+   settled=true;clearTimeout(timer);image.onload=image.onerror=null;
+   if(error){image.removeAttribute('src');reject(error)}else resolve(true)
+  };
+  const timer=setTimeout(()=>finish(new Error('V4 avatar atlas timed out')),10000);
+  image.onload=()=>{if(settled)return;try{prepare(image);finish()}catch(e){finish(e)}};
+  image.onerror=()=>finish(new Error('V4 avatar atlas unavailable'));
+  image.src=url;
+ });
+}
 function init(){
  if(loaded)return Promise.resolve(true);
  if(pending)return pending;
- pending=new Promise((resolve,reject)=>{
-  const image=new Image();
-  image.onload=()=>{try{prepare(image);resolve(true)}catch(e){reject(e)}};
-  image.onerror=()=>reject(new Error('V4 avatar atlas unavailable'));
-  image.src=atlasSource;
+ // The deployed build may provide a lossless, smaller WebP; raw source and
+ // older browsers retain the original PNG. Both paths have a finite timeout.
+ const preferred=hasOptimizedAtlas&&/^https?:/.test(atlasSource)?atlasSource.replace(/\.png$/,'.webp'):atlasSource;
+ pending=loadAtlas(preferred).catch(error=>{
+  if(preferred===atlasSource)throw error;
+  return loadAtlas(atlasSource);
  }).finally(()=>{pending=null});
  return pending;
 }
@@ -926,5 +987,5 @@ function frame(code,mode='stand',time=0,options={}){
  if(frameCache.size>=32)frameCache.delete(frameCache.keys().next().value);
  frameCache.set(key,src);return src;
 }
-root.KidscadeAvatarV4=Object.freeze({VERSION,CODE_KEY,groups,blank,atlas:baseSheet,boxes,decode,encode,prepare,init,render,frame,motionPose,styleHair,glove,boot,shirt,dyed,hair,portrait,facewear,hat,fittedHat,wings,upperGarment,bottom,shoes,get ready(){return loaded}});
+root.KidscadeAvatarV4=Object.freeze({VERSION,CODE_KEY,groups,blank,atlas:baseSheet,boxes,decode,encode,prepare,init,render,frame,motionPose,drawSeasonIcon,styleHair,glove,boot,shirt,dyed,hair,portrait,facewear,hat,fittedHat,wings,upperGarment,bottom,shoes,get ready(){return loaded}});
 })(window);

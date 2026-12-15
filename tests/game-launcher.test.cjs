@@ -71,6 +71,7 @@ test('open creates a catalog-driven session, remembers the game and opens the if
   assert.equal(session.id, 'demo');
   assert.equal(session.category, 'lang');
   assert.equal(session.href, 'catalog-demo.html');
+  assert.ok(session.profileEventId && session.profileEventId !== session.playEventId);
   assert.match(session.playEventId, /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
   assert.equal(remembered, 'demo');
   assert.match(modalPayload.titleText, /카탈로그 데모/);

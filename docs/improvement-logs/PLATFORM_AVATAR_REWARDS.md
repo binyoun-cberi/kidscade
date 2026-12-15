@@ -197,3 +197,8 @@
 - 제한: 달성 ID는 클라이언트 보고 기반이며 서버는 목록과 조합을 검사함. 위변조 방지 보장 없음. 다음은 실제 기기 간 복원, 동시 접속, 계정 전환 검증 및 서버 판정 강화. 원격 DB 작업 없음.
 
 - 배포 준비 #805: 기존 Chibi 검사에서 잠긴 코디 원본 유지를 기대해 CI 두 곳 실패. 보상 미획득 시 기본 부위 대체, 획득 시 원본 유지와 두 경우의 Chibi 보존을 검증. 누락된 로컬 파일 확보 후 node --test --test-reporter=tap tests/*.mjs (계정·Chibi·옷장) 22/22 통과. 최종 병합 및 배포 상태는 PR 및 Actions 참조.
+
+## 2026-12-14 — 잠긴 의상 획득 조건 팝업
+- 요청대로 avatar-v4.html의 하단 안내를 별도 dialog로 변경. 우측 상단 × 버튼과 Esc 지원. 지급 조건·계정 저장 유지.
+- tests/wardrobe-dialog.test.mjs 추가. node --test --test-reporter=tap tests/*.mjs 23/23 통과. 168개 항목의 이름·게임·조건·닫기 모의 검사. Chromium 실행 파일이 없어 실기기 미검증. 다음은 태블릿에서 긴 조건 및 초점 복귀 확인.
+- feature/wardrobe-goal-dialog · [PR #806](https://github.com/binyoun-cberi/kidscade/pull/806) · 미병합·미배포.

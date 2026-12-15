@@ -1,0 +1,9 @@
+# 2026-12-15 · 종합 랭크와 학급 순위
+
+기존 종합 랭크 로그 없음. [PR #818](https://github.com/binyoun-cberi/kidscade/pull/818)은 #817 기반 초안이다.
+
+1. 계정 메뉴를 열 때만 본인 기록을 조회한다. 기존 game_records에서 모드와 지표가 일치하는 여섯 게임을 집계한다. 액션·기억·국어·설계·스포츠별 최고 실력 점수 평균을 내림하며 다섯 분야 미만은 배치 전이다. 만점 직전 반올림 승급과 스포츠 중복을 방지했다.
+2. 교사 세션의 학급에만 순위 설정을 적용한다. 0021 마이그레이션 필요. 기존 공개 유지, 끈 학급만 저장한다. SQLite에서 학생 변경 요청과 외부 출처 차단, 순위 끄기·복원 및 개인 기록 불변 확인. 이미 열어 둔 화면은 다음 조회부터 변경된다.
+3. node --test tests/{game-records,accounts,class-teacher-accounts,teacher-management}.test.mjs tests/{account-ui-observer,game-launcher}.test.cjs 53건 통과. 앞선 동기화·저장·가입·Google 작업과 로컬 조합 후 student-revision, cloud-saves, class-invites, student-recovery, profile-history를 더해 96건 통과. 게임 실행기의 의도적 저장 실패 모의 로그가 출력되며 검사는 통과했다. npm run build, 배포 및 저장 strict 검사, architecture-ratchet 통과.
+
+실기기·운영 D1 미검증. 다음은 좁은 화면의 계정 버튼과 교사 설정 검수, 분야 선택폭 확대. 시즌·보상 미연결. 병합·배포 없음.

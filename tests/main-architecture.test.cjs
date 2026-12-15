@@ -325,3 +325,22 @@ test('index owns filter delegation without bootstrap source surgery', () => {
   assert.equal(bootstrap.includes('const filterStart ='), false);
   assert.equal(bootstrap.includes('filterReplacement'), false);
 });
+
+
+test('lobby information architecture completes sync when retired growth area is absent',()=>{
+  const vm=require('node:vm');
+  let init,tick,frame;
+  const document={
+    readyState:'loading',
+    addEventListener(name,fn){if(name==='DOMContentLoaded')init=fn;},
+    getElementById(id){return id==='kidscade-information-architecture-style'?{}:null;},
+    querySelector(){return null;}
+  };
+  const window={setInterval(fn){tick=fn;return 1;},clearInterval(){},
+    requestAnimationFrame(fn){frame=fn;},addEventListener(name,fn){if(name==='resize')window.resize=fn;}};
+  vm.runInNewContext(read('ui-information-architecture.js'),{document,window});
+  init();
+  assert.doesNotThrow(()=>tick());
+  window.resize();
+  assert.doesNotThrow(()=>frame());
+});

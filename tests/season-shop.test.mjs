@@ -1,0 +1,182 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {shop,wornItem} from '../worker/season-shop.mjs';
+import {handleGameRecordRequest} from '../worker/game-records.mjs';
+
+const url='https://local.test/api/account/game-records/shop';
+const now=Date.parse('2026-05-25T12:00:00+09:00');
+function req(item,action='buy',season='2026-1',origin='https://local.test'){
+  return new Request(url,{method:item?'POST':'GET',headers:{origin,'content-type':'application/json',
+    cookie:'kc_session='+'a'.repeat(64),'x-kidscade-login':'a'},
+    body:item?JSON.stringify({item,action,season,price:0,student:'b'}):undefined});
+}
+function setup(t){
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  for(const m of ['0002_student_accounts','0022_season_bests','0023_season_shop','0023_season_shop'])
+    db.exec(readFileSync('migrations/'+m+'.sql','utf8'));
+  db.exec("INSERT INTO kidscade_classes VALUES('c','C','class','2026')");
+  for(const id of ['a','b'])db.prepare("INSERT INTO student_accounts(id,login_id,class_id,pin_hash,created_at,updated_at) VALUES(?,?,'c','x','2026','2026')").run(id,id);
+  db.prepare("INSERT INTO student_sessions VALUES(?,'a','2026','2099-01-01')").run(createHash('sha256').update('a'.repeat(64)).digest('hex'));
+  const DB={prepare:sql=>({bind:(...args)=>({
+    first:()=>db.prepare(sql).get(...args),all:()=>({results:db.prepare(sql).all(...args)}),
+    run:()=>db.prepare(sql).run(...args)
+  })})};
+  const score=(n,season='2026-1')=>db.prepare("INSERT OR REPLACE INTO season_bests VALUES('a',?,'math_pi_memory','challenge_v1',?)").run(season,n);
+  const send=async(item,action,time=now,season)=> (await shop(req(item,action,season),DB,'a',time)).json();
+  return {DB,score,send,db};
+}
+test('replays, different item race and student isolation',async t=>{
+  const {DB,score,send}=setup(t);
+  score(20);
+  await Promise.all([send('cape'),send('cape'),send('orbit')]);
+  const state=await send();
+  assert.equal(state.earned,300);
+  assert.equal(state.items.filter(i=>i.owned).length,1);
+  assert.ok([200,300].includes(state.spent));
+  assert.equal((await (await shop(req(),DB,'b',now)).json()).spent,0);
+  assert.equal((await send('crown')).ok,false);
+});
+test('30 days crosses season, permanent reward survives, expired item cannot be worn or double billed',async t=>{
+  const {send,score}=setup(t);
+  score(100);
+  await send('cape');await send('orbit');await send('crown');
+  assert.equal((await send('cape','wear')).items[0].worn,true);
+  const next=now+8*86400000;
+  const state=await send(null,null,next);
+  assert.equal(state.balance,0);
+  assert.equal(state.items[0].theme,1);
+  assert.deepEqual(state.items.map(i=>i.owned),[true,false,true]);
+  assert.equal((await send('orbit','wear',next,'2026-2')).ok,false);
+  const expiry=now+30*86400000;
+  assert.equal((await send('cape','wear',expiry,'2026-2')).ok,false);
+  score(100,'2026-2');
+  assert.equal((await send('cape','buy',expiry,'2026-2')).items[0].worn,false);
+  assert.equal((await send('cape','buy',expiry+31*86400000,'2026-2')).ok,false);
+  assert.equal((await send('crown','wear',expiry,'2026-2')).items[2].worn,true);
+  assert.equal((await send('crown','remove',expiry,'2026-2')).items[2].worn,false);
+});
+test('disabled by default, session binding, origin, season and catalog enforced',async t=>{
+  const {DB,score}=setup(t);
+  const env={DB};
+  assert.equal((await handleGameRecordRequest(req(),env)).status,404);
+  env.KIDSCADE_SEASON_SHOP='1';
+  const bad=req();bad.headers.set('x-kidscade-login','b');
+  assert.equal((await handleGameRecordRequest(bad,env)).status,409);
+  assert.equal((await handleGameRecordRequest(req(),env)).status,200);
+  score(100);
+  assert.equal((await shop(req('cape','buy','2026-1','https://other.test'),DB,'a',now)).status,403);
+  assert.equal((await shop(req('cape','buy','2025-1'),DB,'a',now)).status,400);
+  assert.equal((await shop(req('wardrobe_goal'),DB,'a',now)).status,400);
+  await shop(req('crown'),DB,'a',now);
+  await shop(req('crown','wear'),DB,'a',now);
+  assert.equal((await wornItem(DB,'a')).item,'crown');
+  assert.ok(!await wornItem(DB,'b'));
+  const fast=req();
+  fast.headers.set('x-kidscade-outfit','1');
+  const snapshot=await (await shop(fast,DB,'a',now)).json();
+  assert.equal(snapshot.items[0].id,'crown');
+  assert.equal(snapshot.earned,undefined);
+});
+
+import vm from 'node:vm';
+test('mock profile preview uses the V4 frame without rewriting avatar or wardrobe',async()=>{
+  let last;
+  const make=()=>({setAttribute(){},getContext(){return {};},style:{},children:[],isConnected:true,
+    append(child){this.children.push(child);},replaceChildren(child){this.children=[child];}});
+  const host=make();
+  const context={document:{createElement:make},Image:class{style={}},
+    window:{KidscadeStorage:{getRaw:key=>key==='avatarV4'?'010000000':null},
+      KidscadeAvatarV4:{init:async()=>{},decode:code=>code,motionPose:()=>({}),render:(ctx,code,pose)=>{last={code,pose};}}}};
+  vm.runInNewContext(readFileSync('app/platform/season-shop.js','utf8').replaceAll('export async','async'),context);
+  for(const id of ['cape','crown','orbit']){
+    await context.portrait(host,id,2);
+    assert.equal(last.code,'010000000');
+    assert.equal(last.pose.seasonGear.id,id);
+    assert.equal(last.pose.seasonGear.theme,2);
+  }
+});
+
+test('wardrobe clears decorations at expiry and on account change without polling',async()=>{
+  for(const reason of ['expiry','switch']){
+    let now=1000,callback,change,requests=0;
+    const parent={KidscadeAccount:{account:{loginId:'A',role:'student'}},document:{
+      addEventListener:(type,fn)=>{change=fn;}
+    }};
+    const window={parent,addEventListener(){}};
+    vm.runInNewContext(readFileSync('app/features/avatar/season-gear.js','utf8'),{
+      window,document:{getElementById:()=>null,dispatchEvent(){}},CustomEvent:class{},
+      setTimeout:fn=>{callback=fn;},clearTimeout(){},Date:{now:()=>now},
+      fetch:async()=>{requests++;return {ok:true,json:async()=>({ok:true,now,items:[
+        {id:'cape',theme:1,worn:true,expires:2000}
+      ]})};}
+    });
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(window.KidscadeSeasonGear.id,'cape');
+    if(reason==='expiry'){now=2000;callback();}
+    else{parent.KidscadeAccount.account=null;change();}
+    assert.equal(window.KidscadeSeasonGear,null);
+    assert.equal(requests,1);
+  }
+});
+
+test('RPG season shop filters, previews and sends only confirmed orders; recovery reads balance',async()=>{
+  const requests=[],changes=[],renders=[];
+  let accepts=false,failPost=false,holdPost=false,release,owned=false,worn=false;
+  class El{
+    constructor(tag){this.tag=tag;this.children=[];this.style={};this.dataset={};this.attrs={};this.connected=true;this._text='';this.disabled=false}
+    get isConnected(){return this.connected&&(!this.parent||this.parent.isConnected)}
+    get textContent(){return this._text+this.children.map(c=>c.textContent).join(' ')}
+    set textContent(t){this.replaceChildren();this._text=String(t)}
+    append(...kids){for(const k of kids){k.parent=this;this.children.push(k)}}
+    replaceChildren(...kids){for(const k of this.children){k.connected=false}this.children=[];this._text='';this.append(...kids)}
+    setAttribute(k,v){this.attrs[k]=v}
+    getContext(){return {}}
+    click(){if(!this.disabled)this.onclick?.()}
+  }
+  const host=new El('host'),profile={};
+  const items=()=>[
+    {id:'cape',name:'별빛 망토',price:200,term:'구매 후 30일',theme:2,owned,worn,used:owned,available:!owned,expires:owned?1000+86400000*30:null},
+    {id:'crown',name:'챔피언 왕관',price:0,term:'영구',theme:2,owned:false,worn:false,used:false,available:false,expires:null},
+    {id:'orbit',name:'시즌 별자리',price:300,term:'이번 시즌 종료까지',theme:2,owned:false,worn:false,used:true,available:false,expires:null}
+  ];
+  const context={
+    document:{createElement:t=>new El(t)},
+    window:{KidscadeStorage:{getRaw:()=> '010000000'},KidscadeAvatarV4:{init:async()=>{},decode:v=>v,motionPose:()=>({}),render:(ctx,code,pose)=>renders.push({code,pose})}},
+    confirm:()=>accepts,
+    fetch:async(url,opt)=>{
+      const order=opt.body?JSON.parse(opt.body):null;requests.push({method:opt.method,order});
+      if(order&&holdPost)await new Promise(r=>release=r);
+      if(order&&failPost)throw Error('lost response');
+      if(order?.action==='buy')owned=true;
+      if(order?.action==='wear')worn=true;
+      if(order?.action==='remove')worn=false;
+      return {ok:true,json:async()=>({ok:true,title:'겨울 시즌',season:'2026-3',now:1000,balance:owned?300:500,spent:owned?200:0,earned:500,items:items()})};
+    }
+  };
+  vm.runInNewContext(readFileSync('app/platform/season-shop.js','utf8').replaceAll('export async','async'),context);
+  const flush=async()=>{for(let n=0;n<30;n++)await Promise.resolve()};
+  const all=(el,fn)=>[...(fn(el)?[el]:[]),...el.children.flatMap(c=>all(c,fn))];
+  const find=(tag,text)=>all(host,e=>e.tag===tag&&e.textContent===text)[0];
+  const cards=()=>all(host,e=>e.className==='ss-card');
+  await context.openShop(host,{},profile,data=>changes.push(data));await flush();
+  assert.equal(requests.length,1);assert.equal(requests[0].method,'GET');assert.equal(cards().length,3);
+  assert.ok(host.textContent.includes('500 SP')&&host.textContent.includes('기간 만료'));
+  find('button','내 장식').click();assert.equal(cards().length,0);
+  find('button','획득 가능').click();assert.equal(cards().length,1);
+  find('button','미리보기').click();await flush();
+  assert.equal(renders.at(-1).pose.seasonGear.id,'cape');assert.equal(requests.length,1);
+  find('button','200 SP 구매').click();assert.equal(requests.length,1);
+  accepts=true;holdPost=true;const buy=find('button','200 SP 구매');buy.click();buy.click();
+  assert.equal(requests.length,2);assert.equal(requests[1].order.action,'buy');
+  holdPost=false;release();await flush();assert.equal(profile.outfit,null);assert.equal(cards().length,0);
+  find('button','내 장식').click();assert.equal(cards().length,1);assert.ok(host.textContent.includes('30일 남음'));
+  find('button','착용').click();await flush();assert.equal(profile.outfit.item,'cape');assert.equal(cards()[0].dataset.worn,'true');
+  failPost=true;find('button','벗기').click();await flush();assert.ok(find('button','상점 다시 확인'));assert.equal(requests.at(-1).method,'POST');
+  failPost=false;find('button','상점 다시 확인').click();await flush();assert.equal(requests.at(-1).method,'GET');assert.equal(profile.outfit.item,'cape');
+  find('button','벗기').click();await flush();assert.equal(profile.outfit,null);assert.equal(renders.at(-1).pose.seasonGear,undefined);
+  assert.equal(changes.length,5);
+});

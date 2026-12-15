@@ -114,7 +114,9 @@
 
       const startedAt = finiteNumber(bridge.now?.(), Date.now());
 
-      activatedSession = { id: gameId, category, title, href, startedAt, playEventId: makePlayEventId() };
+      // Keep anonymous analytics IDs separate from student profile history.
+      activatedSession = { id: gameId, category, title, href, startedAt,
+        playEventId: makePlayEventId(), profileEventId: makePlayEventId() };
       bridge.startSession?.(activatedSession);
       bridge.remember?.(gameId);
       bridge.updateModalTitle?.(`진행 중: ${title}`);
@@ -204,6 +206,7 @@
           }
           try {
             window.KidscadeProfileHistory?.recordSession?.({
+              eventId: session.profileEventId,
               id: session.id,
               category: session.category,
               seconds: reward.sessionSec

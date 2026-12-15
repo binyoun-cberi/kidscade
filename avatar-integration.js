@@ -255,7 +255,12 @@
     const hasImage = !!liveImg?.getAttribute('src');
     if (liveImg) liveImg.style.display = hasImage ? 'block' : 'none';
     if (liveShadow) liveShadow.style.display = hasImage ? 'block' : 'none';
-    if (empty) empty.style.display = hasImage ? 'none' : 'grid';
+    if (empty) {
+      empty.style.display = hasImage ? 'none' : 'grid';
+      const signedIn=!!window.KidscadeAccount?.account;
+      const message=signedIn?'내 캐릭터 · 꾸미기에서 다시 불러오기':'로그인하면 내 캐릭터를 저장할 수 있어요';
+      if(empty.textContent!==message)empty.textContent=message;
+    }
 
     const summary = document.getElementById('avatar-collection-summary');
     if (summary) summary.textContent = ownedSummary();
@@ -398,6 +403,20 @@
     if (event.origin !== location.origin || event.source !== frame?.contentWindow) return;
     if (event.data?.type === 'kidscade:avatar-switch-mode') {
       changeStudioMode(event.data.mode);
+      return;
+    }
+    if (activeStudioMode === 'v4' && event.data?.type === 'kidscade:avatar-v4-launch-goal') {
+      if(!overlay?.classList.contains('open'))return;
+      const {slot,option}=event.data;
+      const reward=window.KidscadeAvatarRewards?.getReward?.(slot,option);
+      const game=reward&&window.KidscadeGames?.get?.(reward.gameId);
+      if(!game||game.disabled||!game.href||game.href==='#'||typeof window.KidscadePlay?.open!=='function')return;
+      // Use the existing launcher and its normal session/permission checks, never an arbitrary URL.
+      closeStudio();
+      try{
+        const result=window.KidscadePlay.open(game.id);
+        if(!result?.opened){openStudio();window.alert('지금은 게임을 열 수 없어요. 잠시 후 다시 도전해 주세요.')}
+      }catch{openStudio();window.alert('게임을 열지 못했어요. 다시 시도해 주세요.')}
       return;
     }
     if (activeStudioMode === 'v4' && event.data?.type === 'kidscade:avatar-v4-save') {

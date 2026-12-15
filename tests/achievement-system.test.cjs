@@ -298,7 +298,7 @@ test('phase 3 rewards require CPU victory, top division title, first answers or 
 
 
 test('sports report results only at actual match and title boundaries',()=>{
-  const volley=read('games/high_seed_volleyball/game.js').match(/^function finish\(winner\)\{.*$/m)[0];
+  const volley=read('games/high_seed_volleyball/game.js').match(/^function finish\(winner\)\{[\s\S]*?(?=^function )/m)[0];
   const futsal=read('games/high_seed_fc_manager/game.js').match(/^function finishRound\(f,hg,ag,replayData\)\{[\s\S]*?^\}/m)[0];
   const events=[], win={KidscadeGame:{result:d=>events.push(d)}};
   const el={classList:{remove(){}},textContent:''};

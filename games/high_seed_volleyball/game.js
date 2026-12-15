@@ -94,7 +94,9 @@ class VolleyAvatarActor{
    const tile=document.createElement('canvas');
    tile.width=172;tile.height=270;
    const c=tile.getContext('2d');c.scale(.25,.25);
-   kit.render(c,this.parts,courtPose(name,step),false);
+   const pose=courtPose(name,step);
+   if(!this.side)pose.seasonGear=window.KidscadeSeasonGear;
+   kit.render(c,this.parts,pose,false);
    if(this.frames.size>=48)this.frames.delete(this.frames.keys().next().value);
    this.frames.set(key,tile);
    return tile;
@@ -124,6 +126,7 @@ function refreshTeams(){
 document.addEventListener('kidscade:storage-changed',event=>{
  if(kit&&event.detail?.key===kit.CODE_KEY)refreshTeams();
 });
+document.addEventListener('kidscade:season-gear',()=>{volleyAvatars[0].frames.clear();renderDirty=true;});
 if(kit)kit.init().then(refreshTeams).catch(()=>{renderDirty=true});
 let serveArmed=false,serveCharging=false,serveCharge=0,cpuServeTarget=.55;
 
@@ -562,7 +565,10 @@ function scorePoint(winner){
  if(phase!=='play')return;if(practice){sound('cheer',1.04);resetEntities(winner===0?1:0);showTip('괜찮아요. 다시 타점을 잡아 이어 가요!',900);return}
  p[winner].cheer=true;score[winner]++;updateScore();sound('cheer',winner===0?1.07:.98);serveSide=1-winner;setPhase('point',.75);serveText.textContent=(winner===0?'초록 팀':'파랑 팀')+' 득점!';serveText.classList.add('show');const a=score[0],bb=score[1],done=Math.max(a,bb)>=target&&Math.abs(a-bb)>=2;if(done){phase='finish';phaseTimer=.72;serveSide=a>bb?0:1}
 }
-function finish(winner){if(!playing)return;playing=false;renderDirty=true;serveText.classList.remove('show');document.getElementById('resultTitle').textContent=(winner===0?'초록 팀':'파랑 팀')+' 승리!';document.getElementById('resultText').textContent=score[0]+' : '+score[1]+' · 최고 랠리 '+matchBest;result.classList.remove('hidden');sound('win',1);try{window.KidscadeGame?.result?.({scope:'match',status:'completed',outcome:winner===0?'win':'loss',mode,difficulty,target,winner,playerScore:score[0],opponentScore:score[1],bestRally:matchBest})}catch(_){}}
+function finish(winner){if(!playing)return;playing=false;renderDirty=true;serveText.classList.remove('show');document.getElementById('resultTitle').textContent=(winner===0?'초록 팀':'파랑 팀')+' 승리!';document.getElementById('resultText').textContent=score[0]+' : '+score[1]+' · 최고 랠리 '+matchBest;result.classList.remove('hidden');sound('win',1);
+ window.KidscadeRank?.submit(document.getElementById('resultText'),mode==='cpu'&&target>=7?
+   {mode,difficulty,target,player:score[0],cpu:score[1]}:null);
+ try{window.KidscadeGame?.result?.({scope:'match',status:'completed',outcome:winner===0?'win':'loss',mode,difficulty,target,winner,playerScore:score[0],opponentScore:score[1],bestRally:matchBest})}catch(_){}}
 function updateBall(dt){ball.hitLock=Math.max(0,ball.hitLock-dt);stepBallBody(ball,dt)}
 function updateParticles(dt){for(let i=particles.length-1;i>=0;i--){const q=particles[i];q.t-=dt;if(q.t<=0){particles.splice(i,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=420*dt}}
 function update(dt){

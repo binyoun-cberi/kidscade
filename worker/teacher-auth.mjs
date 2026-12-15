@@ -1,3 +1,4 @@
+import {isPersonalClass} from './personal-accounts.mjs';
 import { sanitizeChibiAccountAvatar } from '../chibi/account-avatar-policy.mjs';
 const SESSION_COOKIE = 'kc_teacher_session';
 const SESSION_MAX_AGE_SEC = 12 * 60 * 60;
@@ -239,6 +240,7 @@ export async function authorizeTeacherAccess(request,env){
 export async function authorizeTeacherForClass(request,env,classId){
   const auth=await authorizeTeacherAccess(request,env);
   if(auth.response)return auth;
+  if(isPersonalClass(classId))return {response:json({ok:false,error:'forbidden_class'},403)};
   if(auth.global)return auth;
   if(!classId||String(auth.classId)!==String(classId)){
     return {response:json({ok:false,error:'forbidden_class'},403)};
@@ -247,6 +249,7 @@ export async function authorizeTeacherForClass(request,env,classId){
 }
 
 export async function ensureTeacherCredential(env,classId,classCode){
+  if(isPersonalClass(classId))throw new Error('class_not_found');
   const existing=await env.DB.prepare(
     'SELECT class_id,login_id,password_ciphertext,password_iv FROM class_teacher_accounts WHERE class_id=?'
   ).bind(classId).first();
@@ -270,6 +273,7 @@ export async function ensureTeacherCredential(env,classId,classCode){
 }
 
 export async function resetTeacherCredential(env,classId){
+  if(isPersonalClass(classId))throw new Error('class_not_found');
   const classroom=await env.DB.prepare('SELECT id,class_code FROM kidscade_classes WHERE id=?').bind(classId).first();
   if(!classroom)throw new Error('class_not_found');
   const loginId='KT-'+String(classroom.class_code||'').toUpperCase();

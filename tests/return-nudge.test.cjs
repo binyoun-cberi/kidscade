@@ -361,11 +361,11 @@ test('Cloudflare main push deploy does not auto-run remote D1 migrations', () =>
   const yaml=fs.readFileSync(path.join(__dirname,'..','.github','workflows','deploy-cloudflare.yml'),'utf8');
   assert.match(yaml,/workflow_dispatch:\s*\n\s*inputs:\s*\n\s*apply_d1_migrations:/);
   assert.match(yaml,/default: false/);
-  for(const command of ['npx wrangler d1 list','npx wrangler d1 migrations apply kidscade-stats --remote']){
-    const index=yaml.indexOf('run: '+command);
-    assert.ok(index>0);
-    const preceding=yaml.slice(Math.max(0,index-230),index);
-    assert.match(preceding,/if: \$\{\{ github\.event_name == 'workflow_dispatch' && inputs\.apply_d1_migrations == true \}\}/);
-  }
+  const migrationSteps=yaml.split(/\n      - name:/).filter(step=>/run:.*wrangler d1 migrations apply/.test(step));
+  assert.equal(migrationSteps.length,1);
+  assert.match(migrationSteps[0],/run: npx wrangler d1 migrations apply DB --remote\s*\n/);
+  assert.match(migrationSteps[0],/if: \$\{\{ github\.event_name == 'workflow_dispatch' && inputs\.apply_d1_migrations == true \}\}/);
+  assert.match(yaml,/run: node scripts\/check-revernus-d1\.cjs --target-only/);
+  assert.match(yaml,/run: node scripts\/check-revernus-d1\.cjs\s*\n/);
   assert.match(yaml,/run: npx wrangler deploy/);
 });
