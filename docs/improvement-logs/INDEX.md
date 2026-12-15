@@ -7,6 +7,7 @@
 새 게임별 로그를 작성할 때 아래 표에 추가합니다.
 | 게임 ID | 게임명 | 이력 파일 | 다음 시작점 |
 | --- | --- | --- | --- |
+| `high_fraction_smith` | 프랙션 스미스 | [개선 이력](./high_fraction_smith.md) | PR #843 2차 제작 유형·의뢰 선택·품질 기록 CI 및 실기기 플레이 검증 |
 | `click_to_best` | Click to Best | [개선 이력](./click_to_best.md) | 터치 및 저장 복원 확인 |
 | `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | v41 시설 관리·업적 CI·실기기 검수 |
 | `high_byeokrando_voyage` | 벽란도 상행기 | [개선 이력](./high_byeokrando_voyage.md) | 7차 보상 실플레이 |
@@ -160,4 +161,3 @@
 - [원소주기율표 외우기](./science_periodic_memory.md) — 시즌 순위 및 정확도/시간 동점 판정, 실기기 미검증.
 
 - [딱! 타임 LCD](./math_timing_lcd.md) — 클래식 5회 평균 오차 시즌 순위, 실기기 미검증.
-| `high_fraction_smith` | 프랙션 스미스 | [개선 이력](./high_fraction_smith.md) | PR #843 CI 및 390px 모바일/태블릿/데스크톱 주문 완성·시각 검수 |
