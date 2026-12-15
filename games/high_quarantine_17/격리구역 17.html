@@ -57,7 +57,7 @@
   @media(max-width:980px){.layout{grid-template-columns:160px 1fr}.rules-panel{grid-column:1/-1}.rulebook{display:grid;grid-template-columns:1fr 260px}.paper{min-height:0}.booth{min-height:650px}.decision{margin-top:0}.topbar{grid-template-columns:1fr auto}.meters{grid-column:1/-1;justify-content:flex-start}}
   @media(max-width:680px){#game{padding:8px}.layout{display:block}.queue-panel{display:none}.booth{min-height:630px;margin-bottom:8px}.rules-panel{margin-top:8px}.rulebook{display:block}.tools{grid-template-columns:repeat(2,1fr)}.desk{height:220px}.citizen-wrap{top:85px}.speech{top:40px}.topbar{display:flex;flex-wrap:wrap}.meters{width:100%}.summary-cards{grid-template-columns:1fr}.briefing{grid-template-columns:1fr}.briefing img{display:none}}
 </style>
-<link rel="stylesheet" href="./inspection-desk.css?v=4">
+<link rel="stylesheet" href="./inspection-desk.css?v=5">
 </head>
 <body>
 <div id="game">
@@ -99,6 +99,17 @@
       <div class="stamp" id="stamp">통과</div>
 
       <div class="desk">
+        <section id="interview" class="interview" hidden aria-label="시민 진술">
+          <div class="interview-head"><b>창구 접수 기록</b><span id="interviewRole"></span></div>
+          <div id="interviewLog" class="interview-log" aria-live="polite"></div>
+          <div class="interview-actions">
+            <button type="button" data-interview="purpose" aria-pressed="false">통행 목적</button>
+            <button type="button" data-interview="health" aria-pressed="false">몸 상태</button>
+            <button type="button" data-interview="route" aria-pressed="false">출발 구역</button>
+            <button type="button" data-interview="pressure" aria-pressed="false">개인 사정</button>
+          </div>
+          <small>진술은 참고용이며 검사 결과·규정과 별개입니다.</small>
+        </section>
         <div class="instrument" aria-label="검사 장비 화면"><div class="instrument-case"><span class="instrument-led"></span><small>Q17 · ANALYZER</small><b id="instrumentLabel">대기 중</b></div><div class="instrument-screen"><strong id="instrumentValue">--</strong><span id="instrumentNote">검사 장비를 선택하십시오.</span></div><div class="instrument-grille" aria-hidden="true"></div></div>
         <div class="probe-guide"><span id="probeHint" role="status" hidden></span><button id="probeCancel" type="button">장비 내려놓기</button></div>
         <div class="tools">
@@ -161,7 +172,7 @@
 
 <script src="./systems-v9.js?v=3"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="high_quarantine_17" data-title="격리구역 17" data-shell="false"></script>
-<script src="./game-v2.js?v=23"></script>
+<script src="./game-v2.js?v=24"></script>
 <script src="./outbreak-v3.js?v=19"></script>
 <script src="./rework-v9.js?v=5"></script>
 <script src="./surveillance-v11.js?v=13"></script>
