@@ -4,7 +4,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),core=['tuho','jegi','hop'],W=480,
 const spots=[{id:'tuho',x:105,y:160,name:'투호',npc:'나무 아저씨'},{id:'jegi',x:375,y:160,name:'제기차기',npc:'소리 누나'},{id:'hop',x:240,y:263,name:'사방치기',npc:'달이'}];
 const decor=[{id:'flowers',name:'꽃 화단',price:3},{id:'lanterns',name:'청사초롱',price:4},{id:'pavilion',name:'잔치 쉼터',price:5}];
 const walls=[{x:16,y:18,w:142,h:92},{x:169,y:16,w:142,h:96},{x:322,y:18,w:142,h:92},{x:11,y:221,w:62,h:58},{x:406,y:221,w:62,h:58}];
-function cleanSave(raw){raw=raw&&typeof raw==='object'?raw:{};return{stamps:[...new Set((Array.isArray(raw.stamps)?raw.stamps:[]).filter(x=>core.includes(x)))],coins:Math.max(0,Math.floor(Number(raw.coins)||0)),soundOn:raw.soundOn!==false,tutorials:raw.tutorials||{},decor:decor.map(d=>d.id).filter(id=>Array.isArray(raw.decor)&&raw.decor.includes(id))}}
+function cleanSave(raw){raw=raw&&typeof raw==='object'?raw:{};return{stamps:[...new Set((Array.isArray(raw.stamps)?raw.stamps:[]).filter(x=>core.includes(x)))],coins:Math.max(0,Math.floor(Number(raw.coins)||0)),soundOn:raw.soundOn!==false,tutorials:raw.tutorials||{},decor:decor.map(d=>d.id).filter(id=>Array.isArray(raw.decor)&&raw.decor.includes(id)),hopBest:clamp(Math.floor(Number(raw.hopBest)||0),0,22)}}
 function buyDecor(save,id){const item=decor.find(d=>d.id===id);if(!item||save.decor.includes(id)||save.coins<item.price)return false;save.coins-=item.price;save.decor.push(id);return true}
 function resident(spot,t,index=0){const phase=t*.72+index*2;return{x:spot.x+Math.sin(phase)*11,y:spot.y+Math.sin(phase*.6)*3,dir:Math.cos(phase)>=0?1:-1,walking:true}}
 function visitor(index,t){const phase=t*(.24+index*.04)+index*2.1;return{x:240+Math.sin(phase)*(index===0?80:108),y:218+Math.cos(phase)*15,dir:Math.cos(phase)>=0?1:-1,walking:true}}
@@ -24,10 +24,16 @@ function readyKick(s){const w=kickWindow(s);return !s.done&&s.cool<=0&&s.vz<0&&s
 function kick(s,foot){if(s.done||s.cool>0)return false;const ready=readyKick(s);s.cool=.14;if(!ready)return false;s.score++;s.best=Math.max(s.best,s.score);s.z=Math.max(25,s.z);s.vz=112;s.vx=foot==='L'?22:-22;s.dir=foot==='L'?1:-1;s.done=s.score>=5;return true}
 function stepJegi(s,dt,dx){if(s.done)return null;s.x=clamp(s.x+dx*145*dt,26,454);if(Math.abs(dx)>.1)s.dir=dx<0?-1:1;s.cool=Math.max(0,s.cool-dt);s.jx+=s.vx*dt;s.z+=s.vz*dt-65*dt*dt;s.vz-=130*dt;if(s.jx<22||s.jx>458){s.jx=clamp(s.jx,22,458);s.vx=-s.vx}if(s.z<=0){s.misses++;s.score=0;s.z=105;s.vz=0;s.jx=s.x;s.vx=s.vx>=0?-11:11;return'drop'}return null}
 const cells=[null,{x:240,y:253},{x:204,y:205},{x:276,y:205},{x:240,y:157},{x:204,y:109},{x:276,y:109}];
-function hop(){return{target:1,stone:0,route:[],index:0,at:0,jump:null,throwing:null,done:false}}
-function routeFor(n){return [1,2,3,4,5,6,5,4,3,2,1,0].filter(x=>x!==n)}
+function hop(){return{target:1,stone:0,route:[],index:0,at:0,jump:null,throwing:null,done:false,beat:0,perfect:0,total:0,lastGrade:'',glow:0}}
+// Cross each row once per direction. In paired rows either safe square is legal.
+function rowsFor(n){return [[1],[2,3],[4],[5,6],[4],[2,3],[1],[0]].map(row=>row.filter(x=>x!==n)).filter(row=>row.length)}
+function routeFor(n){return rowsFor(n).map(row=>row[0])}
+function nextHop(s){return s.stone&&!s.done?(rowsFor(s.stone)[s.index]||[]):[]}
+function hopBeat(s){return 1-Math.abs((s.beat%1.6)/.8-1)}
+function hopGrade(s){return hopBeat(s)>=.58?'perfect':'good'}
+function recordHop(save,s){if(!s.done)return false;const best=clamp(s.perfect,0,22);if(best<=(save.hopBest||0))return false;save.hopBest=best;return true}
 function throwStone(s,n){if(s.stone||s.throwing||s.done||n<1||n>6)return false;s.throwing={n,t:0};return true}
-function hopJump(s,n){if(!s.stone||s.jump||s.done||s.route[s.index]!==n)return false;s.jump={from:s.at,to:n,t:0};return true}
-function stepHop(s,dt){if(s.throwing){s.throwing.t+=dt;if(s.throwing.t>=.45){const n=s.throwing.n;s.throwing=null;if(n!==s.target)return'miss';s.stone=n;s.route=routeFor(n);s.index=0;return'stone'}}if(s.jump){s.jump.t+=dt;if(s.jump.t>=.30){s.at=s.jump.to;s.jump=null;s.index++;if(s.index===s.route.length){if(s.target===3){s.done=true;return'win'}s.target++;s.stone=0;s.route=[];s.index=0;s.at=0;return'round'}return'land'}}return null}
-return{W,H,core,spots,walls,decor,clamp,cleanSave,award,buyDecor,resident,visitor,free,move,nearest,tuho,tolerance,predict,pullAim,launch,stepThrow,jegi,kickWindow,readyKick,kick,stepJegi,cells,hop,routeFor,throwStone,hopJump,stepHop}
+function hopJump(s,n){if(!s.stone||s.jump||s.done||!nextHop(s).includes(n))return false;const grade=hopGrade(s);s.jump={from:s.at,to:n,t:0,grade};return true}
+function stepHop(s,dt){s.glow=Math.max(0,s.glow-dt);if(s.stone&&!s.jump&&!s.done)s.beat+=dt;if(s.throwing){s.throwing.t+=dt;if(s.throwing.t>=.45){const n=s.throwing.n;s.throwing=null;if(n!==s.target)return'miss';s.stone=n;s.route=routeFor(n);s.index=0;s.beat=0;return'stone'}}if(s.jump){s.jump.t+=dt;if(s.jump.t>=.30){s.at=s.jump.to;s.lastGrade=s.jump.grade;s.total++;if(s.lastGrade==='perfect')s.perfect++;s.glow=.5;s.jump=null;s.beat=0;s.index++;if(s.index===s.route.length){if(s.target===3){s.done=true;return'win'}s.target++;s.stone=0;s.route=[];s.index=0;s.at=0;return'round'}return'land'}}return null}
+return{W,H,core,spots,walls,decor,clamp,cleanSave,award,buyDecor,resident,visitor,free,move,nearest,tuho,tolerance,predict,pullAim,launch,stepThrow,jegi,kickWindow,readyKick,kick,stepJegi,cells,hop,rowsFor,routeFor,nextHop,hopBeat,hopGrade,recordHop,throwStone,hopJump,stepHop}
 });
