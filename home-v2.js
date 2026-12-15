@@ -1013,12 +1013,18 @@
       favoriteIds: favoriteIdList
     });
 
-    shell.innerHTML = `
-      ${heroMarkup(hero, age)}
-      <div class="kc-home-rail-stack">
-        ${rails.map(railMarkup).join('')}
-      </div>
-    `;
+    // Keep the live account/portrait DOM mounted across recommendation refreshes.
+    if (!shell.querySelector('.kc-home-hero-slot')) {
+      shell.innerHTML = `
+        <div class="kc-home-feature-row">
+          <div class="kc-home-hero-slot"></div>
+          <section id="kc-home-profile-card" aria-label="내 캐릭터"></section>
+        </div>
+        <div class="kc-home-rail-stack"></div>
+      `;
+    }
+    shell.querySelector('.kc-home-hero-slot').innerHTML = heroMarkup(hero, age);
+    shell.querySelector('.kc-home-rail-stack').innerHTML = rails.map(railMarkup).join('');
 
     wireShell(shell);
     prepareKeyboardNavigation(shell);

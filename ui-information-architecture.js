@@ -5,6 +5,7 @@
   const PROFILE_IDENTITY_ID = 'kc-profile-identity';
   const MOBILE_SIGNATURE = 'profile-search-v2';
   let bodyObserver = null;
+  let profileModeObserver = null;
   let syncQueued = false;
 
   function addStyles() {
@@ -254,13 +255,53 @@
     }
 
     const name = identity.querySelector('[data-kc-profile-name]');
-    const nickname = getNickname();
+    const account = window.KidscadeAccount?.account;
+    const nickname = account?.nickname || getNickname();
     if (name && name.textContent !== nickname) name.textContent = nickname;
+    const label = identity.querySelector('.kc-profile-id-label');
+    const labelText = account ? 'MY CHARACTER' : '게스트 프로필';
+    if (label && label.textContent !== labelText) label.textContent = labelText;
 
     const avatarButton = document.getElementById('avatar-open-btn');
     if (avatarButton && avatarButton.textContent !== '👕 아바타 꾸미기 ›') avatarButton.textContent = '👕 아바타 꾸미기 ›';
 
     return true;
+  }
+
+  // Reparent the original nodes, never duplicate IDs, login listeners, or portrait state.
+  // Search/classic home and the mobile profile tab retain the original sidebar.
+  function syncHomeProfile() {
+    const body = document.body;
+    const sidebar = document.querySelector('.kc-side-card.avatar-shell');
+    const head = sidebar?.querySelector('.kc-side-head');
+    const card = document.getElementById('kc-home-profile-card');
+    const identity = document.getElementById(PROFILE_IDENTITY_ID);
+    const plaza = document.getElementById('avatar-plaza');
+    const gate = document.getElementById('kc-account-profile-gate');
+    if (!body || !sidebar || !head || !identity || !plaza) return;
+    const mobileProfile = window.innerWidth <= 940 &&
+      (body.dataset.kcMobileSection === 'profile' || body.dataset.kcGuestMobileSection === 'profile');
+    const docked = Boolean(card && body.classList.contains('kc-home-v2-ready') &&
+      body.dataset.kcHomeMode === 'home' && !mobileProfile);
+
+    const identityHost = docked ? card : head;
+    const plazaHost = docked ? card : sidebar;
+    if (identity.parentElement !== identityHost) identityHost.prepend(identity);
+    if (plaza.parentElement !== plazaHost) {
+      if (docked) card.appendChild(plaza);
+      else head.after(plaza);
+    }
+    if (gate && gate.parentElement !== plazaHost) plaza.after(gate);
+    body.classList.toggle('kc-home-profile-docked', docked);
+
+    if (card && card.dataset.kcProfileBound !== '1') {
+      card.dataset.kcProfileBound = '1';
+      card.addEventListener('click', event => {
+        const preview = event.target.closest?.('#avatar-plaza-preview');
+        if (!preview || event.target.closest?.('button, a, input')) return;
+        preview.querySelector('#avatar-open-btn')?.click();
+      });
+    }
   }
 
   function normalizePlayRecordCard() {
@@ -335,6 +376,7 @@
     syncQueued = false;
     addStyles();
     ensureProfileIdentity();
+    syncHomeProfile();
     normalizePlayRecordCard();
     ensureMobileNav();
     removeLegacyWording();
@@ -350,6 +392,12 @@
     if (bodyObserver || !document.body) return;
     bodyObserver = new MutationObserver(scheduleSync);
     bodyObserver.observe(document.body, { childList:true, subtree:true, characterData:true });
+    // Observe only the body navigation state, not every attribute in the lobby.
+    profileModeObserver = new MutationObserver(scheduleSync);
+    profileModeObserver.observe(document.body, { attributes:true, attributeFilter:[
+      'data-kc-home-mode', 'data-kc-mobile-section', 'data-kc-guest-mobile-section',
+      'data-kc-profile-access', 'class'
+    ] });
   }
 
   function init() {
@@ -369,6 +417,8 @@
     document.addEventListener('kidscade:profile-history-changed', scheduleSync);
     document.addEventListener('kidscade:dashboard-rendered', scheduleSync);
     document.addEventListener('kidscade:catalog-ready', scheduleSync);
+    document.addEventListener('kidscade:account-changed', scheduleSync);
+    document.addEventListener('kidscade:home-layout-changed', scheduleSync);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once:true });

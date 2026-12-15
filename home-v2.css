@@ -487,3 +487,69 @@ body.dark-mode .kc-home-rail-nav:focus-visible { background:rgba(51,65,85,.98); 
   .kc-home-back { min-height:38px; padding:0 10px; }
   .kc-home-back-note { display:none; }
 }
+
+
+/* Character lobby: one live profile, beside the hourly recommendation. */
+.kc-home-feature-row { display:grid; min-width:0; gap:16px; }
+.kc-home-hero-slot { min-width:0; display:grid; }
+#kc-home-profile-card { display:none; }
+body.kc-home-profile-docked #kc-home-profile-card {
+  display:flex; flex-direction:column; min-width:0; padding:12px;
+  border:1px solid var(--kc-line,rgba(124,92,255,.15)); border-radius:28px;
+  background:var(--kc-panel,#fff); box-shadow:0 12px 30px rgba(15,23,42,.08);
+}
+body.kc-home-profile-docked .kc-myspace .avatar-shell .kc-side-head .kc-eyebrow,
+body.kc-home-profile-docked .kc-myspace .avatar-shell .kc-side-head .kc-side-title { display:none!important; }
+body.kc-home-profile-docked .kc-myspace .avatar-shell .kc-side-head { padding:4px 0 0!important; }
+body.kc-home-profile-docked[data-kc-profile-access="guest"] .kc-myspace .avatar-shell { display:none!important; }
+#kc-home-profile-card #kc-profile-identity {
+  margin:0!important; padding:4px 0 7px!important; border:0!important;
+  background:transparent!important; box-shadow:none!important;
+}
+#kc-home-profile-card .kc-profile-id-top { justify-content:center; text-align:center; }
+#kc-home-profile-card .kc-profile-id-name { font-size:1.14rem!important; line-height:1.35; }
+#kc-home-profile-card .kc-profile-id-note { display:none!important; }
+#kc-home-profile-card .kc-profile-id-edit { min-height:32px!important; }
+#kc-home-profile-card #kc-account-slot { margin-top:8px; }
+#kc-home-profile-card #kc-account-slot .kca-row { flex-wrap:wrap; }
+#kc-home-profile-card #kc-account-slot .kca-teacher-actions { grid-template-columns:1fr; }
+#kc-home-profile-card .avatar-plaza { flex:1; display:flex; flex-direction:column; }
+#kc-home-profile-card .avatar-plaza-card { flex:1; display:flex!important; flex-direction:column; }
+#kc-home-profile-card #avatar-plaza-preview {
+  flex:1; min-height:180px; height:210px!important; margin:0!important;
+  border-radius:18px!important; cursor:pointer;
+}
+#kc-home-profile-card .avatar-plaza-info { display:none!important; }
+#kc-home-profile-card .avatar-plaza-actions { padding:0!important; }
+#kc-home-profile-card #avatar-plaza-preview .avatar-preview-edit {
+  bottom:9px!important; left:50%!important; right:auto!important;
+  transform:translateX(-50%)!important; white-space:nowrap;
+}
+#kc-home-profile-card #avatar-plaza-preview .avatar-preview-edit:hover {
+  transform:translate(-50%,-2px)!important;
+}
+#kc-home-profile-card #kidscade-deluxe-avatar-preview .kidscade-avatar-live-img {
+  height:86%; bottom:8%; width:min(90%,280px);
+}
+#kc-home-profile-card #kidscade-deluxe-avatar-preview .kidscade-avatar-live-shadow { bottom:12%; }
+#kc-home-profile-card #kc-account-profile-gate { padding:8px 0 0!important; border:0!important; }
+#kc-home-profile-card #kc-account-profile-gate .kpg-icon,
+#kc-home-profile-card #kc-account-profile-gate .kpg-kicker,
+#kc-home-profile-card #kc-account-profile-gate .kpg-benefits { display:none; }
+#kc-home-profile-card #kc-account-profile-gate .kpg-title { font-size:.9rem; }
+#kc-home-profile-card #kc-account-profile-gate .kpg-copy { font-size:.68rem; }
+#kc-home-profile-card #kc-account-profile-gate .kpg-login { margin-top:8px; width:100%; }
+body[data-kc-profile-access="guest"] #kc-home-profile-card #avatar-plaza-preview { min-height:126px; height:140px!important; }
+body.dark-mode #kc-home-profile-card { background:var(--kc-panel,#1e293b); }
+@media (min-width:941px) {
+  body.kc-home-profile-docked .kc-home-feature-row { grid-template-columns:minmax(0,2fr) minmax(235px,1fr); align-items:stretch; }
+  body.kc-home-profile-docked .kc-home-hero-copy { width:min(100%,540px); padding:24px; }
+}
+@media (min-width:621px) and (max-width:940px) {
+  body.kc-home-profile-docked .kc-home-feature-row { grid-template-columns:minmax(0,2fr) minmax(225px,1fr); }
+  body.kc-home-profile-docked .kc-home-hero-copy { width:95%; }
+}
+@media (max-width:620px) {
+  body.kc-home-profile-docked #kc-home-profile-card { border-radius:19px; }
+  #kc-home-profile-card #avatar-plaza-preview { height:190px!important; }
+}
