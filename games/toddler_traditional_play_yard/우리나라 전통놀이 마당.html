@@ -126,7 +126,7 @@ function movePlayer(x,y,game){
  function walk(now){if(token!==moveSerial)return;var image=$('avatarImg'),api=window.KidscadeGameAvatar;image.style.transform='scaleX('+(-dir)+')';if(now-start<340){api?.applyImg(image,'walk');avatarMove=requestAnimationFrame(walk)}else{avatarMove=0;loadAvatar()}}avatarMove=requestAnimationFrame(walk);
  if(game)arrival=setTimeout(function(){if(token===moveSerial&&!current&&unlocked(game))openGame(game)},340);
 }
-function showYard(){cleanup();current=null;overlay.classList.add('hidden');$('play').classList.add('hidden');$('yard').classList.remove('hidden');updateHud();window.scrollTo(0,0)}
+function showYard(){cleanup();loadAvatar();current=null;overlay.classList.add('hidden');$('play').classList.add('hidden');$('yard').classList.remove('hidden');updateHud();window.scrollTo(0,0)}
 function openGame(id){if(!spots[id]||!unlocked(id))return;cleanup();current=id;gameDone=false;$('yard').classList.add('hidden');$('play').classList.remove('hidden');overlay.classList.add('hidden');renderCurrent();window.scrollTo(0,0);tone(520,.06)}
 function complete(id,text){
  if(gameDone||current!==id)return;gameDone=true;cleanup();var first=!hasStamp(id);if(first){state.stamps.push(id);if(core.includes(id)&&coreStampCount()===3){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}state.coins+=3}else state.coins+=1;save();updateHud();
@@ -162,7 +162,7 @@ function renderTuho(){
     later(function(){stick.style.left='50%';stick.style.top='auto';stick.style.bottom='34px';stick.style.transform='translateX(-50%)';flight=false;if(hits>=2)complete('tuho','막대를 직접 던져 두 번 항아리에 넣었어요!');else if(tries>=6){tries=0;$('tuhoTry').textContent=0;$('tuhoFb').textContent='괜찮아요! 다시 여섯 번 해 볼 수 있어요.'}},520)
   }raf=requestAnimationFrame(fly)
  }
- stick.addEventListener('pointerdown',down);field.addEventListener('pointermove',move);field.addEventListener('pointerup',up);field.addEventListener('pointercancel',up);
+ stick.addEventListener('pointerdown',down);field.addEventListener('pointermove',move);field.addEventListener('pointerup',up);field.addEventListener('pointercancel',function(){if(!dragging)return;dragging=false;stick.style.cursor='grab';stick.style.transform='translateX(-50%)';field.querySelectorAll('.trailDot').forEach(function(d){d.remove()})});
  tutorialOnce('tuho','막대를 잡고 아래로 당긴 뒤 손을 떼요.','48%','66%')
 }
 
@@ -206,7 +206,7 @@ function renderHop(){
   else{$('hopFb').textContent=target+'번 칸에 돌을 넣어 봐요!';missSound();resetStone()}
  }
  function placeStone(){stonePlaced=true;stoneCell=target;next=1;while(next===stoneCell)next++;$('hopFb').textContent='좋아요! '+next+'번부터 콩콩!';successSound();stone.style.position='absolute';stone.style.left='50%';stone.style.top='50%';draw();board.querySelector('[data-n="'+stoneCell+'"]').appendChild(stone)}
- stone.addEventListener('pointerdown',stoneDown);stone.addEventListener('pointermove',stoneMove);stone.addEventListener('pointerup',stoneUp);stone.addEventListener('pointercancel',function(){drag=false;resetStone()});
+ stone.addEventListener('pointerdown',stoneDown);stone.addEventListener('pointermove',stoneMove);stone.addEventListener('pointerup',stoneUp);stone.addEventListener('pointercancel',function(){if(!drag)return;drag=false;resetStone()});
  board.addEventListener('click',function(e){
   var b=e.target.closest('.hopCell');if(!b||won||drag)return;var n=Number(b.dataset.n);if(!stonePlaced){if(n===target)placeStone();else {$('hopFb').textContent=target+'번 칸에 돌을 넣어 봐요!';missSound()}return}if(n===stoneCell){$('hopFb').textContent='돌이 있는 칸은 건너뛰어요!';missSound();return}
   if(n!==next){$('hopFb').textContent='지금은 '+next+'번 차례예요!';missSound();return}
