@@ -6,7 +6,7 @@ const path=require('node:path');
 const ROOT=path.resolve(__dirname,'..');
 const gameDir=path.join(ROOT,'games','high_quarantine_17');
 
-test('격리구역 17 v36 prioritizes 2D inspection and preserves emergency response',()=>{
+test('격리구역 17 v37 prioritizes 2D inspection and preserves emergency response',()=>{
   const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
   const outbreak=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
   const field=fs.readFileSync(path.join(gameDir,'field-topdown-v18.js'),'utf8');
@@ -21,9 +21,9 @@ test('격리구역 17 v36 prioritizes 2D inspection and preserves emergency resp
   assert.match(html,/surveillance-v11\.js\?v=14/);
   assert.match(html,/field-topdown-v18\.js\?v=13/);
   assert.doesNotMatch(html,/<script[^>]+(?:quarantine-3d-v22|facility-3d-v20|field-3d-v21|three-r160)/);
-  assert.match(html,/inspection-desk\.css\?v=6/);
+  assert.match(html,/inspection-desk\.css\?v=7/);
   assert.match(html,/id="docCompare"/);
-  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=36');
+  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=37');
 
   assert.match(field,/api\.respondCamp=function/);
   assert.match(field,/api\.respondGlobal=function/);
@@ -230,7 +230,7 @@ test('Q17 portraits and physical permit comparison are consistent',()=>{
 test('Q17 blood reading is available before the decision and cannot spill into another case',()=>{
  const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
  const inspect=game.slice(game.indexOf('function inspectBlood()'),game.indexOf('function inspectResp()'));
- const state={locked:false,tests:{},bloodKits:2},buttons={blood:{disabled:false,classList:{add(){}}}};
+ const state={started:true,locked:false,tests:{},bloodKits:2},buttons={blood:{disabled:false,classList:{add(){}}}};
  let result;
  const run=new Function('state','buttons','current','addChip','clickSound','emitMain3D','spendTime','setToolAvailability','showMsg','tone','emergencyKits','cancelProbe',inspect+'inspectBlood();');
  run(state,buttons,()=>({blood:true}),(label,value)=>{result=[label,value]},()=>{},()=>{},()=>{},()=>{},()=>{},()=>{},()=>false,()=>{});
@@ -417,4 +417,50 @@ test('Q17 CCTV floor uses all collision obstacle coordinates and compact state m
  assert.match(outbreak,/name:p\.name,age:p\.age,sprite:p\.sprite/);
  assert.match(game,/name:pp\.name,age:pp\.age,sprite:pp\.sprite,job:pp\.job,district:pp\.district,infected:/);
  assert.match(game,/window\.Q17CitizenArt=\(person,zombie=false\)=>portrait\(person,person\.sprite,!!zombie\)/);
+});
+
+test('Q17 mandatory checklist exposes only known obligations and final week checks relevant evidence',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
+ const part=game.slice(game.indexOf('function requiredChecks('),game.indexOf('function renderChecklist('));
+ const api=new Function(part+'return {requiredChecks,visibleChecks};')();
+ const pp={district:'A-1',cough:false,blood:true,resp:true,bagRequired:true,bloodRequired:true};
+ assert.deepEqual(api.requiredChecks(pp,0),['temp']);
+ assert.deepEqual(api.requiredChecks(pp,7),['uv','id','doc','blood','bag']);
+ assert.deepEqual(api.visibleChecks(pp,7,{}).checks.map(x=>x.key),['uv','id','doc']);
+ assert.equal(api.visibleChecks(pp,7,{}).pendingPermit,true);
+ assert.deepEqual(api.visibleChecks(pp,7,{id:true}).checks.map(x=>x.key),['uv','id','doc','blood','bag']);
+ assert.deepEqual(api.requiredChecks(pp,7,{blood:true}),['uv','id','doc','blood','bag','resp']);
+ assert.deepEqual(api.requiredChecks({...pp,blood:false},7,{blood:true}),['uv','id','doc','blood','bag']);
+ assert.ok(api.requiredChecks({...pp,cough:true},7).includes('temp'));
+ assert.ok(!api.requiredChecks({...pp,cough:true},6).includes('temp'));
+ assert.deepEqual(api.visibleChecks({...pp,infected:true,forged:true,bioSample:true,uv:true},7,{}),api.visibleChecks(pp,7,{}));
+ assert.match(game,/requiredChecks\(current\(\),state.weekIndex,state.tests\)/);
+ assert.match(html,/id="caseChecklist"/);
+});
+test('Q17 eight-week seeded campaign has sufficient mandatory blood kits and observable rule evidence',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const sys=fs.readFileSync(path.join(gameDir,'systems-v9.js'),'utf8');
+ const getWeeks=new Function(game.slice(game.indexOf('function p('),game.indexOf('function $id('))+'return weeks;');
+ const req=new Function(game.slice(game.indexOf('function requiredChecks('),game.indexOf('const CHECK_NAMES='))+'return requiredChecks;')();
+ const costs={temp:2,uv:3,id:1,doc:2,blood:4,resp:3,bag:3};
+ for(let i=0;i<30;i++){
+  const window={};new Function('window','location','sessionStorage',sys)(window,{search:'?q17seed=regression-'+i},{getItem:()=>null,setItem(){}});
+  const weeks=getWeeks();let count=0;
+  weeks.forEach((w,wi)=>{
+   const prep=window.Q17Systems.prepareWeek(w,wi);
+   const available=w.bloodKits+(prep.bloodKitsDelta||0);
+   let blood=0;
+   for(const p of w.citizens){
+    count++;const checks=req(p,wi),observed=req(p,wi,{blood:checks.includes('blood')});
+    blood+=Number(checks.includes('blood'));
+    assert.ok(observed.every(k=>costs[k]));
+    assert.ok(['pass','retest','quarantine'].includes(window.Q17Systems.evaluate(p,wi)));
+    if(wi===7&&p.cough)assert.ok(observed.includes('temp')&&observed.includes('resp'));
+    if(wi===7&&p.blood&&p.district!=='D-7')assert.ok(observed.includes('blood')&&observed.includes('resp'));
+   }
+   assert.ok(blood<=available+2,'mandatory kits exceed emergency reserve: week '+(wi+1));
+  });
+  assert.equal(count,62);
+ }
 });
