@@ -112,6 +112,10 @@
       }
     `;
     style.textContent += `
+      .kca-framed{outline:3px solid var(--rim)!important;outline-offset:-3px}
+      #kc-player-title,.kca-equip{display:inline-block;padding:5px 9px;font-size:12px;font-weight:bold;color:white;border-radius:7px;text-shadow:0 1px 2px #0009}
+      .kca-equip{min-height:44px;margin-top:6px;border:0;background:#225641;cursor:pointer}
+      .kca-equip[aria-pressed=true]{background:#70461c}
       .kca-dialog{border-radius:15px;--book:#215540;--gold:#e2b55d}
       .kca-dialog .kca-head{background:#163f36;color:#fff;align-items:center}
       .kca-dialog .kca-head p,.kca-dialog .kca-kicker{color:#d2e8cf}
@@ -166,6 +170,21 @@
     });
     overlay.querySelector('.kca-close')?.addEventListener('click', close);
     overlay.addEventListener('click', event => {
+      const button=event.target.closest?.('[data-frame]');
+      if(button){
+        const id=button.dataset.frame;
+        const key=frameKey();
+        if(!key||!frames.has(id)||!api()?.getGameProgress('kidscade').items.some(x=>x.unlocked&&x.id===id))return;
+        try{
+          if(selectedFrame()===id)localStorage.removeItem(key);
+          else localStorage.setItem(key,id);
+        }catch{button.textContent='기기 저장 불가';return}
+        applyFrame();
+        overlay.querySelectorAll('[data-frame]').forEach(el=>{
+          const active=el.dataset.frame===selectedFrame();
+          el.setAttribute('aria-pressed',String(active));el.textContent=active?'칭호 해제':'칭호 장착';
+        });
+      }
       if (event.target === overlay) close();
     });
     document.addEventListener('keydown', event => {
@@ -197,6 +216,43 @@
     return true;
   }
 
+  // Profile frames are optional cosmetic titles. Never change outfit codes or ownership.
+  const frames = new Map([
+    ['explorer_15','#468862'],['explorer_30','#227f9f'],['explorer_60','#a75727'],
+    ['explorer_100','#4b50b7'],['explorer_150','#8f499d'],['winner_2','#a96c41'],
+    ['winner_4','#657488'],['winner_6','#b78319'],['winner_8','#bb3455']
+  ].map(([name,color])=>['kidscade.'+name,color]));
+  function frameKey(){
+    const account=window.KidscadeAccount?.account;
+    return account?.role==='student'&&account.loginId?'kc_frame_v1:'+encodeURIComponent(account.loginId):'';
+  }
+  function selectedFrame(){
+    try{return localStorage.getItem(frameKey())||''}catch{return ''}
+  }
+  function applyFrame(){
+    const id=selectedFrame();
+    const item=id&&frames.has(id)&&api()?.getGameProgress?.('kidscade')?.items.find(x=>x.id===id&&x.unlocked);
+    for(const el of document.querySelectorAll('#avatar-plaza-preview,.kc-game-portrait')){
+      el.classList.toggle('kca-framed',!!item);
+      if(item)el.style.setProperty('--rim',frames.get(id));
+      else el.style.removeProperty('--rim');
+    }
+    const host=document.querySelector('#avatar-plaza .avatar-plaza-actions');
+    let label=document.getElementById('kc-player-title');
+    if(!item){label?.remove();return}
+    if(!host)return;
+    if(!label){label=document.createElement('span');label.id='kc-player-title';host.prepend(label)}
+    const title=item.icon+' '+item.title;
+    if(label.textContent!==title)label.textContent=title;
+    label.style.backgroundColor=frames.get(id);
+  }
+  function badgeCard(item){
+    const html=achievementMarkup(item);
+    if(!frames.has(item.id))return html;
+    const active=selectedFrame()===item.id;
+    const action=item.unlocked&&frameKey()?'<button type="button" class="kca-equip" data-frame="'+item.id+'" aria-pressed="'+active+'">'+(active?'칭호 해제':'칭호 장착')+'</button>':'<small>칭호 · 초상화 테두리</small>';
+    return html.replace('</article>',action+'</article>');
+  }
   function achievementMarkup(item) {
     const hidden = item.hidden && !item.unlocked;
     const title = hidden ? '???' : item.title;
@@ -243,8 +299,9 @@
     if (body) {
       const query=overlay.querySelector('input').value.trim().toLowerCase();
       const mode=overlay.querySelector('select').value;
+      const snapshot=achievements.loadAchievementState?.();
       const groups=ids.map(gameId=>{
-        const group=achievements.getGameProgress?.(gameId);
+        const group=achievements.getGameProgress?.(gameId,snapshot);
         if(!group?.total)return null;
         const name=gameTitle(gameId);
         const items=group.items.filter(item=>{
@@ -263,13 +320,13 @@
       function next(){
         const slice=groups.slice(offset,offset+8);
         const html=slice.map(({name,group,items})=>
-          '<section class="kca-game"><div class="kca-game-head"><b>'+escapeHtml(name)+'</b><span>'+group.unlocked+' / '+group.total+' · '+group.percent+'%</span></div><div class="kca-grid">'+items.map(achievementMarkup).join('')+'</div></section>'
+          '<section class="kca-game"><div class="kca-game-head"><b>'+escapeHtml(name)+'</b><span>'+group.unlocked+' / '+group.total+' · '+group.percent+'%</span></div><div class="kca-grid">'+items.map(badgeCard).join('')+'</div></section>'
         ).join('');
         offset+=slice.length;
         body.insertAdjacentHTML('beforeend',html);
         if(offset<groups.length){
           const more=document.createElement('button');
-          more.type='button';more.className='kca-entry';more.textContent='게임 더 보기 ('+offset+' / '+groups.length+')';
+          more.type='button';more.className='kca-equip';more.textContent='게임 더 보기 ('+offset+' / '+groups.length+')';
           more.onclick=()=>{more.remove();next()};body.appendChild(more);
         }
       }
@@ -333,6 +390,7 @@
     ensureOverlay();
     ensureToastHost();
     if (mounted) renderEntry();
+    applyFrame();
     return mounted;
   }
 
@@ -346,6 +404,8 @@
       if (mount() || attempts >= 60) window.clearInterval(timer);
     }, 250);
 
+    document.addEventListener('kidscade:account-changed',()=>{applyFrame();render()});
+    document.addEventListener('kidscade:portrait-ready',applyFrame);
     document.addEventListener('kidscade:catalog-ready', mount);
     document.addEventListener('kidscade:achievements-changed', render);
     document.addEventListener('kidscade:achievement-unlocked', event => {

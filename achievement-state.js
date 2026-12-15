@@ -578,10 +578,10 @@
     return normalizeGameStatsEntry(state.gameStats[id]);
   }
 
-  function getGameProgress(gameId) {
+  function getGameProgress(gameId, snapshot) {
     const id = String(gameId || '').trim();
     const defs = Array.from(definitionMap.values()).filter(def => def.gameId === id && def.enabled !== false);
-    const state = loadAchievementState();
+    const state = snapshot || loadAchievementState();
     const items = defs.map(def => ({
       ...def,
       unlocked:Boolean(state.unlocked[def.id]),

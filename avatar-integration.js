@@ -130,6 +130,7 @@
       header.prepend(img);
     }
     if(img.src!==data)img.src=data;
+    document.dispatchEvent(new CustomEvent('kidscade:portrait-ready'));
   }
   document.addEventListener('kidscade:account-changed',()=>document.querySelector('.kc-game-portrait')?.remove());
   document.addEventListener('kidscade:game-portrait',showPlayerPortrait);

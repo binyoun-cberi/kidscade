@@ -169,7 +169,7 @@
       'catalog-discovery.js',
       'game-cover-placeholders.js',
       'dashboard-recent.js',
-      'local-intervals.js',
+      'app/platform/local-intervals.js',
       'activity-feed.js',
       'app/features/achievements/game-outcome-profiles.js',
       'app/features/avatar/avatar-achievement-rewards.js',

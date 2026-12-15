@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),factory=require('../local-intervals.js');
+const test=require('node:test'),assert=require('node:assert/strict'),factory=require('../app/platform/local-intervals.js');
 test('intervals split at game, visibility and student changes',()=>{
  const m=new Map(),storage=()=>({getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)});
  let t=100;

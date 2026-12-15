@@ -105,3 +105,7 @@
 - **다음 검사**: PR 최신 HEAD의 GitHub Actions Node regression 및 실제 Chromium 390×844 감사 결과 확인. 마지막 코드 변경 전의 2933-test 성공 기록을 새 버전의 성공으로 대체하지 말 것.
 - **실물 Android 검증 한계**: Samsung Internet/Chrome 기기의 실제 TTS 음향 및 시스템 무음은 원격 테스트로 확인 불가. 대기 화면은 스피커 무음을 감지한 결과가 아닌 **음성 합성 엔진 오류**로만 진입.
 - **상태**: PR https://github.com/binyoun-cberi/kidscade/pull/763 병합 요청 확인. main 병합/운영 배포 결과는 실제 도구 결과로 별도 기록. 원격 D1 마이그레이션 실행 및 유료 서비스/키·개인정보 접근은 하지 않음.
+
+## 2026-12-15 · [#829](https://github.com/revernus-dev/kidscade/pull/829)
+
+복귀 음성·가림막·강제 대기 제거. 이전 로더 경로는 빈 호환 파일로 유지. 무음 복귀 정적 검사 통과. 로컬 기록과 제한 사항은 [통합 기록](./platform-integration.md) 참조.
