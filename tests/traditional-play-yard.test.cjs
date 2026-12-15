@@ -17,3 +17,28 @@ test('local coin shop retains old savings and rejects repeat or unaffordable pur
 test('villagers stay close to the interaction point, visitors stay in bounds',()=>{for(let t=0;t<60;t+=.2){for(let i=0;i<E.spots.length;i++){let s=E.spots[i],p=E.resident(s,t,i);assert.ok(E.free(p.x,p.y));assert.ok(Math.hypot(p.x-s.x,p.y-s.y)<=15)}for(let i=0;i<2;i++){let p=E.visitor(i,t);assert.ok(E.free(p.x,p.y))}}});
 test('throw drag and predicted landing match actual physics with beginner assistance',()=>{const s=E.tuho();Object.assign(s,E.pullAim(0,38));assert.equal(s.power,.5);const q=E.predict(s);assert.equal(flight(s),'hit');assert.ok(Math.hypot(q.x-s.landing.x,q.y-s.landing.y)<.02);const s2=E.tuho(),radius=E.tolerance(s2);s2.misses=4;assert.ok(E.tolerance(s2)>radius);assert.ok(E.tolerance(s2)<=30);assert.equal(E.pullAim(300,300).aim,-35);assert.equal(E.pullAim(300,300).power,1)});
 test('jegi beginner timing assistance does not grant automatic kicks',()=>{const s=E.jegi();s.z=71;s.vz=-30;assert.equal(E.readyKick(s),false);s.misses=2;assert.equal(E.readyKick(s),true);s.jx=400;assert.equal(E.readyKick(s),false)});
+
+test('world dialogue and shop, cancelled drag and release use real game event handlers',()=>{
+ const nodes=new Map(),events=new Map(),frames=new Map();let clock=0,raf=0,saved=JSON.stringify({coins:8});
+ const el=(tag='DIV')=>{const listeners=new Map();return{set id(v){nodes.set(v,this)},tagName:tag,hidden:false,disabled:false,textContent:'',children:[],style:{},classList:{add(){}},focus(){},append(...xs){this.children.push(...xs)},replaceChildren(...xs){this.children=xs},addEventListener(k,fn){listeners.set(k,fn)},emit(k,e={}){listeners.get(k)?.({pointerId:1,preventDefault(){},...e})},setPointerCapture(){}}};
+ const g={};
+ const doc={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)},createElement(tag){return el(tag.toUpperCase())},addEventListener(k,fn){events.set(k,fn)}};
+ const canvas=doc.getElementById('yard');canvas.getContext=()=>g;canvas.getBoundingClientRect=()=>({left:0,top:0,width:480,height:320});
+ const win={FestivalEngine:E,FestivalArt:{world(){},drawTuho(){},drawJegi(){},drawHop(){}},KidscadeGame:{start(){}},addEventListener(k,fn){events.set(k,fn)}};
+ const storage={getItem:()=>saved,setItem:(k,v)=>{saved=v}};
+ new Function('window','document','localStorage','performance','requestAnimationFrame','cancelAnimationFrame','parent','location',game)(win,doc,storage,{now:()=>clock},fn=>{frames.set(++raf,fn);return raf},id=>frames.delete(id),win,{origin:'https://example.test'});
+ const tick=(n=1)=>{for(let i=0;i<n;i++){clock+=33;const tasks=[...frames.values()];frames.clear();tasks.forEach(fn=>fn(clock))}};
+ const get=id=>doc.getElementById(id),button=(id,label)=>get(id).children.find(b=>b.textContent===label);
+ button('controls','장식 상점').onclick();assert.equal(get('conversation').hidden,false);
+ button('conversationActions','꽃 화단 · 3엽전').onclick();assert.equal(JSON.parse(saved).coins,5);assert.deepEqual(JSON.parse(saved).decor,['flowers']);assert.equal(button('conversationActions','꽃 화단 · 설치 완료').disabled,true);
+ get('conversationClose').onclick();assert.equal(get('conversation').hidden,true);
+ canvas.emit('pointerdown',{clientX:105,clientY:160});tick(100);
+ assert.equal(get('conversationTitle').textContent,'나무 아저씨');
+ button('conversationActions','도전하기').onclick();assert.equal(get('sceneTitle').textContent,'투호');
+ canvas.emit('pointerdown',{clientX:240,clientY:251});canvas.emit('pointermove',{clientX:240,clientY:289});canvas.emit('pointercancel');tick();
+ assert.equal(button('controls','던지기').disabled,false);
+ canvas.emit('pointerdown',{clientX:240,clientY:251});canvas.emit('pointermove',{clientX:240,clientY:289});canvas.emit('pointerup',{clientX:240,clientY:289});tick();
+ assert.equal(button('controls','던지기').disabled,true);tick(65);
+ assert.match(get('instruction').textContent,/쏙!/);
+ assert.equal(JSON.parse(saved).coins,5);
+});
