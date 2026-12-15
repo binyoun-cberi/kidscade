@@ -200,6 +200,7 @@
         gameId: GAME_ID,
         metric: METRIC,
         mode: MODE,
+        resultReceipt:true,
         value: Math.floor(Number(detail.score || 0)),
         details: {
           survivalTenths: Math.floor(Number(detail.survivalTenths || 0)),
@@ -238,7 +239,7 @@
         box.innerHTML = body.improved
           ? `<strong>🏆 새 개인 최고 기록 ${fmt(body.best)}점${escapeHtml(rankText)}</strong>내 기록을 저장했어요.`
           : `<strong>☁️ 이번 점수 ${fmt(detail.score)}점${escapeHtml(rankText)}</strong>내 최고 기록은 ${fmt(body.best)}점이에요.`;
-        if(body.skill)box.innerHTML+=`<br>내 랭크 · ${skillText(body.skill)}`;
+        if(body.skill&&(!box.isConnected||!window.KidscadeRank?.paintReceipt(box,body)))box.innerHTML+=`<br>내 랭크 · ${skillText(body.skill)}`;
       }
     } catch (_) {
       if (box) {

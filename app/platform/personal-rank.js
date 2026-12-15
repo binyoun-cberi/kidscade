@@ -16,7 +16,7 @@
   let seasonEnd=0,quizBest=-1;
   function message(record){
     const {tier,points,next}=record.skill;
-    const unit=gameId==='high_bridge_builder'?'별 ':gameId==='swipe_spelling'?'정답 ':'기록 ';
+    const unit=gameId==='high_bridge_builder'?'별 ':gameId==='swipe_spelling'?'정답 ':gameId==='math_pi_memory'?'자리 ': '기록 ';
     return '내 랭크 · '+tier+' '+points+'/1,000 · '+unit+record.best+
       (next?' · '+next.tier+' 목표 '+next.target:' · 최고 등급');
   }
@@ -88,7 +88,7 @@ function emblem(tier){
       meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax','1000');meter.setAttribute('aria-valuenow',String(points));
       const fill=document.createElement('i');fill.style.width=Math.max(0,Math.min(100,points/10))+'%';meter.appendChild(fill);
     }
-    const unit=gameId==='high_bridge_builder'?'별 ':gameId==='swipe_spelling'?'정답 ':'기록 ';
+    const unit=gameId==='high_bridge_builder'?'별 ':gameId==='swipe_spelling'?'정답 ':gameId==='math_pi_memory'?'자리 ': '기록 ';
     add('span','kr-rank-detail','개인 최고 '+unit+record.best+(next?' · 다음 '+next.tier+' 목표 '+next.target:' · 최고 등급'));
     if(Number.isFinite(record.seasonSP)&&Date.now()<record.seasonEnd){
       if(compare&&Number.isSafeInteger(record.earnedSP)&&record.earnedSP>0){
@@ -142,5 +142,9 @@ function emblem(tier){
         if(data.best!==null)show(document.getElementById('startScreen')?.querySelector('h1'),message(data));
       }).catch(()=>{});
   }
-  window.KidscadeRank=Object.freeze({submit,get seasonOwner(){return loginId===student()?seasonOwner:null;}});
+  function paintReceipt(node,record){
+    if(student()!==loginId||!node||!record?.skill||!record.ok)return false;
+    const line=show(node,'');paint(node,line,record,true);return true;
+  }
+  window.KidscadeRank=Object.freeze({submit,paintReceipt,get seasonOwner(){return loginId===student()?seasonOwner:null;}});
 })();

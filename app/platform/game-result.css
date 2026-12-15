@@ -88,3 +88,16 @@
   @keyframes kr-shield-arrive{from{opacity:.2;transform:translateY(6px) scale(.84)}to{opacity:1;transform:none}}
   @keyframes kr-receipt-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 }
+
+/* Expanded results keep game-specific facts, diagrams and actions. */
+.kc-result-football{padding:4px 0}
+.kc-result-football .fact-box,.kc-result-football .history-moment{text-align:left;margin-top:10px}
+.kc-result-football .action-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kc-result .kr-league-summary{background:#344453;border:1px solid #a78f63;color:#ffe3a3;padding:8px;border-radius:8px;font-weight:850;margin:8px 0}
+.kc-result-pi.result,.kc-result-war.panel{box-sizing:border-box;background:var(--kr-bg);color:var(--kr-ink);border:1px solid var(--kr-line);max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+.kc-result-pi .result-spiral{width:min(260px,100%);margin:8px auto}
+.kc-result-pi .result-actions{position:sticky;bottom:-2px;background:var(--kr-bg);padding:8px 0 2px}
+.kc-result-war .lead,.kc-result-war .fine{color:var(--kr-muted)}
+.kc-result-war .grid .mini{background:var(--kr-surface);border:1px solid var(--kr-line)}
+.kc-result-war .kcr-save-box{background:none;border:0;padding:0}
+@media(max-height:480px) and (orientation:landscape){.kc-result-pi.result,.kc-result-war.panel{padding:12px;max-height:calc(100dvh - 24px)}.kc-result-pi .result-spiral{width:min(180px,100%)}}

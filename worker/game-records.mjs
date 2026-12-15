@@ -248,6 +248,8 @@ async function submitRecord(request, env) {
   const nowDate = new Date();
   const now = nowDate.toISOString();
 
+  // Legacy consumers retain their existing response and score validation.
+  const receipt=definition.pilot||(body.resultReceipt===true&&['math_pi_memory',CLASSROOM_WAR_GAME_ID].includes(gameId));
   let counted=true, pilotSnapshots=null;
   if (definition.strategy === 'sum') {
     const previousUpdatedAt = existing?.updated_at ? new Date(existing.updated_at).getTime() : 0;
@@ -339,8 +341,8 @@ async function submitRecord(request, env) {
     // the existing best-record writes, not in independent network requests.
     const save=async(projection,withRank=true)=>{
       const statements=projection?[...writes,projection]:writes;
-      if(!definition.pilot)return env.DB.batch(statements);
-      const snapshot=()=>pilotResultSnapshot(env.DB,auth.row.student_id,gameId,metric,definition,season.id,withRank);
+      if(!receipt)return env.DB.batch(statements);
+      const snapshot=()=>pilotResultSnapshot(env.DB,auth.row.student_id,gameId,metric,definition,season.id,withRank,mode);
       const rows=await env.DB.batch([snapshot(),...statements,snapshot()]);
       const before=rows?.[0]?.results?.[0],after=rows?.at(-1)?.results?.[0];
       if(before&&after)pilotSnapshots={before,after};
@@ -353,14 +355,14 @@ async function submitRecord(request, env) {
         // A failed D1 batch rolls back all statements. On a staged migration,
         // retry without the unavailable public projections, not on other errors.
         const reason=String(error?.message);
-        if(definition.pilot&&/no such table: (?:main\.)?season_leaderboard_optins\b/i.test(reason)){
+        if(receipt&&/no such table: (?:main\.)?season_leaderboard_optins\b/i.test(reason)){
           try{await save(classProjection,false);}
           catch(e){
             if(!classProjection||!/no such table: (?:main\.)?(?:season_game_class_bests|hidden_class_rankings)\b/i.test(String(e?.message)))throw e;
             await save(null,false);
           }
         }else{
-          if(!/no such table: (?:main\.)?(?:season_game_class_bests|hidden_class_rankings)\b/i.test(reason)||(!classProjection&&!definition.pilot))throw error;
+          if(!/no such table: (?:main\.)?(?:season_game_class_bests|hidden_class_rankings)\b/i.test(reason)||(!classProjection&&!receipt))throw error;
           await save(null,false);
         }
       }
@@ -373,24 +375,22 @@ async function submitRecord(request, env) {
     }
   }
 
-  if(definition.pilot){
+  let resultReceipt={};
+  if(receipt&&pilotSnapshots){
     const season=seasonAt(nowDate.getTime());
-    if(pilotSnapshots){
-      const {before,after}=pilotSnapshots;
-      const points=row=>seasonProfile(season,row.seasonBest==null?[]:[
-        {season:season.id,game_id:gameId,best:row.seasonBest}
-      ]).records.find(r=>r.id===gameId)?.sp;
-      const seasonSP=points(after), previousSP=points(before);
-      return json({ok:true,best:after.best,skill:skillFor(gameId,after.best),
-        previousBest:before.best,previousSkill:skillFor(gameId,before.best),
-        seasonEnd:season.end,seasonSP,
-        earnedSP:Number.isFinite(seasonSP)&&Number.isFinite(previousSP)?Math.max(0,seasonSP-previousSP):undefined,
-        seasonRank:after.rank??null,previousSeasonRank:before.rank??null});
-    }
-    // Old adapters may omit batch SELECT results. Never invent an increment
-    // or a promotion from separate reads in this fallback.
+    const {before,after}=pilotSnapshots;
+    const points=row=>seasonProfile(season,row.seasonBest==null?[]:[
+      {season:season.id,game_id:gameId,best:row.seasonBest}
+    ]).records.find(r=>r.id===gameId)?.sp;
+    const seasonSP=points(after),previousSP=points(before);
+    resultReceipt={previousBest:before.best,previousSkill:skillFor(gameId,before.best),
+      seasonSP,earnedSP:Number.isFinite(seasonSP)&&Number.isFinite(previousSP)?Math.max(0,seasonSP-previousSP):undefined,
+      seasonRank:after.rank??null,previousSeasonRank:before.rank??null};
+    if(definition.pilot)return json({ok:true,best:after.best,skill:skillFor(gameId,after.best),seasonEnd:season.end,...resultReceipt});
+  }
+  if(definition.pilot){
     const best=await personalBest(env.DB,auth.row.student_id,gameId,metric,definition);
-    return json({ok:true,best,skill:skillFor(gameId,best),seasonEnd:season.end});
+    return json({ok:true,best,skill:skillFor(gameId,best),seasonEnd:seasonAt(nowDate.getTime()).end});
   }
   const saved = await env.DB.prepare(`
     SELECT value, details_json, achieved_at
@@ -398,7 +398,7 @@ async function submitRecord(request, env) {
     WHERE student_id = ? AND game_id = ? AND metric = ? AND mode = ?
   `).bind(auth.row.student_id, gameId, metric, mode).first();
 
-  const savedValue = Math.max(0, Number(saved?.value || submittedValue));
+  const savedValue = pilotSnapshots?.after.best??Math.max(0, Number(saved?.value || submittedValue));
   const improved = (definition.strategy === 'sum' && counted) || (savedValue===submittedValue && (previousBest===null || submittedValue>previousBest));
   return json({
     ok: true,
@@ -410,12 +410,13 @@ async function submitRecord(request, env) {
     best: savedValue,
     skill: skillFor(gameId,savedValue),
     details: parseDetails(saved?.details_json || JSON.stringify(details)),
-    achievedAt: saved?.achieved_at || now
+    achievedAt: saved?.achieved_at || now,
+    ...resultReceipt
   });
 }
 
-export function pilotResultSnapshot(db,student,game,metric,definition,season,withRank=true){
-  const mode=definition.stages?'pilot_v1_[0-9]*':'pilot_v1';
+export function pilotResultSnapshot(db,student,game,metric,definition,season,withRank=true,recordMode='pilot_v1'){
+  const mode=definition.stages?'pilot_v1_[0-9]*':recordMode;
   const rankSql=withRank?`WITH eligible AS (
     SELECT a.id FROM student_accounts a
     JOIN season_leaderboard_optins o ON o.student_id=a.id AND o.season=?

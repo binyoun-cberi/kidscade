@@ -45,7 +45,7 @@ test('game record migration and game integrations are included in the Cloudflare
   assert.match(migration, /CREATE TABLE IF NOT EXISTS game_records/);
 
   const builtClassroomWar = fs.readFileSync(path.join(root, 'dist/games/high_classroom_war_3d/교실전쟁 3D.html'), 'utf8');
-  assert.match(builtClassroomWar, /classroom-war-records\.js\?v=20261214-1/);
+  assert.match(builtClassroomWar, /classroom-war-records\.js\?v=20261216-1/);
   assert.match(builtClassroomWar, /classroom-war-records-observer\.js\?v=20260916-1/);
   assert.ok(fs.existsSync(path.join(root, 'dist/classroom-war-records.js')));
   assert.ok(fs.existsSync(path.join(root, 'dist/classroom-war-records-observer.js')));
@@ -155,7 +155,8 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   const run={loginId:'a',value:5,details:{digits:'14159'}};
   assert.equal((await call('b',pi,run)).error,'account_changed');
   assert.equal((await call('a',pi,{...run,value:999})).error,'record_value_mismatch');
-  assert.ok((await call('a',pi,run)).improved);
+  const piReceipt=await call('a',pi,{...run,resultReceipt:true});
+  assert.ok(piReceipt.improved);assert.equal(piReceipt.earnedSP,100);assert.equal(piReceipt.seasonRank,null);
   assert.equal((await call('a',pi,run)).improved,false);
   assert.equal((await call('a',pi,{loginId:'a',value:1,details:{digits:'1'}})).best,5);
   assert.equal((await call('a',pi)).skill.tier,'실버');
@@ -165,7 +166,8 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   const impossible={...details,survivalTenths:300};
   assert.equal((await call('a',war,{details:impossible,value:computeClassroomWarScore(impossible)})).error,'invalid_record_details');
   assert.equal((await call('b',war,{loginId:'a',details,value:computeClassroomWarScore(details)})).error,'account_changed');
-  const saved=await call('a',war,{details,value:computeClassroomWarScore(details)});
+  const saved=await call('a',war,{details,value:computeClassroomWarScore(details),resultReceipt:true});
+  assert.equal(saved.earnedSP,100);assert.equal(saved.seasonRank,null);
   const board=await call('b',war);
   assert.deepEqual(board.top[0].skill,saved.skill);
   assert.equal(board.top[0].studentId,undefined);
