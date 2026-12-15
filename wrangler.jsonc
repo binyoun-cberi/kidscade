@@ -5,6 +5,8 @@
   "main": "./worker/main.mjs",
   "keep_vars": true,
   "vars": {
+    "GOOGLE_CLIENT_ID": "459866688070-ra10723mep8rksmd8ob4ctp9c168rnro.apps.googleusercontent.com",
+    "KIDSCADE_GOOGLE_ORIGIN": "https://kidscade.revernus.workers.dev",
     "HISTORY_LIVE_V2": "true",
     "WORDCHAIN_LIVE_V2": "true",
     "TOWER_LIVE_V2": "true"

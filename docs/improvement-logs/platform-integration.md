@@ -37,3 +37,9 @@
 - scripts/build-cloudflare.cjs의 로비 팝업 헤더, wrangler.jsonc의 keep_vars 추가. 배포 전 대상 계정의 기존 변수와 기능 플래그를 확인해야 한다. scripts/build-student-goals.cjs와 scripts/compose-lobby-build.cjs에서 Windows 줄바꿈으로 실패한 검사와 로비 조립을 수정했다.
 - 빌드 전 산출물 검사 2건 실패 후 빌드 산출물로 재검사했다. npm run build 최종 성공, 174개 게임. node --test tests/accounts.test.mjs tests/class-invites.test.mjs tests/cloud-saves.test.mjs tests/student-revision.test.mjs tests/student-recovery.test.cjs tests/platform-integration.test.mjs tests/game-records.test.mjs tests/season-shop.test.mjs tests/profile-history.test.cjs tests/chibi-account.test.mjs 87건 통과. health:strict 및 deployment-audit.cjs --strict 차단 오류 없음.
 - 실제 계정 로그인과 학교 정책, 운영 D1, 전체 CI 미검증. 병합·배포·원격 마이그레이션 미실시. 다음 단계는 승인된 대상 호스트와 웹 클라이언트 확인 후 테스트 환경에서 로그인 검증.
+
+### [PR #823](https://github.com/binyoun-cberi/kidscade/pull/823) · 이전 준비
+
+웹 클라이언트의 공개 ID와 새 원본을 wrangler.jsonc에 연결했다. 모의 환경에서 새 원본만 활성화되고 이전 주소와 preview는 비활성임을 확인했다. 위 87건 재통과. 배포와 농장 확인 워크플로의 검사 주소는 저장소 변수 KIDSCADE_TARGET이 revernus일 때 전환한다. 이 변수는 배포 계정 선택과 별개다.
+
+전환 전 대상 D1 바인딩과 데이터 이관, 기존 암호화 설정의 연속성, Durable Objects의 진행 중인 방 처리, Actions 연결과 중복 빌드 여부를 점검한다. 주소가 바뀌면 기존 브라우저의 로컬 저장과 쿠키가 자동 이전되지 않는다. 기존 주소에서 동기화를 마친 뒤 새 주소에서 다시 로그인하는 검증이 필요하다. 실제 이전과 배포는 승인 대기 중이다.

@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
 
+env:
+  KIDSCADE_ORIGIN: ${{ vars.KIDSCADE_TARGET == 'revernus' && 'https://kidscade.revernus.workers.dev' || 'https://kidscade.binyoun.workers.dev' }}
+
 jobs:
   farm-public-route:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
@@ -20,7 +23,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base='https://kidscade.binyoun.workers.dev'
+          base="$KIDSCADE_ORIGIN"
           for spec in 'data/games.json|catalog.json' 'games/korean-farm/index.html|game.html' 'assets/gate-image/korean_farm_cover.webp|cover.webp'; do
             route="${spec%%|*}"
             file="${spec##*|}"
