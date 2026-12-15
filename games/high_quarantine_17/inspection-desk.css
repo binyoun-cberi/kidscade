@@ -163,3 +163,26 @@ button:focus-visible{outline:3px solid #e9d18c!important;outline-offset:2px}
 #game .bag-packet{width:32px;height:42px;flex:0 0 32px;display:grid;place-items:center;border:2px solid #8b7958;background:linear-gradient(145deg,#ad9871 49%,#8d7853 50% 52%,#c6b68d 53%);color:#332d20;font:bold 18px monospace}
 #game .opened .bag-packet{background:#a9af8d;border-color:#68795e;color:#34472e}
 @media(max-width:1100px){#game .paper-pair:has(#docCompare:not([hidden])){grid-template-columns:1fr}}
+
+/* v34: a short optional conversation is a paper intake record, not a second dashboard. */
+#game .interview{background:#c7b995;color:#302e25;border:2px solid #94866a;box-shadow:2px 3px #28291f;padding:8px 10px;margin:0 0 10px}
+#game .interview[hidden]{display:none}
+#game .interview-head{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid #8f8469;padding-bottom:5px;font-size:12px}
+#game .interview-head span{color:#494d36;font:700 11px ui-monospace,monospace}
+#game .interview-log{display:grid;gap:4px;margin:6px 0}
+#game .interview-log div{display:grid;grid-template-columns:67px minmax(0,1fr);gap:7px;line-height:1.5;font-size:12px}
+#game .interview-log b{color:#58513d}
+#game .interview-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:7px}
+#game .interview-actions button{min-height:42px;padding:4px;background:#e0d3b0;color:#393527;border:1px solid #8d8062;font-size:11px;font-weight:700;cursor:pointer}
+#game .interview-actions button[aria-pressed=true]{background:#59654b;color:#f0e9d2;border-color:#3e4a35}
+#game .interview-actions button:disabled{opacity:.65}
+#game .interview>small{display:block;margin-top:5px;font-size:10px;color:#58513d}
+.report-purpose{display:block;font-size:10px;font-weight:400;margin-top:3px;max-width:170px;white-space:normal;line-height:1.4}
+#game .citizen.arriving .body{animation:q17Arrive .38s ease-out both}
+#game .citizen.departing .body{animation:q17Depart .55s .24s ease-in both}
+#game .citizen.coughing.arriving .body{animation:q17Arrive .38s ease-out both,cough .7s .4s infinite}
+#game .citizen:has(.probe-targets:not([hidden])) .body{animation:none}
+@keyframes q17Arrive{from{opacity:0;transform:translateY(9px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes q17Depart{from{opacity:1;transform:none}to{opacity:0;transform:translateX(35px) scale(.95)}}
+@media(max-width:760px){#game .interview-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){#game .citizen.arriving .body,#game .citizen.coughing.arriving .body,#game .citizen.departing .body{animation:none}}
