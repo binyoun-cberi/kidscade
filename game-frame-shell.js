@@ -23,8 +23,10 @@
     high_seed_fc_manager:'리그 등급·최종 순위·득실 차',
     swipe_spelling:'일반 모드 20문제 중 첫 시도 정답 수',
     high_bridge_builder:'40개 스테이지별 최고 별 합계 (최대 120별)',
-    math_quiz:'30초 · 문제 보고 답 맞히기 · 승급전 한 라운드 20문제 정답 수',
-    fraction_quiz:'30초 · 문제 보고 답 맞히기 · 승급전 한 라운드 20문제 정답 수'
+    math_quiz:'30초 · 문제 보고 답 · 승급전 20문제 정답 수, 동점은 풀이 시간',
+    fraction_quiz:'30초 · 문제 보고 답 · 승급전 20문제 정답 수, 동점은 풀이 시간',
+    science_periodic_memory:'1~20번 주기율표 채우기 · 정답 수, 동점은 풀이 시간',
+    math_timing_lcd:'클래식 10초 연속 5회 평균 절대 오차 (작을수록 우수)'
   });
 
   function cleanText(value) {
@@ -221,7 +223,7 @@
       const join=board.querySelector('[data-board-join]');
       join.hidden=data.competitionDisabled||data.participating;
       join.onclick=()=>{
-        if(!root.confirm('이번 시즌 대상 8개 게임의 기록을 무작위 닉네임으로 공개 순위에 표시할까요? 실명과 학교는 공개되지 않아요.'))return;
+        if(!root.confirm('이번 시즌 대상 게임(현재 10개)의 기록을 무작위 닉네임으로 공개 순위에 표시할까요? 실명과 학교는 공개되지 않아요.'))return;
         loadSeasonBoard(board,true);
       };
       const withdraw=board.querySelector('[data-board-withdraw]');
@@ -230,21 +232,22 @@
         if(!root.confirm('모든 시즌의 공개 순위에서 내 기록을 숨길까요? 개인 기록은 유지돼요.'))return;
         loadSeasonBoard(board,false);
       };
+      const format=(value,ticks)=>value==null?'기록 없음':(data.averageError?'±'+Number(value).toFixed(3):value)+' '+data.unit+(Number.isInteger(ticks)?' · '+(ticks/10).toFixed(1)+'초':'');
       const list=board.querySelector('[data-board-rows]');
       for(const row of data.top){
         const li=root.document.createElement('li');
         li.className=row.self?'is-self':'';
         const rank=root.document.createElement('b');rank.textContent=row.rank+'위';
         const alias=root.document.createElement('span');alias.textContent=row.alias+(row.self?' (나)':'');
-        const score=root.document.createElement('strong');score.textContent=row.score+' '+data.unit;
+        const score=root.document.createElement('strong');score.textContent=format(row.score,row.ticks);
         li.append(rank,alias,score);list.appendChild(li);
       }
       if(!data.top.length&&!data.competitionDisabled&&!(scope==='class'&&!data.classAvailable)){
         const li=root.document.createElement('li');li.textContent='아직 참가 기록이 없어요.';list.appendChild(li);
       }
-      board.querySelector('[data-board-self]').textContent=(data.self?'내 순위 '+data.self.rank+'위 · '+data.self.score+' '+data.unit+' / ':'')+
-        '개인 시즌 최고 기록: '+(data.personalBest===null?'기록 없음':data.personalBest+' '+data.unit);
-      board.querySelector('[data-board-lifetime]').textContent='나의 역대 최고 기록: '+(data.lifetimeBest==null?'기록 없음':data.lifetimeBest+' '+data.unit);
+      board.querySelector('[data-board-self]').textContent=(data.self?'내 순위 '+data.self.rank+'위 · '+format(data.self.score,data.self.ticks)+' / ':'')+
+        '개인 시즌 최고 기록: '+format(data.personalBest,data.personalTicks);
+      board.querySelector('[data-board-lifetime]').textContent='나의 역대 최고 기록: '+format(data.lifetimeBest,data.lifetimeTicks);
     }catch(error){
       if(valid()){
         message.textContent='리더보드를 불러오지 못했어요. 게임은 그대로 시작할 수 있어요.';

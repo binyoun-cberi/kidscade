@@ -199,7 +199,17 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   await readBoard('b',bridge.gameId,'global','current',false);
   assert.equal((await readBoard('a',bridge.gameId)).participantCount,1);
   assert.equal((await readBoard('b',bridge.gameId)).personalBest,3);
-  assert.equal((await seasonalBoard('a','math_timing_lcd')).status,400);
+  assert.equal((await seasonalBoard('a','math_timing_lcd')).status,200);
+  const timing={gameId:'math_timing_lcd',metric:'performance',mode:'classic5_error_v1'};
+  const timingDetails={mode:'classic',targetHundredths:1000,attempts:[1000,1001,999,1002,998]};
+  assert.equal((await call('a',timing,{loginId:'a',value:44989,details:timingDetails})).best,44989);
+  assert.equal((await readBoard('a',timing.gameId)).self.score,.012);
+  assert.equal((await call('a',timing,{loginId:'a',value:44995,details:timingDetails})).error,'record_value_mismatch');
+  const periodic={gameId:'science_periodic_memory',metric:'performance',mode:'table20_time_v1'};
+  const periodicDetails={mode:'table',range:20,answers:Array.from({length:20},(_,i)=>[i+1,i+1]),ticks:500};
+  assert.equal((await call('a',periodic,{loginId:'a',value:20*36001+35500,details:periodicDetails})).best,20*36001+35500);
+  assert.equal((await readBoard('a',periodic.gameId)).self.score,20);
+  assert.equal((await readBoard('a',periodic.gameId)).self.ticks,500);
   for(const gameId of ['math_quiz','fraction_quiz']){
     const key={gameId,metric:'performance',mode:'rank_accuracy_v1'};
     const details={mode:'rank',total:20,timeLimit:30,quizType:'word',correct:17};
@@ -209,7 +219,13 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
     assert.equal((await call('a',key,{loginId:'a',value:20,details})).error,'record_value_mismatch');
     assert.equal((await call('a',key,{loginId:'a',value:17,details})).best,17);
     assert.equal((await call('a',key,{loginId:'a',value:12,details:{...details,correct:12}})).best,17);
-    assert.equal((await readBoard('a',gameId)).self.score,17);
+    const timed={...key,mode:'rank_accuracy_time_v2'};
+    const encode=(correct,ticks)=>correct*36001+36000-ticks;
+    assert.equal((await call('a',timed,{loginId:'a',value:encode(17,300),details:{...details,ticks:300}})).best,encode(17,300));
+    assert.equal((await call('a',timed,{loginId:'a',value:encode(17,200),details:{...details,ticks:200}})).best,encode(17,200));
+    assert.equal((await call('a',timed,{loginId:'a',value:encode(16,1),details:{...details,correct:16,ticks:1}})).best,encode(17,200));
+    const timedBoard=await readBoard('a',gameId);
+    assert.equal(timedBoard.self.score,17);assert.equal(timedBoard.self.ticks,200);
     assert.equal((await readBoard('a',gameId,'class')).self.score,17);
   }
   assert.equal(current.records.find(r=>r.id===bridge.gameId).best,6);
@@ -380,7 +396,7 @@ test('ranked arithmetic and fraction clients submit only complete fixed-conditio
     context.prepare('rank',30,'word',19);context.submit();
     assert.equal(calls.length,0);
     context.prepare('rank',30,'word',20);context.submit();context.submit();
-    assert.equal(calls.length,1);assert.equal(calls[0].gameId,gameId);assert.equal(calls[0].value,17);
+    assert.equal(calls.length,1);assert.equal(calls[0].gameId,gameId);assert.equal(calls[0].value,17*36001+35999);assert.equal(calls[0].details.ticks,1);
     parent.KidscadeAccount.account={role:'student',loginId:'other'};context.changed();
     parent.KidscadeAccount.account=account;context.changed();
     pending.shift()({ok:true,json:async()=>({ok:true})});
@@ -391,4 +407,20 @@ test('ranked arithmetic and fraction clients submit only complete fixed-conditio
     parent.KidscadeAccount.account=account;context.changed();
     context.submit();assert.equal(calls.length,1);
   }
+});
+
+
+test('periodic timed board verifies distinct questions and accuracy outranks time',async()=>{
+ const src=fs.readFileSync('worker/game-records.mjs','utf8');
+ const code=src.slice(src.indexOf('const TIMED_BASE='),src.indexOf('function definitionFor('));
+ const ctx={};vm.runInNewContext(code+';this.details=timedDetails;this.score=timedScore;this.decode=decodeTimed;',ctx);
+ const answers=Array.from({length:20},(_,i)=>[i+1,i+1]);
+ const details={mode:'table',range:20,answers,ticks:500};
+ const best=ctx.details('science_periodic_memory',details);
+ assert.equal(best.correct,20);assert.equal(ctx.decode(ctx.score(best)).ticks,500);
+ assert.equal(ctx.details('science_periodic_memory',{...details,answers:[...answers.slice(0,19),[1,1]]}),null);
+ assert.equal(ctx.details('science_periodic_memory',{...details,range:118}),null);
+ assert.equal(ctx.details('science_periodic_memory',{...details,ticks:0}),null);
+ assert.ok(ctx.score({correct:20,ticks:36000})>ctx.score({correct:19,ticks:1}));
+ assert.ok(ctx.score({correct:20,ticks:100})>ctx.score({correct:20,ticks:101}));
 });

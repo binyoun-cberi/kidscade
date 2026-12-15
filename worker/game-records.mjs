@@ -124,7 +124,35 @@ export function normalizeExact10Details(raw = {}) {
   return { targetHundredths, elapsedHundredths };
 }
 
+const TIMED_BASE=36001;
+function timedDetails(gameId,d){
+  if(!d||!Number.isInteger(d.ticks)||d.ticks<1||d.ticks>36000)return null;
+  if(gameId==='science_periodic_memory'){
+    if(d.mode!=='table'||d.range!==20||!Array.isArray(d.answers)||d.answers.length!==20)return null;
+    const asked=new Set();let correct=0;
+    for(const pair of d.answers){
+      if(!Array.isArray(pair)||pair.length!==2||!pair.every(n=>Number.isInteger(n)&&n>=1&&n<=20)||asked.has(pair[0]))return null;
+      asked.add(pair[0]);if(pair[0]===pair[1])correct++;
+    }
+    return {correct,ticks:d.ticks};
+  }
+  return d.mode==='rank'&&d.total===20&&d.timeLimit===30&&d.quizType==='word'&&Number.isInteger(d.correct)&&d.correct>=0&&d.correct<=20&&d.ticks<=6000?{correct:d.correct,ticks:d.ticks}:null;
+}
+function timedScore(d){return d.correct*TIMED_BASE+36000-d.ticks;}
+function decodeTimed(value){return value==null?{score:null,ticks:null}:{score:Math.floor(value/TIMED_BASE),ticks:36000-value%TIMED_BASE};}
+
+const TIMING_SERIES_MAX=44995;
+function timingSeriesDetails(d){
+  if(!d||d.mode!=='classic'||d.targetHundredths!==1000||!Array.isArray(d.attempts)||d.attempts.length!==5||!d.attempts.every(n=>Number.isInteger(n)&&n>=0&&n<=9999))return null;
+  return {attempts:d.attempts.slice(),error:d.attempts.reduce((sum,n)=>sum+Math.abs(n-1000),0)};
+}
 function definitionFor(gameId, metric, mode) {
+  if(gameId===TIMING_GAME_ID&&metric==='performance'&&mode==='classic5_error_v1'){
+    return {personal:true,strategy:'best',normalizeDetails:timingSeriesDetails,computeValue:d=>TIMING_SERIES_MAX-d.error};
+  }
+  if(metric==='performance'&&((['math_quiz','fraction_quiz'].includes(gameId)&&mode==='rank_accuracy_time_v2')||(gameId==='science_periodic_memory'&&mode==='table20_time_v1'))){
+    return {personal:true,strategy:'best',normalizeDetails:d=>timedDetails(gameId,d),computeValue:timedScore};
+  }
   if(['math_quiz','fraction_quiz'].includes(gameId)&&metric==='performance'&&mode==='rank_accuracy_v1'){
     return {personal:true,strategy:'best',normalizeDetails:d=>d.mode==='rank'&&d.total===20&&d.timeLimit===30&&d.quizType==='word'&&Number.isInteger(d.correct)&&d.correct>=0&&d.correct<=20?{correct:d.correct}:null,computeValue:d=>d.correct};
   }
@@ -433,8 +461,10 @@ const seasonBoardGames = Object.freeze({
   high_seed_fc_manager: ['pilot_v1','점'],
   swipe_spelling: ['pilot_v1','문제'],
   high_bridge_builder: ['pilot_v1_*','별'],
-  math_quiz: ['rank_accuracy_v1','문제'],
-  fraction_quiz: ['rank_accuracy_v1','문제']
+  math_quiz: ['rank_accuracy_time_v2','문제',true],
+  fraction_quiz: ['rank_accuracy_time_v2','문제',true],
+  science_periodic_memory: ['table20_time_v1','문제',true],
+  math_timing_lcd: ['classic5_error_v1','초','error']
 });
 
 function boardMode(gameId) {
@@ -490,6 +520,15 @@ async function gameSeasonLeaderboard(request,env) {
     lifetimeBest:lifetime?.value??null,
     personalBest:selfBest?.value??null,competitionDisabled:blocked,classAvailable:!personal,
     participantCount:0,top:[],self:null};
+  if(spec[2]==='error'){
+    const average=v=>v==null?null:(TIMING_SERIES_MAX-v)/500;
+    result.personalBest=average(result.personalBest);result.lifetimeBest=average(result.lifetimeBest);result.averageError=true;
+  }else if(spec[2]){
+    const best=decodeTimed(result.personalBest),all=decodeTimed(result.lifetimeBest);
+    result.personalBest=best.score;result.personalTicks=best.ticks;
+    result.lifetimeBest=all.score;result.lifetimeTicks=all.ticks;
+    result.timed=true;
+  }
   if(blocked||scope==='class'&&personal)return json(result);
   // Fixed server-selected SQL fragments only. All user input is bound.
   // Rank ties share a rank, while row_number gives a deterministic 50-row cap.
@@ -514,7 +553,7 @@ async function gameSeasonLeaderboard(request,env) {
   `;
   const args=[season.id,gameId,spec[0],...(scope==='class'?[classId]:[]),student,student];
   const {results=[]}=await env.DB.prepare(query).bind(...args).all();
-  const publicRow=({alias,score,rank,self})=>({alias,score,rank,self:!!self});
+  const publicRow=({alias,score,rank,self})=>spec[2]==='error'?{alias,score:(TIMING_SERIES_MAX-score)/500,rank,self:!!self}:spec[2]?{alias,...decodeTimed(score),rank,self:!!self}:{alias,score,rank,self:!!self};
   result.participantCount=results[0]?.participants??0;
   result.top=results.filter(r=>r.row_no<=50).map(publicRow);
   const self=results.find(r=>r.self);
