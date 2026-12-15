@@ -115,7 +115,9 @@ function renderShop(){
  }
  el.collectionGrid.innerHTML='';
  const unlocked=O.unlockedItems(progress.crafted);el.collectionCount.textContent=unlocked.length+'/'+O.ITEMS.length+'종 해금';
+ const filter=$('#collectionFilter').value;
  for(const item of O.ITEMS){
+   if(filter!=='all'&&item.category!==filter)continue;
    const open=progress.crafted>=item.unlockAt,count=progress.collection[item.id]||0;
    const card=shopCard(el.collectionGrid,'collection-card'+(open?'':' locked'),
      open?item.name:'미발견 제작품',open?'제작 '+count+'개'+(progress.bestQuality?.[item.id]?' · 최고 '+progress.bestQuality[item.id]+'점':''):'누적 '+item.unlockAt+'개 제작 시 해금');
@@ -123,6 +125,8 @@ function renderShop(){
      const picture=document.createElement('div');picture.className='shop-product-art';
      picture.innerHTML=V.model(item.id,2);
      card.appendChild(picture);
+     const sprite=V.sprite(item.id);
+     if(sprite&&!['sword','shield'].includes(item.id)){const icon=document.createElement('img');icon.className='collection-material-icon';icon.src=sprite;icon.alt='';card.appendChild(icon);}
    }
    if(count){const mark=document.createElement('span');mark.className='collection-made';mark.textContent='완성 ✓';card.appendChild(mark)}
  }
@@ -439,6 +443,8 @@ addEventListener('keydown',ev=>{
  if(ev.key==='1')forge('+');else if(ev.key==='2')forge('-');else if(ev.key==='3')forge('×');else if(ev.key==='4')forge('÷');
  else if(ev.key.toLowerCase()==='z')undo();else if(ev.key.toLowerCase()==='r')restartOrder();
 });
+for(const [id,name] of Object.entries(O.CATEGORIES)){const opt=document.createElement('option');opt.value=id;opt.textContent=name;$('#collectionFilter').appendChild(opt)}
+$('#collectionFilter').addEventListener('change',renderShop);
 updateWorkshop();
 el.savedProgress.textContent='지금까지 완성한 제품 '+progress.crafted+'개 · 보유 골드 '+progress.gold+' G';
 $('.tool').forEach(button=>{button.querySelector('.tool-art').innerHTML=V.tool(button.dataset.op)});
