@@ -125,6 +125,9 @@ export function normalizeExact10Details(raw = {}) {
 }
 
 function definitionFor(gameId, metric, mode) {
+  if(['math_quiz','fraction_quiz'].includes(gameId)&&metric==='performance'&&mode==='rank_accuracy_v1'){
+    return {personal:true,strategy:'best',normalizeDetails:d=>d.mode==='rank'&&d.total===20&&d.timeLimit===30&&d.quizType==='word'&&Number.isInteger(d.correct)&&d.correct>=0&&d.correct<=20?{correct:d.correct}:null,computeValue:d=>d.correct};
+  }
   const pilot=pilotDefinition(gameId,metric,mode);
   if(pilot)return pilot;
   if(gameId==='math_pi_memory' && metric==='digits' && mode==='challenge_v1'){
@@ -295,8 +298,23 @@ async function submitRecord(request, env) {
         now
       ));
     }
+    // Commit personal, seasonal and class-at-play records atomically.
+    const classProjection=isPersonalClass(auth.row.class_id)?null:env.DB.prepare(`
+        INSERT INTO season_game_class_bests(class_id,season,game_id,student_id,mode,value)
+        SELECT class_id,?,?,id,?,? FROM student_accounts
+        WHERE id=? AND class_id=? AND disabled=0
+          AND NOT EXISTS(SELECT 1 FROM hidden_class_rankings WHERE class_id=?)
+        ON CONFLICT(class_id,season,game_id,student_id,mode) DO UPDATE SET value=excluded.value
+        WHERE excluded.value>season_game_class_bests.value
+      `).bind(season.id,gameId,mode,submittedValue,auth.row.student_id,auth.row.class_id,auth.row.class_id);
     try{
-      await env.DB.batch(writes);
+      try{
+        await env.DB.batch(classProjection?[...writes,classProjection]:writes);
+      }catch(error){
+        // A staged rollout may briefly lack the new migration; retain legacy saves.
+        if(!classProjection||!/no such table: (?:main\.)?(?:season_game_class_bests|hidden_class_rankings)\b/i.test(String(error?.message)))throw error;
+        await env.DB.batch(writes);
+      }
     }catch(error){
       // The pre-season classroom game must still save if code arrives before D1 migrations.
       // Never retry a currency/accumulation operation or mask a real write failure.
@@ -408,6 +426,102 @@ async function getRanking(request, env) {
   });
 }
 
+const seasonBoardGames = Object.freeze({
+  high_classroom_war_3d: ['v4','점'],
+  math_pi_memory: ['challenge_v1','자리'],
+  high_seed_volleyball: ['pilot_v1','점'],
+  high_seed_fc_manager: ['pilot_v1','점'],
+  swipe_spelling: ['pilot_v1','문제'],
+  high_bridge_builder: ['pilot_v1_*','별'],
+  math_quiz: ['rank_accuracy_v1','문제'],
+  fraction_quiz: ['rank_accuracy_v1','문제']
+});
+
+function boardMode(gameId) {
+  return Object.hasOwn(seasonBoardGames,gameId)?seasonBoardGames[gameId]:null;
+}
+
+async function gameSeasonLeaderboard(request,env) {
+  const auth=await requireStudent(request,env);
+  if(auth.response)return auth.response;
+  const {student_id:student,login_id:login,class_id:classId}=auth.row;
+  if(request.headers.get('x-kidscade-login')!==login)return json({ok:false,error:'account_changed'},409);
+  const url=new URL(request.url);
+  const gameId=url.searchParams.get('gameId')||'';
+  const spec=boardMode(gameId);
+  if(!spec)return json({ok:false,error:'unsupported_game_record'},400);
+  const now=seasonAt(Date.now());
+  const period=url.searchParams.get('period')||'current';
+  const scope=url.searchParams.get('scope')||'global';
+  if(!['current','previous'].includes(period)||!['global','class'].includes(scope))return json({ok:false,error:'invalid_board'},400);
+  const personal=isPersonalClass(classId);
+  const blocked=!personal && await hidden(env.DB,classId);
+  const season=period==='current'?now:seasonAt(now.start-1);
+  if(request.method==='POST'){
+    if(request.headers.get('origin')!==url.origin)return json({ok:false,error:'invalid_origin'},403);
+    const body=await parseJson(request).catch(()=>null);
+    if(typeof body?.enabled!=='boolean')return json({ok:false,error:'invalid_participation'},400);
+    if(body.enabled){
+      if(blocked)return json({ok:false,error:'competition_disabled'},403);
+      // Random, season-scoped aliases prevent linking by real name or login ID.
+      const alias='새싹-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
+      await env.DB.prepare(`
+        INSERT INTO season_leaderboard_optins(student_id,season,alias) VALUES(?,?,?)
+        ON CONFLICT(student_id,season) DO NOTHING
+      `).bind(student,now.id,alias).run();
+    }else{
+      // Privacy withdrawal removes public participation across all seasons,
+      // but does not delete personal scores, purchases, or earned SP.
+      await env.DB.prepare('DELETE FROM season_leaderboard_optins WHERE student_id=?').bind(student).run();
+    }
+  } else if(request.method!=='GET')return methodNotAllowed('GET, POST');
+  const optin=await env.DB.prepare('SELECT alias FROM season_leaderboard_optins WHERE student_id=? AND season=?').bind(student,now.id).first();
+  const hasParticipation=!!optin||!!await env.DB.prepare('SELECT 1 FROM season_leaderboard_optins WHERE student_id=? LIMIT 1').bind(student).first();
+  const selfBest=await env.DB.prepare(`
+    SELECT SUM(value) AS value FROM season_bests
+    WHERE student_id=? AND season=? AND game_id=? AND mode GLOB ?
+  `).bind(student,season.id,gameId,spec[0]).first();
+  const metric=gameId===CLASSROOM_WAR_GAME_ID?'score':gameId==='math_pi_memory'?'digits':'performance';
+  const lifetime=await env.DB.prepare(`
+    SELECT SUM(value) AS value FROM game_records
+    WHERE student_id=? AND game_id=? AND metric=? AND mode GLOB ?
+  `).bind(student,gameId,metric,spec[0]).first();
+  const result={ok:true,gameId,scope,period,season,unit:spec[1],participating:!!optin,hasParticipation,alias:optin?.alias??null,
+    lifetimeBest:lifetime?.value??null,
+    personalBest:selfBest?.value??null,competitionDisabled:blocked,classAvailable:!personal,
+    participantCount:0,top:[],self:null};
+  if(blocked||scope==='class'&&personal)return json(result);
+  // Fixed server-selected SQL fragments only. All user input is bound.
+  // Rank ties share a rank, while row_number gives a deterministic 50-row cap.
+  const table=scope==='class'?'season_game_class_bests':'season_bests';
+  const classFilter=scope==='class'?' AND r.class_id=? AND a.class_id=r.class_id':'';
+  const query=`
+    WITH scores AS (
+      SELECT r.student_id,o.alias,SUM(r.value) AS score
+      FROM ${table} r
+      JOIN season_leaderboard_optins o ON o.student_id=r.student_id AND o.season=r.season
+      JOIN student_accounts a ON a.id=r.student_id AND a.disabled=0
+      WHERE r.season=? AND r.game_id=? AND r.mode GLOB ?${classFilter}
+        AND NOT EXISTS(SELECT 1 FROM hidden_class_rankings h WHERE h.class_id=a.class_id)
+      GROUP BY r.student_id,o.alias
+    ), ranked AS (
+      SELECT student_id,alias,score,RANK() OVER(ORDER BY score DESC) AS rank,
+        ROW_NUMBER() OVER(ORDER BY score DESC,alias) AS row_no,
+        COUNT(*) OVER() AS participants FROM scores
+    )
+    SELECT alias,score,rank,row_no,participants,student_id=? AS self FROM ranked
+    WHERE row_no<=50 OR student_id=? ORDER BY row_no
+  `;
+  const args=[season.id,gameId,spec[0],...(scope==='class'?[classId]:[]),student,student];
+  const {results=[]}=await env.DB.prepare(query).bind(...args).all();
+  const publicRow=({alias,score,rank,self})=>({alias,score,rank,self:!!self});
+  result.participantCount=results[0]?.participants??0;
+  result.top=results.filter(r=>r.row_no<=50).map(publicRow);
+  const self=results.find(r=>r.self);
+  result.self=self?publicRow(self):null;
+  return json(result);
+}
+
 function methodNotAllowed(allow) {
   return json({ ok: false, error: 'method_not_allowed' }, 405, { allow });
 }
@@ -485,6 +599,7 @@ export async function handleGameRecordRequest(request, env) {
       if(request.headers.get('x-kidscade-login')!==auth.row.login_id)return json({ok:false},409);
       return await shop(request,env.DB,auth.row.student_id);
     }
+    if(path==='/api/account/game-records/leaderboard')return await gameSeasonLeaderboard(request,env);
     if(path==='/api/account/game-records/hall')return request.method==='GET'?await hall(request,env):methodNotAllowed('GET');
     if(path==='/api/account/game-records/summary')return request.method==='GET'?await summary(request,env):methodNotAllowed('GET');
     if(path==='/api/account/game-records/competition')return await competition(request,env);
