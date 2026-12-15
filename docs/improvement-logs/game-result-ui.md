@@ -54,3 +54,5 @@
 - 검증: 변경 JS/인라인/Worker 구문 검사, 실제 신규 공통 포매터 모의 테스트 1/1 성공(시간/정답/오차, 비공개/만료/잘못된 점수). 기존 SQLite 테스트에 실제 receipt 단언 추가 및 4게임 연결 회귀 추가, 실제 최신 Node CI/브라우저/모바일 미실행. 브랜치 ui/season-results-ten-games-20261216; 미병합·미배포. 다음: CI 및 실제 10게임 검수, 미지원 게임의 결과 디자인 확대.
 
 - 7차 PR [#854](https://github.com/revernus-dev/kidscade/pull/854), 미병합·미배포.
+
+- #853 병합 후 architecture 49669906943 실패 확인: achievement-system의 finishRound 시그니처 추출, source-owned-integrations의 교실전쟁 이전 캐시 버전, seed-futsal의 이전 game.js 버전 단언 3개. #854에서 실제 새 시그니처/버전 및 token 단언 반영. 실제 스포츠 결과 추출 모의 회귀 1/1 및 두 캐시 버전 단언 재실행 성공. 최신 CI는 아직 미확인. #853 다리 Chrome 성공은 유지.
