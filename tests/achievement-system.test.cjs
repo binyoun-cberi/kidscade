@@ -646,3 +646,64 @@ test('Emergency City reports six resolved events only to its same-origin parent'
   assert.equal(messages[0][1],win.location.origin);
   assert.deepEqual(messages[0][0].detail,{gameId:'high_disaster_city',event:'milestone',name:'wardrobe_goal',completed:true});
 });
+
+
+test('achievement album keeps real progress, subject filters and hidden reward conditions',()=>{
+  const gallery=read('achievement-gallery.js');
+  const helpers=gallery.slice(gallery.indexOf('  function albumGroups('),gallery.indexOf('  function renderOverlay('));
+  const items=[{id:'g.a',gameId:'g',title:'공개 목표',description:'정답',target:3,progress:2,unlocked:false},{id:'g.b',gameId:'g',title:'비밀 이름',description:'비밀 조건',target:99,progress:98,hidden:true,unlocked:false}];
+  const other=[{id:'h.a',gameId:'h',title:'도전',unlocked:true}];
+  const games=[{id:'g',title:'수학 게임',subject:'math',cover:'assets/g.png'},{id:'h',title:'과학 게임',subject:'science',cover:'javascript:alert(1)'}];
+  const snapshot={fixture:true};
+  const achievements={getDefinitions:()=>[...items,...other],loadAchievementState:()=>snapshot,getGameProgress:(id,state)=>{assert.equal(state,snapshot);const list=id==='g'?items:other;const unlocked=list.filter(i=>i.unlocked).length;return {items:list,total:list.length,unlocked,percent:unlocked/list.length*100}}};
+  const window={KidscadeCatalog:{games},KidscadeAvatarRewards:{getGameReward:id=>id==='g'?{label:'비밀 모자',condition:'비밀 조건',achievementIds:['g.b']}:null}};
+  const escape=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  const {albumGroups,albumCard}=new Function('window','SUBJECTS','escapeHtml','clamp',helpers+';return {albumGroups,albumCard}')(window,{math:'수학',science:'과학',other:'기타'},escape,(x,a,b)=>Math.max(a,Math.min(b,x)));
+  const all=albumGroups(achievements,'','all','all');assert.equal(all.length,2);assert.equal(all[0].gameId,'h');
+  assert.ok(!albumCard(all[0]).includes('javascript:'));
+  const math=albumGroups(achievements,'','all','math');assert.equal(math.length,1);assert.equal(math[0].reward,null);assert.ok(albumCard(math[0]).includes('assets/g.png'));assert.ok(!albumCard(math[0]).includes('비밀 모자'));
+  assert.equal(albumGroups(achievements,'비밀 이름','all','all').length,0);
+  assert.equal(albumGroups(achievements,'','gear','all').length,0);
+  assert.equal(albumGroups(achievements,'','earned','all')[0].gameId,'h');
+  assert.equal(albumGroups(achievements,'','secret','all')[0].items.length,1);
+  window.KidscadeAvatarRewards.getGameReward=id=>id==='g'?{label:'비밀 모자',condition:'비밀 조건',achievementIds:['g.a','g.b']}:null;
+  assert.equal(albumGroups(achievements,'비밀 모자','all','all').length,0);
+  assert.equal(albumGroups(achievements,'','gear','all').length,0);
+  items[1].unlocked=true;
+  const unlocked=albumGroups(achievements,'비밀 모자','gear','all')[0];
+  assert.equal(unlocked.reward.complete,false);assert.equal(unlocked.group.percent,50);assert.ok(albumCard(unlocked).includes('비밀 모자'));
+  const markup=new Function('window','escapeHtml','TYPE_LABELS','clamp',gallery.slice(gallery.indexOf('function achievementMarkup'),gallery.indexOf('function albumGroups'))+'return achievementMarkup;')(window,escape,{},Math.min);
+  const hidden=markup({...items[1],unlocked:false});
+  assert.ok(!markup(items[0],false).includes('비밀 모자'));
+  assert.ok(!hidden.includes('비밀 이름'));assert.ok(!hidden.includes('비밀 조건'));assert.ok(!hidden.includes('98 / 99'));
+});
+
+
+test('achievement album opens one game at a time and caps initial cards',()=>{
+  const gallery=read('achievement-gallery.js');
+  const helpers=gallery.slice(gallery.indexOf('  function albumGroups('),gallery.indexOf('  function render()'));
+  const games=Array.from({length:30},(_,i)=>({id:'game'+i,title:'게임 '+String(i).padStart(2,'0'),subject:'math',disabled:i===1}));
+  const items=games.map(g=>({id:g.id+'.a',gameId:g.id,title:'목표 '+g.id,description:'완료 조건',target:1,unlocked:false}));
+  const apiState={getDefinitions:()=>items,getSummary:()=>({unlocked:0,total:30,percent:0}),getGameProgress:id=>({total:1,unlocked:0,percent:0,items:items.filter(i=>i.gameId===id)})};
+  const body={innerHTML:''},summary={innerHTML:''},query={value:''},mode={value:'all'},subject={value:'all'};
+  const nodes={'.kca-body':body,'.kca-summary':summary,input:query,'[data-album-mode]':mode,'[data-album-subject]':subject};
+  const document={getElementById:()=>({querySelector:k=>nodes[k]})};
+  const window={KidscadeCatalog:{games},KidscadePlay:{open(){}}};
+  const render=new Function('window','document','api','SUBJECTS','escapeHtml','clamp','badgeCard',
+    "const OVERLAY_ID='fixture';let selectedGame='',shown=24;"+helpers+";return {render:renderOverlay,select:id=>selectedGame=id,more:()=>shown+=24};"
+  )(window,document,()=>apiState,{math:'수학',other:'기타'},String,(x,a,b)=>Math.max(a,Math.min(b,x)),i=>'<article>'+i.title+'</article>');
+  render.render();
+  assert.equal((body.innerHTML.match(/data-album-game=/g)||[]).length,24);
+  assert.ok(body.innerHTML.includes('게임 더 보기 (24 / 30)'));
+  assert.ok(!body.innerHTML.includes('<article>'));
+  render.more();render.render();
+  assert.equal((body.innerHTML.match(/data-album-game=/g)||[]).length,30);
+  render.select('game0');render.render();
+  assert.ok(body.innerHTML.includes('data-album-back'));
+  assert.ok(body.innerHTML.includes('data-achievement-game="game0"'));
+  assert.equal((body.innerHTML.match(/<article>/g)||[]).length,1);
+  render.select('game1');render.render();
+  assert.ok(!body.innerHTML.includes('data-achievement-game='));
+  query.value='no matches';render.render();
+  assert.ok(body.innerHTML.includes('해당하는 업적이 없어요.'));
+});
