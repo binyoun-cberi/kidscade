@@ -228,7 +228,41 @@
     }
   }
 
+  // Read back the existing persisted state around dispatch; never award here.
+  function captureResultAwards(detail, activeGameId, dispatch, achievements, rewards) {
+    const gameId = detail?.gameId, token = detail?.resultViewToken;
+    const pilot = ['high_seed_volleyball','swipe_spelling','high_bridge_builder'].includes(gameId);
+    const result = detail?.event === 'result' && detail.status === 'completed';
+    const milestone = gameId === 'high_bridge_builder' && detail?.event === 'milestone' && detail.name === 'bridge_crossing';
+    const eligible = pilot && gameId === activeGameId && (result || milestone) &&
+      typeof token === 'string' && /^[a-zA-Z0-9-]{1,80}$/.test(token);
+    let before;
+    if (eligible) {
+      try { before = achievements?.loadAchievementState?.(); } catch (_) {}
+    }
+    dispatch();
+    if (!before) return null;
+    try {
+      const after = achievements.loadAchievementState();
+      const unlocked = [];
+      for (const [id, record] of Object.entries(after.unlocked || {})) {
+        if (Object.hasOwn(before.unlocked || {}, id) || !(record?.unlockedAt > 0)) continue;
+        const def = achievements.getDefinition(id);
+        if (!def || def.enabled === false || ![gameId,'kidscade'].includes(def.gameId)) continue;
+        unlocked.push({id, title:String(def.title || '새 업적'), icon:String(def.icon || '🏆')});
+      }
+      const reward = rewards?.getGameReward?.(gameId);
+      const status = state => rewards.inspect(reward.slot,reward.option,{
+        achievementState:state,definitionFor:achievements.getDefinition
+      }).status;
+      const item = reward && status(before) !== 'candidate' && status(after) === 'candidate'
+        ? {label:reward.label,slot:reward.slot,option:reward.option} : null;
+      return unlocked.length || item ? {token,unlocked,item} : null;
+    } catch (_) { return null; }
+  }
+
   return Object.freeze({
+    captureResultAwards,
     DEFAULT_MIN_REWARD_SECONDS,
     calculateReward,
     open,

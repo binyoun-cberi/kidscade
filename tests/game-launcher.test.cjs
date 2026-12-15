@@ -240,3 +240,48 @@ test('launcher blocks a second game while the common start screen is pending', (
   assert.equal(result.opened, false);
   assert.equal(result.reason, 'launch-pending');
 });
+
+test('result award capture observes only newly persisted, relevant unlocks and candidate transition',()=>{
+  let state={unlocked:{old:{unlockedAt:1}}},calls=0;
+  const defs={old:{gameId:'high_bridge_builder'},new:{gameId:'high_bridge_builder',title:'별 장갑 조건'},meta:{gameId:'kidscade',title:'첫 기록'},foreign:{gameId:'other',title:'다른 게임'}};
+  const a={loadAchievementState:()=>state,getDefinition:id=>defs[id]};
+  const r={getGameReward:()=>({label:'별 장갑',slot:9,option:4}),inspect:(_s,_o,{achievementState})=>({status:achievementState.unlocked.new?'candidate':'incomplete'})};
+  const d={event:'result',status:'completed',gameId:'high_bridge_builder',resultViewToken:'round-1'};
+  const dispatch=()=>{calls++;state={unlocked:{old:{unlockedAt:1},new:{unlockedAt:2},meta:{unlockedAt:2},foreign:{unlockedAt:2}}}};
+  const got=launcher.captureResultAwards(d,d.gameId,dispatch,a,r);
+  assert.deepEqual(got.unlocked.map(x=>x.id),['new','meta']);
+  assert.equal(got.item.label,'별 장갑');
+  assert.equal(launcher.captureResultAwards(d,d.gameId,dispatch,a,r),null);
+  assert.equal(launcher.captureResultAwards(d,'other',dispatch,a,r),null);
+  assert.equal(launcher.captureResultAwards({...d,status:'failed'},d.gameId,dispatch,a,r),null);
+  assert.equal(calls,4);
+  state={unlocked:{}};
+  assert.equal(launcher.captureResultAwards(d,d.gameId,()=>{},a,r),null,'failed save must not announce');
+  const m={...d,event:'milestone',name:'bridge_crossing'};
+  const milestone=launcher.captureResultAwards(m,d.gameId,dispatch,a,r);
+  assert.equal(milestone.item.label,'별 장갑');
+});
+test('result award receiver rejects stale tokens, wrong sender and account changes',()=>{
+  const fs=require('node:fs'),vm=require('node:vm');
+  const code=fs.readFileSync('app/platform/game-result-awards.js','utf8');
+  const make=()=>({children:[],isConnected:true,hidden:false,textContent:'',
+    append(...nodes){this.children.push(...nodes)},appendChild(node){this.append(node)},
+    setAttribute(){},remove(){this.isConnected=false},closest(){return null}});
+  const node=make();let listen,seq=0;
+  const parent={KidscadeAccount:{account:{role:'student',loginId:'one'}}};
+  const window={parent,location:{origin:'https://local.test'},crypto:{randomUUID:()=>String(++seq)},addEventListener:(_,fn)=>listen=fn};
+  vm.runInNewContext(code,{window,document:{createElement:make}});
+  const api=window.KidscadeResultAwards,first=api.begin(node),second=api.begin(node);
+  const data={type:'kidscade:result-awards',token:second,unlocked:[{id:'a',title:'첫 기록'}],item:{slot:9,option:4,label:'별 장갑'}};
+  const send=(d,source=parent,origin='https://local.test')=>listen({data:d,source,origin});
+  const panel=node.children.at(-1);
+  send({...data,token:first});send(data,{});send(data,parent,'https://other.test');
+  assert.equal(panel.children.length,0);
+  send(data);send(data);
+  assert.equal(panel.children.length,2);
+  assert.equal(panel.hidden,false);
+  parent.KidscadeAccount.account.loginId='two';
+  send(data);assert.equal(panel.isConnected,false);
+  const fresh=api.begin(node);send({type:'kidscade:result-awards-clear'});assert.equal(node.children.at(-1).isConnected,false);
+  assert.notEqual(fresh,second);
+});

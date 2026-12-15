@@ -30,3 +30,12 @@
 .kc-result-stage .kr-rating{font-size:13px;color:var(--kr-muted)}
 @media(max-height:480px) and (orientation:landscape){.kc-result .kr-emblem{width:42px;height:42px;font-size:14px;margin-bottom:4px}.kc-result .kr-kicker{margin-bottom:4px}.kc-result .kr-title{margin-bottom:6px;font-size:24px}.kc-result .kr-summary{margin:5px 0}.kc-result .kr-scoreboard{padding:6px}.kc-result .kr-scoreboard strong{font-size:34px}.kc-result .kr-actions,.kc-result .result-actions{margin-top:6px}.kc-result.result-card{padding:8px 12px}}
 @media(prefers-reduced-motion:no-preference){.kc-result .kr-emblem{animation:kc-result-in .24s ease-out both}@keyframes kc-result-in{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}}
+
+.kc-result .kr-awards{display:grid;gap:6px;margin:10px 0;text-align:left}
+.kc-result .kr-awards[hidden]{display:none}
+.kc-result .kr-award{display:grid;grid-template-columns:36px minmax(0,1fr);gap:9px;align-items:center;border:1px solid #967d4d;background:#302f37;border-radius:8px;padding:8px 10px}
+.kc-result .kr-award-icon{font-size:23px;text-align:center;color:var(--kr-gold)}
+.kc-result .kr-award strong,.kc-result .kr-award small{display:block}
+.kc-result .kr-award strong{color:var(--kr-ink);font-size:14px}
+.kc-result .kr-award small{color:var(--kr-gold);font-size:11px;font-weight:800}
+.kc-result .kr-award img{width:36px;height:46px;object-fit:contain}

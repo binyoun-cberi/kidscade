@@ -87,7 +87,7 @@ test('tablet canvas fits without stretching and loads the updated v17 runtime',(
   assert.match(runtime,/var wide=r.width\/Math.max\(1,r.height\)>1.95/);
   assert.doesNotMatch(css,/width:100%!important/);
   assert.doesNotMatch(css,/max-height:100%/);
-  assert.match(html,/bridge-builder\.js\?v=18/);
+  assert.match(html,/bridge-builder\.js\?v=19/);
   assert.match(html,/bridge-builder\.css\?v=15/);
 });
 
