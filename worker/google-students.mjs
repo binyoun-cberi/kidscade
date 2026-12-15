@@ -75,19 +75,22 @@ export async function handleGoogle(req,env){
     const secret=req.headers.get('cookie')?.match(/(?:^|;\s*)__Host-kc-google=([a-f0-9-]{36})(?:;|$)/)?.[1];
     if(!secret)return fail(401,'google_challenge_expired');
     const nonce=await hash(secret);
-    const reader=req.body.getReader();
-    const decoder=new TextDecoder();
-    let raw='',size=0;
+    const reader=req.body?.getReader();
+    if(!reader)return fail(400,'google_invalid_request');
+    const buffer=new Uint8Array(8192);
+    let size=0;
     for(;;){
       const {done,value}=await reader.read();
       if(done)break;
-      if((size+=value.length)>8192){
+      if(size+value.byteLength>buffer.length){
         await reader.cancel();
         return fail(413);
       }
-      raw+=decoder.decode(value,{stream:true});
+      buffer.set(value,size);
+      size+=value.byteLength;
     }
-    const data=JSON.parse(raw+decoder.decode());
+    const raw=new TextDecoder('utf-8',{fatal:true}).decode(buffer.subarray(0,size));
+    const data=JSON.parse(raw);
     if(!data||typeof data!=='object'||Array.isArray(data))return fail(400,'google_invalid_request');
     const db=env.DB;
     if(path==='/api/google/verify'){
