@@ -3,6 +3,7 @@
   "name": "kidscade",
   "compatibility_date": "2026-09-15",
   "main": "./worker/main.mjs",
+  "keep_vars": true,
   "vars": {
     "HISTORY_LIVE_V2": "true",
     "WORDCHAIN_LIVE_V2": "true",

@@ -47,6 +47,7 @@ export async function beginGoogle(){
     form.reset();form.hidden=true;box.replaceChildren();close.disabled=false;
     status.textContent='로그인을 마치지 못했어요. 닫고 다시 시도하거나 ID와 PIN으로 로그인해 주세요.';
   }
+  let attempt;
   function choice(action,text){
     const btn=document.createElement('button');
     btn.textContent=text;btn.style.cssText=primary;box.append(btn);
@@ -64,6 +65,7 @@ export async function beginGoogle(){
         close.disabled=true;
         try{
           const data=Object.fromEntries(new FormData(form));
+          data.attempt=attempt;
           data.requestId=crypto.randomUUID();
           if((await post(action,data)).ok)location.reload();
           else fail();
@@ -88,8 +90,9 @@ export async function beginGoogle(){
     const [config]=await Promise.all([post('start'),loadGoogle()]);
     if(!dialog.open)return;
     status.textContent='내 Google 계정을 선택해 주세요. 공용 기기에서는 이용 후 로그아웃해 주세요.';
+    attempt=config.nonce;
     const id=window.google.accounts.id;
-    id.initialize({...config,callback,auto_select:false});
+    id.initialize({...config,callback,auto_select:false,ux_mode:'popup',use_fedcm_for_button:true});
     id.renderButton(box,{theme:'outline',size:'large',locale:'ko'});
   }catch{fail();}
 }

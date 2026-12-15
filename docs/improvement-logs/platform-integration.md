@@ -30,3 +30,10 @@
 - 실제 Google·학교 계정 정책과 공용 기기 세션, 학급 이동·삭제, 동의 절차 확인. 오프라인 로그아웃은 서버 확인 전까지 끝나지 않는다.
 - 경량 게임 저장은 타코야키와 냠냠 우주 여행 2개로 제한한다. 전체 월드 이전, 전 게임 랭크, 자동 입력 판별은 지원하지 않는다.
 - 0018~0024 스키마와 각 기능 플래그, 테스트 환경 검증 및 실제 부하 측정 필요. GitHub Actions 배포와 원격 마이그레이션은 별도 절차다. 이번 작업에서 병합·배포·원격 데이터 변경을 하지 않았다.
+
+## 2026-12-15 · feature/google-account · #822 후속
+
+- 기준 750e3c79. 공용 기기에서 두 탭이 Google 인증을 시작하면 쿠키가 교체된다. app/platform/google-student.js와 worker/google-students.mjs에서 연결·가입 양식과 시작 nonce를 대조한다. tests/class-invites.test.mjs에서 오래된 양식과 누락된 값이 다른 탭의 인증을 소비하지 않는지 검사했다.
+- scripts/build-cloudflare.cjs의 로비 팝업 헤더, wrangler.jsonc의 keep_vars 추가. 배포 전 대상 계정의 기존 변수와 기능 플래그를 확인해야 한다. scripts/build-student-goals.cjs와 scripts/compose-lobby-build.cjs에서 Windows 줄바꿈으로 실패한 검사와 로비 조립을 수정했다.
+- 빌드 전 산출물 검사 2건 실패 후 빌드 산출물로 재검사했다. npm run build 최종 성공, 174개 게임. node --test tests/accounts.test.mjs tests/class-invites.test.mjs tests/cloud-saves.test.mjs tests/student-revision.test.mjs tests/student-recovery.test.cjs tests/platform-integration.test.mjs tests/game-records.test.mjs tests/season-shop.test.mjs tests/profile-history.test.cjs tests/chibi-account.test.mjs 87건 통과. health:strict 및 deployment-audit.cjs --strict 차단 오류 없음.
+- 실제 계정 로그인과 학교 정책, 운영 D1, 전체 CI 미검증. 병합·배포·원격 마이그레이션 미실시. 다음 단계는 승인된 대상 호스트와 웹 클라이언트 확인 후 테스트 환경에서 로그인 검증.

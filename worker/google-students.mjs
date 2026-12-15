@@ -68,7 +68,10 @@ export async function handleGoogle(req,env){
     for(;;){
       const {done,value}=await reader.read();
       if(done)break;
-      if((size+=value.length)>8192)return fail(413);
+      if((size+=value.length)>8192){
+        await reader.cancel();
+        return fail(413);
+      }
       raw+=decoder.decode(value,{stream:true});
     }
     const data=JSON.parse(raw+decoder.decode());
@@ -86,6 +89,8 @@ export async function handleGoogle(req,env){
       return linked?await googleSession(env,subject):reply({choose:true,join:env.KIDSCADE_CLASS_INVITES==='1'});
     }
     if(path!=='/api/google/link'&&path!=='/api/google/join')return fail(404);
+    // Another tab can replace the shared challenge cookie while this form is open.
+    if(data.attempt!==nonce)return fail(401);
     // Keep the spent nonce until the signed credential expires, including on failure.
     const pending=await db.prepare('SELECT pending FROM google_attempts WHERE nonce=?').bind(nonce).first();
     if(!pending?.pending)return fail(401);
