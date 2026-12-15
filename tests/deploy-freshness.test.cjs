@@ -26,3 +26,14 @@ test('publication guard permits latest and docs-only, rejects stale, reverted an
     commit('index.html','old');assert.notEqual(run().status,0);
   } finally {fs.rmSync(tmp,{recursive:true,force:true});}
 });
+
+test('revernus publication is opt-in and migration approval stays separate',()=>{
+  const deploy=yaml.split('\n  deploy:\n')[1];
+  assert.ok(deploy, 'missing deployment job');
+  assert.ok(deploy.includes("if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.KIDSCADE_REVERNUS_AUTO_DEPLOY == '1') }}"));
+  assert.match(yaml,/apply_d1_migrations:[\s\S]*?default: false/);
+  const migrationStep=deploy.split('      - name: Apply D1 migrations\n')[1].split('\n      - name:')[0];
+  assert.ok(migrationStep.includes("if: ${{ github.event_name == 'workflow_dispatch' && inputs.apply_d1_migrations == true }}"));
+  const farm=fs.readFileSync(path.join(__dirname,'../.github/workflows/farm-live-smoke.yml'),'utf8');
+  assert.ok(farm.includes("github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_dispatch' || vars.KIDSCADE_REVERNUS_AUTO_DEPLOY == '1')"));
+});
