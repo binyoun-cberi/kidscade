@@ -89,3 +89,13 @@ test('ranking login shortcut is not hidden by guest profile styles', () => {
   assert.match(css,/\.kc-home-profile-tools > :not\(#kc-sprout-power-entry\) \{display:none!important\}/);
   assert.match(gate,/:not\(#kc-sprout-power-entry\)/);
 });
+
+test('missing weekly table is returned as a controlled ranking 503', async () => {
+  const vm=await import('node:vm');
+  const source=fs.readFileSync(path.join(ROOT,'worker','sprout-power.mjs'),'utf8').replace(/^import[^\n]+\n/gm,'').replace(/^export /gm,'');
+  const context={URL,Response,requireStudent:async()=>({row:{class_id:'test',student_id:'test'}}),authorizeTeacherAccess:async()=>({response:{}})};
+  vm.runInNewContext(source+'\nthis.handle=handleSproutPowerRequest;',context);
+  const res=await context.handle({url:'https://example.test/api/account/sprout-power-ranking',method:'GET'},{DB:{prepare(){throw Error('no such table: student_sprout_weekly')}}});
+  assert.equal(res.status,503);
+  assert.equal((await res.json()).error,'sprout_power_schema_not_ready');
+});
