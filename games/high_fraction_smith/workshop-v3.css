@@ -64,3 +64,14 @@ html:has(.smith-v3),body.smith-v3{height:auto;min-height:100%;overflow:auto;back
 @media(max-width:720px){.smith-v3 .forge-room{padding:8px;gap:10px}.smith-v3 .hud{min-height:0}.smith-v3 .stat{min-width:0}.smith-v3 .order-board{grid-template-columns:minmax(0,1fr) minmax(100px,.45fr);padding:9px;gap:8px}.smith-v3 .order-art{height:58px}.smith-v3 .order-who strong{font-size:17px}.smith-v3 .order-need strong{font-size:25px}.smith-v3 .blueprint-progress{border-top:1px solid #ae9a76}.smith-v3 .work-zone{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.smith-v3 .anvil-zone{min-height:0;padding:10px;gap:8px}.smith-v3 .math-bench{min-height:0}.smith-v3 .avatar-bay{padding:6px 0;background:#252b27;border:1px solid #746a51;border-radius:4px}.smith-v3 .customer-bay{padding:7px;gap:5px}.smith-v3 .visitor-sprite{height:65px}.smith-v3 .tool{height:55px;grid-template-columns:1fr;grid-template-rows:auto auto;justify-items:center}.smith-v3 .tool-art{display:none}.smith-v3 .tool small{font-size:11px}.smith-v3 .tray-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}.smith-v3 .tray-actions button{font-size:10px;min-height:44px;padding:3px}.smith-v3 .piece{flex:1 0 73px;max-width:112px;height:64px}.smith-v3 .cut-controls button{min-height:44px}.smith-v3 .start-hero{min-height:130px}.smith-v3 .start-relic{width:49px;height:78px}.smith-v3 .start-title-block h1{font-size:28px}}
 @media(max-width:370px){.smith-v3 .order-art{display:none}.smith-v3 .piece{flex-basis:65px}.smith-v3 .tool small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.smith-v3 .forge-smoke,.smith-v3 .ambient-embers{display:none}}
+
+/* The commission selection is only available after a completed practice order. */
+.smith-v3 .next-orders[hidden]{display:none}
+.smith-v3 .next-orders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0 3px;text-align:left}
+.smith-v3 .next-orders>strong{grid-column:1/-1;color:#e4c68e;font-size:12px}
+.smith-v3 .next-order{min-width:0;min-height:60px;display:flex;align-items:center;gap:4px;padding:5px;background:#35443a;border:1px solid #788775;border-radius:3px;color:#f5ecdb;text-align:left;cursor:pointer}
+.smith-v3 .next-order:hover,.smith-v3 .next-order:focus-visible{border-color:#f4d59a;background:#4b5a49}
+.smith-v3 .next-order-art{flex:0 0 32px;height:40px}
+.smith-v3 .next-order>span:last-child{min-width:0;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.smith-v3 .next-order small{display:block;color:#d6c8a7;font-size:10px;margin-top:3px}
+@media(max-width:420px){.smith-v3 .next-order{flex-direction:column;text-align:center;min-height:92px}.smith-v3 .next-order-art{flex:0 0 36px;width:36px}}
