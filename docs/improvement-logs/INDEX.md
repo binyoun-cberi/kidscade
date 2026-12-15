@@ -157,4 +157,4 @@
 
 - [사칙연산 퀴즈](./math_quiz.md) · [약분과 통분 퀴즈](./fraction_quiz.md) — 시즌 순위 8게임 확대, #840, 실기기 확인 필요.
 
-| `toddler_traditional_play_yard` | 우리나라 전통놀이 마당 | [개선 이력](./toddler_traditional_play_yard.md) | 딱지·윷놀이·잔치 대회 실제 브라우저 검수 |
+| `toddler_traditional_play_yard` | 우리나라 전통놀이 마당 | [개선 이력](./toddler_traditional_play_yard.md) | 시청각 효과·대회 결과 및 실제 브라우저 검수 |
