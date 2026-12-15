@@ -290,3 +290,37 @@ test('Personal quality records migrate and retain a personal best',()=>{
     assert.equal(second.gold,45);
   }finally{if(prior===undefined)delete globalThis.localStorage;else globalThis.localStorage=prior}
 });
+
+
+test('Metal transformation uses a shared scale and preserves exact cut lengths',()=>{
+  const M=require(path.join(root,'games','high_fraction_smith','metal-workbench.js'));
+  const sum=row=>row.segments.reduce((a,b)=>a+b.width,0);
+  for(const value of ['3/4','7/3','8','1/5']){
+    for(const parts of [2,3,4]){
+      const cut=M.cut(E.parse(value),parts);
+      if(!cut.ok)continue;
+      const diagram=M.comparison('cut',cut.original,cut.left,cut.right);
+      assert.equal(E.eq(E.add(cut.left,cut.right),cut.original),true);
+      assert.ok(Math.abs(sum(diagram.rows[0])-sum(diagram.rows[1]))<1e-9);
+    }
+  }
+  for(const [op,a,b] of [['+','1/2','1/4'],['-','3/4','1/4'],['×','3/4','2'],['÷','3/4','1/2'],['-','1','1']]){
+    const result=E.apply(op,a,b);
+    const diagram=M.comparison(op,a,b,result);
+    assert.ok(Math.abs(sum(diagram.rows[1])-result.n/result.d/diagram.scale*100)<1e-9);
+    assert.ok(diagram.rows.every(row=>sum(row)<=100+1e-9));
+    assert.match(M.comparisonMarkup(op,a,b,result),/measure-track/);
+  }
+});
+
+test('Workshop tier derives only from existing facility upgrades',()=>{
+  for(let f=0;f<=2;f++)for(let h=0;h<=2;h++)for(let c=0;c<=2;c++){
+    const upgrades={furnace:f,hammer:h,counter:c},data={upgrades,gold:123,crafted:8};
+    const tier=S.workshopTier(data);
+    assert.equal(tier.level,1+Math.floor((f+h+c)/2));
+    assert.equal(tier.next,tier.level===4?null:tier.level*2);
+    assert.deepEqual(data,{upgrades,gold:123,crafted:8});
+  }
+  assert.equal(S.workshopTier(null).level,1);
+  assert.equal(S.workshopTier({upgrades:{furnace:99,hammer:-1,counter:2}}).level,3);
+});
