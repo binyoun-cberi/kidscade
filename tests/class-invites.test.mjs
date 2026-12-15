@@ -253,3 +253,93 @@ test('a stale Google form cannot consume a second tab’s pending identity',asyn
   }
   assert.equal(db.prepare('SELECT count(*) n FROM google_attempts WHERE pending IS NOT NULL').get().n,2);
 });
+
+
+test('personal Google signup is opt-in, isolated, and retains one student across logins',async t=>{
+  const {db,env,browser,post}=googleFixture(t);
+  const old=await browser('personal-disabled');
+  assert.equal((await (await old.verify()).json()).personal,false);
+  assert.equal((await old.send('personal',{nickname:'구름'})).status,400);
+  env.KIDSCADE_GOOGLE_PERSONAL='1';
+  const b=await browser('personal-one');
+  assert.equal((await (await b.verify()).json()).personal,true);
+  assert.equal((await b.send('personal',{nickname:'<tag>'})).status,400);
+  const registered=await b.send('personal',{nickname:'구름'});
+  assert.equal(registered.status,200);
+  const cookie=registered.headers.get('set-cookie').split(';')[0];
+  const me=async()=> (await handleAccountRequest(new Request(origin+'/api/account/me',{headers:{cookie}}),env)).json();
+  const first=await me();
+  assert.equal(first.account.personal,true);
+  assert.equal(first.account.className,'개인 계정');
+  assert.match(first.account.loginId,/^KC-P[A-F0-9]{24}$/);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM class_teacher_accounts WHERE class_id LIKE 'personal:%'").get().n,0);
+  const row=db.prepare("SELECT * FROM student_accounts WHERE class_id LIKE 'personal:%'").get();
+  assert.equal(row.pin_ciphertext,null);
+  assert.equal(row.qr_token_hash,null);
+  assert.equal((await handleAccountRequest(post('/api/account/login',{loginId:first.account.loginId,pin:'123456'}),env)).status,401);
+  assert.equal(db.prepare('SELECT failed_attempts FROM student_accounts WHERE id=?').get(row.id).failed_attempts,0);
+  const second=await (await browser('personal-one')).verify();
+  assert.equal(second.status,200);
+  const secondMe=await handleAccountRequest(new Request(origin+'/api/account/me',{headers:{cookie:second.headers.get('set-cookie').split(';')[0]}}),env);
+  assert.equal((await secondMe.json()).account.loginId,first.account.loginId);
+  const other=await browser('personal-two');
+  await other.verify();
+  assert.equal((await other.send('personal',{nickname:'별'})).status,200);
+  assert.equal(db.prepare("SELECT COUNT(DISTINCT class_id) n FROM student_accounts WHERE class_id LIKE 'personal:%'").get().n,2);
+});
+
+test('personal account attaches once to an invited classroom, preserving ID and saved state',async t=>{
+  const {db,env,browser,manage,post}=googleFixture(t);
+  env.KIDSCADE_GOOGLE_PERSONAL='1';
+  const b=await browser('attach-personal');
+  await b.verify();
+  const result=await b.send('personal',{nickname:'새싹'});
+  assert.equal(result.status,200);
+  const cookie=result.headers.get('set-cookie').split(';')[0];
+  const row=db.prepare("SELECT * FROM student_accounts WHERE class_id LIKE 'personal:%'").get();
+  const state=JSON.stringify({seeds:42,avatarV4:'000000000'});
+  db.prepare('UPDATE student_accounts SET state_json=?,state_revision=7 WHERE id=?').run(state,row.id);
+  const {code}=await (await manage({capacity:1})).json();
+  const attach=(changes={},withCookie=true)=>{
+    const req=post('/api/class-invites/attach',{code,loginId:row.login_id,baseRevision:7,...changes});
+    if(withCookie)req.headers.set('cookie',cookie);
+    return handleClassInvite(req,env);
+  };
+  assert.equal((await attach({},false)).status,401);
+  assert.equal((await attach({loginId:'KC-WRONG'})).status,409);
+  assert.equal((await attach({baseRevision:6})).status,409);
+  assert.equal((await attach({code:'XXXXXXXXXX'})).status,400);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM class_join_receipts').get().n,0);
+  const concurrent=await Promise.all([attach(),attach()]);
+  assert.equal(concurrent.filter(r=>r.status===200).length,1);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM class_join_receipts').get().n,1);
+  const moved=db.prepare('SELECT * FROM student_accounts WHERE id=?').get(row.id);
+  assert.equal(moved.class_id,'a');
+  assert.equal(moved.login_id,row.login_id);
+  assert.equal(moved.state_json,state);
+  assert.equal(moved.state_revision,8);
+  assert.equal(db.prepare('SELECT student_id FROM student_google').get().student_id,row.id);
+  const me=await handleAccountRequest(new Request(origin+'/api/account/me',{headers:{cookie}}),env);
+  const body=await me.json();
+  assert.equal(body.account.personal,undefined);
+  assert.equal(body.account.classCode,'AAA');
+  assert.equal(body.state.seeds,42);
+  assert.equal((await attach()).status,409);
+  const {studentOwner}=await import('../worker/personal-accounts.mjs');
+  assert.equal(studentOwner('P-private',row.login_id),studentOwner('AAA',row.login_id));
+  assert.notEqual(studentOwner('AAA','KC-AAA-01'),studentOwner('BBB','KC-AAA-01'));
+});
+
+test('Google request failures are separated from credential and infrastructure failures',async t=>{
+  const {env,browser}=googleFixture(t);
+  const b=await browser('bad-payload');
+  const invalid=await b.send('verify',{credential:'a.b.c'});
+  assert.equal(invalid.status,401);
+  assert.equal((await invalid.json()).error,'google_credential_invalid');
+  const original=env.DB;
+  env.DB={prepare(){throw new Error('synthetic database failure')}};
+  const failed=await b.verify();
+  assert.equal(failed.status,503);
+  assert.equal((await failed.json()).error,'google_storage_unavailable');
+  env.DB=original;
+});
