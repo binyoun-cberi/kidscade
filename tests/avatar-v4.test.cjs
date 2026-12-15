@@ -50,6 +50,11 @@ function check() {
     expect(buttons.length === 184,'wardrobe options');
     expect((document.querySelectorAll('.choice canvas').length>0&&document.querySelectorAll('.choice canvas').length<=20),'only visible rows painted');
     expect(document.querySelectorAll('.equip-slot').length===10,'ten equipment slots');
+    expect(!$('b')&&$('a').textContent==='기본 코디','presets replaced by explicit reset');
+    expect($('seasonGear').closest('.inventory-nav')&&$('seasonGear').hidden,'standalone shop is unavailable');
+    expect($('spBalance').hidden,'no invented balance');
+    expect($('mobileSelection').textContent===$('selected').textContent,'mobile fitting selection');
+    expect(getComputedStyle(document.querySelector('.mobile-fitting')).display==='none'?innerWidth>760:innerWidth<=760,'responsive fitting preview');
     expect($('inventoryPanel')&&$('equipmentPanel')&&$('backEquipment'),'mobile equipment navigation');
     const viewportWidth=innerWidth;
     expect(getComputedStyle($('backEquipment')).display!=='none' ? viewportWidth<=760 : viewportWidth>760,'mobile-only return button');

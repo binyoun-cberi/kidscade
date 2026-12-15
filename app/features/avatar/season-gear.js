@@ -21,8 +21,11 @@
     const button=document.getElementById('seasonGear');
     if(button){
       button.hidden=false;
-      button.textContent=item?item.name+' · '+(item.expires?Math.max(1,Math.ceil((item.expires-data.now)/86400000))+'일 남음':'영구'):'시즌 장식';
+      button.textContent='시즌 상점';
+      button.title=item?item.name+' · '+(item.expires?Math.max(1,Math.ceil((item.expires-data.now)/86400000))+'일 남음':'영구'):'시즌 장식 구매 및 착용';
     }
+    const balance=document.getElementById('spBalance');
+    if(balance){balance.hidden=!Number.isFinite(data.balance);balance.textContent=Number.isFinite(data.balance)?data.balance.toLocaleString('ko-KR')+' SP':'';}
     apply(item?{id:item.id,theme:item.theme}:null);
     if(item?.expires){
       const end=Date.now()+item.expires-data.now;
@@ -31,7 +34,7 @@
         if(left>0)timer=setTimeout(check,Math.min(left,2147483647));
         else{
           apply(null);
-          if(button)button.textContent='시즌 장식';
+          if(button)button.title='시즌 장식 구매 및 착용';
           dialog?.close();
         }
       };
@@ -44,6 +47,8 @@
     dialog?.close();
     const button=document.getElementById('seasonGear');
     if(button)button.hidden=true;
+    const balance=document.getElementById('spBalance');
+    if(balance){balance.hidden=true;balance.textContent='';}
   }
   async function refresh(){
     const v=++version;
@@ -57,8 +62,8 @@
   if(button)button.onclick=async()=>{
     if(!valid()||dialog?.open)return;
     dialog=document.createElement('dialog');
-    dialog.style.cssText='box-sizing:border-box;width:min(690px,94vw);max-height:90dvh;overflow:auto;border:1px solid #607e6c;border-radius:10px;background:#f3f5ed;color:#233b36;padding:14px;box-shadow:0 16px 55px #102d2840';
-    dialog.innerHTML='<header style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><h2 style="font-size:19px;margin:0">시즌 장식</h2><button type="button" aria-label="시즌 상점 닫기" style="min-width:44px;min-height:44px;font-size:22px">×</button></header><section></section>';
+    dialog.style.cssText='box-sizing:border-box;width:min(690px,94vw);max-height:90dvh;overflow:auto;border:1px solid #b8a9d8;border-radius:14px;background:#faf9ff;color:#29263d;padding:14px;box-shadow:0 16px 55px #102d2840';
+    dialog.innerHTML='<header style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><h2 style="font-size:19px;margin:0">시즌 상점</h2><button type="button" aria-label="시즌 상점 닫기" style="min-width:44px;min-height:44px;font-size:22px">×</button></header><section></section>';
     const panel=dialog;
     panel.querySelector('button').onclick=()=>panel.close();
     panel.onclose=()=>{panel.remove();if(valid())refresh();};

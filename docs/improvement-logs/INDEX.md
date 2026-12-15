@@ -150,3 +150,5 @@
 
 
 공통 UI: [캐릭터 로비](./home-character-lobby.md) — 반응형 화면·계정 상태 실기기 검증.
+
+공통 UI: [V4 캐릭터 꾸미기](./avatar-wardrobe-ui.md) — 모바일 및 시즌 상점 실기기 검증.

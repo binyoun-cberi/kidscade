@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>새싹 옷장 · Kidscade V4.5</title>
+<title>캐릭터 꾸미기 · Kidscade</title>
 <style>
 :root{color-scheme:light;--ink:#233b36;--muted:#526c61;--edge:#a9bdb0;--paper:#f3f5ed;--green:#28644e;--deep:#263e36;--gold:#e5c47b}
 *{box-sizing:border-box}body{margin:0;background:#dce5dc;color:var(--ink);font:600 15px/1.4 'Malgun Gothic',system-ui,sans-serif}
@@ -54,28 +54,80 @@ footer small{min-width:0;overflow-wrap:anywhere}#save{flex-shrink:0;background:v
 #goalProgress{margin-top:12px;padding:10px;background:#e5ede1;border:1px solid #b5c6b1;border-radius:6px;font-size:13px}#goalProgress p{margin:5px 0}#goalProgress progress{display:block;width:100%;height:10px;accent-color:var(--green)}#goalLaunch{width:100%;margin-top:8px;min-height:44px;font-weight:700}#goalProgress[hidden],#goalLaunch[hidden]{display:none}
 #backEquipment{display:none}#selected{min-width:0}.equip-slot span{min-width:0}.wardrobe,.stage{scroll-margin-top:8px}
 @media(max-width:760px){#backEquipment{display:inline-flex;align-items:center;justify-content:center;font-size:12px;min-height:44px;padding:5px 9px}.wardrobe .panel-title{flex-wrap:wrap}.inventory-body .bar{flex-wrap:wrap}.inventory-body #itemDetail{white-space:normal}.equip-slot span{font-size:11px}.equip-slot{grid-template-rows:13px 29px auto}}
+/* RPG wardrobe refresh: compact icon slots, a larger fitting stage, shared Kidscade colors. */
+:root{--ink:#29263d;--muted:#655e78;--edge:#d0c9e2;--paper:#faf9ff;--green:#6544c7;--deep:#35304c;--gold:#d7ab58}
+body{background:#eeebf6}main{width:min(1200px,calc(100% - 24px));padding-top:12px}
+.wardrobe-header{padding:4px 3px 9px}.wardrobe-header small{color:#7567a4;font-size:10px;letter-spacing:.14em}
+.wallet{border:1px solid #d8c6a0;background:#fff9ea;color:#79531a;border-radius:9px;padding:9px 13px;font-size:15px;font-weight:900}
+.layout{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px}
+.stage,.wardrobe{border:1px solid #c6bddc;border-radius:14px;box-shadow:0 6px 20px #30224d12;background:var(--paper)}
+.panel-title{background:var(--deep);padding:12px 14px}.panel-title small{color:#d5cbe9;letter-spacing:0}
+.stage-body,.inventory-body{padding:12px}
+.equipment-grid{grid-template-columns:minmax(56px,76px) minmax(0,1fr) minmax(56px,76px);grid-template-rows:repeat(5,minmax(60px,1fr));gap:6px;min-height:344px}
+.equip-slot{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:12px minmax(26px,1fr);justify-items:center;align-items:center;gap:2px;padding:4px;text-align:center;min-height:60px;border-radius:7px;background:#f6f4fb;border-color:#cfc6e1}
+.equip-slot strong{grid-column:1;grid-row:1;font-size:10px;white-space:nowrap;color:#615a78}
+.equip-slot .equip-art{grid-column:1;grid-row:2;width:100%;height:100%;max-height:44px;min-height:0;background:#eeeaf7;border-color:#d9d1e9}
+.equip-slot span{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.equip-slot[aria-pressed=true]{border-color:#7654d8;background:#eee8ff}
+.equip-slot[data-kind="achievement"] .equip-art{border-color:#b795cf}
+.doll{background:radial-gradient(ellipse at 50% 28%,#fefcff 0%,#eee8ff 56%,#d9d1f0 100%);border-color:#cfc2ec;border-radius:10px}
+.doll:before{background:#9b8bbd55}.doll canvas{height:92%;bottom:5%}
+button:hover:not(:disabled){background:#f0ebff;border-color:#8c70da}
+.inventory-nav{display:flex;flex-wrap:wrap;gap:5px;border-color:#e1dbea;padding-bottom:9px}
+.inventory-nav button{flex:1 1 65px;min-width:0;padding:6px 5px;font-weight:800}
+.inventory-nav button[aria-pressed=true]{background:#6544c7;border-color:#6544c7}
+#seasonGear{width:auto;margin:0;white-space:normal;font-size:12px;background:#fff5dc;border:1px solid #d6b97e;color:#79531a}
+.item-heading{gap:6px}#selected{color:#3d325c;font-size:14px;font-weight:900}#itemCount{margin:4px 0 9px}
+#itemDetail{background:#f5f1ff;border-color:#d0c5ee}
+#rows{background:#e7e2f1;border:1px solid #d5cde7;padding:4px;max-height:calc(3 * var(--tile) + 12px);scrollbar-color:#a594c9 #e7e2f1;scroll-snap-type:y proximity}
+#rows .row{gap:6px}.choice{background:#fff;border-color:#d2cbdf;border-radius:7px;box-shadow:inset 0 1px white}
+.choice[data-kind="basic"]{box-shadow:inset 0 2px #a6a2b2}.choice[data-kind="achievement"]{box-shadow:inset 0 2px #946fc7;border-color:#b8a0d7}
+.choice[aria-pressed=true]{border:2px solid #397d60;background:#edf9f0}.choice[data-locked=true]{background:#f0eef4;color:#696377}
+.choice[data-locked=true] canvas{opacity:.74}
+.legend{border-color:#e1dbea;padding:7px 0 0;margin-top:10px}.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:10px;font-weight:800}
+.legend span:before{content:"";width:10px;height:10px;border:1px solid #a6a2b2;border-radius:3px;background:#f2eff5}
+.legend .key-achievement:before{background:#e9def8;border-color:#946fc7}.legend .key-locked:before{border-style:dashed;background:#f0eef4}
+.motion{border-color:#e1dbea}footer{flex-wrap:wrap;background:#faf9ff;border-color:#d0c9e2;border-radius:12px 12px 0 0}
+.footer-tools{display:flex;gap:5px;flex-wrap:wrap}.footer-tools button{font-size:12px;min-height:44px;padding:5px 9px}
+footer small{flex:1}#save{background:#6544c7;border-color:#6544c7}#save:hover:not(:disabled){background:#5235ac}
+#goalDialog{border-color:#b8a9d8;background:#faf9ff;box-shadow:0 16px 55px #30224d40}
+#goalArt,#goalGame,#goalProgress{background:#eeeaf7;border-color:#d5cde7}
+.mobile-fitting{display:none}
+@media(min-width:761px){.stage{position:sticky;top:8px}}
+@media(max-width:760px){
+ main{width:calc(100% - 16px)}.layout{grid-template-columns:minmax(0,1fr)}
+ .equipment-grid{grid-template-columns:minmax(48px,66px) minmax(0,1fr) minmax(48px,66px);grid-template-rows:repeat(5,minmax(54px,1fr));min-height:294px}
+ .equip-slot{min-height:54px;grid-template-rows:12px minmax(24px,1fr)}
+ .stage-body,.inventory-body{padding:9px}
+ .mobile-fitting{display:flex;align-items:center;gap:9px;padding:5px 9px;margin:0 0 9px;border:1px solid #d5cde7;background:#f0ebfb;border-radius:8px;min-height:76px}
+ .mobile-fitting canvas{width:42px;height:66px;object-fit:contain;flex:none}
+ .mobile-fitting div{min-width:0;display:grid;gap:3px;font-size:12px}
+ .mobile-fitting span{overflow-wrap:anywhere;color:var(--muted)}
+ footer{gap:6px}footer small{order:3;flex-basis:100%;font-size:11px}#save{margin-left:auto;padding:8px 12px}
+}
 </style>
 <main>
-<header><div><small>KIDSCADE · MY EQUIPMENT</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>되돌리기</button><button id="random">랜덤 코디</button></div></header>
+<header class="wardrobe-header"><div><small>MY WARDROBE</small><h1>캐릭터 꾸미기</h1></div><div class="wallet" id="spBalance" hidden aria-live="polite"></div></header>
 <div id="loadStatus"><p id="message" role="status">그림을 불러오고 있어요.</p><button id="retry" type="button" hidden>다시 불러오기</button></div>
 <div class="layout">
 <section class="stage" id="equipmentPanel" aria-label="캐릭터 미리보기">
-<div class="panel-title"><h2>장비창</h2><small>EQUIPMENT</small></div>
+<div class="panel-title"><h2>내 캐릭터</h2><small>착용 장비</small></div>
 <div class="stage-body">
 <div class="bar"><span class="tag">착용 부위를 눌러 바꾸세요</span><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
 <div class="equipment-grid"><div id="tabs" role="group" aria-label="착용 부위"></div><div class="doll"><canvas id="hero" width="688" height="1080" role="img"></canvas></div></div>
-<button id="seasonGear" hidden>시즌 장식</button>
+
 <details class="motion"><summary>동작 미리보기</summary><div class="poses"><button id="wave">손 흔들기</button><button id="bow">인사</button><button id="jump">폴짝!</button><button id="wink">윙크</button></div>
 <div class="try"><select id="mode" aria-label="게임 동작"><option value="walk">걷기</option><option value="run">달리기</option><option value="attack">공격</option><option value="hurt">피격</option><option value="sit">앉기</option><option value="pickup">줍기</option><option value="dead">쓰러지기</option><option value="victory">승리</option></select><label><input id="gear" type="checkbox">장비</label><button id="play">동작 보기</button></div></details></div></section>
 <section class="wardrobe" id="inventoryPanel" aria-label="인벤토리 및 도감">
-<div class="panel-title"><h2>인벤토리</h2><button id="backEquipment" type="button">장비창으로 ↑</button><small>INVENTORY</small></div>
+<div class="panel-title"><h2>인벤토리</h2><button id="backEquipment" type="button">장비창 ↑</button></div>
 <div class="inventory-body">
-<div class="inventory-nav" role="group" aria-label="아이템 보기"><button id="owned">보유 아이템</button><button id="all">전체 도감</button><button id="locked">미획득</button></div>
-<div class="bar"><span id="selected"></span><div class="pair"><button id="a">A 코디</button><button id="b">B 코디</button></div></div>
-<div class="bar"><p id="itemCount" aria-live="polite"></p><button id="itemDetail" type="button">착용 아이템 정보</button></div><div id="rows"></div><p id="emptyItems" hidden></p>
-<p class="legend">착용 중인 아이템은 초록색으로 표시돼요. 미획득 아이템을 누르면 획득 조건을 볼 수 있어요.</p>
+<div class="inventory-nav" role="group" aria-label="아이템 보기"><button id="owned">내 옷장</button><button id="all">도감</button><button id="locked">미획득</button><button id="seasonGear" type="button" hidden>시즌 상점</button></div>
+<div class="mobile-fitting"><canvas id="mobileHero" width="138" height="216" aria-hidden="true"></canvas><div><strong>코디 미리보기</strong><span id="mobileSelection"></span></div></div>
+<div class="bar item-heading"><span id="selected"></span><button id="itemDetail" type="button">아이템 정보</button></div>
+<p id="itemCount" aria-live="polite"></p><div id="rows"></div><p id="emptyItems" hidden></p>
+<p class="legend"><span class="key-basic">기본</span><span class="key-achievement">업적 보상</span><span class="key-locked">미획득</span><br>아이템을 눌러 착용하거나 획득 조건을 확인해요.</p>
 </div></section></div>
-<footer><small id="saveInfo">코디를 변경하면 저장해 주세요.</small><button id="save">코디 저장</button></footer>
+<footer><div class="footer-tools"><button id="undo" disabled>되돌리기</button><button id="random">랜덤 코디</button><button id="a" title="기본 코디로 변경">기본 코디</button></div><small id="saveInfo">코디를 변경하면 저장해 주세요.</small><button id="save">코디 저장</button></footer>
 </main>
 <dialog id="goalDialog" aria-labelledby="goalItem" aria-describedby="goalGame goalText">
  <div class="goalTop">아이템 정보
@@ -102,7 +154,7 @@ const connected=new URLSearchParams(location.search).get('mode')==='account'&&wi
 let category=0,ready=false,bootTask=null,filter=connected?'owned':'all';
 const signedIn=()=>connected&&!!window.parent.KidscadeAccount?.account;
 const saveHint=()=>signedIn()?'저장하면 프로필과 게임에 적용돼요.':'로그인하면 다른 기기에서도 코디를 사용할 수 있어요. 지금은 이 기기에 저장돼요.';
-const controlIds=['a','b','random','undo','pause','wave','bow','jump','wink','play','mode','gear','save','owned','all','locked','itemDetail'];
+const controlIds=['a','random','undo','pause','wave','bow','jump','wink','play','mode','gear','save','owned','all','locked','itemDetail'];
 function setBusy(busy){for(const id of controlIds)$(id).disabled=busy;}
 const policy=connected?window.parent.KidscadeAvatarRewards:null;
 const allowed=(i,j)=>!connected || (policy?.canWear?.(i,j) ?? j<(i<6?2:1));
@@ -174,7 +226,13 @@ function paint(t){
  const p=pose(t);
  if($('gear').checked)p.props={weapon:true,shield:true};
  if(connected)p.seasonGear=window.KidscadeSeasonGear;
- runtime.render(ctx,state,p,true)
+ runtime.render(ctx,state,p,true);
+ // Reuse the frame already rendered for the small mobile fitting preview.
+ const mini=$('mobileHero');
+ if(mini?.getClientRects().length && matchMedia('(max-width:760px)').matches){
+  const c=mini.getContext('2d');c.clearRect(0,0,mini.width,mini.height);
+  c.drawImage(hero,0,0,mini.width,mini.height);
+ }
 }
 document.addEventListener('kidscade:season-gear',()=>{if(paused)paint(performance.now())});
 function tick(t){paint(t);raf=(!paused||action)?requestAnimationFrame(tick):0}
@@ -297,6 +355,7 @@ function refresh(){
  }
  paintShelf();
  $('selected').textContent=groups[category][0]+' · '+groups[category][state[category]+1];
+ $('mobileSelection').textContent=$('selected').textContent;
  updateSaveInfo();
  hero.setAttribute('aria-label',state.map((v,i)=>groups[i][v+1]).join(', '));
  $('undo').disabled=!historyList.length;
@@ -326,7 +385,7 @@ function options(){
 }
 function bindControls(){
  $('backEquipment').onclick=()=>$('equipmentPanel').scrollIntoView({block:'start'});
- $('a').onclick=()=>choose(blank());$('b').onclick=()=>choose([1,0,0,1,1,1,0,0,0,0]);
+ $('a').onclick=()=>choose(blank());
  $('random').onclick=()=>{
   const next=connected?groups.map((_,i)=>{const pool=choices(i);return pool[Math.floor(Math.random()*pool.length)]}):groups.map(row=>Math.floor(Math.random()*(row.length-1)));
   if(String(next)===String(state)){
