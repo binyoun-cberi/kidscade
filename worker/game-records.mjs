@@ -321,7 +321,7 @@ async function submitRecord(request, env) {
     } catch(error) {
       // Older deployments may not yet have the new optional projection.
       // Preserve existing personal-save success, and allow idempotent retry.
-      if(!/no such table: (?:main\\.)?(?:season_game_class_bests|hidden_class_rankings)\\b/i.test(String(error?.message)))throw error;
+      if(!/no such table: (?:main\.)?(?:season_game_class_bests|hidden_class_rankings)\b/i.test(String(error?.message)))throw error;
     }
   }
   if(definition.pilot){
