@@ -57,7 +57,7 @@
   @media(max-width:980px){.layout{grid-template-columns:160px 1fr}.rules-panel{grid-column:1/-1}.rulebook{display:grid;grid-template-columns:1fr 260px}.paper{min-height:0}.booth{min-height:650px}.decision{margin-top:0}.topbar{grid-template-columns:1fr auto}.meters{grid-column:1/-1;justify-content:flex-start}}
   @media(max-width:680px){#game{padding:8px}.layout{display:block}.queue-panel{display:none}.booth{min-height:630px;margin-bottom:8px}.rules-panel{margin-top:8px}.rulebook{display:block}.tools{grid-template-columns:repeat(2,1fr)}.desk{height:220px}.citizen-wrap{top:85px}.speech{top:40px}.topbar{display:flex;flex-wrap:wrap}.meters{width:100%}.summary-cards{grid-template-columns:1fr}.briefing{grid-template-columns:1fr}.briefing img{display:none}}
 </style>
-<link rel="stylesheet" href="./inspection-desk.css?v=6">
+<link rel="stylesheet" href="./inspection-desk.css?v=7">
 </head>
 <body>
 <div id="game">
@@ -144,7 +144,7 @@
       <div class="panel-title"><span>금주의 검역 지침</span><small><span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span></small></div>
       <div class="rulebook">
         <div class="paper" id="paper" data-rev="01"><h2 id="ruleTitle">초기 감염 기준</h2><ol class="rules" id="rules"></ol><div class="memo" id="memo"></div></div>
-        <div class="decision"><h3>최종 판정</h3><div class="decision-grid">
+        <section id="caseChecklist" class="case-checklist" hidden aria-label="의무 검사 진행 상황"></section><div class="decision"><h3>최종 판정</h3><div class="decision-grid">
           <button type="button" class="decide pass" data-action="pass">1 · 통과</button>
           <button type="button" class="decide retest" data-action="retest">2 · 추가검사 · 관찰</button>
           <button type="button" class="decide quarantine" data-action="quarantine">3 · 격리 · 소각</button>
@@ -170,9 +170,9 @@
 <div class="modal" id="briefModal"><div class="modal-card" id="briefContent"></div></div>
 <div class="modal" id="reportModal"><div class="modal-card" id="reportContent"></div></div>
 
-<script src="./systems-v9.js?v=3"></script>
+<script src="./systems-v9.js?v=4"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="high_quarantine_17" data-title="격리구역 17" data-shell="false"></script>
-<script src="./game-v2.js?v=26"></script>
+<script src="./game-v2.js?v=27"></script>
 <script src="./outbreak-v3.js?v=20"></script>
 <script src="./rework-v9.js?v=5"></script>
 <script src="./surveillance-v11.js?v=14"></script>
