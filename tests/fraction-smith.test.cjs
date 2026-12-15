@@ -240,9 +240,9 @@ test('Workshop artwork uses distinct gradient IDs for each rendered product',()=
 
 
 test('Workshop families differ in forge timing while rush remains unchanged',()=>{
-  const families=['blade','tool','guard','royal'];
+  const families=['blade','tool','guard','royal','precision'];
   const profiles=families.map(family=>F.profileFor(family));
-  assert.equal(new Set(profiles.map(p=>p.period)).size,4);
+  assert.equal(new Set(profiles.map(p=>p.period)).size,5);
   for(const family of families){
     for(const part of [0,1]){
       const p=F.profileFor(family,part,'practice');
