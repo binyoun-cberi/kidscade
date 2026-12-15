@@ -234,6 +234,9 @@ jobs:
 
           echo "Production lobby and teacher studio smoke checks passed for ${EXPECTED_BUILD:0:12}."
 
+      - name: Anonymous account and Google configuration smoke
+        run: node scripts/live-account-readiness-smoke.mjs
+
       - name: Static smoke — verify every gate image
         env:
           SITE_URL: ${{ env.KIDSCADE_ORIGIN }}/
