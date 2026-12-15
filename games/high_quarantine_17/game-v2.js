@@ -391,7 +391,7 @@ function restart(){state={weekIndex:0,caseIndex:0,trust:82,infection:9,score:0,b
 
 const start=$id('startBtnV2');if(start)start.addEventListener('click',function(){clickSound();$id('introModal').classList.remove('show');state.started=true;prepareWeek();showBriefing()});
 $id('probeTargets').addEventListener('click',function(e){const target=e.target.closest('[data-probe-region]');if(target&&!target.hidden)scanRegion(target.dataset.probeRegion)});
-$id('probeCancel').addEventListener('click',cancelProbe);
+$id('probeCancel').addEventListener('click',function(){if(!probeMode)return;cancelProbe();setInstrument('대기 중','--','장비를 내려놓았습니다. 이미 확인한 검사 기록은 유지됩니다.')});
 buttons.id.addEventListener('click',inspectId);buttons.doc.addEventListener('click',inspectDocument);buttons.temp.addEventListener('click',inspectTemp);buttons.uv.addEventListener('click',inspectUv);buttons.blood.addEventListener('click',inspectBlood);buttons.resp.addEventListener('click',inspectResp);buttons.bag.addEventListener('click',inspectBag);reviewBtn.addEventListener('click',toggleReview);
 document.querySelectorAll('.decide').forEach(function(b){b.addEventListener('click',function(){decide(b.dataset.action)})});
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='restartBtn')restart()});
