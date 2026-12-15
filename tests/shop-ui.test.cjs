@@ -90,39 +90,19 @@ test('shop controller owns active tab instead of relying on a global currentShop
   assert.equal(controller.getActiveTab(),'card');
 });
 
-test('shop purchase delegates persistence to shop-state and spends seeds once', () => {
-  const doc=documentFixture();
-  const state=stateFixture();
-  let spent=0;
-  let mirrors=null;
-  const controller=shopUi.create({
-    document:doc,
-    shopDB,
-    shopState:state,
-    getCoins:()=>100,
-    changeSeeds:amount => { spent += amount; return true; },
-    syncMirrors:value => { mirrors=value; }
-  });
-  const result=controller.buy('card',{id:'card_neon',name:'네온 카드',price:20,className:'card-skin-neon'});
-  assert.equal(result.ok,true);
-  assert.equal(spent,-20);
-  assert.equal(state.getEquipped('card'),'card_neon');
-  assert.equal(mirrors.equipped.card,'card_neon');
-});
-
-test('shop purchase blocks insufficient balance before persistence', () => {
+test('retired purchases never charge even with sufficient funds', () => {
   const state=stateFixture();
   let changed=0;
   const controller=shopUi.create({
     document:documentFixture(),
     shopDB,
     shopState:state,
-    getCoins:()=>5,
+    getCoins:()=>500,
     changeSeeds:() => { changed++; return true; }
   });
   const result=controller.buy('card',{id:'card_neon',name:'네온 카드',price:20});
   assert.equal(result.ok,false);
-  assert.equal(result.reason,'insufficient-balance');
+  assert.equal(result.reason,'retired');
   assert.equal(changed,0);
   assert.equal(state.getEquipped('card'),'card_basic');
 });

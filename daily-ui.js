@@ -36,21 +36,9 @@
     }
 
     const amount = Math.max(0, Number(item.amount) || 0);
-    let granted = false;
-    if (item.rewardType === 'seed') {
-      granted = Boolean(context.changeSeeds?.(amount, '', { toast:false }));
-      if (granted) context.showToast?.(`${item.name} 선택! 씨앗 ${amount}개를 받았어요.`, true);
-    } else if (item.rewardType === 'exp') {
-      context.addPetExp?.(amount);
-      context.showToast?.(`${item.name} 선택! 쑥쑥이 경험치 +${amount}`);
-      granted = true;
-    } else {
-      granted = Boolean(context.changeSeeds?.(amount, '', { toast:false }));
-      if (granted) {
-        context.addPetExp?.(10);
-        context.showToast?.(`${item.name} 선택! 씨앗 ${amount}개와 성장 경험치를 받았어요.`, true);
-      }
-    }
+    if (item.rewardType !== 'power') return { ok:false, reason:'retired' };
+    const granted = sproutApi(context)?.earn?.(amount, '오늘의 보상')?.ok;
+    if (granted) context.showToast?.(`${item.name} 선택! 새싹력 +${amount}`);
 
     if (!granted) return { ok:false, reason:'grant-failed' };
 
@@ -62,7 +50,7 @@
 
     activityApi(context)?.record?.('reward', {
       title: '오늘의 보상 수령',
-      summary: item.name + (item.rewardType === 'exp' ? ' · 쑥쑥이 경험치 +' : ' · 씨앗 +') + amount,
+      summary: item.name + ' · 새싹력 +' + amount,
       place: '키즈케이드 상점',
       dedupeKey: 'daily-reward-' + new Date().toLocaleDateString('sv-SE')
     });
@@ -78,6 +66,8 @@
     return daily.getMissionState(context.categoryNames || {});
   }
 
+  const missionPower = mission => Math.max(5, Math.round(Number(mission.reward || 0) / 5));
+
   function renderDailyMissions(context = {}) {
     const doc = docApi(context);
     const box = doc?.getElementById?.('sook-mission-list');
@@ -90,7 +80,7 @@
       const done = Boolean(mission.claimed || mission.progress >= mission.goal);
       const card = doc.createElement('div');
       card.className = `sook-mission-card ${done ? 'done' : ''}`;
-      card.innerHTML = `<div class="mission-title">${mission.icon} ${mission.title}</div><div class="mission-desc">${mission.desc}<br>완료 보상: 🌱 ${mission.reward}개</div><div class="mission-progress">${mission.claimed ? '완료!' : `${Math.min(mission.progress, mission.goal)} / ${mission.goal}`}</div>`;
+      card.innerHTML = `<div class="mission-title">${mission.icon} ${mission.title}</div><div class="mission-desc">${mission.desc}<br>완료 보상: 새싹력 +${missionPower(mission)}</div><div class="mission-progress">${mission.claimed ? '완료!' : `${Math.min(mission.progress, mission.goal)} / ${mission.goal}`}</div>`;
       box.appendChild(card);
     });
 
@@ -103,7 +93,7 @@
     if (sideFill) sideFill.style.width = `${(completed / total) * 100}%`;
     if (sideNote) sideNote.textContent = completed >= state.missions.length
       ? '오늘의 미션 완료! 멋지게 해냈어요.'
-      : `미션 ${state.missions.length - completed}개가 남았어요. 완료하면 씨앗을 받아요.`;
+      : `미션 ${state.missions.length - completed}개가 남았어요. 완료하면 새싹력을 받아요.`;
     return true;
   }
 
@@ -113,13 +103,12 @@
     const completed = daily.advanceMissions(category, context.categoryNames || {}).completed || [];
 
     completed.forEach(mission => {
-      context.changeSeeds?.(mission.reward, '', { toast:false });
-      const power = Math.max(5, Math.round(Number(mission.reward || 0) / 5));
-      sproutApi(context)?.earn?.(power, '일일 미션 · ' + mission.title);
-      context.showToast?.(`${mission.title} 완료! 씨앗 ${mission.reward}개 · 새싹력 +${power}`, true);
+      const power = missionPower(mission);
+      if (!sproutApi(context)?.earn?.(power, '일일 미션 · ' + mission.title)?.ok) return;
+      context.showToast?.(`${mission.title} 완료! 새싹력 +${power}`, true);
       activityApi(context)?.record?.('mission', {
         title: mission.title + ' 완료!',
-        summary: '씨앗 +' + mission.reward + ' · 새싹력 +' + power,
+        summary: '새싹력 +' + power,
         place: '오늘의 미션',
         gameId: gameId || ''
       });
@@ -137,13 +126,10 @@
 
     attendancePending = true;
     try {
-      const granted = Boolean(context.changeSeeds?.(30, '오늘의 출석 씨앗', { toast:false }));
-      if (!granted) return { ok:false, reason:'grant-failed' };
-
       daily?.markAttendanceClaimed?.();
       activityApi(context)?.record?.('attendance', {
         title: '오늘의 출석 완료!',
-        summary: '씨앗 +30',
+        summary: '출석 확인',
         place: '키즈케이드',
         dedupeKey: 'attendance-' + new Date().toLocaleDateString('sv-SE')
       });

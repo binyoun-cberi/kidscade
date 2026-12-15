@@ -7,6 +7,19 @@ const catalog=[
 ];
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store'}});
 
+// Attendance is server-dated and separate from competitive scores.
+export async function attendancePoints(db,student,current,previous=current){
+  try {
+    const {results}=await db.prepare(`SELECT season,SUM(points) total FROM season_attendance
+      WHERE student_id=? AND season IN (?,?) GROUP BY season`).bind(student,current,previous).all();
+    return new Map(results.map(row=>[row.season,row.total]));
+  } catch(error) {
+    // Keep existing purchases and profile reads available before migration 0026.
+    if(/no such table: (?:main\.)?season_attendance\b/i.test(String(error?.message)))return new Map();
+    throw error;
+  }
+}
+
 export async function shop(request,db,student,now=Date.now()){
   const season=seasonAt(now);
   const {id}=season;
@@ -20,13 +33,21 @@ export async function shop(request,db,student,now=Date.now()){
     if(request.headers.get('origin')!==new URL(request.url).origin||
        !/^application\/json\b/i.test(request.headers.get('content-type')||''))return reply({ok:false},403);
     input=await request.json().catch(()=>null);
+    if(input?.action==='attendance'){
+      const day=new Date(now+9*3600000).toISOString().slice(0,10);
+      const grant=await db.prepare(`INSERT INTO season_attendance(student_id,season,day,points)
+        VALUES(?,?,?,3) ON CONFLICT(student_id,season,day) DO NOTHING RETURNING points`)
+        .bind(student,id,day).first();
+      return reply({ok:true,day,delta:grant?.points||0});
+    }
     item=catalog.find(x=>x.id===input?.item);
     if(!item||input.season!==id||!['buy','wear','remove'].includes(input.action))return reply({ok:false},400);
   }else if(request.method!=='GET')return reply({ok:false},405);
 
   const rows=await db.prepare(`SELECT season,game_id,SUM(value) best FROM season_bests
     WHERE student_id=? AND season=? GROUP BY game_id`).bind(student,id).all();
-  const {earned}=seasonProfile(season,rows.results);
+  const bonus=await attendancePoints(db,student,id);
+  const earned=seasonProfile(season,rows.results).earned+(bonus.get(id)||0);
   if(input?.action==='buy'){
     if(item.id==='crown'&&earned<1000)return reply({ok:false},403);
     const expires=item.id==='cape'?now+30*86400000:item.id==='orbit'?season.end:null;

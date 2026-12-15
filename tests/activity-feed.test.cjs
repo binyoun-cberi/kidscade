@@ -51,3 +51,20 @@ test('teacher management shortcut is teacher-only and sits left of activity hist
   assert.match(source, /host\.insertBefore\(teacherLauncher, launcher\)/);
   assert.match(css, /\.kc-teacher-launcher\{/);
 });
+
+test('old reward summaries retain the game title, time and growth',()=>{
+  const feed=lib.create({localStorage:store(),now:()=>12345});
+  feed.record('play',{title:'씨앗 배구',summary:'2분 플레이 · 씨앗 +10'});
+  feed.record('mission',{title:'도전',summary:'씨앗 +20 · 새싹력 +5'});
+  const events=feed.read().events;
+  assert.equal(events.find(e=>e.title==='씨앗 배구').summary,'2분 플레이');
+  assert.equal(events.find(e=>e.title==='도전').summary,'새싹력 +5');
+});
+
+test('server receipt replaces the local check-in without adding a second alert',()=>{
+  const feed=lib.create({localStorage:store(),now:()=>12345});
+  const dedupeKey='attendance-2026-12-16';
+  feed.record('attendance',{dedupeKey,summary:'출석 확인'});
+  feed.record('attendance',{dedupeKey,confirmedSP:true,summary:'+3 SP'});
+  assert.deepEqual(feed.read().events.map(x=>x.summary),['+3 SP']);
+});

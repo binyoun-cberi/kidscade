@@ -38,6 +38,13 @@
     return { version: 1, events: [], lastReadId: '' };
   }
 
+  function visibleSummary(entry) {
+    const summary = clean(entry.summary, 200);
+    if (!['play','attendance','mission','reward'].includes(entry.type)) return summary;
+    if (entry.type === 'reward' && /씨앗\s*\+\d/.test(summary)) return '보상 수령 완료';
+    return summary.split(' · ').filter(part => !/^씨앗\s*\+[\d,]+개?$/.test(part)).join(' · ');
+  }
+
   function normalizeState(input) {
     const state = emptyState();
     if (!input || typeof input !== 'object') return state;
@@ -52,7 +59,7 @@
       seen.add(id);
       state.events.push({
         id, at, type: entry.type,
-        title: clean(entry.title), summary: clean(entry.summary, 200),
+        title: clean(entry.title), summary: visibleSummary(entry),
         place: clean(entry.place, 70), gameId: clean(entry.gameId, 90)
       });
     }
@@ -138,7 +145,7 @@
           const id = 'attendance-' + dateKey(date.getTime());
           events.push({
             id, at: date.getTime(), type: 'attendance', title: '오늘의 출석 완료!',
-            summary: '씨앗 +30', place: '키즈케이드', gameId: ''
+            summary: '출석 확인', place: '키즈케이드', gameId: ''
           });
         }
         const state = normalizeState({ events });
@@ -154,7 +161,11 @@
       if (!TYPES[type]) return null;
       const state = read();
       const dedupeKey = clean(detail.dedupeKey, 90);
-      if (dedupeKey && state.events.some(event => event.id === dedupeKey)) return null;
+      const existing = dedupeKey && state.events.find(event => event.id === dedupeKey);
+      if (existing) {
+        if (type !== 'attendance' || existing.type !== type || !detail.confirmedSP) return null;
+        state.events = state.events.filter(event => event !== existing);
+      }
       const at = Number(now());
       const id = dedupeKey || ('activity-' + at + '-' + (++sequence));
       const entry = {

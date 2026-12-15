@@ -252,3 +252,30 @@ test('rank profile keeps actual data, previous hall and teacher controls separat
   assert.match(text(),/공개 경쟁 꺼짐/);
   find('×').onclick();assert.equal(body.children.length,0);
 });
+
+test('attendance is unique by student and KST day and resets each season',async t=>{
+  const {db,DB,send}=setup(t);
+  db.exec(readFileSync('migrations/0026_season_attendance.sql','utf8'));
+  const claim=async(time,id='a')=>(await shop(req('cape','attendance'),DB,id,time)).json();
+  const midnight=Date.parse('2026-05-26T00:00:00+09:00');
+  const grants=await Promise.all([claim(midnight-1),claim(midnight-1)]);
+  assert.equal(grants[0].delta+grants[1].delta,3);
+  assert.equal((await claim(midnight,'b')).delta,3);
+  assert.equal((await claim(midnight)).delta,3);
+  assert.equal((await send()).balance,6);
+  const june=Date.parse('2026-06-01T00:00:00+09:00');
+  assert.equal((await send(null,null,june)).balance,0);
+  assert.equal((await claim(june)).delta,3);
+  assert.equal((await send(null,null,june)).balance,3);
+});
+
+test('attendance uses the authenticated account and rejects cross-origin posts',async t=>{
+  const {db,DB}=setup(t);
+  db.exec(readFileSync('migrations/0026_season_attendance.sql','utf8'));
+  const env={DB,KIDSCADE_SEASON_SHOP:'1'};
+  const bad=req('cape','attendance','2026-1','https://other.test');
+  assert.equal((await handleGameRecordRequest(bad,env)).status,403);
+  const response=await handleGameRecordRequest(req('cape','attendance'),env);
+  assert.equal((await response.json()).delta,3);
+  assert.equal(db.prepare('SELECT student_id FROM season_attendance').get().student_id,'a');
+});

@@ -63,7 +63,7 @@ test('student ranking UI uses non-spendable sprout power instead of seed balance
   assert.match(client, /우리 반 새싹력 랭킹/);
   assert.match(client, /이번 주/);
   assert.match(client, /누적/);
-  assert.match(client, /씨앗처럼 소비되지 않아요/);
+  assert.match(client, /아이템을 구매해도 줄어들지 않아요/);
   assert.match(client, /\/api\/account\/sprout-power-earned/);
   assert.match(client, /\/api\/account\/sprout-power-ranking/);
   assert.doesNotMatch(client, /보유 씨앗 TOP/);

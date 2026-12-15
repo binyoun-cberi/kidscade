@@ -73,7 +73,7 @@
         <button class="kpg-login" type="button">계정 로그인</button>
         <div class="kpg-benefits">
           <div class="kpg-benefit">☁️ 기록 동기화</div>
-          <div class="kpg-benefit">🌱 씨앗 보관</div>
+          <div class="kpg-benefit">🌱 새싹력 기록</div>
           <div class="kpg-benefit">🌟 새싹력 랭킹</div>
           <div class="kpg-benefit">🎨 아바타 저장</div>
         </div>

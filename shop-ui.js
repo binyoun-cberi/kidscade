@@ -44,36 +44,7 @@
         options.showToast?.('이미 가지고 있는 꾸미기예요.');
         return { ok:false, reason:'owned' };
       }
-      const price = Math.max(0, Number(item.price) || 0);
-      if ((Number(options.getCoins?.()) || 0) < price) {
-        options.showToast?.(`씨앗이 부족해요! (${price}개 필요)`);
-        options.playSound?.('click');
-        return { ok:false, reason:'insufficient-balance' };
-      }
-      if (!options.changeSeeds?.(-price, '', { toast:false })) {
-        return { ok:false, reason:'payment-failed' };
-      }
-
-      if (shopState?.grant) {
-        syncMirrors(shopState.grant(category, item.id, { equip:true, source:'purchase' }));
-      } else {
-        const state = mirrorState();
-        const inventory = state.inventory || {};
-        const equipped = state.equipped || {};
-        if (!Array.isArray(inventory[category])) inventory[category] = [];
-        inventory[category].push(item.id);
-        equipped[category] = item.id;
-        try {
-          storage?.setItem?.('kidscade_inventory', JSON.stringify(inventory));
-          storage?.setItem?.('kidscade_equipped', JSON.stringify(equipped));
-        } catch (_) {}
-        syncMirrors({ inventory, equipped });
-      }
-
-      options.showToast?.(`${item.name}을(를) 얻고 바로 적용했어요!`);
-      options.playSound?.('print');
-      applyEquipped();
-      return { ok:true };
+      return { ok:false, reason:'retired' };
     }
 
     function equip(category, item) {
@@ -122,7 +93,8 @@
         const owned = activeTab !== 'reward' && owns(activeTab, item);
         const equippedNow = activeTab !== 'reward' && getEquipped(activeTab) === item.id;
         el.className = `shop-item ${owned ? 'owned' : ''}`;
-        const priceText = activeTab === 'reward' ? '하루 1개 선택' : `${Number(item.price || 0).toLocaleString()} 씨앗`;
+        if (activeTab !== 'reward' && !owned) return;
+        const priceText = owned ? '보유 중' : '하루 1개 선택';
         el.innerHTML = `<div class="item-icon">${item.icon || '✨'}</div><div class="item-name">${item.name}</div><div class="item-desc">${item.desc}</div><div class="item-stock">${priceText}</div>`;
 
         const btn = doc.createElement('button');
@@ -131,10 +103,6 @@
           btn.innerText = todayClaimed ? '오늘 선택 완료' : '오늘 보상 받기';
           btn.disabled = todayClaimed;
           btn.onclick = () => options.claimDailyReward?.(item);
-        } else if (!owned) {
-          btn.className = 'item-btn btn-buy';
-          btn.innerText = Number(item.price || 0) === 0 ? '받기' : `구매 (${Number(item.price || 0).toLocaleString()} 씨앗)`;
-          btn.onclick = () => buy(activeTab, item);
         } else if (equippedNow) {
           btn.className = 'item-btn btn-equipped';
           btn.innerText = '적용 중';

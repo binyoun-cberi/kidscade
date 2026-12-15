@@ -29,19 +29,14 @@ test('reward calculation preserves the 30-second threshold and standard rewards'
     sessionSec: 29,
     sessionMin: 0,
     durationText: '29초',
-    baseSeeds: 0,
-    rewardSeeds: 0,
     rewardPower: 0
   });
 
   const short = launcher.calculateReward(30, 30);
-  assert.equal(short.rewardSeeds, 3);
   assert.equal(short.rewardPower, 1);
   assert.equal(short.durationText, '30초');
 
   const long = launcher.calculateReward(120, 30);
-  assert.equal(long.baseSeeds, 10);
-  assert.equal(long.rewardSeeds, 10);
   assert.equal(long.rewardPower, 4);
 });
 
@@ -138,10 +133,9 @@ test('close preserves play rewards without retired missions and garden writes', 
   });
 
   assert.equal(result.sessionSec, 120);
-  assert.equal(result.reward.rewardSeeds, 10);
   assert.equal(result.reward.rewardPower, 4);
   assert.deepEqual(calls.slice(0, 2), [['modal-close'], ['sound', 'close']]);
-  assert.ok(calls.some(call => call[0] === 'coins' && call[1] === 10));
+  assert.equal(calls.some(call => call[0] === 'coins'), false);
   assert.ok(calls.some(call => call[0] === 'power' && call[1] > 0));
   assert.equal(calls.some(call=>['mission','garden'].includes(call[0])),false);
   assert.deepEqual(calls.slice(-2), [['reset'], ['badges']]);
@@ -178,7 +172,7 @@ test('close always clears stale session state even when reward persistence throw
     closeModal: () => calls.push('modal-close'),
     checkpointPlayTime: () => calls.push('checkpoint'),
     recordPlay: (session, seconds) => calls.push(['analytics', session.playEventId, seconds]),
-    addCoins: () => { throw new Error('storage failed'); },
+    addSproutPower: () => { throw new Error('storage failed'); },
     showToast: () => calls.push('toast'),
     resetSession: () => calls.push('reset'),
     syncBadges: () => calls.push('badges'),

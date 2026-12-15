@@ -66,8 +66,6 @@
 
     <div id="toast-container"></div>
 
-
-
     <div id="age-selection-screen" role="dialog" aria-modal="true" aria-labelledby="age-screen-title" aria-describedby="age-screen-subtitle">
         <div class="age-gate-brand" aria-hidden="true">KIDSCADE <span>🎮</span></div>
         <h1 class="age-screen-title" id="age-screen-title">어디에서 놀까요?</h1>
@@ -170,7 +168,7 @@
                                     </div>
                                 </div>
                                 <div class="avatar-plaza-actions">
-                                            <div class="avatar-plaza-seeds" id="avatar-plaza-seeds">🌱 0 씨앗 보유</div>
+                                            
                                 </div>
                             </div>
                         </section>
@@ -182,7 +180,7 @@
                                     <div class="profile-badge" id="profile-noun">게이머</div>
                                 </div>
                             </div>
-                            <div class="coin-display" id="coin-display">🌱 0 씨앗</div>
+                            
                         </div>
                     </section>
 
@@ -985,7 +983,6 @@
 
             let activeGameId = null;
 
-            const coinDisplay = document.getElementById('coin-display');
             let activeGameCategory = "all"; 
             
             const shopDB = {
@@ -1014,7 +1011,7 @@
                     { id: 'badge_dream', name: '꿈 찾는 모험가', desc: '직업체험 게임을 많이 해보고 싶은 친구에게 어울립니다.', price: 260, icon: '🚀', prefix: '꿈 찾는', noun: '모험가' }
                 ],
                 reward: [
-                    { id: 'daily_seed', name: '씨앗 한 줌', desc: '정원 시설과 캐릭터 꾸미기에 쓸 씨앗 40개를 받습니다.', price: 0, icon: '🌱', rewardType: 'seed', amount: 40 }
+                    { id: 'daily_power', name: '오늘의 새싹', desc: '새싹력 8점을 받아요.', price: 0, icon: '🌱', rewardType: 'power', amount: 8 }
                 ],
                 emoji: [{ id: 'e_basic', name: '병아리', desc: '기본 지급', price: 0, val: '🐣' }],
                 title: [{ id: 'tp_basic', type: 'title_p', name: '[접두어] 신입생', desc: '기본 지급', price: 0, val: '신입생' }, { id: 'tn_basic', type: 'title_n', name: '[명사] 게이머', desc: '기본 지급', price: 0, val: '게이머' }],
@@ -1033,14 +1030,8 @@
                 return Number.isFinite(stored) ? Math.max(0, stored) : 0;
             }
 
-            function renderCoinUI() {
-                coinDisplay.innerText = `🌱 ${coins.toLocaleString()} 씨앗`;
-                if (typeof updateAvatarCurrency === 'function') updateAvatarCurrency();
-            }
-
             function updateCoinUI() {
                 coins = readSeedBalance();
-                renderCoinUI();
                 return coins;
             }
 
@@ -1056,7 +1047,6 @@
                 if (wallet?.change) {
                     const result = wallet.change(delta, { reason, source: 'index-base' });
                     coins = Math.max(0, Math.round(Number(result.balance) || 0));
-                    renderCoinUI();
                     if (!result.ok) return false;
                 } else {
                     // seed-wallet.js가 누락된 직접 실행에서도 기존 저장값을 잃지 않는 최소 fallback.
@@ -1065,13 +1055,9 @@
                     if (next < 0) return false;
                     coins = next;
                     localStorage.setItem('kidscade_coins', String(coins));
-                    renderCoinUI();
                 }
 
-                if (options.toast !== false && reason) {
-                    const sign = delta > 0 ? '+' : '';
-                    showToast(`${reason} (${sign}${delta.toLocaleString()} 씨앗)`, true);
-                }
+
                 return true;
             }
 
@@ -1095,26 +1081,15 @@
                     const next = Math.max(0, Math.round(Number(detail?.balance) || 0));
                     if (next === coins) return;
                     coins = next;
-                    renderCoinUI();
                 }, { immediate: false });
             } else {
                 // 직접 index_base.html을 여는 비정상/복구 경로의 호환 fallback.
                 window.addEventListener('storage', (event) => {
                     if (event.key === 'kidscade_coins') {
                         coins = Math.max(0, parseInt(event.newValue || '0', 10) || 0);
-                        renderCoinUI();
                     }
                 });
             }
-
-
-            function updateAvatarCurrency() {
-                const text = `🌱 ${coins.toLocaleString()} 씨앗`;
-                const plazaSeed = document.getElementById('avatar-plaza-seeds');
-                if (plazaSeed) plazaSeed.textContent = `${text} 보유`;
-            }
-            updateAvatarCurrency();
-
 
             function dailyUiContext() {
                 return {
@@ -1124,7 +1099,6 @@
                     localStorage,
                     document,
                     categoryNames,
-                    changeSeeds,
                     showToast,
                     renderShop,
                 };
@@ -1142,8 +1116,6 @@
                     localStorage,
                     shopState: window.KidscadeShopState,
                     shopDB,
-                    getCoins: () => coins,
-                    changeSeeds,
                     showToast,
                     playSound: playUISound,
                     getMirrors: () => ({ inventory, equipped }),
@@ -1426,7 +1398,6 @@
                 },
                 checkpointPlayTime: (at) => checkpointPlayTime(at),
                 recordPlay: () => enqueueEligiblePlay(),
-                addCoins: (amount, reason) => addCoins(amount, reason),
                 addSproutPower: (amount, reason) => window.KidscadeSproutPower?.earn?.(amount, reason),
                 resetSession: () => {
                     playStartTime = 0;
@@ -1547,8 +1518,7 @@
 
                     if (achievement.highRank && !achievement.rewardClaimed) {
                         const gameTitle = card.querySelector('.game-title')?.innerText || gameId;
-                        if (addCoins(1000, `[${gameTitle}] 최고 등급 달성!`)) {
-                            window.KidscadeSproutPower?.earn?.(100, '최고 등급 달성 · ' + gameTitle);
+                        if (window.KidscadeSproutPower?.earn?.(100, '최고 등급 달성 · ' + gameTitle)?.ok) {
                             if (window.KidscadeAchievements?.markRewardClaimed) {
                                 window.KidscadeAchievements.markRewardClaimed(gameId);
                             } else {
@@ -1656,8 +1626,6 @@
                     openGameModal(e, this);
                 });
             });
-
-
 
             syncBadgesAndProfile();
             
