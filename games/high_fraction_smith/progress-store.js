@@ -45,5 +45,12 @@
     current.gold-=cost;current.upgrades[id]++;
     save(current);return {ok:true,cost,progress:current};
   }
-  return {KEY,COSTS,load,save,reward,upgradeCost,purchase};
+  const TIERS=['견습 대장간','마을 대장간','전문 공방','왕실 대장간'];
+  function workshopTier(data){
+    const current=normalize(data);
+    const points=Object.values(current.upgrades).reduce((a,b)=>a+b,0);
+    const level=1+Math.floor(points/2);
+    return {level,label:TIERS[level-1],points,next:level===4?null:level*2};
+  }
+  return {KEY,COSTS,load,save,reward,upgradeCost,purchase,workshopTier};
 });
