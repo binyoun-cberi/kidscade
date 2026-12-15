@@ -38,8 +38,10 @@ async function verify(token,audience,nonce){
      p.iat>now+60||p.iat<now-300||p.exp<=p.iat||p.exp>now+7200||
      typeof p.sub!=='string'||!p.sub.length||p.sub.length>255)return null;
   if(now>=until){
-    const res=await fetch('https://www.googleapis.com/oauth2/v3/certs',{redirect:'error'});
-    if(!res.ok)throw Error();
+    // Older Workers reject redirect:'error' before sending. Manual mode never
+    // follows redirects, and !res.ok rejects every non-success response.
+    const res=await fetch('https://www.googleapis.com/oauth2/v3/certs',{redirect:'manual'});
+    if(!res.ok)throw new Error('google_keys_http_error');
     const age=Number(res.headers.get('cache-control')?.match(/max-age=(\d+)/)?.[1]||0);
     const body=await res.json();
     if(!Array.isArray(body?.keys))throw new Error('invalid_google_keys');
