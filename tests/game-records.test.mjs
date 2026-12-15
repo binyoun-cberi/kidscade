@@ -45,7 +45,7 @@ test('game record migration and game integrations are included in the Cloudflare
   assert.match(migration, /CREATE TABLE IF NOT EXISTS game_records/);
 
   const builtClassroomWar = fs.readFileSync(path.join(root, 'dist/games/high_classroom_war_3d/교실전쟁 3D.html'), 'utf8');
-  assert.match(builtClassroomWar, /classroom-war-records\.js\?v=20261214-1/);
+  assert.match(builtClassroomWar, /classroom-war-records\.js\?v=20261216-1/);
   assert.match(builtClassroomWar, /classroom-war-records-observer\.js\?v=20260916-1/);
   assert.ok(fs.existsSync(path.join(root, 'dist/classroom-war-records.js')));
   assert.ok(fs.existsSync(path.join(root, 'dist/classroom-war-records-observer.js')));
@@ -155,7 +155,8 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   const run={loginId:'a',value:5,details:{digits:'14159'}};
   assert.equal((await call('b',pi,run)).error,'account_changed');
   assert.equal((await call('a',pi,{...run,value:999})).error,'record_value_mismatch');
-  assert.ok((await call('a',pi,run)).improved);
+  const piReceipt=await call('a',pi,{...run,resultReceipt:true});
+  assert.ok(piReceipt.improved);assert.equal(piReceipt.earnedSP,100);assert.equal(piReceipt.seasonRank,null);
   assert.equal((await call('a',pi,run)).improved,false);
   assert.equal((await call('a',pi,{loginId:'a',value:1,details:{digits:'1'}})).best,5);
   assert.equal((await call('a',pi)).skill.tier,'실버');
@@ -165,7 +166,8 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   const impossible={...details,survivalTenths:300};
   assert.equal((await call('a',war,{details:impossible,value:computeClassroomWarScore(impossible)})).error,'invalid_record_details');
   assert.equal((await call('b',war,{loginId:'a',details,value:computeClassroomWarScore(details)})).error,'account_changed');
-  const saved=await call('a',war,{details,value:computeClassroomWarScore(details)});
+  const saved=await call('a',war,{details,value:computeClassroomWarScore(details),resultReceipt:true});
+  assert.equal(saved.earnedSP,100);assert.equal(saved.seasonRank,null);
   const board=await call('b',war);
   assert.deepEqual(board.top[0].skill,saved.skill);
   assert.equal(board.top[0].studentId,undefined);
@@ -442,17 +444,24 @@ test('pilot result rank renders server-confirmed changes, cumulative season SP a
   const response={ok:true,best:18,previousBest:16,previousSkill:skillFor('swipe_spelling',16),skill:skillFor('swipe_spelling',18),seasonSP:480,earnedSP:180,seasonRank:2,previousSeasonRank:5,seasonEnd:Date.now()+60000};
   const context={document:{currentScript:{dataset:{rankGame:'swipe_spelling'}},createElement:make},
     window:{parent:{KidscadeAccount:{account}}},fetch:async()=>{calls++;return {ok:true,json:async()=>response}}};
+  context.document.createElementNS=()=>({...make(),attributes:{},setAttribute(k,v){this.attributes[k]=v}});
   vm.runInNewContext(fs.readFileSync('app/platform/personal-rank.js','utf8'),context);
   const submit=context.window.KidscadeRank.submit;
   await submit(node,{correct:18});
   const text=()=>node.children.at(-1).children.map(n=>n.textContent).join(' ');
   assert.match(text(),/플래티넘 → 다이아몬드/);
+  const medals=()=>node.children.at(-1).children.find(n=>n.className==='kr-rank-emblems');
+  assert.equal(medals().children.length,3);
+  assert.equal(medals().children.at(-1).attributes.class,'kr-rank-shield kr-rank-new');
+  assert.ok(medals().children.at(-1).children.length>=4);
   assert.match(text(),/이번 시즌 이 게임 누적 480 SP/);
   assert.match(text(),/이번 도전 \+180 SP/);
   assert.match(text(),/시즌 전체 순위 5위 → 2위/);
   await submit(node,{correct:17});
   assert.equal(calls,1);
   assert.doesNotMatch(text(),/→|갱신|이번 도전|시즌 전체 순위/);
+  assert.equal(medals().children.length,1);
+  assert.equal(medals().children[0].attributes.class,'kr-rank-shield');
   account.loginId='B';await submit(node,{correct:20});
   assert.equal(calls,1);
 });

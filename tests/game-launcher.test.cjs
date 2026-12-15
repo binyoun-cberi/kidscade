@@ -285,3 +285,21 @@ test('result award receiver rejects stale tokens, wrong sender and account chang
   const fresh=api.begin(node);send({type:'kidscade:result-awards-clear'});assert.equal(node.children.at(-1).isConnected,false);
   assert.notEqual(fresh,second);
 });
+
+test('expanded award capture accepts three games only at their existing result event',()=>{
+  for(const [gameId,event,fields] of [
+    ['high_seed_fc_manager','result',{status:'completed',scope:'campaign'}],
+    ['math_pi_memory','result',{status:'completed',scope:'session'}],
+    ['high_classroom_war_3d','milestone',{name:'wardrobe_goal'}]
+  ]){
+    let state={unlocked:{}};
+    const achievements={loadAchievementState:()=>state,getDefinition:id=>({id,gameId,title:'실제 업적'})};
+    const detail={gameId,event,resultViewToken:'test-1',...fields};
+    const dispatch=()=>{state={unlocked:{new:{unlockedAt:1}}}};
+    const receipt=launcher.captureResultAwards(detail,gameId,dispatch,achievements,null);
+    assert.equal(receipt.unlocked.length,1);
+    assert.equal(launcher.captureResultAwards(detail,gameId,dispatch,achievements,null),null);
+    state={unlocked:{}};
+    assert.equal(launcher.captureResultAwards({...detail,resultViewToken:''},gameId,dispatch,achievements,null),null);
+  }
+});

@@ -231,9 +231,9 @@
   // Read back the existing persisted state around dispatch; never award here.
   function captureResultAwards(detail, activeGameId, dispatch, achievements, rewards) {
     const gameId = detail?.gameId, token = detail?.resultViewToken;
-    const pilot = ['high_seed_volleyball','swipe_spelling','high_bridge_builder'].includes(gameId);
+    const pilot = ['high_seed_volleyball','swipe_spelling','high_bridge_builder','high_seed_fc_manager','math_pi_memory','high_classroom_war_3d'].includes(gameId);
     const result = detail?.event === 'result' && detail.status === 'completed';
-    const milestone = gameId === 'high_bridge_builder' && detail?.event === 'milestone' && detail.name === 'bridge_crossing';
+    const milestone = detail?.event === 'milestone' && ((gameId === 'high_bridge_builder' && detail.name === 'bridge_crossing') || (gameId === 'high_classroom_war_3d' && detail.name === 'wardrobe_goal'));
     const eligible = pilot && gameId === activeGameId && (result || milestone) &&
       typeof token === 'string' && /^[a-zA-Z0-9-]{1,80}$/.test(token);
     let before;
