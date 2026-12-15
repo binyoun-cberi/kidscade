@@ -94,7 +94,7 @@ test('attendance cannot award twice after the shared daily state is marked', () 
   assert.equal(first.ok, true);
   assert.equal(second.reason, 'already-claimed');
   assert.equal(seeds, 30);
-  assert.equal(affection, 20);
+  assert.equal(affection, 0);
 });
 
 test('daily mission renderer owns mission cards and sidebar progress', () => {

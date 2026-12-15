@@ -66,48 +66,13 @@
 
     <div id="toast-container"></div>
 
-    <div id="pet-modal" class="hidden" aria-label="쑥쑥랜드">
+    <div id="pet-modal" class="hidden" aria-label="게임 활동">
         <div class="shop-content sook-coach-content">
             <div class="shop-header sook-coach-header">
-                <span>🌱 쑥쑥랜드</span>
+                <span>🌱 게임 활동</span>
                 <button class="close-btn" id="pet-modal-close" type="button">닫기 ✖</button>
             </div>
-            <div class="sook-main-tabs" role="tablist" aria-label="쑥쑥랜드 메뉴">
-                <button class="sook-main-tab active" type="button" data-sook-tab="room">🐾 내 친구</button>
-                <button class="sook-main-tab" type="button" data-sook-tab="missions">🎯 오늘의 미션</button>
-                <button class="sook-main-tab" type="button" data-sook-tab="recommend">💬 게임 추천</button>
-            </div>
             <div class="shop-body sook-coach-body">
-                <section class="sook-tab-panel active" data-sook-panel="room">
-                    <div class="sook-top-grid">
-                        <div id="pet-room-area" class="sook-land-room">
-                            <div class="sook-room-sky"></div>
-                            <div class="sook-room-floor"></div>
-                            <div id="sook-land-decor" class="sook-land-decor">🌼</div>
-                            <div id="pet-room-avatar">🐟</div>
-                        </div>
-                        <div id="pet-room-status" class="sook-status-card">
-                            <div class="sook-status-title" id="pet-display-name">나의 쑥쑥 친구 [선택 대기]</div>
-                            <div class="stat-row"><div class="stat-label">✨ 성장</div><div class="bar-container"><div class="bar-fill fill-exp" id="bar-exp" style="width: 0%;"></div><div class="bar-text" id="txt-exp">0 / 50</div></div></div>
-                            <div class="sook-mini-facts">
-                                <span id="sook-seed-chip">🌱 씨앗 0개</span>
-                                <span id="sook-track-chip">🧭 균형형</span>
-                            </div>
-                            <div class="pet-smart-note" id="pet-smart-note">오늘 할 게임을 같이 골라볼게요.</div>
-                            <div class="sook-status-actions">
-                                <button class="sook-compact-shop-btn" id="btn-open-pet-shop-compact" type="button">🛒 필요한 용품은 상점에서 준비하기</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="sook-action-grid sook-room-shortcuts">
-                        <button class="item-btn btn-equip" id="btn-pet-talk">💬 게임 추천</button>
-                        <button class="item-btn btn-buy" id="btn-pet-feed">🎯 오늘의 미션</button>
-                        <button class="item-btn btn-equip" id="btn-pet-stroke">🏡 방 꾸미기</button>
-                        <button class="item-btn btn-buy" id="btn-pet-clean">🎁 오늘의 보상</button>
-                    </div>
-                    <div id="pet-room-hint" class="sook-hint-text">친구를 돌보고, 필요한 용품은 상점에서 준비해요.</div>
-                </section>
-
                 <section class="sook-tab-panel" data-sook-panel="missions">
                     <div class="sook-panel-block sook-full-panel">
                         <div class="sook-section-title">🎯 오늘의 미션</div>
@@ -117,7 +82,7 @@
 
                 <section class="sook-tab-panel" data-sook-panel="recommend">
                     <div id="pet-talk-panel" class="pet-talk-panel hidden">
-                        <div class="pet-talk-title">💬 쑥쑥이 게임 추천소</div>
+                        <div class="pet-talk-title">💬 게임 추천</div>
                         <div id="pet-talk-log" class="pet-talk-log"></div>
                         <div id="pet-talk-choices" class="pet-talk-choices"></div>
                         <div id="pet-recommendations" class="pet-recommendations hidden"></div>
@@ -187,25 +152,6 @@
             <iframe id="game-iframe" src="" allow="fullscreen" allowfullscreen></iframe>
         </div>
 
-        <div id="shop-modal" class="hidden">
-            <div class="shop-content">
-                <div class="shop-header">
-                    <span>🌱 쑥쑥랜드 상점</span>
-                    <button class="close-btn" onclick="document.getElementById('shop-modal').classList.add('hidden')">닫기 ✖</button>
-                </div>
-                <div class="shop-nav">
-                    <button class="shop-tab active" data-tab="land">정원 꾸미기</button>
-                    <button class="shop-tab" data-tab="card">카드 스킨</button>
-                    <button class="shop-tab" data-tab="badge">칭호 배지</button>
-                    <button class="shop-tab" data-tab="reward">오늘의 보상</button>
-                </div>
-                <div class="shop-body" id="shop-items-container"></div>
-            </div>
-        </div>
-
-
-
-
         <header class="kc-topbar" aria-label="Kidscade 상단 메뉴">
             <div class="kc-brand-wrap">
                 <div class="kc-brand-mark">🎮</div>
@@ -250,7 +196,7 @@
                                     </div>
                                 </div>
                                 <div class="avatar-plaza-actions">
-                                    <button class="kc-side-btn" id="btn-open-shop" type="button" data-open-life-world="profile-world">🌱 씨앗 월드</button>
+                                    <button class="kc-side-btn" id="sidebar-recommend" type="button">💬 게임 추천</button>
                                             <div class="avatar-plaza-seeds" id="avatar-plaza-seeds">🌱 0 씨앗 보유</div>
                                 </div>
                             </div>
@@ -1215,16 +1161,6 @@
                     categoryNames,
                     changeSeeds,
                     showToast,
-                    addPetExp(amount) {
-                        pet.exp += amount;
-                        savePet();
-                        checkPetEvolution();
-                    },
-                    addPetAffection(amount) {
-                        pet.affection = Math.min(100, pet.affection + amount);
-                        savePet();
-                        updatePetUI();
-                    },
                     renderShop,
                     updatePetUI
                 };
@@ -1278,130 +1214,9 @@
             }
 
             // =====================================
-            // 🐾 쑥쑥 친구 성장 기록 시스템
-            // =====================================
-            const animalDB = [
-                { id: 1, type: "견과", stages: ["🐶", "🐕", "🐺"] },
-                { id: 2, type: "묘과", stages: ["🐱", "🐈", "🐯"] },
-                { id: 3, type: "맹금류", stages: ["🐤", "🦅", "🦚"] },
-                { id: 4, type: "양서류", stages: ["🐟", "🐸", "🐊"] },
-                { id: 5, type: "곰", stages: ["🧸", "🐼", "🐻"] },
-                { id: 6, type: "영장류", stages: ["🐵", "🐒", "🦍"] },
-                { id: 7, type: "야생돼지", stages: ["🐷", "🐖", "🐗"] },
-                { id: 8, type: "설치류", stages: ["🐭", "🐀", "🐿️"] },
-                { id: 9, type: "도약동물", stages: ["🐰", "🐇", "🦘"] },
-                { id: 10, type: "유제류", stages: ["🐴", "🐎", "🦄"] },
-                { id: 11, type: "곤충", stages: ["🐛", "🦋", "🐝"] },
-                { id: 12, type: "어류", stages: ["🐟", "🐠", "🦈"] },
-                { id: 13, type: "파충류", stages: ["🦎", "🐢", "🐉"] },
-                { id: 14, type: "해양포유류", stages: ["🐧", "🦭", "🐋"] },
-                { id: 15, type: "소목", stages: ["🐮", "🐂", "🐃"] },
-                { id: 16, type: "고대동물", stages: ["🐍", "🦕", "🦖"] },
-                { id: 17, type: "맹수", stages: ["🦊", "🐆", "🦁"] },
-                { id: 18, type: "양털동물", stages: ["🐑", "🐏", "🦙"] },
-                { id: 19, type: "연체동물", stages: ["🦐", "🦑", "🐙"] },
-                { id: 20, type: "물새", stages: ["🪿", "🦆", "🦢"] }
-            ];
-
-            const defaultPet = {
-                name: "쑥쑥 친구", level: 2, exp: 0,
-                fullness: 100, affection: 50, cleanliness: 100, fatigue: 0,
-                isSick: false, poops: 0, animalId: 0,
-                expTracks: { math: 0, korean: 0, lang: 0, trivia: 0, music: 0 }
-            };
-            let pet = safeParseStorage('kidscade_pet', {});
-            pet = { ...defaultPet, ...pet, expTracks: { ...defaultPet.expTracks, ...(pet.expTracks || {}) } };
-
-            function clampNumber(value, min, max, fallback = 0) {
-                const num = Number(value);
-                if (!Number.isFinite(num)) return fallback;
-                return Math.max(min, Math.min(max, num));
-            }
-
-            function normalizePet() {
-                pet.level = Math.round(clampNumber(pet.level, 1, 4, 1));
-                pet.exp = Math.max(0, Number(pet.exp) || 0);
-                pet.fullness = clampNumber(pet.fullness, 0, 100, 100);
-                pet.affection = clampNumber(pet.affection, 0, 100, 50);
-                pet.cleanliness = clampNumber(pet.cleanliness, 0, 100, 100);
-                pet.fatigue = clampNumber(pet.fatigue, 0, 100, 0);
-                pet.poops = Math.round(clampNumber(pet.poops, 0, 8, 0));
-                pet.animalId = Math.round(clampNumber(pet.animalId, 0, animalDB.length, 0));
-                pet.isSick = Boolean(pet.isSick);
-                pet.expTracks = { ...defaultPet.expTracks, ...(pet.expTracks || {}) };
-            }
-
-            function savePet() {
-                normalizePet();
-                localStorage.setItem('kidscade_pet', JSON.stringify(pet));
-            }
-
-            normalizePet(); savePet();
-
-            function getPetAvatar() {
-                let saved = {};
-                try { saved = JSON.parse(localStorage.getItem('kidscade_sook_canvas_pet') || '{}'); } catch(e) { saved = {}; }
-                const icons = { fish: '🐟', hamster: '🐹', iguana: '🦎' };
-                return icons[saved.type || 'fish'] || '🐟';
-            }
-
-            function getLevelName() {
-                if (pet.level === 1) return "새 친구";
-                if (pet.level === 2) return "익숙한 친구";
-                if (pet.level === 3) return "든든한 친구";
-                return "베테랑 친구";
-            }
-
-            function getMaxExp() {
-                if (pet.level === 1) return 50;
-                if (pet.level === 2) return 150;
-                if (pet.level === 3) return 400;
-                return 10000;
-            }
-
-            function updatePetUI() {
-                const avatar = getPetAvatar();
-                const maxExp = getMaxExp();
-                const expPercent = pet.level < 4 ? Math.min(100, (pet.exp / maxExp) * 100) : 100;
-                const dominantInfo = getDominantPetCategory();
-
-                const widgetAvatar = document.getElementById('pet-widget-avatar');
-                const widget = document.getElementById('pet-widget');
-                const widgetBubble = document.getElementById('pet-widget-bubble');
-                const widgetBadge = document.getElementById('pet-widget-badge');
-                if (widgetAvatar) widgetAvatar.innerText = avatar;
-                if (widget) widget.style.background = `conic-gradient(var(--exp-color) ${expPercent}%, var(--card-bg) 0)`;
-                if (widgetBadge) widgetBadge.style.display = 'none';
-                if (widgetBubble) widgetBubble.innerText = '오늘 게임을 같이 골라줄게! 🌱';
-
-                const roomAvatar = document.getElementById('pet-room-avatar');
-                if (roomAvatar) roomAvatar.innerText = avatar;
-
-                const displayName = document.getElementById('pet-display-name');
-                const animalText = getLevelName();
-                if (displayName) displayName.innerText = `나의 쑥쑥 친구 [${animalText} · ${dominantInfo.label}]`;
-
-                const barExp = document.getElementById('bar-exp');
-                const txtExp = document.getElementById('txt-exp');
-                if (barExp) barExp.style.width = `${expPercent}%`;
-                if (txtExp) txtExp.innerText = pet.level < 4 ? `${Math.floor(pet.exp)} / ${maxExp}` : 'MAX';
-
-                const seedChip = document.getElementById('sook-seed-chip');
-                const trackChip = document.getElementById('sook-track-chip');
-                if (seedChip) seedChip.innerText = `🌱 씨앗 ${coins.toLocaleString()}개`;
-                if (trackChip) trackChip.innerText = `🧭 ${dominantInfo.label}`;
-
-                const smartNote = document.getElementById('pet-smart-note');
-                if (smartNote) smartNote.innerHTML = `🌱 ${getEvolutionHintText()}<br>🎯 게임을 하면 씨앗을 얻고, 미션을 완료하면 쑥쑥랜드를 더 빨리 꾸밀 수 있어요.`;
-                const roomHint = document.getElementById('pet-room-hint');
-                if (roomHint) roomHint.innerHTML = `💡 쑥쑥이는 이제 <strong>오늘의 추천</strong>과 <strong>미션 보상</strong>을 도와주는 오락실 친구예요.`;
-
-                // Legacy care UI no longer owns the sidebar. World v3 Cube Pets does.
-                window.KidscadeLifeWorld?.syncCubePetsSidebar?.();
-
-                renderDailyMissions();
-            }
-
+            // Keep past study preferences read-only. Never initialize or write retired pet saves.
+            const pet = safeParseStorage('kidscade_pet', {}) || {};
+            function updatePetUI() { renderDailyMissions(); }
 
             function getDominantPetCategory() {
                 const tracks = pet.expTracks || {};
@@ -1413,107 +1228,28 @@
                 return { key, label: labels[key] || '균형형', value: Number(value) || 0 };
             }
 
-            function pickPetAnimalByStudyTrack() {
-                const dominant = getDominantPetCategory();
-                const evolutionMap = {
-                    math: [2, 10, 13, 16],
-                    korean: [17, 8, 11, 20],
-                    lang: [14, 12, 9, 10],
-                    trivia: [1, 5, 15, 19],
-                    music: [3, 11, 18, 20]
-                };
-                const pool = dominant.value > 0 ? (evolutionMap[dominant.key] || []) : [];
-                if (pool.length === 0) return Math.floor(Math.random() * animalDB.length) + 1;
-                return pool[Math.floor(Math.random() * pool.length)];
-            }
-
-            function getEvolutionHintText() {
-                const dominant = getDominantPetCategory();
-                if (dominant.value <= 0) return '아직 대표 성향이 정해지지 않았어요. 여러 분야의 게임을 해보면 추천이 더 똑똑해져요.';
-                return `지금은 ${dominant.label} 성향이 가장 강해요. 이 성향은 추천 게임과 쑥쑥랜드 안내에 반영돼요.`;
-            }
-
-            function checkPetEvolution() {
-                let max = getMaxExp();
-                if (pet.level < 4 && pet.exp >= max) {
-                    pet.exp = 0;
-                    pet.level++;
-                    playUISound('print');
-                    alert(`🎉 축하합니다! 쑥쑥 친구가 [${getLevelName()}] 단계가 되었어요!
-더 많은 게임과 미션으로 쑥쑥랜드를 꾸며보세요.`);
-                }
-                savePet(); updatePetUI();
-            }
-
             function switchSookTab(tabName) {
-                document.querySelectorAll('.sook-main-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.sookTab === tabName));
-                document.querySelectorAll('.sook-tab-panel').forEach(panel => panel.classList.toggle('active', panel.dataset.sookPanel === tabName));
+                if (tabName !== 'missions' && tabName !== 'recommend') return;
+                const modal = document.getElementById('pet-modal');
+                const name = tabName === 'missions' ? '오늘의 미션' : '게임 추천';
+                modal.setAttribute('aria-label', name);
+                modal.querySelector('.sook-coach-header > span').textContent = name;
+                modal.querySelectorAll('.sook-tab-panel').forEach(panel => panel.classList.toggle('active', panel.dataset.sookPanel === tabName));
+                modal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+                playUISound('open');
                 if (tabName === 'missions') renderDailyMissions();
-                if (tabName === 'recommend' && document.getElementById('pet-talk-panel')?.classList.contains('hidden')) startPetTalk();
+                else startPetTalk();
             }
-            document.querySelectorAll('.sook-main-tab').forEach(btn => btn.addEventListener('click', () => {
-                playUISound('click');
-                switchSookTab(btn.dataset.sookTab);
-            }));
             document.getElementById('pet-modal-close')?.addEventListener('click', () => {
                 playUISound('close');
                 document.getElementById('pet-modal').classList.add('hidden');
                 document.body.style.overflow = '';
             });
-            document.getElementById('pet-widget')?.addEventListener('click', () => {
-                playUISound('open');
-                switchSookTab('room');
-                document.getElementById('pet-modal').classList.remove('hidden');
-                document.body.style.overflow = 'hidden';
-                updatePetUI();
-            });
+            document.getElementById('sidebar-recommend')?.addEventListener('click', (e) => { e.stopPropagation(); switchSookTab('recommend'); });
+            document.getElementById('sidebar-mission-card')?.addEventListener('click', () => switchSookTab('missions'));
+            document.getElementById('sidebar-mission-card')?.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); switchSookTab('missions'); } });
 
-            function openSookFromSidebar(tabName = 'room') {
-                playUISound('open');
-                if (tabName === 'room') {
-                    window.openKidscadeLifeWorld?.();
-                    return;
-                }
-                switchSookTab(tabName);
-                document.getElementById('pet-modal').classList.remove('hidden');
-                document.body.style.overflow = 'hidden';
-                updatePetUI();
-                if (tabName === 'recommend') startPetTalk();
-            }
-            document.getElementById('sidebar-recommend')?.addEventListener('click', (e) => { e.stopPropagation(); openSookFromSidebar('recommend'); });
-            document.getElementById('sidebar-mission-card')?.addEventListener('click', () => openSookFromSidebar('missions'));
-            document.getElementById('sidebar-mission-card')?.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSookFromSidebar('missions'); } });
-
-            document.getElementById('btn-pet-talk').addEventListener('click', () => {
-                playUISound('open');
-                switchSookTab('recommend');
-                startPetTalk();
-            });
-
-            document.getElementById('btn-pet-feed').addEventListener('click', () => {
-                playUISound('click');
-                switchSookTab('missions');
-            });
-
-            document.getElementById('btn-pet-stroke').addEventListener('click', () => {
-                openShopTab('land');
-            });
-
-            document.getElementById('btn-pet-clean').addEventListener('click', () => {
-                openShopTab('reward');
-            });
-
-            // =====================================
-            // 상점 UI: 상태는 shop-state.js, 화면/행동은 shop-ui.js가 소유
-            // =====================================
-            getShopController().bind();
-
-            document.getElementById('btn-open-shop')?.addEventListener('click', (event) => {
-                event?.stopPropagation?.();
-                window.openKidscadeLifeWorld?.();
-            });
-
-            // =====================================
             // 메인 UI 필터링 및 로직
             // =====================================
             let currentAgeGroup = ''; // Initialized by KidscadeAgeNavigation after validation.
@@ -1587,7 +1323,7 @@
                     { label: '🔠 영어·한자·외국어', action: () => { petTalkState.answers.category = 'lang'; askPetTalkMood(); } },
                     { label: '💡 상식·생활·직업체험', action: () => { petTalkState.answers.category = 'trivia'; askPetTalkMood(); } },
                     { label: '🎨 음악·예술·창작', action: () => { petTalkState.answers.category = 'music'; askPetTalkMood(); } },
-                    { label: '🎲 쑥쑥이가 골라줘', action: () => { petTalkState.answers.category = 'any'; askPetTalkMood(); } }
+                    { label: '🎲 알아서 골라줘', action: () => { petTalkState.answers.category = 'any'; askPetTalkMood(); } }
                 ]);
             }
 
@@ -1662,7 +1398,7 @@
                 }
                 candidates.forEach(card => {
                     const title = card.querySelector('.game-title')?.innerText || '추천 게임';
-                    const desc = card.querySelector('.game-desc')?.innerText || '쑥쑥이가 추천한 게임이에요.';
+                    const desc = card.querySelector('.game-desc')?.innerText || '추천 게임이에요.';
                     const row = document.createElement('div');
                     row.className = 'pet-rec-card';
                     row.innerHTML = `<div><div class="pet-rec-title">${card.querySelector('.game-icon')?.innerText || '🎮'} ${title}</div><div class="pet-rec-desc">${desc}</div></div>`;
@@ -1678,8 +1414,7 @@
                     recBox.appendChild(row);
                 });
                 recBox.classList.remove('hidden');
-                pet.exp += 1;
-                savePet(); updatePetUI();
+
             }
 
             function decorateGameCards() {
@@ -1921,12 +1656,6 @@
                 addCoins: (amount, reason) => addCoins(amount, reason),
                 addSproutPower: (amount, reason) => window.KidscadeSproutPower?.earn?.(amount, reason),
                 updateMission: (category, id) => updateMissionProgress(category, id),
-                recordGardenSession: (payload) => {
-                    const result = window.KidscadeSeedWorldMeta?.recordGameSession?.(payload);
-                    if (result?.parcelCreated) showToast('📬 씨앗 월드에 ' + (result.parcel?.name || '게임 선물') + ' 도착!');
-                    window.KidscadeWorld?.syncWorldEntryStatus?.();
-                    return result;
-                },
                 resetSession: () => {
                     playStartTime = 0;
                     playCheckpointTime = 0;

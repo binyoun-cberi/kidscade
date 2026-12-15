@@ -345,17 +345,6 @@
     const avatarButton = document.getElementById('avatar-open-btn');
     if (avatarButton && avatarButton.textContent !== '👕 아바타 꾸미기 ›') avatarButton.textContent = '👕 아바타 꾸미기 ›';
 
-    const shopButton = document.getElementById('btn-open-shop');
-    const avatarActions = shell.querySelector('.avatar-plaza-actions');
-    if (shopButton && avatarActions) {
-      if (shopButton.parentElement !== avatarActions) avatarActions.appendChild(shopButton);
-      if (!shopButton.querySelector('.kc-world-main')) {
-        shopButton.innerHTML = '<span class="kc-world-main"><span class="kc-world-icon">🌱</span><span class="kc-world-copy"><span class="kc-world-title">씨앗 월드</span><span class="kc-world-meta">마을을 돌보고 보상을 확인해요</span></span></span><span class="kc-world-arrow" aria-hidden="true">›</span>';
-      }
-      shopButton.classList.add('kc-profile-shop-btn');
-      shopButton.dataset.openLifeWorld = 'profile-world';
-      shopButton.setAttribute('aria-label', '씨앗 월드 들어가기');
-    }
     return true;
   }
 
@@ -447,7 +436,7 @@
   }
 
   function activeSookPanel() {
-    return document.querySelector('#pet-modal .sook-tab-panel.active')?.dataset?.sookPanel || 'room';
+    return document.querySelector('#pet-modal .sook-tab-panel.active')?.dataset?.sookPanel || 'missions';
   }
 
   function syncModalIdentity() {
@@ -456,11 +445,10 @@
     const title = modal.querySelector('.sook-coach-header > span');
     const mode = activeSookPanel();
     const labels = {
-      room: ['🌱 씨앗 월드', '씨앗 월드'],
       missions: ['🎯 오늘의 미션', '오늘의 미션'],
       recommend: ['💬 게임 추천', '게임 추천']
     };
-    const [text, aria] = labels[mode] || labels.room;
+    const [text, aria] = labels[mode] || labels.missions;
     if (title && title.textContent !== text) title.textContent = text;
     if (modal.getAttribute('aria-label') !== aria) modal.setAttribute('aria-label', aria);
     return true;

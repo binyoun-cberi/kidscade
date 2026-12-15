@@ -140,11 +140,10 @@
       const granted = Boolean(context.changeSeeds?.(30, '오늘의 출석 씨앗', { toast:false }));
       if (!granted) return { ok:false, reason:'grant-failed' };
 
-      context.addPetAffection?.(20);
       daily?.markAttendanceClaimed?.();
       activityApi(context)?.record?.('attendance', {
         title: '오늘의 출석 완료!',
-        summary: '씨앗 +30 · 쑥쑥이 친밀도 +20',
+        summary: '씨앗 +30',
         place: '키즈케이드',
         dedupeKey: 'attendance-' + new Date().toLocaleDateString('sv-SE')
       });

@@ -21,11 +21,11 @@ test('retired Canvas pet shop is absent from the live lobby and shared shop UI',
   assert.doesNotMatch(clarity,/\.shop-tab\[data-tab="pet"\]|#btn-open-pet-shop-compact/);
 });
 
-test('live pet growth and World v3 migration remain intact',()=>{
+test('lobby reads preferences without resuming pet growth',()=>{
   assert.match(indexBase,/safeParseStorage\('kidscade_pet', \{\}\)/);
-  assert.match(indexBase,/function\s+checkPetEvolution\s*\(/);
+  assert.doesNotMatch(indexBase,/function\s+checkPetEvolution\s*\(/);
   assert.match(indexBase,/function\s+switchSookTab\s*\(/);
-  assert.match(indexBase,/localStorage\.getItem\('kidscade_sook_canvas_pet'\)/);
+  assert.doesNotMatch(indexBase,/localStorage\.getItem\('kidscade_sook_canvas_pet'\)/);
   assert.match(worldV3,/localStorage\.getItem\('kidscade_sook_canvas_pet'\)/);
 });
 

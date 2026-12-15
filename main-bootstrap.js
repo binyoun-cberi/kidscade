@@ -165,7 +165,6 @@
       'score-display-normalizer.js',
       'ui-clarity-overhaul.js',
       'ui-topbar-compact.js',
-      'seed-house-entry.js',
       'game-registry.js',
       'game-filter.js',
       'catalog-discovery.js',

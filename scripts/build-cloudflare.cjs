@@ -11,6 +11,7 @@ const REMOVED_GAME_IDS = new Set(['math_remembus']);
 
 const EXCLUDED_TOP = new Set(['.github', 'docs', 'scripts', 'tests', 'worker', 'migrations', 'node_modules', 'dist']);
 const EXCLUDED_FILES = new Set([
+  'seed-world-meta.js', 'life-world-integration.js', 'seed-house-entry.js',
   '.gitignore',
   'package.json',
   'package-lock.json',
@@ -27,6 +28,7 @@ function trackedFiles() {
 function shouldPublish(rel) {
   const normalized = rel.replaceAll('\\', '/');
   const parts = normalized.split('/');
+  if (parts[0] === 'world-v2' || parts[0] === 'world-v3' || normalized === 'life-world.html') return false;
   if (EXCLUDED_TOP.has(parts[0])) return false;
   if (EXCLUDED_FILES.has(normalized)) return false;
   if (/^(?:\.env(?:\..*)?|\.dev\.vars(?:\..*)?)$/i.test(path.posix.basename(normalized))) return false;
@@ -304,6 +306,12 @@ async function main() {
   const removedGameCount = removeRetiredGames(catalog);
   const coverStats = await optimizeCatalogCovers(catalog);
   const faviconStats = await optimizeFavicon();
+  // Keep old bookmarks usable without running a world or touching student saves.
+  for (const route of ['life-world.html', 'world-v2/kidscade-world.html', 'world-v3/kidscade-world.html']) {
+    const file = path.join(OUT, route);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '<!doctype html><html lang="ko"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/"><title>키즈케이드</title><a href="/">키즈케이드로 돌아가기</a></html>');
+  }
   await optimizeAvatarAtlas().catch(error=>console.warn('[avatar atlas] PNG fallback:',error.message));
   writeStaticHeaders();
 
