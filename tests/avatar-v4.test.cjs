@@ -47,6 +47,11 @@ function check() {
     const buttons = document.querySelectorAll('.choice');
     expect(buttons.length === 184,'wardrobe options');
     expect(document.querySelectorAll('.choice canvas').length===8,'only current page canvases');
+    expect(document.querySelectorAll('.equip-slot').length===10,'ten equipment slots');
+    $('locked').click();expect(document.querySelectorAll('.choice canvas').length===0&&!$('emptyItems').hidden,'empty locked view in standalone');
+    $('owned').click();expect(document.querySelectorAll('.choice canvas').length===8,'owned page');
+    $('all').click();expect(document.querySelectorAll('.choice canvas').length===8&&$('emptyItems').hidden,'return to all');
+    expect($('tabs').children[0].lastChild.textContent===groups[0][state[0]+1],'equipped slot text');
     if (!sessionStorage.getItem('restore')) {
       localStorage.setItem(key,'1101');
       sessionStorage.setItem('restore','1');
@@ -215,7 +220,7 @@ test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:900
     // A file: canvas needs an embedded image to stay origin-clean.
     fs.writeFileSync(file,html.replace('<script src="'+runtimePath+'?v=3"></script>',()=>'<script>'+inlineRuntime+'</script>')
       + '<script>addEventListener("load",async()=>{await bootTask;('+check.toString()+')()})</script>');
-    for (const size of ['1024,720','600,960']) {
+    for (const size of ['1024,720','600,960','390,844']) {
       const result=spawnSync(chrome,['--headless=new','--no-first-run','--disable-gpu',
         '--disable-background-networking',...(win?['--disable-crashpad-for-testing']:[]),
         '--user-data-dir='+path.join(tmp,size.replace(',','-')),'--window-size='+size,
