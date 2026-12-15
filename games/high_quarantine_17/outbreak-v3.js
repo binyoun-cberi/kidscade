@@ -173,7 +173,7 @@ function labResultHtml(d){
  return'<span class="q17-lab-result pending">'+escapeHtml(protocolName(d))+': 진행 중</span>';
 }
 function renderDetainee(d){
- const img=d.status==='zombie'?SPRITES.zombie:spriteUrl(d.sprite);
+ const img=window.Q17CitizenArt?window.Q17CitizenArt(d,d.status==='zombie'):d.status==='zombie'?SPRITES.zombie:spriteUrl(d.sprite);
  const cls=d.status==='zombie'?' zombie':d.status==='positive'||d.status==='turning'?' positive':d.status==='cleared'?' cleared':d.status==='security'?' cleared':d.status==='testing'?' testing':d.status==='exposed'?' exposed':'';
  const release=d.status==='cleared'?'<button type="button" class="release" data-iso-action="release" data-id="'+d.id+'">이상 없음 · 퇴실</button>':'';
  const security=d.status==='security'?'<button type="button" class="move" data-iso-action="security" data-id="'+d.id+'">보안대 이송</button>':'';
@@ -211,7 +211,7 @@ function resolveLab(d){
 }
 function addDetainee(p){
  const room=roomForNewDetainee();if(!room){notify('A 관찰실 정원 초과 · 음성 판정자를 퇴실시키거나 양성자를 B실로 보내세요.');openIsolation();return false}
- const d={id:++isoSeq,personId:p.personId||('iso'+isoSeq),name:p.name,sprite:p.sprite||'player',job:p.job||'',room:room,infectedAtEntry:!!p.infected,wrong:p.correct!=='retest',status:'testing',stage:0,labStage:1,labResult:'pending',exposure:0,acquired:false,caseData:p.caseData||{}};
+ const d={id:++isoSeq,personId:p.personId||('iso'+isoSeq),name:p.name,age:p.age,sprite:p.sprite||'player',job:p.job||'',room:room,infectedAtEntry:!!p.infected,wrong:p.correct!=='retest',status:'testing',stage:0,labStage:1,labResult:'pending',exposure:0,acquired:false,caseData:p.caseData||{}};
  isolation.push(d);addIsoLog('<b>'+escapeHtml(d.name)+'</b> A 관찰실 입실 · 정밀검사 자동 접수'+(d.wrong?' · 지침상 추가검사 불필요':''));renderIsolation();return true;
 }
 function advanceIsolation(){
