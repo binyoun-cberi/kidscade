@@ -1,12 +1,13 @@
 (function(root,factory){
-  const api=factory(root);
+  const orders=typeof module==='object'&&module.exports?require('./order-generator.js'):root.FractionSmithOrders;
+  const api=factory(root,orders);
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.FractionSmithProgress=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(root){
+})(typeof globalThis!=='undefined'?globalThis:this,function(root,O){
   'use strict';
   const KEY='kidscade_fraction_smith_progress_v2';
   const COSTS={furnace:[80,180],hammer:[90,210],counter:[100,250]};
-  const IDS=['sword','axe','shield','spear','helmet','dagger','hammer','crown'];
+  const IDS=O.ITEMS.map(item=>item.id);
   const fresh=()=>({gold:0,crafted:0,collection:{},bestQuality:{},upgrades:{furnace:0,hammer:0,counter:0}});
   const count=value=>Number.isSafeInteger(value)&&value>=0?Math.min(value,100000000):0;
   const upgradeLevel=value=>Math.min(2,count(value));
@@ -28,6 +29,7 @@
   }
   function reward(data,itemId,amount,quality){
     const next=normalize(data);
+    if(!IDS.includes(itemId))return next;
     next.gold=count(next.gold+count(amount));next.crafted=count(next.crafted+1);
     next.collection[itemId]=count((next.collection[itemId]||0)+1);
     if(IDS.includes(itemId)&&Number.isFinite(quality))next.bestQuality[itemId]=Math.max(next.bestQuality[itemId]||0,Math.max(0,Math.min(100,Math.round(quality))));
