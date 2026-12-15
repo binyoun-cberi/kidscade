@@ -100,17 +100,8 @@
       <div class="stamp" id="stamp">통과</div>
 
       <div class="desk">
-        <section id="interview" class="interview" hidden aria-label="시민 진술">
-          <div class="interview-head"><b>창구 접수 기록</b><span id="interviewRole"></span></div>
-          <div id="interviewLog" class="interview-log" aria-live="polite"></div>
-          <div class="interview-actions">
-            <button type="button" data-interview="purpose" aria-pressed="false">통행 목적</button>
-            <button type="button" data-interview="health" aria-pressed="false">몸 상태</button>
-            <button type="button" data-interview="route" aria-pressed="false">신고 거주지</button>
-            <button type="button" data-interview="pressure" aria-pressed="false">개인 사정</button>
-          </div>
-          <small>진술은 참고용이며 검사 결과·규정과 별개입니다.</small>
-        </section>
+        <div id="practiceHint" class="practice-hint" hidden role="status"></div>
+        <nav class="desk-shortcuts" aria-label="검사대 바로가기"><a href="#paper">규정집 보기</a><a href="#decisionPanel">판정 도장</a></nav>
         <div class="instrument" aria-label="검사 장비 화면"><div class="instrument-case"><span class="instrument-led"></span><small>Q17 · ANALYZER</small><b id="instrumentLabel">대기 중</b></div><div class="instrument-screen"><strong id="instrumentValue">--</strong><span id="instrumentNote">검사 장비를 선택하십시오.</span></div><div class="instrument-grille" aria-hidden="true"></div></div>
         <div class="probe-guide"><span id="probeHint" role="status" hidden></span><button id="probeCancel" type="button">장비 내려놓기</button></div>
         <div class="tools">
@@ -138,6 +129,17 @@
   </div>
  </section>
 </div>
+        <section id="interview" class="interview" hidden aria-label="시민 진술">
+          <div class="interview-head"><b>창구 접수 기록</b><span id="interviewRole"></span></div>
+          <div id="interviewLog" class="interview-log" aria-live="polite"></div>
+          <div class="interview-actions">
+            <button type="button" data-interview="purpose" aria-pressed="false">통행 목적</button>
+            <button type="button" data-interview="health" aria-pressed="false">몸 상태</button>
+            <button type="button" data-interview="route" aria-pressed="false">신고 거주지</button>
+            <button type="button" data-interview="pressure" aria-pressed="false">개인 사정</button>
+          </div>
+          <small>진술은 참고용이며 검사 결과·규정과 별개입니다.</small>
+        </section>
       </div>
     </section>
 
@@ -145,7 +147,7 @@
       <div class="panel-title"><span>금주의 검역 지침</span><small><span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span></small></div>
       <div class="rulebook">
         <div class="paper" id="paper" data-rev="01"><h2 id="ruleTitle">초기 감염 기준</h2><ol class="rules" id="rules"></ol><div class="memo" id="memo"></div></div>
-        <section id="caseChecklist" class="case-checklist" hidden aria-label="의무 검사 진행 상황"></section><div class="decision"><h3>판정 도장 <small>검사 완료 후 하나를 선택</small></h3><div class="decision-grid">
+        <section id="caseChecklist" class="case-checklist" hidden aria-label="의무 검사 진행 상황"></section><div class="decision" id="decisionPanel"><a class="back-to-desk" href="#booth">검사대로 돌아가기</a><h3>판정 도장 <small>검사 완료 후 하나를 선택</small></h3><div class="decision-grid">
           <button type="button" class="decide pass" data-action="pass"><span class="stamp-face">통 과</span><small>1 · 안전구역 입장</small></button>
           <button type="button" class="decide retest" data-action="retest"><span class="stamp-face">추가검사</span><small>2 · A 관찰실</small></button>
           <button type="button" class="decide quarantine" data-action="quarantine"><span class="stamp-face">격리·소각</span><small>3 · 최종 처분</small></button>
