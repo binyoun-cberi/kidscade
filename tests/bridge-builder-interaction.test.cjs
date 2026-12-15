@@ -30,7 +30,7 @@ function boot(size={width:1024,height:650}){
   }
   const doc={getElementById:el,addEventListener(){},hidden:false};
   el('game').getContext=()=>({});
-  const win={KidscadeGame:{result:d=>results.push(d),milestone:(name,d)=>milestones.push({name,...d})},addEventListener(){}};
+  const win={KidscadeResultAwards:{begin:()=> 'test-view-token'},KidscadeGame:{result:d=>results.push(d),milestone:(name,d)=>milestones.push({name,...d})},addEventListener(){}};
   const context={window:win,document:doc,performance:{now:()=>0},
     requestAnimationFrame(){},setTimeout(f){timers.push(f);return timers.length},
     clearTimeout(){}};
@@ -60,6 +60,8 @@ test('one finger creates an auto-run road; another finger cannot hijack it',()=>
   assert.equal(a.S.mode,'end');
   assert.equal(h.results.length,1);
   assert.equal(h.results[0].outcome,'clear');
+  assert.equal(h.results[0].resultViewToken,'test-view-token');
+  assert.equal(h.milestones[0].resultViewToken,'test-view-token');
   assert.equal(h.el('resultTitle').textContent,'1단계 성공!');
   assert.equal(h.el('resultRating').textContent,'획득 별 '+h.results[0].stars+' / 3');
   assert.equal(h.milestones[0].name,'bridge_crossing');
@@ -144,4 +146,36 @@ test('point mode accepts tightly spaced ascending points between obstacles',()=>
   assert.equal(a.S.waypoints.length,2,'ascending points 4px apart must be preserved');
   h.event('game','pointerdown',{clientX:b.leftX+153,clientY:360});
   assert.equal(a.S.waypoints.length,2,'backward point must still be ignored');
+});
+
+test('a failed crossing marks its location and clears the mark on retry',()=>{
+  const h=boot(),a=h.game;
+  a.S.level=1;a.resetLevel();h.event('modeBtn','click');
+  h.event('goBtn','click');advance(a);
+  assert.equal(a.S.mode,'build');
+  assert.ok(a.S.failure);
+  assert.ok(a.S.failure.x>a.banks().leftX);
+  assert.match(h.el('hint').textContent,/장애물/);
+  assert.equal(h.results.length,0);
+  h.event('resetBtn','click');
+  assert.equal(a.S.failure,null);
+});
+
+test('stage picker jumps directly and cannot switch during a crossing',()=>{
+  const h=boot(),a=h.game;
+  h.el('stageSelect').value='39';h.event('stageSelect','change');
+  assert.equal(a.S.level,39);
+  assert.equal(h.el('stageSelect').value,'39');
+  h.el('stageSelect').value='0';h.event('stageSelect','change');
+  assert.equal(a.S.level,0);
+  h.event('modeBtn','click');h.event('goBtn','click');
+  assert.equal(a.S.mode,'run');
+  assert.equal(h.el('stageSelect').disabled,true);
+  h.el('stageSelect').value='20';h.event('stageSelect','change');
+  assert.equal(a.S.level,0);
+  assert.equal(h.el('stageSelect').value,'0');
+  advance(a);
+  assert.equal(a.S.mode,'end');
+  assert.equal(h.el('stageSelect').disabled,false);
+  assert.equal(h.results.length,1);
 });
