@@ -94,3 +94,8 @@ revernus의 빈 kidscade-stats 생성 후 테이블 0개 확인. 배포 작업�
 - 원인: worker/google-students.mjs의 redirect:'error'는 현재 wrangler.jsonc 호환 날짜 2026-09-15(별도 활성화 플래그 없음)에서 요청 전 TypeError를 일으킨다. Cloudflare 공식 문서: https://developers.cloudflare.com/workers/configuration/compatibility-flags/#reject-redirects-in-fetch (기본 활성 날짜 2026-12-22). Node의 모의 fetch는 이 차이를 검출하지 못했다.
 - 수정: redirect:'manual'과 기존 non-2xx 거부로 키 요청의 리다이렉트를 여전히 금지. 서명/클레임/nonce 및 데이터 저장 변경 없음. tests/class-invites.test.mjs에서 호환성 모의 및 302 실패/인증 소비·Google 계정 생성 없음 검사 추가. 배포 workflow의 checkout/setup-node v4→v5로 Node24 액션 경고 해결 시도, 프로젝트 Node22 유지. 다른 workflow의 버전은 변경하지 않았다.
 - 실제 검증: 원본 및 수정 브랜치 소스로 V8 모의 verify 4개 시나리오 통과(원본 TypeError, 수정 후 성공, 302에서 key import 없음, 서명 실패 거부). 첫 검사 harness는 빈 예외 메시지를 실패로 판정하여 assertion 오류, 명시 HTTP 오류와 후속 검사로 통과. 모의 crypto/fetch이며 실서비스 OAuth 아님. 실제 CI 및 재배포 후 테스트 계정 가입·로그인 확인 필요. main 병합/배포/원격 D1 변경 없음. 작업 브랜치 fix/google-worker-redirect.
+
+### #826 추가 검토
+- 공식 compatibility flags 문서를 재확인했다. nodejs_compat가 2026-08-04부터 기본 활성화되고 fetch_redirect_error도 nodejs_compat에서 자동 활성화될 수 있다. 따라서 앞서 적은 실제 운영 G-KEY 원인 단정은 정정한다. redirect:'manual'은 안전한 호환성 개선이지만 실서비스 원인은 아직 미확정이다.
+- G-KEY를 FETCH/RESPONSE/IMPORT/CRYPTO 고정 오류 코드로 나눴다. 공개키 fetch 10초 제한, 원본·서명·nonce·계정 DB 검증 유지. 예외 원문/사용자 토큰은 노출하지 않는다. 302, 네트워크, 공개키 import 실패 시 인증 소비/계정 생성이 없는 Node 테스트 추가. Node22에서 잘못된 base64 문자열 !가 빈 RSA key로 import될 수 있음을 실제 확인했고 필수 RSA 필드 누락으로 DataError를 재현하여 테스트 fixture 수정. V8 모의 verify 최종 7/7 통과(성공, 연결, 302, 응답 형식, import, crypto, 서명 불일치). 실제 Node 통합 테스트 및 Workers 인증은 CI/배포 후 검증 필요.
+- setup-node@v5의 자동 package-manager cache는 두 배포 job 모두 false로 고정했다. 다른 워크플로의 기존 v4 경고는 이번 범위 밖이다. main 병합/배포/원격 데이터 변경 없음.
