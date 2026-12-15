@@ -28,7 +28,7 @@ export async function openSkills(account){
       if(!response.ok||!data.ok)throw Error();
       body.replaceChildren();
       if(teacher){
-        status.textContent='교실전쟁과 딱! 타임의 학급 순위가 '+(data.enabled?'켜져':'꺼져')+' 있어요. 개인 기록과 업적은 유지돼요.';
+        status.textContent='학급 순위와 게임별 공개 시즌 경쟁이 '+(data.enabled?'켜져':'꺼져')+' 있어요. 개인 기록과 업적은 유지돼요.';
         const toggle=document.createElement('button');
         toggle.style.cssText='padding:14px;border-radius:12px;background:#2359aa;color:white;border:0;font-weight:bold';
         toggle.textContent=data.enabled?'학급 순위 끄기':'학급 순위 켜기';
