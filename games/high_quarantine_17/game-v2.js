@@ -164,6 +164,17 @@ const respBtn=addTool('toolResp','호흡 검사','호흡 지수','R',itemIcons.r
 const bagBtn=addTool('toolBag','소지품 검사','가방 개봉','G',itemIcons.bag);
 const docBtn=addTool('toolDoc','문서 대조','사진·번호·기한','D',itemIcons.doc);
 const buttons={id:$id('toolId'),temp:$id('toolTemp'),uv:$id('toolUv'),blood:$id('toolBlood'),resp:respBtn,bag:bagBtn,doc:docBtn};
+const equipmentArt={
+ id:'<path fill="#cec09a" d="M4 8h24v18H4z"/><path fill="#748573" d="M7 11h8v10H7z"/><path fill="#504c3a" d="M18 12h7v2h-7zm0 4h7v2h-7zm0 4h5v2h-5z"/><path fill="#e4c9a5" d="M9 13h4v4H9z"/><path fill="#46584b" d="M8 18h6v3H8z"/>',
+ temp:'<path fill="#686f5b" d="M8 3h16v12h-5v14h-9V15H8z"/><path fill="#28372a" d="M10 5h12v7H10z"/><path fill="#b6c98d" d="M12 7h8v3h-8z"/><path fill="#b68a5b" d="M12 18h5v4h-5z"/>',
+ uv:'<path fill="#72766b" d="M4 10h19v12H4z"/><path fill="#444d43" d="M7 13h10v6H7zM6 22h7v7H6z"/><path fill="#929c9b" d="M21 8h6v16h-6z"/><path fill="#8ebac5" d="M27 10h3v12h-3z"/>',
+ blood:'<path fill="#757b68" d="M3 7h26v19H3z"/><path fill="#26342c" d="M6 10h11v8H6z"/><path fill="#b5c487" d="M8 13h7v2H8z"/><path fill="#c5baa1" d="M20 11h5v12h-5z"/><path fill="#9e5d49" d="M21 17h3v5h-3z"/><path fill="#9a9d7f" d="M6 22h11v2H6z"/>',
+ resp:'<path fill="#858976" d="M3 7h22v18H3z"/><path fill="#26372a" d="M6 10h16v12H6z"/><path fill="#aec58a" d="M7 17h4v-3h3v5h3v-5h4v2h-2v5h-7v-5h-1v3H7z"/><path fill="#9e9d83" d="M25 12h4v8h-4z"/>',
+ bag:'<path fill="#b0a07b" d="M11 4h10v5h-3V7h-4v2h-3z"/><path fill="#847451" d="M4 10h24v17H4z"/><path fill="#a99669" d="M6 12h20v8H6z"/><path fill="#c6b68a" d="M13 18h6v4h-6z"/>',
+ doc:'<path fill="#8b917b" d="M3 5h20v24H3z"/><path fill="#d4c9a5" d="M6 8h14v16H6z"/><path fill="#555c49" d="M8 11h10v2H8zm0 4h8v2H8zm0 4h6v2H8z"/><path fill="#b6c6a0" fill-rule="evenodd" d="M18 13h9v9h-9zm2 2v5h5v-5z"/><path fill="#758471" d="M25 21h3v8h-3z"/>'
+};
+for(const [key,button] of Object.entries(buttons)){const icon=button.querySelector('img');if(icon)icon.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">'+equipmentArt[key]+'</svg>')}
+
 
 const bagPanel=document.createElement('section');bagPanel.className='bag-panel';bagPanel.id='bagPanel';bagPanel.setAttribute('aria-label','소지품 검사 결과');booth.appendChild(bagPanel);
 const reviewPanel=document.createElement('section');reviewPanel.className='test-review';reviewPanel.id='testReview';reviewPanel.setAttribute('aria-label','검사 기록 다시보기');booth.appendChild(reviewPanel);
@@ -202,20 +213,86 @@ function renderQueue(){
  $id('queue').innerHTML='<div class="queue-person"><div><b>현재 대기</b><div class="qname">'+remaining+'명 · 검문선에서 순차 입장</div></div></div><div class="queue-person"><div><b>처리 완료</b><div class="qname">'+done+'명 · 이번 주 '+total+'명</div></div></div>'+(recent.length?recent.map(function(r){return'<div class="queue-person"><div><b>'+esc(r.name)+'</b><div class="qname">'+esc(decisionName(r.chosen))+' · '+(r.ok?'정확 판정':'오판')+'</div></div></div>'}).join(''):'<div class="notice-small">아직 처리 기록이 없습니다.</div>')
 }
 function setToolAvailability(){const wi=state.weekIndex;buttons.id.disabled=wi<2;buttons.doc.disabled=wi<3;buttons.temp.disabled=false;buttons.uv.disabled=wi<1;buttons.blood.disabled=wi<2;buttons.bag.disabled=wi<4;buttons.resp.disabled=wi<5;$id('kitCount').textContent=state.bloodKits}
-function resetTests(){state.tests={id:false,doc:false,temp:false,uv:false,blood:false,resp:false,bag:false};Object.keys(buttons).forEach(function(k){buttons[k].classList.remove('done')});$id('idCard').classList.remove('open');bagPanel.classList.remove('open');reviewPanel.classList.remove('open');booth.classList.remove('uvmode');$id('testStrip').innerHTML='<span class="result-chip">검사 결과가 여기에 기록됩니다.</span>'}
-function addChip(label,value,cls){const strip=$id('testStrip');if(strip.children.length===1&&strip.textContent.indexOf('검사 결과')>=0)strip.innerHTML='';const s=document.createElement('span');s.className='result-chip '+(cls||'');s.innerHTML='<strong>'+esc(label)+'</strong> '+esc(value);strip.appendChild(s)}
+function resetTests(){setInstrument('대기 중','--','검사 장비를 선택하십시오.');state.tests={id:false,doc:false,temp:false,uv:false,blood:false,resp:false,bag:false};Object.keys(buttons).forEach(function(k){buttons[k].classList.remove('done')});$id('idCard').classList.remove('open');bagPanel.classList.remove('open');reviewPanel.classList.remove('open');booth.classList.remove('uvmode');$id('testStrip').innerHTML='<span class="result-chip">검사 결과가 여기에 기록됩니다.</span>'}
+function setInstrument(label,value,note){$id('instrumentLabel').textContent=label;$id('instrumentValue').textContent=value;$id('instrumentNote').textContent=note||'검사 기록에 저장됨'}
+function addChip(label,value,cls){if(['체온','UV','혈액','호흡','소지품','문서','신원'].includes(label))setInstrument(label,value);const strip=$id('testStrip');if(strip.children.length===1&&strip.textContent.indexOf('검사 결과')>=0)strip.innerHTML='';const s=document.createElement('span');s.className='result-chip '+(cls||'');s.innerHTML='<strong>'+esc(label)+'</strong> '+esc(value);strip.appendChild(s)}
 function testReviewItems(){const pp=current(),items=[];if(state.tests.id)items.push(['신원','통행증 펼침']);if(state.tests.doc){items.push(['문서 대조','통행증과 접수 기록 열람'])}if(state.tests.temp)items.push(['체온',pp.temp.toFixed(1)+'℃']);if(state.tests.uv)items.push(['UV',pp.uv?'형광 반응 있음':'반응 없음']);if(state.tests.blood)items.push(['혈액',pp.blood?'양성 (+)':'음성 (−)']);if(state.tests.resp)items.push(['호흡',pp.resp?'비정상 · 위험':'정상']);if(state.tests.bag)items.push(['소지품',pp.bioSample?'오염 의심 물품':'이상 없음']);return items}
 function toggleReview(){clickSound();const items=testReviewItems();reviewPanel.innerHTML='<h3>'+esc(current().name)+' · 검사 기록</h3>'+(items.length?'<div class="test-review-grid">'+items.map(function(x){return '<div class="test-review-item"><b>'+esc(x[0])+'</b>'+esc(x[1])+'</div>'}).join('')+'</div>':'<div class="test-review-empty">아직 실시한 검사가 없습니다.</div>');reviewPanel.classList.toggle('open');if(reviewPanel.classList.contains('open')){$id('idCard').classList.remove('open');bagPanel.classList.remove('open')}}
 function flagsFor(pp){const arr=[],shown=pp.documentDistrict||pp.district;if(pp.bagRequired)arr.push('<span class="permit-flag warn">소지품 검사</span>');if(pp.bloodRequired)arr.push('<span class="permit-flag warn">R-혈액</span>');if(shown==='D-7')arr.push('<span class="permit-flag warn">D-7 특별관리</span>');return arr.join('')}
 function portrait(pp,sprite,red=false){
- const variants=['player','female','adventurer','soldier'],kind=Math.max(0,variants.indexOf(sprite));
- let hash=0;for(const ch of pp.name)hash=(Math.imul(hash,31)+ch.charCodeAt(0))>>>0;
- const skin=['#b58c6b','#c7a17b','#937259','#d1ae8c'][hash%4],shadow=['#78563f','#916b50','#624b3e','#99785e'][hash%4];
- const hair=['#292b27','#554535','#3b3c34','#76634c'][(hash>>>4)%4],coat=['#535e51','#716453','#535e69','#6b6651'][(hash>>>8)%4];
- const face=kind===1?'M22 19H57V48H52V57H27V48H22Z':kind===3?'M18 20H61V46H55V57H24V47H18Z':'M20 19H59V48H53V57H26V48H20Z';
- const hairstyle=['M18 25V12H25V8H53V12H61V25H54V18H26V25Z','M17 13H25V8H54V12H63V50H56V21H24V50H17Z','M18 25V14H26V9H54V13H62V21H46V16H29V25Z','M16 23V13H25V9H55V13H64V23Z'][kind];
- const nose=38+(hash%3),mouth=hash%2?'M31 49h18':'M33 50h14';
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 104" shape-rendering="crispEdges"><path fill="#101612" d="M4 104V77H12V69H22V63H29V55H51V63H59V69H69V77H76V104Z"/><path fill="'+coat+'" d="M7 104V78H15V71H28V65H52V71H65V78H73V104Z"/><path fill="#353e35" d="M15 78H20V104H15ZM60 78H65V104H60Z"/><path fill="'+shadow+'" d="M31 52H49V70H31Z"/><path fill="#ae9e79" d="M27 65L40 77L53 65V73L40 85L27 73Z"/><path fill="#1b211c" d="M17 15H63V48H57V60H23V48H17Z"/><path fill="'+skin+'" d="'+face+'"/><path fill="'+shadow+'" d="M53 24H59V48H53V56H47V52H53ZM22 42H26V49H22Z"/><path fill="'+hair+'" d="'+hairstyle+'"/><path stroke="#40382e" stroke-width="2" d="M25 29h11M44 29h11"/><path fill="#d5cdb6" d="M25 33h11v5H25zM44 33h11v5H44z"/><path fill="'+(red?'#a34b3c':'#31382f')+'" d="M29 33h4v5h-4zM48 33h4v5h-4z"/><path fill="'+shadow+'" d="M'+nose+' 34h3v10h5v2h-8Z"/><path stroke="#594337" stroke-width="2" d="'+mouth+'"/>'+(kind===2?'<path fill="#4f4837" d="M26 46H31V51H49V46H54V56H26Z"/>':'')+(kind===3?'<path fill="#7d795d" d="M16 13H64V22H16Z"/><path fill="#b9ad7f" d="M37 13H43V19H37Z"/>':'')+(hash%5===0?'<path fill="#363e36" fill-rule="evenodd" d="M23 31H38V41H23ZM25 33V39H36V33ZM42 31H57V41H42ZM44 33V39H55V33ZM38 34H42V36H38Z"/>':'')+'<path stroke="#918970" stroke-width="1" d="M34 86H46M34 91H46"/><path fill="#b7ab80" d="M55 84h9v5h-9z"/></svg>';
+ const kind=Math.max(0,['player','female','adventurer','soldier'].indexOf(sprite));
+ let seed=2166136261;for(const ch of String(pp.name||''))seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
+ const bits=n=>(seed>>>n)&15, age=Number(pp.age)||32;
+ const skinSet=[['#d3ae86','#ac815e','#795840','#e8c499'],['#b98b68','#8b6247','#614532','#d0a381'],['#9a7151','#72523d','#4f392d','#bc9370'],['#d3b99b','#a88d70','#74634e','#e8cfb0'],['#c2a17b','#98765a','#654e3e','#d9bb94']];
+ const [skin,mid,dark,light]=skinSet[bits(0)%skinSet.length];
+ const hairSet=[['#232820','#42483a'],['#41392b','#62503b'],['#4b4037','#786452'],['#424842','#777c70'],['#302b25','#5c4837']];
+ const [hair,hairHi]=age>=50?hairSet[3]:hairSet[bits(5)%hairSet.length];
+ const coatSet=[['#4e5c4f','#364339','#78826b'],['#625847','#443d32','#897961'],['#505d63','#343f45','#74868a'],['#6b6547','#49472f','#8b855f'],['#67534b','#483a34','#907364'],['#555651','#373d37','#818279']];
+ const [coat,coatDark,coatHi]=coatSet[(bits(9)+kind)%coatSet.length];
+ const faces=[
+ 'M29 23H67V28H72V61H67V72H60V79H36V75H29V69H24V32H29Z',
+ 'M31 21H65V26H70V60H65V68H58V76H38V72H31V64H26V31H31Z',
+ 'M26 24H70V30H74V65H68V74H28V65H22V32H26Z',
+ 'M31 20H65V24H71V50H68V66H61V74H55V80H41V76H35V70H29V60H25V30H31Z'];
+ const face=faces[(bits(13)+kind)%faces.length],eyeY=42+(bits(17)%3),eyeX=31+bits(19)%3;
+ const parts=[];
+ const path=(fill,d)=>parts.push('<path fill="'+fill+'" d="'+d+'"/>');
+ const rect=(fill,x,y,w,h)=>parts.push('<rect fill="'+fill+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/>');
+ // Shoulders, fabric seams and collar; independently varied silhouette.
+ path('#151d18','M2 128V105H8V97H17V89H31V80H37V72H59V80H65V89H79V97H88V105H94V128Z');
+ path(coat,'M6 128V106H12V99H22V92H34V83H62V92H74V99H84V106H90V128Z');
+ path(coatDark,'M6 128V110H12V104H19V128ZM77 128V103H84V110H90V128ZM24 95H31V116H35V128H24ZM72 95H65V116H61V128H72Z');
+ path(coatHi,'M13 100H24V96H33V91H36V97H27V101H17V105H13ZM63 91H67V96H76V100H83V105H79V102H69V99H63Z');
+ rect(dark,38,68,20,20);rect(mid,41,70,14,15);rect(skin,42,72,10,10);
+ const outfit=(bits(23)+kind)%5;
+ if(outfit===0){path('#b1a585','M34 83L48 92L62 83V94L48 107L34 94Z');path(coatDark,'M32 88L46 101V128H42V107L28 94ZM64 88L50 101V128H54V107L68 94Z');}
+ if(outfit===1){path(coatDark,'M31 84H65V93H59V99H37V93H31Z');path(coatHi,'M34 85H62V89H34Z');for(let i=0;i<4;i++)rect('#383c33',46,100+i*7,4,3);}
+ if(outfit===2){path('#aba18a','M33 83H63V89L56 102H40L33 89Z');path('#4b4034','M44 91H52L55 113H41Z');}
+ if(outfit===3){path(coatDark,'M33 83H63V91H58V98H38V91H33Z');rect('#8a8d75',22,103,15,3);rect('#383f34',23,108,14,12);rect(coatHi,59,104,13,9);}
+ if(outfit===4){path('#827964','M33 83H63V88H59V95H37V88H33Z');rect(coatHi,34,100,28,3);rect(coatDark,36,104,24,3);rect(coatDark,46,111,4,17);}
+ // Ears, facial silhouette, three-tone shading.
+ path(dark,'M20 41H27V58H23V54H19V45ZM69 41H76V54H73V58H69Z');
+ rect(mid,21,44,4,9);rect(mid,71,44,3,9);
+ path('#20251d','M24 23H29V17H67V21H72V27H77V61H72V70H66V78H58V83H38V80H30V74H24V66H19V33H24Z');
+ path(skin,face);
+ path(mid,'M63 29H69V36H72V59H67V70H60V76H38V73H56V68H62V58H65V43H63Z');
+ path(light,'M31 28H43V31H34V36H29V31H31ZM30 47H37V50H30ZM33 63H40V66H33Z');
+ rect(mid,44,eyeY+4,4,12);rect(dark,48,eyeY+9,5,4);rect(light,43,eyeY+4,2,8);
+ // Hair silhouette: four recognizable families, each with three variants.
+ const style=bits(7)%3;
+ const family=kind===0?[
+ 'M23 39V22H29V15H65V18H73V24H76V39H69V30H64V24H37V28H28V39Z',
+ 'M21 36V22H28V14H41V10H61V15H72V21H76V36H69V27H56V20H41V24H31V30H28V36Z',
+ 'M23 36V25H28V19H68V24H73V36H67V28H32V36Z'
+ ]:kind===1?[
+ 'M20 63V25H25V17H33V11H63V14H73V23H77V65H70V35H65V25H44V31H30V63Z',
+ 'M19 65V23H25V15H36V9H61V13H73V20H78V70H68V31H58V22H47V28H34V39H27V65Z',
+ 'M21 38V22H29V15H39V11H61V15H70V23H75V38H68V29H58V24H37V30H28V38ZM24 56H30V72H24ZM66 56H73V72H66Z'
+ ]:kind===2?[
+ 'M22 38V22H30V15H66V19H74V37H67V29H55V23H40V27H29V38Z',
+ 'M20 39V26H26V20H72V26H77V39H70V31H28V39Z',
+ 'M23 39V20H31V12H43V16H55V12H66V18H73V27H76V39H68V31H62V25H33V31H29V39Z'
+ ]:[
+ 'M19 35V21H26V15H70V20H77V35H70V29H26V35Z',
+ 'M18 34V22H25V14H40V11H59V14H71V21H78V34H69V29H27V34Z',
+ 'M18 36V26H23V20H74V25H79V36H69V31H27V36Z'
+ ];
+ path(kind===3?coatDark:hair,family[style]);
+ if(kind===3){rect(coatHi,27,20,42,4);rect('#b9ad7d',44,20,8,5);rect('#383b2b',23,29,50,3);}
+ else{rect(hairHi,32,19+(style%2)*4,12,3);rect(hairHi,46,17+(style%2)*4,15,2);rect(hairHi,29,25,4,6);}
+ const brow=bits(25)%3;rect(dark,eyeX,eyeY-6,12,brow===0?3:2);rect(dark,54,eyeY-6,12,brow===1?3:2);
+ rect('#514c3e',eyeX,eyeY-1,12,6);rect('#514c3e',54,eyeY-1,12,6);
+ rect('#d3cfb5',eyeX+1,eyeY,10,4);rect('#d3cfb5',55,eyeY,10,4);
+ rect(red?'#a74f43':'#29332a',eyeX+4,eyeY,4,4);rect(red?'#a74f43':'#29332a',58,eyeY,4,4);
+ if(red){rect('#b46a57',eyeX,eyeY+5,12,2);rect('#b46a57',54,eyeY+5,12,2);}
+ if(age>=44){rect(mid,eyeX+1,eyeY+7,9,2);rect(mid,55,eyeY+7,9,2);rect(mid,36,33,20,1);rect(mid,33,35,6,1);}
+ if(kind===2&&bits(20)%3!==0){path(hair,'M28 60H33V65H39V69H57V65H63V60H68V69H62V76H34V72H28Z');rect(hair,38,58,20,3);}
+ else if(kind!==1&&bits(20)%4===0){rect(hair,37,58,22,4);rect(mid,41,68,14,3);}
+ const mouth=bits(28)%3;rect(dark,39,62+(mouth===1?1:0),18,2);rect(mid,43,65,10,2);
+ if(bits(12)%5===0){path('#31392f','M29 '+(eyeY-3)+'h17v10H29zm23 0h17v10H52z');rect(skin,31,eyeY-1,13,6);rect(skin,54,eyeY-1,13,6);rect('#c7c7ad',32,eyeY,10,4);rect('#c7c7ad',55,eyeY,10,4);rect(red?'#a74f43':'#29332a',eyeX+4,eyeY,4,4);rect(red?'#a74f43':'#29332a',58,eyeY,4,4);rect('#31392f',46,eyeY,6,2);}
+ if(bits(16)%4===0){rect(mid,35,53,2,2);rect(mid,39,54,2,1);rect(mid,57,53,2,2);}
+ // Same identity seed used by live view and permit; symptoms are not used to select features.
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 128" shape-rendering="crispEdges">'+parts.join('')+'</svg>';
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
 function loadCase(){state.locked=false;resetTests();const pp=current();img.src=portrait(pp,pp.sprite,pp.redEyes);$id('livePhoto').src=portrait(pp,pp.sprite);$id('idPhoto').src=portrait(pp,pp.docSprite||pp.sprite);$id('idExpiry').textContent=(pp.docIssue==='expired'?state.weekIndex:8)+'주차까지';$id('liveDistrict').textContent='신고 거주지: '+pp.district;$id('docStandard').textContent='현재 '+(state.weekIndex+1)+'주차 · 발급번호 #17xxxx-xx · 사진과 신고 구역을 대조하십시오.';$id('docCompare').hidden=true;speech.textContent=(pp.cough?'[지속 기침] ':'')+pp.dialogue;citizen.classList.toggle('coughing',pp.cough);citizen.classList.toggle('uv-positive',pp.uv);citizen.classList.toggle('red-eyes',pp.redEyes||(pp.infected&&pp.temp>=38.5));img.style.filter='drop-shadow(0 7px 0 #1118)';$id('idName').textContent=pp.name;$id('idAge').textContent=pp.age+'세';const shownDistrict=pp.documentDistrict||pp.district;$id('idDistrict').textContent=shownDistrict+' 구역';$id('idJob').textContent=pp.job;$id('permit').textContent=pp.permitCode||('#'+String(170000+state.weekIndex*100+state.caseIndex));$id('idZone').innerHTML=(shownDistrict==='D-7'?'특별관리구역 D-7':'일반 통행 구역 '+shownDistrict)+'<div class="permit-flags">'+flagsFor(pp)+'</div>';tag.textContent=state.weekIndex<2?'기본 검역':'전산 신고 · '+pp.district;renderHeader();renderQueue();setToolAvailability();emitMain3D('case')}
