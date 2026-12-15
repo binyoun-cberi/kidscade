@@ -6,7 +6,9 @@
   <meta name="theme-color" content="#143c40">
   <title>와르르! 물리 연구소 | 키즈케이드</title>
   <link rel="stylesheet" href="./style.css">
-  <script src="../../kidscade-game-sdk.js" data-game-id="physics_lab" data-title="와르르! 물리 연구소" data-shell="true" data-pauseable="true"></script>
+  <script src="/app/features/avatar/avatar-v4-runtime.js?v=platform-1"></script>
+<script src="/app/features/avatar/game-avatar-bridge.js?v=platform-2"></script>
+<script src="../../kidscade-game-sdk.js" data-game-id="physics_lab" data-title="와르르! 물리 연구소" data-shell="true" data-pauseable="true"></script>
 </head>
 <body>
 <div id="app">
@@ -37,6 +39,6 @@
   <footer class="footer">생존전에서는 물건을 활용해 적을 연속으로 맞혀 보세요. 과학 실험실의 물리 수치는 게임용 간소화 모형이에요.</footer>
 </div>
 <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlay-title"><div class="modal"><div class="modal-top"><span class="mini-label">PHYSICS LAB</span><button id="close-overlay" class="icon-btn" type="button" aria-label="창 닫기">✕</button></div><h2 id="overlay-title">와르르! 물리 연구소</h2><p id="overlay-description">직접 던지고 부딪히며 발견하는 과학 놀이터</p><div id="overlay-content"></div><div id="overlay-actions" class="modal-actions"></div></div></div>
-<script type="module" src="./game.js"></script>
+<script type="module" src="./game.js?v=avatar-1"></script>
 </body>
 </html>

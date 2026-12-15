@@ -151,9 +151,13 @@ function drawItem(item,t){const data=ITEMS[item.type],x=item.x,y=item.y;circle(x
   else{circle(0,0,item.r,data.color,data.outline,3);circle(-item.r*.28,-item.r*.32,item.r*.32,'#ffffff88');if(item.type==='metal'){ctx.strokeStyle='#ffffffa9';ctx.lineWidth=3;ctx.beginPath();ctx.arc(1,0,item.r*.67,-.9,.9);ctx.stroke();}else{ctx.strokeStyle=data.outline;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,item.r*.66,-.8,.7);ctx.stroke();}}
   if(data.icon){text(data.icon,0,1,Math.max(16,item.r*1.25),'#ffffff');}
   ctx.restore();}
-function drawPlayer(t){const {x,y,r,held}=world.player;if(world.mode==='arcade'&&world.player.invulnerable>0&&Math.floor(t*10)%2===0)return;circle(x+4,y+7,25,'#183c3d3c');circle(x,y+2,22,'#174c62');circle(x,y-2,19,'#51b4ae','#1e7074',3);
+let avatarFace=1,avatarMoving=false;
+function drawPlayer(t){const {x,y,r,held}=world.player;if(world.mode==='arcade'&&world.player.invulnerable>0&&Math.floor(t*10)%2===0)return;circle(x+4,y+7,25,'#183c3d3c');
+  const avatar=window.KidscadeGameAvatar,mode=world.player.invulnerable>0?'hurt':avatarMoving?'walk':'idle';
+  const drawn=avatar?.drawPlatform(ctx,x,y+18,58,held!==null&&Math.abs(aim.x-x)>2?(aim.x<x?-1:1):avatarFace,mode,reduceMotion?0:Math.floor(t*10)%8,avatar.outfit)===true;
+  if(!drawn){circle(x,y+2,22,'#174c62');circle(x,y-2,19,'#51b4ae','#1e7074',3);
   circle(x-6,y-5,2.7,'#114650');circle(x+6,y-5,2.7,'#114650');ctx.strokeStyle='#114650';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y-1,5,0,Math.PI);ctx.stroke();
-  roundrect(x-14,y-22,28,9,5,'#ffd76c','#b78d42',2);
+  roundrect(x-14,y-22,28,9,5,'#ffd76c','#b78d42',2);}
   if(held!==null){const dir={x:aim.x-x,y:aim.y-y},d=Math.hypot(dir.x,dir.y)||1;ctx.strokeStyle='#20817a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x+dir.x/d*15,y+dir.y/d*15);ctx.lineTo(x+dir.x/d*29,y+dir.y/d*29);ctx.stroke();}}
 function drawAim(){if(scene!=='playing'||world.player.held===null)return;
   const {x,y}=world.player;const dx=aim.x-x,dy=aim.y-y,len=Math.hypot(dx,dy)||1;const nx=dx/len,ny=dy/len;
@@ -187,9 +191,10 @@ function frame(timestamp){requestAnimationFrame(frame);const dt=Math.min((timest
   if(scene==='playing'){acc+=dt;let iterations=0;
     let dx=stick.dx+(keys.has('arrowleft')||keys.has('a')?-1:0)+(keys.has('arrowright')||keys.has('d')?1:0);
     let dy=stick.dy+(keys.has('arrowup')||keys.has('w')?-1:0)+(keys.has('arrowdown')||keys.has('s')?1:0);
+    avatarMoving=Math.hypot(dx,dy)>.08;if(Math.abs(dx)>.08)avatarFace=dx<0?-1:1;
     while(acc>=FIXED_DT && iterations++<4){if(world.mode==='arcade'){aimAngle+=Math.PI/2*FIXED_DT;aim={x:world.player.x+Math.cos(aimAngle)*400,y:world.player.y+Math.sin(aimAngle)*400};}stepWorld(world,{dx,dy},FIXED_DT);acc-=FIXED_DT;processEvents();if(scene!=='playing'){acc=0;break;}}
     uiClock+=dt;if(uiClock>.12){uiClock=0;syncUi();}
-  }else acc=0;
+  }else {acc=0;avatarMoving=false;}
   render(timestamp/1000);if(ui.toast.classList.contains('visible')&&timestamp>toastUntil)ui.toast.classList.remove('visible');}
 function pointerWorld(e){const rect=canvas.getBoundingClientRect();return{x:(e.clientX-rect.left)/rect.width*W,y:(e.clientY-rect.top)/rect.height*H};}
 // Aim on pointer down, release to throw: prevents accidental firing on mobile

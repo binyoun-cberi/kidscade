@@ -46,7 +46,7 @@
    if(!kit.ready||!outfit)return null;
    const valid=outfitCode(outfit);
    if(!valid)return null;
-   const name=['idle','walk','run','jump','hurt'].includes(mode)?mode:'idle';
+   const name=['idle','walk','run','jump','hurt','attack','pickup'].includes(mode)?mode:'idle';
    step=Math.max(0,Math.min(7,Math.floor(Number(step)||0)));
    const key='platform:'+valid+':'+name+':'+step;
    if(cache.has(key))return cache.get(key);
