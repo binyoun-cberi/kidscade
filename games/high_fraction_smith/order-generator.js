@@ -40,10 +40,10 @@
   }
   function choices(number=0,crafted=0,previousId=null){
     const available=unlockedItems(crafted),suggested=create(number,'practice',crafted).item;
-    const others=available.filter(item=>item.id!==suggested.id&&item.id!==previousId);
+    const others=available.filter(item=>item.id!==suggested.id);
     const offset=((number%Math.max(1,others.length))+Math.max(1,others.length))%Math.max(1,others.length);
     const rotated=[...others.slice(offset),...others.slice(0,offset)];
-    return [suggested,...rotated,...available.filter(item=>item.id===previousId&&item.id!==suggested.id)].slice(0,3);
+    return [suggested,...rotated].slice(0,3);
   }
   return {ITEMS,CUSTOMERS,CATEGORIES:X.categories,unlockedItems,create,choices};
 });
