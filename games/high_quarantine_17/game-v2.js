@@ -444,7 +444,7 @@ function addChip(label,value,cls){if(['체온','UV','혈액','호흡','소지품
 function testReviewItems(){const pp=current(),items=[];if(state.tests.id)items.push(['신원','통행증 펼침']);if(docNotes.size){items.push(['문서 대조 (본인 기록)',documentNotesText()])}if(state.tests.temp)items.push(['체온',pp.temp.toFixed(1)+'℃']);if(state.tests.uv)items.push(['UV',pp.uv?'형광 반응 있음':'반응 없음']);if(state.tests.blood)items.push(['혈액',pp.blood?'양성 (+)':'음성 (−)']);if(state.tests.resp)items.push(['호흡',pp.resp?'비정상 · 위험':'정상']);if(bagOpened.size)items.push(['소지품',Array.from(bagOpened).map(i=>pp.bagItems[i]).join(' · ')]);return items}
 function toggleReview(){if(!state.started||state.locked)return;cancelProbe();clickSound();const items=testReviewItems();reviewPanel.innerHTML='<h3>'+esc(current().name)+' · 검사 기록</h3>'+(items.length?'<div class="test-review-grid">'+items.map(function(x){return '<div class="test-review-item"><b>'+esc(x[0])+'</b>'+esc(x[1])+'</div>'}).join('')+'</div>':'<div class="test-review-empty">아직 실시한 검사가 없습니다.</div>');reviewPanel.classList.toggle('open');if(reviewPanel.classList.contains('open')){$id('idCard').classList.remove('open');bagPanel.classList.remove('open')}}
 function flagsFor(pp){const arr=[],shown=pp.documentDistrict||pp.district;if(pp.bagRequired)arr.push('<span class="permit-flag warn">소지품 검사</span>');if(pp.bloodRequired)arr.push('<span class="permit-flag warn">R-혈액</span>');if(shown==='D-7')arr.push('<span class="permit-flag warn">D-7 특별관리</span>');return arr.join('')}
-function portrait(pp,sprite,red=false){
+function portrait(pp,sprite,red=false,live=false){
  const kind=Math.max(0,['player','female','adventurer','soldier'].indexOf(sprite));
  let seed=2166136261;for(const ch of String(pp.name||''))seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
  const bits=n=>(seed>>>n)&15, age=Number(pp.age)||32;
@@ -463,6 +463,10 @@ function portrait(pp,sprite,red=false){
  const parts=[];
  const path=(fill,d)=>parts.push('<path fill="'+fill+'" d="'+d+'"/>');
  const rect=(fill,x,y,w,h)=>parts.push('<rect fill="'+fill+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/>');
+ // Clothing width and posture are identity-based, not a symptom cue.
+ const build=(bits(2)+kind)%4;
+ const widths=[.83,.94,1,1.06],slants=[-2,0,2,0];
+ parts.push('<g data-build="'+build+'" transform="translate(48 0) skewX('+slants[build]+') scale('+widths[build]+' 1) translate(-48 0)">');
  // Shoulders, fabric seams and collar; independently varied silhouette.
  path('#151d18','M2 128V105H8V97H17V89H31V80H37V72H59V80H65V89H79V97H88V105H94V128Z');
  path(coat,'M6 128V106H12V99H22V92H34V83H62V92H74V99H84V106H90V128Z');
@@ -475,6 +479,7 @@ function portrait(pp,sprite,red=false){
  if(outfit===2){path('#aba18a','M33 83H63V89L56 102H40L33 89Z');path('#4b4034','M44 91H52L55 113H41Z');}
  if(outfit===3){path(coatDark,'M33 83H63V91H58V98H38V91H33Z');rect('#8a8d75',22,103,15,3);rect('#383f34',23,108,14,12);rect(coatHi,59,104,13,9);}
  if(outfit===4){path('#827964','M33 83H63V88H59V95H37V88H33Z');rect(coatHi,34,100,28,3);rect(coatDark,36,104,24,3);rect(coatDark,46,111,4,17);}
+ parts.push('</g>');
  // Ears, facial silhouette, three-tone shading.
  path(dark,'M20 41H27V58H23V54H19V45ZM69 41H76V54H73V58H69Z');
  rect(mid,21,44,4,9);rect(mid,71,44,3,9);
@@ -513,14 +518,27 @@ function portrait(pp,sprite,red=false){
  if(age>=44){rect(mid,eyeX+1,eyeY+7,9,2);rect(mid,55,eyeY+7,9,2);rect(mid,36,33,20,1);rect(mid,33,35,6,1);}
  if(kind===2&&bits(20)%3!==0){path(hair,'M28 60H33V65H39V69H57V65H63V60H68V69H62V76H34V72H28Z');rect(hair,38,58,20,3);}
  else if(kind!==1&&bits(20)%4===0){rect(hair,37,58,22,4);rect(mid,41,68,14,3);}
- const mouth=bits(28)%3;rect(dark,39,62+(mouth===1?1:0),18,2);rect(mid,43,65,10,2);
+ const mouth=bits(28)%4;
+ if(mouth===0){rect(dark,39,63,18,2);rect(mid,43,66,10,2)}
+ else if(mouth===1){path(dark,'M37 63H42V61H54V63H59V65H53V63H43V65H37Z');rect(mid,43,67,10,1)}
+ else if(mouth===2){path(dark,'M38 61H43V63H53V61H58V63H54V65H42V63H38Z');rect(light,44,66,8,1)}
+ else{rect(dark,41,62,14,4);rect(mid,43,65,10,1)}
+
  if(bits(12)%5===0){path('#31392f','M29 '+(eyeY-3)+'h17v10H29zm23 0h17v10H52z');rect(skin,31,eyeY-1,13,6);rect(skin,54,eyeY-1,13,6);rect('#c7c7ad',32,eyeY,10,4);rect('#c7c7ad',55,eyeY,10,4);rect(red?'#a74f43':'#29332a',eyeX+4,eyeY,4,4);rect(red?'#a74f43':'#29332a',58,eyeY,4,4);rect('#31392f',46,eyeY,6,2);}
  if(bits(16)%4===0){rect(mid,35,53,2,2);rect(mid,39,54,2,1);rect(mid,57,53,2,2);}
+ // Live-only blinking uses the same eye positions and leaves the scan hitboxes stationary.
+ if(live){
+  const delay=(seed%19)/10,period=4.4+(seed%11)/5;
+  parts.push('<g class="q17-lids" opacity="0"><style>@keyframes blink{0%,92%,97%,100%{opacity:0}94%,95%{opacity:1}}.q17-lids{animation:blink '+period+'s '+delay+'s infinite}@media(prefers-reduced-motion:reduce){.q17-lids{animation:none}}</style>');
+  rect(skin,eyeX+1,eyeY-1,10,6);rect(dark,eyeX+1,eyeY+2,10,1);
+  rect(skin,55,eyeY-1,10,6);rect(dark,55,eyeY+2,10,1);
+  parts.push('</g>');
+ }
  // Same identity seed used by live view and permit; symptoms are not used to select features.
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 128" shape-rendering="crispEdges">'+parts.join('')+'</svg>';
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
-function loadCase(){state.locked=false;resetTests();const pp=current();beginInterview(pp,state.weekIndex);citizen.classList.remove('departing','arriving');void citizen.offsetWidth;citizen.classList.add('arriving');img.src=portrait(pp,pp.sprite,pp.redEyes);$id('livePhoto').src=portrait(pp,pp.sprite);$id('idPhoto').src=portrait(pp,pp.docSprite||pp.sprite);$id('idExpiry').textContent=permitExpiry(pp,state.weekIndex)+'주차까지';$id('liveDistrict').textContent='신고 거주지: '+pp.district;$id('docStandard').textContent='현재 '+(state.weekIndex+1)+'주차 · 발급번호 #17xxxx-xx · 사진과 신고 구역을 대조하십시오.';$id('docCompare').hidden=true;speech.textContent=(pp.cough?'[지속 기침] ':'')+pp.dialogue;citizen.classList.toggle('coughing',pp.cough);citizen.classList.remove('uv-positive');citizen.classList.toggle('red-eyes',pp.redEyes||(pp.infected&&pp.temp>=38.5));img.style.filter='drop-shadow(0 7px 0 #1118)';$id('idName').textContent=pp.name;$id('idAge').textContent=pp.age+'세';const shownDistrict=pp.documentDistrict||pp.district;$id('idDistrict').textContent=shownDistrict+' 구역';$id('idJob').textContent=pp.job;$id('permit').textContent=permitNumber(pp,state.weekIndex,state.caseIndex);$id('idZone').innerHTML=(shownDistrict==='D-7'?'특별관리구역 D-7':'일반 통행 구역 '+shownDistrict)+'<div class="permit-flags">'+flagsFor(pp)+'</div>';tag.textContent=state.weekIndex<2?'기본 검역':'전산 신고 · '+pp.district;renderHeader();renderQueue();setToolAvailability();emitMain3D('case')}
+function loadCase(){state.locked=false;resetTests();const pp=current();beginInterview(pp,state.weekIndex);citizen.classList.remove('departing','arriving');void citizen.offsetWidth;citizen.classList.add('arriving');img.src=portrait(pp,pp.sprite,pp.redEyes,true);$id('livePhoto').src=portrait(pp,pp.sprite);$id('idPhoto').src=portrait(pp,pp.docSprite||pp.sprite);$id('idExpiry').textContent=permitExpiry(pp,state.weekIndex)+'주차까지';$id('liveDistrict').textContent='신고 거주지: '+pp.district;$id('docStandard').textContent='현재 '+(state.weekIndex+1)+'주차 · 발급번호 #17xxxx-xx · 사진과 신고 구역을 대조하십시오.';$id('docCompare').hidden=true;speech.textContent=(pp.cough?'[지속 기침] ':'')+pp.dialogue;citizen.classList.toggle('coughing',pp.cough);citizen.classList.remove('uv-positive');citizen.classList.toggle('red-eyes',pp.redEyes||(pp.infected&&pp.temp>=38.5));img.style.filter='drop-shadow(0 7px 0 #1118)';$id('idName').textContent=pp.name;$id('idAge').textContent=pp.age+'세';const shownDistrict=pp.documentDistrict||pp.district;$id('idDistrict').textContent=shownDistrict+' 구역';$id('idJob').textContent=pp.job;$id('permit').textContent=permitNumber(pp,state.weekIndex,state.caseIndex);$id('idZone').innerHTML=(shownDistrict==='D-7'?'특별관리구역 D-7':'일반 통행 구역 '+shownDistrict)+'<div class="permit-flags">'+flagsFor(pp)+'</div>';tag.textContent=state.weekIndex<2?'기본 검역':'전산 신고 · '+pp.district;renderHeader();renderQueue();setToolAvailability();emitMain3D('case')}
 function inspectId(){if(!state.started||state.locked||buttons.id.disabled)return;cancelProbe();clickSound();emitMain3D('inspect',{tool:'id'});if(!state.tests.id){state.tests.id=true;buttons.id.classList.add('done');spendTime(1);addChip('신원','통행증 펼침')}else setInstrument('신원','통행증 펼침');$id('idCard').classList.toggle('open');if($id('idCard').classList.contains('open')){bagPanel.classList.remove('open');reviewPanel.classList.remove('open')}}
 function inspectDocument(){
  if(!state.started||state.locked||buttons.doc.disabled)return;
