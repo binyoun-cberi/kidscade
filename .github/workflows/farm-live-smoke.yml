@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  KIDSCADE_ORIGIN: ${{ vars.KIDSCADE_TARGET == 'revernus' && 'https://kidscade.revernus.workers.dev' || 'https://kidscade.binyoun.workers.dev' }}
+  KIDSCADE_ORIGIN: https://kidscade.revernus.workers.dev
 
 jobs:
   farm-public-route:

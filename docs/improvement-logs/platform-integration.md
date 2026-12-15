@@ -47,3 +47,7 @@
 ### 이전 대상 D1 준비
 
 revernus의 빈 kidscade-stats 생성 후 테이블 0개 확인. 배포 작업에서 KIDSCADE_TARGET=revernus일 때만 임시 체크아웃의 DB 식별자를 변경한다. 대상 계정용 Actions 인증 설정이 별도로 필요하다. 기존 DB 가져오기 전에 빈 DB에 마이그레이션을 먼저 적용하지 않는다. 원본 백업, 데이터 이관, 소유권 이전과 실제 배포 대기 중.
+
+### #823 · 신규 서비스로 전환
+
+기존 계정 이관 계획을 취소했다. 새 D1에 빈 상태로 25개 마이그레이션을 적용하고 미적용 0개, 외래 키 오류 0건, 학생·교사·학급·Google 연결·게임 저장·기록·시즌 최고 기록 0건을 확인했다. 기존 서비스 보호를 위해 Wrangler와 배포 검사는 revernus로 고정하고 Actions에서는 REVERNUS_CLOUDFLARE_API_TOKEN 및 REVERNUS_CLOUDFLARE_ACCOUNT_ID를 사용한다. 이전 KIDSCADE_TARGET 설정은 폐기했다. 새 Worker 전용 인증 설정과 실제 배포, 로그인 검증 대기 중.
