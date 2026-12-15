@@ -78,7 +78,7 @@ test('single-player source owns the duel entry and the 2D asset rework', () => {
   const catalog = JSON.parse(fs.readFileSync(path.join(root, 'data/games.json'), 'utf8'));
   const entry = fs.readFileSync(path.join(root, 'patience-tower-duel-entry.js'), 'utf8');
   const rework = fs.readFileSync(path.join(root, 'patience-tower-rework.js'), 'utf8');
-  assert.match(sourceHtml, /patience-tower-rework\.js\?v=20260918-3/);
+  assert.match(sourceHtml, /patience-tower-rework\.js\?v=20261215-1/);
   assert.match(sourceHtml, /patience-tower-duel-entry\.js\?v=20260918-1/);
   assert.ok(sourceHtml.indexOf('patience-tower-rework.js') < sourceHtml.indexOf('patience-tower-duel-entry.js'));
   assert.doesNotMatch(injector, /patience-tower-rework\.js/);
