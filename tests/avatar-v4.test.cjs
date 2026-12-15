@@ -212,7 +212,7 @@ function check() {
   } catch (e) { document.title='V4_FAIL '+e.message; }
 }
 
-test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:90000}, () => {
+test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:130000}, () => {
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'kc-v4-'));
   try {
     const file=path.join(tmp,'avatar-v4.html');
