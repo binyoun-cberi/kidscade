@@ -87,3 +87,10 @@ revernus의 빈 kidscade-stats 생성 후 테이블 0개 확인. 배포 작업�
 - 변경: worker/personal-accounts.mjs, accounts, google-students, class-invites, teacher-auth, teacher-admin, economy-common, game-records; account-client.js, app/platform/google-student.js, ui-information-architecture.js, wrangler.jsonc 및 회귀 테스트 3개.
 - 실제 실행: V8 모의 DOM에서 수정 전 ReferenceError 재현, 수정 후 interval/resize sync 통과. 수정 중 관련 JS 14개에서 import/export를 제거한 V8 파싱 통과. 실제 SQL을 옮긴 로컬 Python SQLite 축소 스키마에서 중복 가입, 세션, revision, 초대 만료/정원, 기록 보존, FK 등 15개 assertion 통과. 로컬 git ls-remote는 DNS 오류로 실패. Node 전체 CI·실제 Google JWT·운영 D1·브라우저 UI는 미검증; 추가한 class-invites/student-recovery/main-architecture 회귀 검사 결과 확인 필요.
 - 개인 계정의 학급 탈퇴/이동, 계정 탈퇴/복구·운영자 관리, 학교 계정 정책과 개인정보 및 보호자 동의 절차는 정식 공개 전 검토해야 한다. 기존 OAuth 테스트 상태 유지. 새 PR 초안, main 병합·배포·원격 DB 변경 없음. 다음: #825 최종 CI 통과 확인 후 승인된 재배포, 실제 Google 인증 오류 코드/가입/학급 연결 및 두 기기 동기화 확인. 배포 Chrome 시작 문제와 Actions 버전 경고는 별도 개선.
+
+## 2026-12-15 · [PR #826](https://github.com/revernus-dev/kidscade/pull/826) · G-KEY Worker 호환성 수정
+
+- #825 병합 5190f0fd 및 수동 배포 49485816647: quality-gate와 deploy 모두 성공, 이전 push의 회귀 3,088/3,088 통과. 실제 Google 인증에서 G-KEY 발생. start smoke 통과는 실제 토큰 검증 성공이 아니다.
+- 원인: worker/google-students.mjs의 redirect:'error'는 현재 wrangler.jsonc 호환 날짜 2026-09-15(별도 활성화 플래그 없음)에서 요청 전 TypeError를 일으킨다. Cloudflare 공식 문서: https://developers.cloudflare.com/workers/configuration/compatibility-flags/#reject-redirects-in-fetch (기본 활성 날짜 2026-12-22). Node의 모의 fetch는 이 차이를 검출하지 못했다.
+- 수정: redirect:'manual'과 기존 non-2xx 거부로 키 요청의 리다이렉트를 여전히 금지. 서명/클레임/nonce 및 데이터 저장 변경 없음. tests/class-invites.test.mjs에서 호환성 모의 및 302 실패/인증 소비·Google 계정 생성 없음 검사 추가. 배포 workflow의 checkout/setup-node v4→v5로 Node24 액션 경고 해결 시도, 프로젝트 Node22 유지. 다른 workflow의 버전은 변경하지 않았다.
+- 실제 검증: 원본 및 수정 브랜치 소스로 V8 모의 verify 4개 시나리오 통과(원본 TypeError, 수정 후 성공, 302에서 key import 없음, 서명 실패 거부). 첫 검사 harness는 빈 예외 메시지를 실패로 판정하여 assertion 오류, 명시 HTTP 오류와 후속 검사로 통과. 모의 crypto/fetch이며 실서비스 OAuth 아님. 실제 CI 및 재배포 후 테스트 계정 가입·로그인 확인 필요. main 병합/배포/원격 D1 변경 없음. 작업 브랜치 fix/google-worker-redirect.
