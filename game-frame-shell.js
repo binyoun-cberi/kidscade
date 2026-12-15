@@ -129,6 +129,8 @@
       resetDetailStats(stage);
       if(status==='intro'){
         renderDetailAchievements(stage,current?.game?.id);
+        board.querySelector('[data-board-scope]').value='global';
+        board.querySelector('[data-board-period]').value='current';
         if(!board.hidden)loadSeasonBoard(board,undefined,!board.open);
       }
     });
@@ -141,7 +143,11 @@
 
     stage.addEventListener('click', event => {
       const tab=event.target?.closest?.('[data-detail-tab]');
-      if(tab&&status==='intro'){selectDetail(stage,tab.dataset.detailTab);return;}
+      if(tab&&status==='intro'){
+        selectDetail(stage,tab.dataset.detailTab);
+        if(tab.classList.contains('kc-game-detail-link'))stage.querySelector('.kc-game-detail-nav [data-detail-tab="rewards"]')?.focus?.();
+        return;
+      }
       const button = event.target?.closest?.('[data-stage-action]');
       if (!button) return;
       const action = button.dataset.stageAction;
@@ -296,6 +302,7 @@
 
   async function loadSeasonBoard(board,enabled,preview=false) {
     if(!board||board.hidden||(!preview&&!board.open)||status!=='intro')return;
+    const interruptedPreview=board.dataset?.pending==='true'&&board.dataset?.preview==='true';
     clearSeasonBoard(board);
     if(board.dataset){board.dataset.requested='true';board.dataset.pending='true';board.dataset.preview=String(preview);}
     const revision=boardRevision;
@@ -305,6 +312,10 @@
     if(account?.role!=='student'||!account.loginId){message.textContent='로그인한 학생은 시즌 기록에 도전할 수 있어요.';if(board.dataset)delete board.dataset.pending;return;}
     const scope=board.querySelector('[data-board-scope]').value;
     const period=board.querySelector('[data-board-period]').value;
+    if(interruptedPreview&&(scope!=='global'||period!=='current')){
+      const note=board.closest?.('.kc-game-stage')?.querySelector('[data-detail-note]');
+      if(note)note.textContent='전체 · 이번 시즌을 선택하면 개요 기록을 확인할 수 있어요.';
+    }
     const headers={'x-kidscade-login':account.loginId};
     const query=new URLSearchParams({gameId,scope,period});
     const valid=()=>revision===boardRevision&&(preview||board.open)&&!board.hidden&&status==='intro'&&current?.game?.id===gameId&&root.KidscadeAccount?.account?.loginId===account.loginId;
@@ -623,6 +634,11 @@
       refs.iframe.classList.remove('kc-game-frame-hidden');
     }
     clearSeasonBoard(refs.stage?.querySelector('.kc-game-season-board'));
+    if(refs.stage){
+      for(const key of ['rank','best','achievements','note','progress'])refs.stage.querySelector('[data-detail-'+key+']').textContent='';
+      refs.stage.querySelector('[data-detail-reward]').replaceChildren();
+      refs.stage.querySelector('[data-detail-goals]').replaceChildren();
+    }
     hideStage();
     return true;
   }

@@ -2805,3 +2805,6 @@ body.kc-lobby-booting .kc-lobby-boot-screen {
  .kc-game-stage-actions{grid-template-columns:minmax(0,1fr) auto}
  .kc-game-stage-secondary{width:auto;padding-inline:12px}
 }
+
+@media(max-width:768px){.kc-game-stage{inset:50px 0 0}}
+@media(prefers-reduced-motion:reduce){.kc-game-stage-spinner{animation:none}}
