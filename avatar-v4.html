@@ -45,12 +45,14 @@ footer small{min-width:0;overflow-wrap:anywhere}#save{flex-shrink:0;background:v
 #itemDetail{font-size:12px;white-space:nowrap;min-height:44px}#goalArt{display:block;width:116px;height:91px;object-fit:contain;margin:0 auto 10px;background:#e8eee2;border:1px solid #b6c6b4;border-radius:6px}#goalKind{font-size:12px;color:var(--muted);margin-bottom:5px}#goalState{font-size:13px;color:var(--green);margin-top:9px}#goalApply{width:100%;margin-top:14px;background:var(--green);color:white;border-color:var(--green)}
 @media(max-width:760px){.equipment-grid{grid-template-rows:repeat(5,minmax(66px,1fr))}.equip-slot{grid-template-columns:minmax(0,1fr);grid-template-rows:12px 29px auto;justify-items:center;text-align:center;gap:2px;padding:3px}.equip-slot strong,.equip-slot span{grid-column:1}.equip-slot strong{grid-row:1;font-size:10px}.equip-slot .equip-art{grid-column:1;grid-row:2;width:38px;height:29px}.equip-slot span{grid-row:3;font-size:10px}.equip-slot{min-height:66px}.doll canvas{height:89%}}
 #goalProgress{margin-top:12px;padding:10px;background:#e5ede1;border:1px solid #b5c6b1;border-radius:6px;font-size:13px}#goalProgress p{margin:5px 0}#goalProgress progress{display:block;width:100%;height:10px;accent-color:var(--green)}#goalLaunch{width:100%;margin-top:8px;min-height:44px;font-weight:700}#goalProgress[hidden],#goalLaunch[hidden]{display:none}
+#backEquipment{display:none}#selected{min-width:0}.equip-slot span{min-width:0}.wardrobe,.stage{scroll-margin-top:8px}
+@media(max-width:760px){#backEquipment{display:inline-flex;align-items:center;justify-content:center;font-size:12px;min-height:44px;padding:5px 9px}.wardrobe .panel-title{flex-wrap:wrap}.inventory-body .bar{flex-wrap:wrap}.inventory-body #itemDetail{white-space:normal}.equip-slot span{font-size:11px}.equip-slot{grid-template-rows:13px 29px auto}}
 </style>
 <main>
 <header><div><small>KIDSCADE · MY EQUIPMENT</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>되돌리기</button><button id="random">랜덤 코디</button></div></header>
 <div id="loadStatus"><p id="message" role="status">그림을 불러오고 있어요.</p><button id="retry" type="button" hidden>다시 불러오기</button></div>
 <div class="layout">
-<section class="stage" aria-label="캐릭터 미리보기">
+<section class="stage" id="equipmentPanel" aria-label="캐릭터 미리보기">
 <div class="panel-title"><h2>장비창</h2><small>EQUIPMENT</small></div>
 <div class="stage-body">
 <div class="bar"><span class="tag">착용 부위를 눌러 바꾸세요</span><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
@@ -58,8 +60,8 @@ footer small{min-width:0;overflow-wrap:anywhere}#save{flex-shrink:0;background:v
 <button id="seasonGear" hidden>시즌 장식</button>
 <details class="motion"><summary>동작 미리보기</summary><div class="poses"><button id="wave">손 흔들기</button><button id="bow">인사</button><button id="jump">폴짝!</button><button id="wink">윙크</button></div>
 <div class="try"><select id="mode" aria-label="게임 동작"><option value="walk">걷기</option><option value="run">달리기</option><option value="attack">공격</option><option value="hurt">피격</option><option value="sit">앉기</option><option value="pickup">줍기</option><option value="dead">쓰러지기</option><option value="victory">승리</option></select><label><input id="gear" type="checkbox">장비</label><button id="play">동작 보기</button></div></details></div></section>
-<section class="wardrobe" aria-label="인벤토리 및 도감">
-<div class="panel-title"><h2>인벤토리</h2><small>INVENTORY</small></div>
+<section class="wardrobe" id="inventoryPanel" aria-label="인벤토리 및 도감">
+<div class="panel-title"><h2>인벤토리</h2><button id="backEquipment" type="button">장비창으로 ↑</button><small>INVENTORY</small></div>
 <div class="inventory-body">
 <div class="inventory-nav" role="group" aria-label="아이템 보기"><button id="owned">보유 아이템</button><button id="all">전체 도감</button><button id="locked">미획득</button></div>
 <div class="bar"><span id="selected"></span><div class="pair"><button id="a">A 코디</button><button id="b">B 코디</button></div></div>
@@ -253,14 +255,15 @@ function refresh(){
   r.querySelectorAll('button').forEach((el,j)=>{
    el.setAttribute('aria-pressed',String(state[i]===j));
    el.hidden=!visible.has(j)||r.hidden;
-   const locked=!allowed(i,j);
-   el.dataset.locked=String(locked);el.dataset.kind=itemKind(i,j);
-   if(locked)el.setAttribute('aria-haspopup','dialog');else el.removeAttribute('aria-haspopup');
    let canvas=el.querySelector('canvas');
    if(el.hidden||r.hidden){
     if(canvas){canvas.width=canvas.height=0;canvas.remove()}
     return;
    }
+   // Hidden choices are never painted or queried for ownership. Click/save still check live policy.
+   const locked=!allowed(i,j);
+   el.dataset.locked=String(locked);el.dataset.kind=itemKind(i,j);
+   if(locked)el.setAttribute('aria-haspopup','dialog');else el.removeAttribute('aria-haspopup');
    if(!canvas){
     canvas=document.createElement('canvas');canvas.width=230;canvas.height=180;
     canvas.setAttribute('aria-hidden','true');el.prepend(canvas);
@@ -289,7 +292,7 @@ function options(){
  groups.forEach(([name,...labels],i)=>{
   const tab=document.createElement('button');tab.className='equip-slot';
   const label=document.createElement('strong'),value=document.createElement('span'),art=document.createElement('img');art.className='equip-art';art.alt='';art.hidden=true;label.textContent=name;tab.append(art,label,value);
-  tab.onclick=()=>{category=i;page=selectedPage();refresh();};$('tabs').append(tab);
+  tab.onclick=event=>{category=i;page=selectedPage();refresh();if(event?.isTrusted&&matchMedia('(max-width:760px)').matches)$('inventoryPanel').scrollIntoView({block:'start'});};$('tabs').append(tab);
   const row=document.createElement('div');row.className='row';row.setAttribute('role','group');row.setAttribute('aria-label',name);row.innerHTML='<b>'+name+'</b>';
   labels.forEach((label,j)=>{
    const btn=document.createElement('button');btn.className='choice';btn.innerHTML='<span>'+label+'</span>';
@@ -300,6 +303,7 @@ function options(){
  })
 }
 function bindControls(){
+ $('backEquipment').onclick=()=>$('equipmentPanel').scrollIntoView({block:'start'});
  $('a').onclick=()=>choose(blank());$('b').onclick=()=>choose([1,0,0,1,1,1,0,0,0,0]);
  $('random').onclick=()=>{
   const next=connected?groups.map((_,i)=>{const pool=choices(i);return pool[Math.floor(Math.random()*pool.length)]}):groups.map(row=>Math.floor(Math.random()*(row.length-1)));
