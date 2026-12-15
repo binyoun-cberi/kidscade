@@ -78,7 +78,6 @@ function render(){
  updateWorkshop();
  document.body.dataset.heat=String(Math.max(1,state.heat));
  document.body.dataset.mode=state.mode;
- for(const id of Object.keys(progress.upgrades))document.body.dataset[id]=String(progress.upgrades[id]);
  el.order.textContent=state.orders;el.score.textContent=state.score;el.gold.textContent=progress.gold+' G';el.heat.textContent='🔥'.repeat(Math.max(1,state.heat));renderTimer();
  el.chainLabel.textContent='🔥 연속 '+state.combo+'회 · '+(3-state.combo%3)+'회 뒤 +25 G';
  el.chainFill.style.width=(state.combo%3/3*100)+'%';
@@ -130,7 +129,7 @@ function renderShop(){
 }
 function openShop(){
  if(!state.running||state.busy||state.phase!=='math'||state.mode==='rush')return;
- state.phase='shop';render();renderShop();el.shop.classList.add('open');el.shopClose.focus();play('select',.25);
+ clearMeasure();state.phase='shop';render();renderShop();el.shop.classList.add('open');el.shopClose.focus();play('select',.25);
 }
 function closeShop(){
  if(state.phase!=='shop')return;
