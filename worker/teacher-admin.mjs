@@ -135,6 +135,7 @@ async function getOverview(request, env) {
                SUM(CASE WHEN a.disabled = 1 THEN 1 ELSE 0 END) AS disabled_count
         FROM kidscade_classes c
         LEFT JOIN student_accounts a ON a.class_id = c.id
+        WHERE c.id NOT LIKE 'personal:%'
         GROUP BY c.id
         ORDER BY c.created_at DESC
       `).all()
@@ -159,6 +160,7 @@ async function getOverview(request, env) {
                  WHERE s.student_id = a.id AND s.expires_at > ?) AS active_sessions
         FROM student_accounts a
         JOIN kidscade_classes c ON c.id = a.class_id
+        WHERE c.id NOT LIKE 'personal:%'
         ORDER BY c.created_at DESC, a.login_id ASC
       `).bind(nowIso()).all()
     : await env.DB.prepare(`

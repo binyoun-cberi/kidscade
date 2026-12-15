@@ -1,5 +1,6 @@
 import {authorizeTeacherForClass} from './teacher-auth.mjs';
-import {hashPin,encryptStudentPin,isValidPin,sanitizeNickname} from './accounts.mjs';
+import {hashPin,encryptStudentPin,isValidPin,sanitizeNickname,requireStudent} from './accounts.mjs';
+import {isPersonalClass} from './personal-accounts.mjs';
 import {createQrCredential} from './qr-login.mjs';
 
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -36,12 +37,7 @@ async function manage(request,env,input){
   return reply({ok:true,code,capacity,expiresAt});
 }
 
-export async function join(request,env,input,subject=null){
-  const {pin,nickname,requestId}=input;
-  const code=String(input.code||'').toUpperCase().replace(/[ -]/g,'');
-  if(!/^[A-HJ-NP-Z2-9]{10}$/.test(code) || typeof pin!=='string'||!isValidPin(pin)||
-     typeof nickname!=='string'||!nickname.trim()||sanitizeNickname(nickname)!==nickname||
-     typeof requestId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(requestId))return fail('invalid_form',400);
+async function rateAllowed(request,env){
   const minute=Math.floor(Date.now()/60000);
   const address=request.headers.get('cf-connecting-ip') || 'local';
   const bucket=parseInt((await digest(env,'rate/'+address)).slice(0,4),16)%4096;
@@ -49,7 +45,16 @@ export async function join(request,env,input,subject=null){
     ON CONFLICT(bucket) DO UPDATE SET minute=excluded.minute,
       attempts=CASE WHEN minute=excluded.minute THEN attempts+1 ELSE 1 END
     WHERE minute<>excluded.minute OR attempts<100`).bind(bucket,minute).run();
-  if(!limit.meta.changes)return fail('try_later',429);
+  return Boolean(limit.meta.changes);
+}
+
+export async function join(request,env,input,subject=null){
+  const {pin,nickname,requestId}=input;
+  const code=String(input.code||'').toUpperCase().replace(/[ -]/g,'');
+  if(!/^[A-HJ-NP-Z2-9]{10}$/.test(code) || typeof pin!=='string'||!isValidPin(pin)||
+     typeof nickname!=='string'||!nickname.trim()||sanitizeNickname(nickname)!==nickname||
+     typeof requestId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(requestId))return fail('invalid_form',400);
+  if(!await rateAllowed(request,env))return fail('try_later',429);
   const hash=await digest(env,'code/'+code);
   const invite=await env.DB.prepare('SELECT class_id FROM class_invites WHERE digest=? AND expires_at>?')
     .bind(hash,Date.now()).first();
@@ -88,9 +93,46 @@ export async function join(request,env,input,subject=null){
   return reply({ok:true,loginId});
 }
 
+// Join an existing Google personal account to one real classroom. A single
+// atomic batch claims the invite seat and moves the same student ID; no merge
+// or duplicate account, and old sessions/saves remain tied to that student.
+async function attach(request,env,input){
+  if(env.KIDSCADE_GOOGLE_PERSONAL!=='1')return fail('not_enabled',404);
+  const auth=await requireStudent(request,env);
+  if(auth.response)return auth.response;
+  const row=auth.row;
+  if(!isPersonalClass(row.class_id))return fail('already_in_class',409);
+  if(input.loginId!==row.login_id||!Number.isSafeInteger(input.baseRevision)||input.baseRevision!==Number(row.state_revision))
+    return fail('state_conflict',409);
+  const code=String(input.code||'').toUpperCase().replace(/[ -]/g,'');
+  if(!/^[A-HJ-NP-Z2-9]{10}$/.test(code))return fail('invalid_form',400);
+  if(!await rateAllowed(request,env))return fail('try_later',429);
+  const hash=await digest(env,'code/'+code);
+  const receipt=await digest(env,'attach/'+hash+'/'+row.student_id+'/'+crypto.randomUUID());
+  const now=Date.now(),iso=new Date(now).toISOString();
+  const db=env.DB;
+  const result=await db.batch([
+    db.prepare(`INSERT INTO class_join_receipts(digest,request_hash)
+      SELECT i.digest,? FROM class_invites i JOIN student_accounts a ON a.id=?
+      WHERE i.digest=? AND i.expires_at>? AND i.class_id NOT LIKE 'personal:%'
+      AND a.class_id=? AND a.state_revision=? AND a.disabled=0
+      AND EXISTS(SELECT 1 FROM student_sessions WHERE token_hash=? AND student_id=a.id AND expires_at>?)
+      AND (SELECT COUNT(*) FROM student_accounts s WHERE s.class_id=i.class_id)<50
+      AND (SELECT COUNT(*) FROM class_join_receipts r WHERE r.digest=i.digest)<i.capacity
+      ON CONFLICT(digest,request_hash) DO NOTHING`)
+      .bind(receipt,row.student_id,hash,now,row.class_id,input.baseRevision,auth.tokenHash,iso),
+    db.prepare(`UPDATE student_accounts SET class_id=(SELECT class_id FROM class_invites WHERE digest=?),
+      state_revision=state_revision+1,updated_at=?
+      WHERE id=? AND class_id=? AND state_revision=? AND disabled=0
+      AND EXISTS(SELECT 1 FROM class_join_receipts WHERE digest=? AND request_hash=?)`)
+      .bind(hash,iso,row.student_id,row.class_id,input.baseRevision,hash,receipt)
+  ]);
+  return result[0]?.meta?.changes===1&&result[1]?.meta?.changes===1?reply({ok:true}):invalid();
+}
+
 export async function handleClassInvite(request,env){
   const path=new URL(request.url).pathname;
-  if(!['/api/class-invites/manage','/api/class-invites/join'].includes(path))return null;
+  if(!['/api/class-invites/manage','/api/class-invites/join','/api/class-invites/attach'].includes(path))return null;
   if(env.KIDSCADE_CLASS_INVITES!=='1')return fail('not_enabled',404);
   if(request.method!=='POST')return fail('method_not_allowed',405);
   if(request.headers.get('origin')!==new URL(request.url).origin)return fail('origin_denied',403);
@@ -114,6 +156,6 @@ export async function handleClassInvite(request,env){
     input=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buffer.subarray(0,offset)));
     if(!input || typeof input!=='object')return fail('invalid_form',400);
   }catch(_){return fail('invalid_form',400);}
-  try{return await (path.endsWith('/manage')?manage(request,env,input):join(request,env,input));}
+  try{return await (path.endsWith('/manage')?manage(request,env,input):path.endsWith('/attach')?attach(request,env,input):join(request,env,input));}
   catch(_){return fail('unavailable',503);}
 }

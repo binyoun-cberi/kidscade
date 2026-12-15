@@ -1,3 +1,4 @@
+import {isPersonalClass,isPersonalLogin,studentOwner} from './personal-accounts.mjs';
 import {targets} from './student-goals.mjs';
 import {mergeRewards,wearable} from './earned-wardrobe.mjs';
 import { sanitizeChibiAccountAvatar } from '../chibi/account-avatar-policy.mjs';
@@ -357,6 +358,7 @@ function accountPayload(row) {
       nickname: row.nickname || '새싹 게이머',
       className: row.class_name || '',
       classCode: row.class_code || '',
+      ...(isPersonalClass(row.class_id)?{personal:true}:{}),
       revision: Number(row.state_revision || 0),
       lastLoginAt: row.last_login_at || null
     },
@@ -416,7 +418,7 @@ export async function login(request, env, afterProof) {
     JOIN kidscade_classes c ON c.id = a.class_id
     WHERE a.login_id = ? COLLATE NOCASE
   `).bind(loginId).first();
-  if (!row || row.disabled) return json({ ok: false, error: 'invalid_credentials' }, 401);
+  if (!row || row.disabled || (isPersonalLogin(row.login_id) && !row.pin_ciphertext)) return json({ ok: false, error: 'invalid_credentials' }, 401);
 
   if (row.locked_until && new Date(row.locked_until).getTime() > Date.now()) {
     const retryAfterSec = Math.max(1, Math.ceil((new Date(row.locked_until).getTime() - Date.now()) / 1000));
@@ -538,7 +540,7 @@ async function syncState(request, env) {
   if (body.baseRevision !== Number(auth.row.state_revision))
     return json({ok:false,error:'state_conflict'},409);
   let state;
-  if(body?.state?.wardrobeOwner && body.state.wardrobeOwner!==JSON.stringify([auth.row.class_code,auth.row.login_id]))
+  if(body?.state?.wardrobeOwner && body.state.wardrobeOwner!==studentOwner(auth.row.class_code,auth.row.login_id))
     return json({ok:false,error:'account_changed'},409);
   try { state = sanitizeStudentSyncState(body?.state, accountPayload(auth.row).state); } catch (error) {
     return json({ ok: false, error: error?.message === 'state-too-large' ? 'state_too_large' : 'invalid_state' }, 400);
@@ -627,6 +629,7 @@ async function listClasses(request, env) {
     SELECT c.id, c.class_code, c.name, c.created_at, COUNT(a.id) AS student_count
     FROM kidscade_classes c
     LEFT JOIN student_accounts a ON a.class_id = c.id
+    WHERE c.id NOT LIKE 'personal:%'
     GROUP BY c.id
     ORDER BY c.created_at DESC
   `).all();
@@ -635,6 +638,7 @@ async function listClasses(request, env) {
            a.state_revision, c.id AS class_id, c.class_code, c.name AS class_name
     FROM student_accounts a
     JOIN kidscade_classes c ON c.id = a.class_id
+    WHERE c.id NOT LIKE 'personal:%'
     ORDER BY c.created_at DESC, a.login_id ASC
   `).all();
   return json({ ok: true, classes: classes?.results || [], students: students?.results || [] });

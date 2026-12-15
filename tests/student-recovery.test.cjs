@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const source = require('node:fs').readFileSync(require.resolve('../account-client.js'),'utf8')
-  .replace('  window.KidscadeAccount =',`  window.hooks = {logout,current:()=>account,mergeStudentState,checkpoint,syncNow,collectState,
+  .replace('  window.KidscadeAccount =',`  window.hooks = {identity,logout,current:()=>account,mergeStudentState,checkpoint,syncNow,collectState,
     start(a,state){account=a; return resumeStudent({state});}};
   window.KidscadeAccount =`);
 const student = {role:'student',loginId:'A',classCode:'X',revision:4};
@@ -223,4 +223,12 @@ test('logout requires server confirmation and coalesces repeated taps',async()=>
     assert.equal(h.current().loginId,'A');
     assert.match(h.alerts[0],/로그아웃을 확인하지/);
   }
+});
+
+test('personal account owner key remains the same after classroom enrollment',()=>{
+  const {identity}=setup();
+  const personal={role:'student',loginId:'KC-P0123456789ABCDEF01234567',classCode:'P-PRIVATE',personal:true,revision:2};
+  assert.equal(identity(personal),identity({...personal,classCode:'ABC',personal:false,revision:3}));
+  assert.notEqual(identity(personal),identity({...personal,loginId:'KC-P0123456789ABCDEF01234568'}));
+  assert.notEqual(identity(student),identity({...student,classCode:'Y'}));
 });

@@ -1,3 +1,4 @@
+import {isPersonalClass} from './personal-accounts.mjs';
 import {shop,wornItem} from './season-shop.mjs';
 import {seasonAt,seasonProfile} from './seasons.mjs';
 import {authorizeTeacherAccess} from './teacher-auth.mjs';
@@ -262,7 +263,7 @@ async function submitRecord(request, env) {
       ON CONFLICT(student_id,season,game_id,mode) DO UPDATE SET value=excluded.value
       WHERE excluded.value>season_bests.value
     `).bind(auth.row.student_id,season.id,gameId,mode,submittedValue)];
-    if(gameId===CLASSROOM_WAR_GAME_ID){
+    if(gameId===CLASSROOM_WAR_GAME_ID&&!isPersonalClass(auth.row.class_id)){
       // Store the class at play time. Moving class must never move leaderboard points.
       writes.push(env.DB.prepare(`
         INSERT INTO season_class_scores(class_id,season,student_id,score)
@@ -416,6 +417,7 @@ async function hall(request,env){
   if(auth.response)return auth.response;
   if(request.headers.get('x-kidscade-login')!==auth.row.login_id)return json({ok:false},409);
   const previous=seasonAt(seasonAt(Date.now()).start-1);
+  if(isPersonalClass(auth.row.class_id))return json({ok:true,season:previous.id,top:[]});
   const {results}=await env.DB.prepare(`
     SELECT a.nickname,r.score FROM season_class_scores r
     JOIN student_accounts a ON a.id=r.student_id AND a.class_id=r.class_id
@@ -450,6 +452,7 @@ async function summary(request,env){
 }
 
 async function hidden(db,id){
+  if(isPersonalClass(id))return true;
   try{
     return !!await db.prepare('SELECT 1 FROM hidden_class_rankings WHERE class_id=?').bind(id).first();
   }catch(error){

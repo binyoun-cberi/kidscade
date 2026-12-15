@@ -4,8 +4,10 @@ function loadGoogle(){
   if(!loading)loading=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     script.src='https://accounts.google.com/gsi/client';
-    script.onload=resolve;
-    script.onerror=()=>{loading=null;script.remove();reject(Error());};
+    const fail=()=>{clearTimeout(timer);loading=null;script.remove();reject(new Error('google_library'));};
+    const timer=setTimeout(fail,15000);
+    script.onload=()=>{clearTimeout(timer);if(window.google?.accounts?.id)resolve();else fail();};
+    script.onerror=fail;
     document.head.append(script);
   });
   return loading;
@@ -14,8 +16,10 @@ function loadGoogle(){
 async function post(action,data={}){
   const res=await fetch('/api/google/'+action,{method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify(data),credentials:'same-origin',cache:'no-store'});
-  if(!res.ok)throw Error();
-  return res.json();
+  let body;
+  try{body=await res.json();}catch{throw new Error(action+'_'+res.status);}
+  if(!res.ok)throw new Error(action+'_'+res.status+'_'+(typeof body.error==='string'?body.error:'failed'));
+  return body;
 }
 
 export async function beginGoogle(){
@@ -28,7 +32,7 @@ export async function beginGoogle(){
     <form hidden autocomplete="off">
       <label>학생 ID <input name="loginId" required maxlength="40"></label>
       <label>학급 코드 <input name="code" required maxlength="14"></label>
-      <label>별명 <input name="nickname" required maxlength="12"></label>
+      <label>별명 (실명은 쓰지 마세요) <input name="nickname" required maxlength="12" autocomplete="off"></label>
       <label>PIN 숫자 6자리 <input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
       <button>확인</button>
     </form><button type="button">닫기</button>`;
@@ -43,9 +47,19 @@ export async function beginGoogle(){
   dialog.oncancel=e=>{if(close.disabled)e.preventDefault();};
   document.body.append(dialog);
   dialog.showModal();
-  function fail(){
+  function fail(code='unknown'){
     form.reset();form.hidden=true;box.replaceChildren();close.disabled=false;
-    status.textContent='로그인을 마치지 못했어요. 닫고 다시 시도하거나 ID와 PIN으로 로그인해 주세요.';
+    const reason=String(code?.message||code);
+    const messages={
+      google_library:'Google 로그인 화면을 불러오지 못했어요. 일반 Chrome에서 다시 시도해 주세요.',
+      verify_503_google_key_service_unavailable:'Google 인증 정보 검증 서비스에 연결하지 못했어요. 잠시 후 다시 시도해 주세요. (G-KEY)',
+      verify_503_google_storage_unavailable:'계정 저장소에 연결하지 못했어요. 잠시 후 다시 시도해 주세요. (G-DB)',
+      verify_400_google_invalid_request:'인증 요청을 읽지 못했어요. 닫고 다시 시도해 주세요. (G-REQUEST)',
+      verify_401_google_credential_invalid:'Google 인증 정보를 확인하지 못했어요. 닫고 다시 시도해 주세요. (G-VERIFY)',
+      verify_401_google_challenge_expired:'인증 시간이 지났어요. 닫고 다시 시도해 주세요. (G-EXPIRED)'
+    };
+    const safe=/^(start|verify|personal|link|join)_\d{3}(?:_[a-z_]+)?$/.test(reason)?reason.split('_').slice(0,2).join('-').toUpperCase():'G-UNKNOWN';
+    status.textContent=messages[reason]||'로그인을 마치지 못했어요. 닫고 다시 시도하거나 ID와 PIN으로 로그인해 주세요. ('+safe+')';
   }
   let attempt;
   function choice(action,text){
@@ -53,10 +67,11 @@ export async function beginGoogle(){
     btn.textContent=text;btn.style.cssText=primary;box.append(btn);
     btn.onclick=()=>{
       box.replaceChildren();
-      status.textContent=action==='link'?'내 학생 계정의 ID와 PIN을 입력해 주세요.':'선생님께 받은 코드와 새 PIN을 입력해 주세요.';
+      status.textContent=action==='link'?'내 학생 계정의 ID와 PIN을 입력해 주세요.':action==='personal'?'별명을 정하면 학급 없이도 기록을 저장할 수 있어요. 나중에 학급을 연결할 수 있어요.':'선생님께 받은 코드와 새 PIN을 입력해 주세요.';
       form.hidden=false;
       for(const input of form.querySelectorAll('input')){
-        input.disabled=input.name!=='pin' && (input.name==='loginId')!==(action==='link');
+        const fields=action==='personal'?['nickname']:action==='link'?['loginId','pin']:['code','nickname','pin'];
+        input.disabled=!fields.includes(input.name);
         input.parentElement.hidden=input.disabled;
       }
       form.onsubmit=async e=>{
@@ -69,7 +84,7 @@ export async function beginGoogle(){
           data.requestId=crypto.randomUUID();
           if((await post(action,data)).ok)location.reload();
           else fail();
-        }catch{fail();}
+        }catch(error){fail(error);}
       };
     };
   }
@@ -83,8 +98,9 @@ export async function beginGoogle(){
       close.disabled=false;
       status.textContent='이미 학생 ID가 있나요? 연결하면 기록과 옷이 그대로 남아요.';
       choice('link','내 학생 ID 연결하기');
-      if(result.join)choice('join','처음이에요 · 학급 코드로 가입');
-    }catch{fail();}
+      if(result.personal)choice('personal','개인 계정 만들기 · 학급 없이 시작');
+      if(result.join)choice('join','학급 코드로 가입');
+    }catch(error){fail(error);}
   }
   try{
     const [config]=await Promise.all([post('start'),loadGoogle()]);
@@ -94,5 +110,5 @@ export async function beginGoogle(){
     const id=window.google.accounts.id;
     id.initialize({...config,callback,auto_select:false,ux_mode:'popup',use_fedcm_for_button:true});
     id.renderButton(box,{theme:'outline',size:'large',locale:'ko'});
-  }catch{fail();}
+  }catch(error){fail(error);}
 }
