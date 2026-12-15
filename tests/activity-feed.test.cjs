@@ -68,3 +68,19 @@ test('server receipt replaces the local check-in without adding a second alert',
   feed.record('attendance',{dedupeKey,confirmedSP:true,summary:'+3 SP'});
   assert.deepEqual(feed.read().events.map(x=>x.summary),['+3 SP']);
 });
+
+test('purge old shop awards persistently while retaining the read boundary',()=>{
+  const storage=store();
+  storage.setItem(lib.KEY,JSON.stringify({lastReadId:'old',events:[
+    {type:'attendance',at:3,id:'new',summary:'씨앗 +30'},
+    {type:'reward',at:2,id:'old',summary:'씨앗 한 줌 · 씨앗 +40'},
+    {type:'play',at:1,id:'game',title:'씨앗 배구',summary:'2분 플레이 · 씨앗 +10'}
+  ]}));
+  const feed=lib.create({localStorage:storage});
+  assert.equal(feed.countUnread(),1);
+  const saved=JSON.parse(storage.getItem(lib.KEY));
+  assert.deepEqual(saved.events.map(x=>x.id),['new','game']);
+  assert.equal(saved.events[1].title,'씨앗 배구');
+  assert.equal(saved.events[1].summary,'2분 플레이');
+  assert.equal(saved.events[0].summary,'');
+});

@@ -160,15 +160,12 @@ function sanitizeTeacherState(input){
       createdAt:typeof profile.createdAt==='string'?profile.createdAt.slice(0,40):'',
       updatedAt:typeof profile.updatedAt==='string'?profile.updatedAt.slice(0,40):''
     },
-    seeds:clampInt(state.seeds,0,1_000_000_000),
     sproutPower:clampInt(state.sproutPower,0,1_000_000_000),
     avatarInventory:cleanStringArray(state.avatarInventory,500),
     avatarEquipped:cleanStringMap(state.avatarEquipped,40),
     chibiAvatar:sanitizeChibiAccountAvatar(state.chibiAvatar),
     avatarV4:typeof state.avatarV4==='string'&&/^[0-9a-f]{9}$/.test(state.avatarV4)?state.avatarV4:null,
     playHistory:boundedJsonObject(state.playHistory,56*1024),
-    inventory:boundedJsonObject(state.inventory,16*1024),
-    equipped:cleanStringMap(state.equipped,80)
   };
   if(new TextEncoder().encode(JSON.stringify(out)).byteLength>96*1024)throw new Error('state-too-large');
   return out;
@@ -178,6 +175,11 @@ function parseTeacherState(value){
 }
 function teacherAccountPayload(row){
   const state=parseTeacherState(row?.state_json);
+  if(state && typeof state==='object'){
+    delete state.seeds;
+    delete state.inventory;
+    delete state.equipped;
+  }
   return {
     account:{
       role:'teacher',

@@ -11,54 +11,7 @@
   const dailyApi = context => context?.daily || root?.KidscadeDaily || null;
   const activityApi = context => context?.activity || root?.KidscadeActivity || null;
   const sproutApi = context => context?.sproutPower || root?.KidscadeSproutPower || null;
-  const storageApi = context => context?.localStorage || root?.localStorage || null;
   const docApi = context => context?.document || root?.document || null;
-
-  function getDailyRewardKey(context = {}) {
-    return dailyApi(context)?.getTodayKey?.() || new Date().toLocaleDateString('ko-KR');
-  }
-
-  function isDailyRewardClaimed(context = {}) {
-    const daily = dailyApi(context);
-    if (daily?.isDailyRewardClaimed) return Boolean(daily.isDailyRewardClaimed());
-    try {
-      return storageApi(context)?.getItem?.('kidscade_daily_reward_claimed') === getDailyRewardKey(context);
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function claimDailyReward(item, context = {}) {
-    if (!item || typeof item !== 'object') return { ok:false, reason:'invalid-item' };
-    if (isDailyRewardClaimed(context)) {
-      context.showToast?.('오늘의 보상은 이미 골랐어요. 내일 다시 받을 수 있어요!');
-      return { ok:false, reason:'already-claimed' };
-    }
-
-    const amount = Math.max(0, Number(item.amount) || 0);
-    if (item.rewardType !== 'power') return { ok:false, reason:'retired' };
-    const granted = sproutApi(context)?.earn?.(amount, '오늘의 보상')?.ok;
-    if (granted) context.showToast?.(`${item.name} 선택! 새싹력 +${amount}`);
-
-    if (!granted) return { ok:false, reason:'grant-failed' };
-
-    const daily = dailyApi(context);
-    if (daily?.markDailyRewardClaimed) daily.markDailyRewardClaimed();
-    else {
-      try { storageApi(context)?.setItem?.('kidscade_daily_reward_claimed', getDailyRewardKey(context)); } catch (_) {}
-    }
-
-    activityApi(context)?.record?.('reward', {
-      title: '오늘의 보상 수령',
-      summary: item.name + ' · 새싹력 +' + amount,
-      place: '키즈케이드 상점',
-      dedupeKey: 'daily-reward-' + new Date().toLocaleDateString('sv-SE')
-    });
-
-    context.renderShop?.();
-    context.updatePetUI?.();
-    return { ok:true, amount, rewardType:String(item.rewardType || '') };
-  }
 
   function getMissionState(context = {}) {
     const daily = dailyApi(context);
@@ -144,9 +97,6 @@
   }
 
   return Object.freeze({
-    getDailyRewardKey,
-    isDailyRewardClaimed,
-    claimDailyReward,
     getMissionState,
     renderDailyMissions,
     updateMissionProgress,

@@ -29,23 +29,7 @@ function dailyFixture() {
   };
 }
 
-test('daily reward marks the day only after the reward was really granted', () => {
-  const daily = dailyFixture();
-  const events = [];
-  const failed = ui.claimDailyReward(
-    { name:'오늘의 새싹', amount:8, rewardType:'power' },
-    { daily, sproutPower:{earn:()=>({ok:false})}, showToast:message => events.push(message) }
-  );
-  assert.equal(failed.ok, false);
-  assert.equal(daily.isDailyRewardClaimed(), false);
-
-  const success = ui.claimDailyReward(
-    { name:'오늘의 새싹', amount:8, rewardType:'power' },
-    { daily, sproutPower:{earn:()=>({ok:true})}, showToast:message => events.push(message) }
-  );
-  assert.equal(success.ok, true);
-  assert.equal(daily.isDailyRewardClaimed(), true);
-});
+test('no daily shop claim remains',()=>assert.equal(ui.claimDailyReward,undefined));
 
 test('mission completion grants only sprout power once through the shared daily state', () => {
   const daily = dailyFixture();

@@ -109,8 +109,8 @@
 
   function alreadyStored(local,remote) {
     // Server snapshots omit the client owner marker and may have extra archival fields.
-    if (!local || !remote || !Object.hasOwn(remote,'seeds')) return false;
-    return ['profile','seeds','sproutPower','inventory','equipped','avatarV4','playHistory']
+    if (!local || !remote || !Object.hasOwn(remote,'sproutPower')) return false;
+    return ['profile','sproutPower','avatarV4','playHistory']
       .every(field=>same(local[field],remote[field])) &&
       same(local.extras,remote.extras) &&
       !hasNewGoals(local.goals,remote.goals) &&
@@ -120,12 +120,15 @@
   function mergeStudentState(base, local, remote) {
     if (!base || !local || !remote) return null;
     const merged = {...remote, wardrobeOwner:local.wardrobeOwner};
+    delete merged.seeds;
+    delete merged.inventory;
+    delete merged.equipped;
     merged.extras = mergeExtras(base.extras,local.extras,remote.extras);
     merged.goals = combineGoals(remote.goals,local.goals);
     merged.wardrobeGoals = [...new Set([...(remote.wardrobeGoals || []),
       ...(local.wardrobeGoals || [])])].sort();
-    // Treat a purchase, its balance and inventory as one indivisible change.
-    for (const group of [['seeds','sproutPower','inventory','equipped'],['profile'],['avatarV4']]) {
+    // Preserve concurrent changes to growth, profile and V4 independently.
+    for (const group of [['sproutPower'],['profile'],['avatarV4']]) {
       const changed = (a,b) => group.some(k => !same(a[k],b[k]));
       if (!changed(local,base)) continue;
       if (changed(remote,base) && changed(remote,local)) return null;
@@ -393,13 +396,12 @@
     while(n<recent.length && !same(recent.slice(n),old.filter(id=>!recent.slice(0,n).includes(id)).slice(0,recent.length-n))) n++;
     const recents=[...new Set([...recent.slice(0,n),...(remote.recents||[])])].slice(0,4);
     const attendance=[...new Set([...(remote.attendance||[]),...(local.attendance||[])])].sort().slice(-90);
-    const claimed=[remote.claimed||'',local.claimed||''].sort().pop();
     const left=local.daily, right=remote.daily;
     let daily=right || null;
     if(left && (!right || left.date>right.date)) daily=left;
     else if(left && left.date===right.date) daily={date:left.date,
       progress:left.progress.map((v,i)=>Math.max(v,right.progress[i]))};
-    return {favorites,recents,attendance,claimed,daily};
+    return {favorites,recents,attendance,daily};
   }
 
   const dailyIds=['play_any','play_category','play_two'];
@@ -419,7 +421,7 @@
       const limit=i===2?2:1;
       return item?.claimed ? limit : Math.min(limit,Math.max(0,Math.floor(item?.progress||0)));
     })} : null;
-    const result=mergeExtras({}, {attendance:attended?[attended]:[],claimed:dayKey(s?.getRaw?.('dailyRewardClaimed','')),daily},extras);
+    const result=mergeExtras({}, {attendance:attended?[attended]:[],daily},extras);
     result.favorites=s?.getJson?.('favorites',[]) || [];
     result.recents=s?.getJson?.('recents',[]) || [];
     return result;
@@ -433,8 +435,6 @@
     s.setJson('recents',recents);
     if(iso && extras.attendance?.includes(iso)) s.setRaw('attendance',today);
     else s.remove('attendance');
-    if(iso && extras.claimed===iso) s.setRaw('dailyRewardClaimed',today);
-    else s.remove('dailyRewardClaimed');
     const template=window.KidscadeDaily?.buildMissionState?.();
     if(template && iso && extras.daily?.date===iso){
       for(const mission of template.missions){
@@ -526,21 +526,17 @@
     return {
       version: 1,
       profile: p?.loadProfile?.() || s?.getJson?.('profile', {}) || {},
-      seeds: s?.getInt?.('seeds', 0) || 0,
       sproutPower: s?.getInt?.('sproutPower', 0) || 0,
       chibiAvatar: s?.getJson?.('chibiAvatar', null) || null,
       ...wardrobeState(),
       avatarV4: cleanAvatarV4(s?.getRaw?.('avatarV4',null)),
       playHistory: p?.loadHistory?.() || s?.getJson?.('playHistory', {}) || {},
-      inventory: s?.getJson?.('inventory', {}) || {},
-      equipped: s?.getJson?.('equipped', {}) || {}
     };
   }
 
   function hasMeaningfulProgress(state = collectState()) {
     const defaultName = profileApi()?.DEFAULT_NICKNAME || '새싹 게이머';
     if (Object.keys(state.goals || {}).length) return true;
-    if (Number(state.seeds || 0) > 0) return true;
     if (Number(state.sproutPower || 0) > 0) return true;
     if (state.profile?.nickname && state.profile.nickname !== defaultName) return true;
     if (Object.keys(state.playHistory?.games || {}).length > 0) return true;
@@ -558,7 +554,6 @@
     applyingCloud = true;
     try {
       if (state.profile) p?.saveProfile?.(state.profile) || s.setJson('profile', state.profile);
-      s.setRaw('seeds', Math.max(0, Math.floor(Number(state.seeds || 0))));
       s.setRaw('sproutPower', Math.max(0, Math.floor(Number(state.sproutPower || 0))));
     s.remove('avatarInventory');
     s.remove('avatarEquipped');
@@ -567,8 +562,6 @@
       if(cleanAvatarV4(state.avatarV4))s.setRaw('avatarV4',state.avatarV4);
       else s.remove('avatarV4');
       if (state.playHistory) p?.saveHistory?.(state.playHistory) || s.setJson('playHistory', state.playHistory);
-      s.setJson('inventory', state.inventory || {});
-      s.setJson('equipped', state.equipped || {});
       if (account?.role==='student') applyExtras(state.extras);
     } finally {
       applyingCloud = false;
@@ -1120,7 +1113,10 @@
     clearTimeout(syncTimer);
     syncTimer = null;
     const baseRevision = owner.revision;
-    const state = forcedState || collectState();
+    const state = forcedState ? {...forcedState} : collectState();
+    delete state.seeds;
+    delete state.inventory;
+    delete state.equipped;
     if (owner.role === 'student' && alreadyStored(state,cloudBase)) {
       forgetDraft(owner);
       return true;
@@ -1221,8 +1217,8 @@
     const s = store();
     if (!s) return;
     [
-      'profile','playHistory','seeds','sproutPower','avatarInventory','avatarEquipped','chibiAvatar','avatarV4','inventory','equipped',
-      'pet','petItems','gardenState','recents','favorites','dailyMissions','dailyRewardClaimed','attendance'
+      'profile','playHistory','sproutPower','avatarInventory','avatarEquipped','chibiAvatar','avatarV4',
+      'pet','petItems','gardenState','recents','favorites','dailyMissions','attendance'
     ].forEach(key => { try { s.remove(key); } catch (_) {} });
     writeMeta({});
     try {

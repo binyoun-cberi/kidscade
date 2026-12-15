@@ -41,7 +41,6 @@
   function visibleSummary(entry) {
     const summary = clean(entry.summary, 200);
     if (!['play','attendance','mission','reward'].includes(entry.type)) return summary;
-    if (entry.type === 'reward' && /씨앗\s*\+\d/.test(summary)) return '보상 수령 완료';
     return summary.split(' · ').filter(part => !/^씨앗\s*\+[\d,]+개?$/.test(part)).join(' · ');
   }
 
@@ -51,8 +50,13 @@
     state.lastReadId = clean(input.lastReadId, 90);
     const entries = Array.isArray(input.events) ? input.events : [];
     const seen = new Set();
+    let removedReadAt = null;
     for (const entry of entries) {
       if (!entry || !TYPES[entry.type]) continue;
+      if (entry.type === 'reward' && /씨앗\s*\+\d/.test(entry.summary)) {
+        if (entry.id === state.lastReadId) removedReadAt = Number(entry.at);
+        continue;
+      }
       const id = clean(entry.id, 90);
       const at = Number(entry.at);
       if (!id || seen.has(id) || !Number.isFinite(at) || at <= 0) continue;
@@ -65,6 +69,7 @@
     }
     state.events.sort((a, b) => b.at - a.at);
     state.events = state.events.slice(0, MAX_EVENTS);
+    if (removedReadAt !== null) state.lastReadId = state.events.find(e => e.at <= removedReadAt)?.id || '';
     return state;
   }
 
@@ -100,7 +105,11 @@
       try {
         const saved = storageApi?.getJson ? storageApi.getJson('activityFeed', null)
           : JSON.parse(storage?.getItem?.(KEY) || 'null');
-        return normalizeState(saved);
+        const state = normalizeState(saved);
+        if (Array.isArray(saved?.events) && saved.events.some(item => item?.type === 'reward' ? /씨앗\s*\+\d/.test(item.summary) : item && visibleSummary(item) !== clean(item.summary, 200))) {
+          write(state);
+        }
+        return state;
       } catch (_) {
         return emptyState();
       }
