@@ -7,3 +7,5 @@
 - 검증: 후속 기록. 실계정 및 모바일 시각 검수 필요. 병합/배포 없음.
 
 - 2차 검토: 계정 전환 시 전체·이번 시즌 기본 범위 복원, 최초 개요 요청 도중 범위를 바꾸면 무한 로딩 문구 대신 안내 표시, 보상 바로가기의 탭 포커스 이동, 화면 종료 시 개인 표시 비움, 모바일 헤더 50px 경계 일치 및 동작 감소 설정 반영. 기존 프레임 회귀 1개와 신규 모의 테스트 2개 실제 실행(코드 도구 vm/assert/URLSearchParams 모의) 3/3 통과. 수정 후 재검사 예정.
+
+- 최종 검증: 변경 JS/테스트 new Function 구문 검사 성공. 최신 코드의 tests/game-frame-shell.test.cjs 7개를 JS 도구에서 Node module/vm/assert 및 DOM/fetch/URLSearchParams 모의 구현으로 실제 실행해 7/7 통과. 실제 Node 전체 CI, 브라우저 렌더링, 로그인 실기기 및 D1 조회량은 미검증. [PR #844](https://github.com/revernus-dev/kidscade/pull/844) 생성, 미병합·미배포. 다음: 데스크톱/태블릿/모바일 시각 검증, 실제 보상 썸네일 검토, 업적 도감·실력 랭크 디자인 개편.
