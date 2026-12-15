@@ -31,9 +31,16 @@ footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49
 #goalItem{margin:0 0 14px;font-size:23px}
 #goalGame{display:block;color:#225e47;background:#e6f4e9;padding:10px 14px;border-radius:12px}
 #goalText{margin:14px 0 0;line-height:1.65;font-size:17px}
+#seasonGear{width:auto;min-width:0;max-width:65%;flex:1;font-size:13px;padding:4px 7px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.stage .bar #pause{flex:0 0 46px}.stage .tag{flex-shrink:0}
+#loadStatus{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+#loadStatus #message{margin:0}#retry{padding:0 12px;min-height:36px;font-size:13px}
+#retry[hidden],#seasonGear[hidden]{display:none}
+@media(max-width:380px){.stage .tag{padding:4px;font-size:10px}#seasonGear{font-size:12px}.stage .bar{gap:4px}.stage .bar #pause{flex-basis:38px;width:38px}.try{gap:3px}.try select,.try button{padding:0 4px}}
 </style>
 <main>
 <header><div><small>KIDSCADE / V4.5</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>↶ 이전</button><button id="random">랜덤 코디</button></div></header>
+<div id="loadStatus"><p id="message" role="status">그림을 불러오고 있어요.</p><button id="retry" type="button" hidden>다시 불러오기</button></div>
 <div class="layout">
 <section class="stage" aria-label="캐릭터 미리보기">
 <div class="bar"><span class="tag">아이템 180종</span><button id="seasonGear" hidden>시즌 장식</button><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
@@ -45,7 +52,7 @@ footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49
 <div id="tabs" role="group" aria-label="꾸미기 부위"></div><div class="bar"><span id="selected"></span><button id="more" style="font-size:13px;padding:0 12px;min-height:36px"></button></div><div id="rows"></div>
 <footer><small>씨앗 차감 없이 자유롭게 입어 보세요.</small><button id="save">코디 저장</button></footer>
 </section></div>
-<p id="message" role="status">그림을 불러오고 있어요.</p></main>
+</main>
 <dialog id="goalDialog" aria-labelledby="goalItem" aria-describedby="goalGame goalText">
  <div class="goalTop">🔒 아이템 획득 조건
   <button id="goalClose" type="button" aria-label="획득 조건 닫기" autofocus>×</button>
@@ -54,15 +61,24 @@ footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49
  <strong id="goalGame"></strong>
  <p id="goalText"></p>
 </dialog>
-<script src="app/features/avatar/avatar-v4-runtime.js?v=2"></script>
+<script src="app/features/avatar/avatar-v4-runtime.js?v=3"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), hero=$('hero'), ctx=hero.getContext('2d');
 const runtime=window.KidscadeAvatarV4;
+if(!runtime){
+ $('message').textContent='꾸미기 기능을 불러오지 못했어요.';
+ $('retry').hidden=false;$('retry').onclick=()=>location.reload();
+ throw new Error('V4 runtime unavailable');
+}
 const {groups,blank,atlas,boxes,dyed,hair,portrait,facewear,hat,wings,upperGarment,bottom,shoes}=runtime;
-const src=new Image(), key='kidscade-v4-fitting-v1';
+const key='kidscade-v4-fitting-v1';
 const connected=new URLSearchParams(location.search).get('mode')==='account'&&window.parent!==window;
-let category=0,page=0;
+let category=0,page=0,ready=false,bootTask=null;
+const signedIn=()=>connected&&!!window.parent.KidscadeAccount?.account;
+const saveHint=()=>signedIn()?'저장하면 프로필과 게임에 적용돼요.':'로그인하면 다른 기기에서도 코디를 사용할 수 있어요. 지금은 이 기기에 저장돼요.';
+const controlIds=['a','b','random','undo','pause','wave','bow','jump','wink','play','mode','gear','save','more'];
+function setBusy(busy){for(const id of controlIds)$(id).disabled=busy;}
 const policy=connected?window.parent.KidscadeAvatarRewards:null;
 const allowed=(i,j)=>!connected || (policy?.canWear?.(i,j) ?? j<(i<6?2:1));
 const choices=i=>groups[i].slice(1).map((_,j)=>j).filter(j=>allowed(i,j));
@@ -93,6 +109,7 @@ function pose(t){
  lift:action==='jump'?110*4*phase*(1-phase):0,blink:!paused&&t%3600<125,wink:action==='wink'};
 }
 function paint(t){
+ if(!ready)return;
  const p=pose(t);
  if($('gear').checked)p.props={weapon:true,shield:true};
  if(connected)p.seasonGear=window.KidscadeSeasonGear;
@@ -134,7 +151,19 @@ function refresh(){
   r.querySelectorAll('button').forEach((el,j)=>{
    el.setAttribute('aria-pressed',String(state[i]===j));
    el.hidden=(j>>3)!==page;
-   if(!el.hidden&&!r.hidden)preview(el.firstChild.getContext('2d'),i,j)
+   let canvas=el.querySelector('canvas');
+   if(el.hidden||r.hidden){
+    if(canvas){canvas.width=canvas.height=0;canvas.remove()}
+    return;
+   }
+   if(!canvas){
+    canvas=document.createElement('canvas');canvas.width=230;canvas.height=180;
+    canvas.setAttribute('aria-hidden','true');el.prepend(canvas);
+   }
+   const previewKey=[i,j,...(i===0?state.slice(1,3):[1,2,6,7].includes(i)?state.slice(0,3):[])].join(':');
+   if(canvas.dataset.previewKey!==previewKey){
+    preview(canvas.getContext('2d'),i,j);canvas.dataset.previewKey=previewKey;
+   }
   })
  });
  $('selected').textContent=groups[category][0]+' · '+groups[category][state[category]+1];
@@ -148,7 +177,7 @@ function refresh(){
 function choose(next){
  if(String(next)===String(state))return;
  historyList.push(state);if(historyList.length>30)historyList.shift();
- state=next;page=state[category]>>3;action='';refresh();msg(connected?'저장하면 프로필과 연동 게임에 적용돼요.':'이 기기의 V4.5 옷장에만 저장할 수 있어요.')
+ state=next;page=state[category]>>3;action='';refresh();msg(saveHint())
 }
 function options(){
  groups.forEach(([name,...labels],i)=>{
@@ -156,7 +185,7 @@ function options(){
   tab.onclick=()=>{category=i;page=state[i]>>3;refresh()};$('tabs').append(tab);
   const row=document.createElement('div');row.className='row';row.setAttribute('role','group');row.setAttribute('aria-label',name);row.innerHTML='<b>'+name+'</b>';
   labels.forEach((label,j)=>{
-   const btn=document.createElement('button');btn.className='choice';btn.innerHTML='<canvas width="230" height="180" aria-hidden="true"></canvas><span>'+label+'</span>';
+   const btn=document.createElement('button');btn.className='choice';btn.innerHTML='<span>'+label+'</span>';
    if(!allowed(i,j)){
     btn.lastChild.textContent='🔒 '+label;
     btn.setAttribute('aria-haspopup','dialog');
@@ -166,11 +195,7 @@ function options(){
   });$('rows').append(row)
  })
 }
-src.onload=()=>{
- runtime.prepare(src);
- try{state=runtime.decode(localStorage.getItem(connected?runtime.CODE_KEY:key))||blank()}catch{}
- state=state.map((j,i)=>allowed(i,j)?j:0);
- page=state[0]>>3;options();refresh();msg(connected?'저장하면 프로필과 게임에 적용돼요.':'이 기기에 코디를 저장할 수 있어요.');
+function bindControls(){
  $('a').onclick=()=>choose(blank());$('b').onclick=()=>choose([1,0,0,1,1,1,0,0,0,0]);
  $('random').onclick=()=>{
   const next=connected?groups.map((_,i)=>{const pool=choices(i);return pool[Math.floor(Math.random()*pool.length)]}):groups.map(row=>Math.floor(Math.random()*(row.length-1)));
@@ -195,8 +220,29 @@ src.onload=()=>{
   if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='kidscade:avatar-v4-result')return;
   msg(event.data.ok?'새 코디를 적용했어요!':'코디를 적용하지 못했어요. 다시 시도해 주세요.')
  });
-};
-src.onerror=()=>msg('캐릭터 그림을 불러오지 못했어요. 페이지를 다시 열어 주세요.');
-src.src='assets/avatar-v4/seed-pair.png';
+}
+async function boot(){
+ setBusy(true);$('retry').hidden=true;msg('그림을 불러오고 있어요.');
+ try{
+  await runtime.init();
+  try{state=runtime.decode(localStorage.getItem(connected?runtime.CODE_KEY:key))||blank()}catch{}
+  state=state.map((j,i)=>allowed(i,j)?j:0);page=state[0]>>3;
+  ready=true;paint(performance.now());
+  // Give the already-painted avatar a frame before creating item previews.
+  await new Promise(resolve=>{
+   const timer=setTimeout(resolve,80);
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(timer);resolve()}));
+  });
+  $('tabs').replaceChildren();$('rows').replaceChildren();options();
+  setBusy(false);refresh();msg(saveHint());
+ }catch(error){
+  ready=false;if(raf)cancelAnimationFrame(raf);raf=0;
+  $('tabs').replaceChildren();$('rows').replaceChildren();setBusy(true);
+  msg('캐릭터를 불러오지 못했어요. 다시 시도해 주세요.');$('retry').hidden=false;
+ }
+}
+bindControls();
+$('retry').onclick=()=>{bootTask=boot()};
+bootTask=boot();
 </script>
 <script src="app/features/avatar/season-gear.js"></script></html>
