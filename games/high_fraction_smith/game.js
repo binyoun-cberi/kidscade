@@ -36,10 +36,11 @@ function drawBlueprint(){
  el.partName.textContent=part.name;
  el.partInstruction.textContent=part.instruction;
 }
-function newPuzzle(nextPart=false){
+function newPuzzle(nextPart=false,requestedId=null){
+ const choices=$('#nextOrders');choices.hidden=true;choices.replaceChildren();
  sequence++;
  if(!nextPart){
-   state.commission=O.create(state.orders,state.mode,progress.crafted);
+   state.commission=O.create(state.orders,state.mode,progress.crafted,requestedId);
    state.parts=V.parts(state.commission.item.id).slice(0,state.mode==='rush'?1:2);
    state.partIndex=0;state.partQuality=[];state.partLengths=[];state.orderStrikes=0;state.bestTotal=0;state.allPerfect=true;
    el.customer.textContent=state.commission.customer.name;el.customerIcon.textContent='';
@@ -102,7 +103,7 @@ function renderShop(){
  for(const item of O.ITEMS){
    const open=progress.crafted>=item.unlockAt,count=progress.collection[item.id]||0;
    const card=shopCard(el.collectionGrid,'collection-card'+(open?'':' locked'),
-     open?item.name:'미발견 제작품',open?'제작 '+count+'개':'누적 '+item.unlockAt+'개 제작 시 해금');
+     open?item.name:'미발견 제작품',open?'제작 '+count+'개'+(progress.bestQuality?.[item.id]?' · 최고 '+progress.bestQuality[item.id]+'점':''):'누적 '+item.unlockAt+'개 제작 시 해금');
    if(open){
      const picture=document.createElement('div');picture.className='shop-product-art';
      picture.innerHTML=V.model(item.id,2);
@@ -208,8 +209,10 @@ function forge(op){
  setTimeout(()=>{if(token===sequence&&!E.eq(value,state.puzzle.target))state.busy=false},cfg.duration+100)
 }
 function beginCraft(){
+ const profile=F.profileFor(state.commission.item.family,state.partIndex,state.mode);
  state.phase='craft';state.craft=F.create({furnaceLevel:progress.upgrades.furnace,hammerLevel:progress.upgrades.hammer,
-   basePumps:state.partIndex===0?3:2,hammerCount:2});state.busy=false;state.craftStart=performance.now();
+   basePumps:profile.pumps,hammerCount:profile.hits,center:profile.center,period:profile.period,window:profile.window});
+ state.craft.label=profile.label;state.busy=false;state.craftStart=performance.now();
  el.craftName.textContent=state.parts[state.partIndex].name+' · '+state.commission.item.name;
  el.craftProduct.innerHTML=V.model(state.commission.item.id,state.partIndex,[...state.partLengths,state.puzzle.target]);
  el.craftScene.dataset.family=state.commission.item.family;el.craftScene.dataset.grade='';
@@ -232,7 +235,7 @@ let markerFrame=0;
 function stopMarker(){cancelAnimationFrame(markerFrame);markerFrame=0}
 function tickMarker(){
  if(state.phase!=='craft'||state.craft?.stage!=='hammer')return;
- const timing=((performance.now()-state.craftStart)/1500)%1;
+ const timing=((performance.now()-state.craftStart)/state.craft.period)%1;
  el.craftMarker.style.left=(timing*100)+'%';
  markerFrame=requestAnimationFrame(tickMarker);
 }
@@ -241,7 +244,7 @@ function updateCraft(){
  el.craftScene.dataset.stage=c.stage;el.craftMeter.classList.toggle('timing',c.stage==='hammer');
  el.craftScene.style.setProperty('--forgeHeat',String(c.pumps/c.requiredPumps));
  el.craftScene.style.setProperty('--forgeReveal',c.stage==='heat'?'100%':c.stage==='hammer'?(100-c.hits/c.requiredHits*100)+'%':'0%');
- el.craftMeter.style.setProperty('--hammerStart',String((.75-c.timingWindow/2)*100)+'%');
+ el.craftMeter.style.setProperty('--hammerStart',String((c.timingCenter-c.timingWindow/2)*100)+'%');
  el.craftMeter.style.setProperty('--hammerWidth',String(c.timingWindow*100)+'%');
  renderHammerHits();
  stopMarker();
@@ -254,7 +257,7 @@ function updateCraft(){
    el.craftInstruction.textContent='왼쪽 화로 장비를 '+c.requiredPumps+'번 눌러 금속을 붉게 달궈요.';
    el.craftFill.style.width=(c.pumps/c.requiredPumps*100)+'%';el.craftStatus.textContent='🔥 가열 '+c.pumps+'/'+c.requiredPumps;el.craftAction.textContent='화로 달구기';
  }else if(c.stage==='hammer'){
-   el.craftStep.textContent='제작 2/3 · 망치질';el.craftTitle.textContent='지금이야! 달궈진 금속을 두드려요';
+   el.craftStep.textContent='제작 2/3 · 망치질';el.craftTitle.textContent=c.label+' · 표식에 맞춰 두드려요';
    el.craftInstruction.textContent='움직이는 표식이 노란 구간에 왔을 때 망치를 내려치세요.';
    el.craftFill.style.width='0%';el.craftStatus.textContent='🔨 망치질 '+c.hits+'/'+c.requiredHits;el.craftAction.textContent='망치 내려치기';
    if(!markerFrame)markerFrame=requestAnimationFrame(tickMarker);
@@ -270,7 +273,7 @@ function craftAction(){
  if(state.phase==='part-reveal'){state.partIndex++;newPuzzle(true);return}
  if(state.phase==='deliver'){awardOrder();return}
  if(state.phase!=='craft')return;
- const before=state.craft.stage,timing=((performance.now()-state.craftStart)/1500)%1;
+ const before=state.craft.stage,timing=((performance.now()-state.craftStart)/state.craft.period)%1;
  F.act(state.craft,timing);
  if(before==='heat'){
    play('whoosh',.25+state.craft.pumps*.06);
@@ -327,7 +330,7 @@ function awardOrder(){
  const gain=100+state.heat*15+(perfect?90:0)+Math.round(quality*.2)+(state.mode==='rush'?Math.min(50,speed):0)+streakScore+Math.max(0,state.parts.length-1)*30;
  const baseEarned=30+state.bestTotal*10+Math.round(quality/5)+rank.goldBonus;
  const earned=Math.round(baseEarned*(1+progress.upgrades.counter*.15))+streakBonus,priorCrafted=progress.crafted;
- state.score+=gain;progress=S.reward(progress,state.commission.item.id,earned);
+ state.score+=gain;progress=S.reward(progress,state.commission.item.id,earned,quality);
  const newlyUnlocked=O.ITEMS.filter(item=>item.unlockAt>priorCrafted&&item.unlockAt<=progress.crafted);
  avatar?.celebrate();play(rank.id==='masterpiece'?'fanfare':perfect?'woo':'yay',.45);saveBest();render();
  el.craftScene.dataset.stage='done';el.craftScene.dataset.grade=rank.id;el.craftStep.textContent='주문 완성!';
@@ -343,15 +346,29 @@ function awardOrder(){
  if(bonusTime)events.push('⏱️ 완벽한 러시 제작! +'+Math.round(bonusTime*10)/10+'초');
  el.craftTip.textContent=events.length?events.join(' · '):'공방 총 제작품 '+progress.crafted+'개 · 보유 '+progress.gold+' G';
  stopMarker();
+ if(state.mode==='practice')renderNextOrders();
  if(state.mode==='rush'){
    const token=sequence;setTimeout(()=>{if(token===sequence&&state.phase==='award'&&state.running)advanceOrder()},1600);
  }
 }
-function advanceOrder(){
+function renderNextOrders(){
+ const list=$('#nextOrders');list.replaceChildren();
+ const label=document.createElement('strong');label.textContent='다음 의뢰 선택';list.appendChild(label);
+ for(const item of O.choices(state.orders,progress.crafted,state.commission.item.id)){
+   const button=document.createElement('button');button.type='button';button.className='next-order';
+   const picture=document.createElement('span');picture.className='next-order-art';picture.innerHTML=V.model(item.id,2);
+   const name=document.createElement('span');name.textContent=item.name;
+   const skill=document.createElement('small');skill.textContent=F.profileFor(item.family,0,'practice').label;
+   const text=document.createElement('span');text.append(name,skill);button.append(picture,text);
+   button.addEventListener('click',()=>advanceOrder(item.id));list.appendChild(button);
+ }
+ list.hidden=false;
+}
+function advanceOrder(requestedId=null){
  if(state.phase!=='award'||!state.running)return;
  el.craft.classList.remove('open');
  if(state.mode==='master')finish('마스터 주문 성공!','정밀 주문 완성 · 총 '+state.orderStrikes+'번 가공','👑');
- else newPuzzle();
+ else newPuzzle(false,requestedId);
 }
 function hint(){
  if(state.phase!=='math')return;
@@ -373,7 +390,7 @@ function start(mode){
  el.start.classList.remove('open');el.finish.classList.remove('open');el.craft.classList.remove('open');el.shop.classList.remove('open');newPuzzle();
  if(mode==='rush'){let last=performance.now();state.timerId=setInterval(()=>{const now=performance.now();state.time-=Math.max(0,(now-last)/1000);last=now;if(state.time<=0){state.time=0;renderTimer();finish('러시 종료!','완성한 주문 '+state.orders+'개 · 최고 HEAT '+state.heat,'🔥')}else renderTimer()},200)}
 }
-function finish(title,text,icon='⚒️'){if(!state.running)return;sequence++;state.phase='finish';state.running=false;state.busy=false;stopMarker();clearInterval(state.timerId);el.craft.classList.remove('open');saveBest();play('fanfare',.42);$('#finishIcon').textContent=icon;el.finishTitle.textContent=title;el.finishText.textContent=text;el.finishScore.textContent=state.score+'점 · '+progress.gold+' G 보유';el.finish.classList.add('open')}
+function finish(title,text,icon='⚒️'){if(!state.running)return;sequence++;state.phase='finish';$('#nextOrders').hidden=true;state.running=false;state.busy=false;stopMarker();clearInterval(state.timerId);el.craft.classList.remove('open');saveBest();play('fanfare',.42);$('#finishIcon').textContent=icon;el.finishTitle.textContent=title;el.finishText.textContent=text;el.finishScore.textContent=state.score+'점 · '+progress.gold+' G 보유';el.finish.classList.add('open')}
 $$('[data-mode]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.mode)));el.hint.addEventListener('click',hint);el.undo.addEventListener('click',undo);el.restart.addEventListener('click',restartOrder);el.shopBtn.addEventListener('click',openShop);el.shopClose.addEventListener('click',closeShop);el.craftAction.addEventListener('click',craftAction);
 $$('[data-station]').forEach(button=>button.addEventListener('click',()=>{if(state.phase==='craft'&&button.dataset.station===state.craft?.stage)craftAction()}));
 el.deliverBtn.addEventListener('click',()=>{if(state.phase==='deliver')awardOrder()});
