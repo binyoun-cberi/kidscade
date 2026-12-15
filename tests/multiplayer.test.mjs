@@ -28,6 +28,9 @@ test('duel pose is bounded before it is shared with the opponent', () => {
     x:900,y:-1234.5,vx:1200,vy:-1600,face:-1,skin:'pink',onGround:true
   });
   assert.equal(sanitizePose({skin:'unknown'}).skin,'blue');
+  assert.equal(sanitizePose({outfit:'123456789'}).outfit,'123456789');
+  assert.equal(sanitizePose({outfit:'x0000000001'}).outfit,'x0000000001');
+  for(const outfit of ['<svg>','a'.repeat(500),{},'xzzzzzzzzzz'])assert.equal(sanitizePose({outfit}).outfit,undefined);
 });
 
 test('winner uses current height only and allows a draw', () => {
