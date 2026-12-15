@@ -76,6 +76,8 @@ jobs:
 
   deploy:
     needs: quality-gate
+    # New account cutover is opt-in; manual dispatch remains explicit approval.
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.KIDSCADE_REVERNUS_AUTO_DEPLOY == '1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
