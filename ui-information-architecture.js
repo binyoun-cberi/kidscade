@@ -536,7 +536,6 @@
     addStyles();
     ensureProfileIdentity();
     normalizePlayRecordCard();
-    normalizeGrowthArea();
     ensureActivityStrip();
     attachModalObserver();
     syncModalIdentity();
