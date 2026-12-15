@@ -904,7 +904,7 @@ function loadAtlas(url){
    if(error){image.removeAttribute('src');reject(error)}else resolve(true)
   };
   const timer=setTimeout(()=>finish(new Error('V4 avatar atlas timed out')),10000);
-  image.onload=()=>{try{prepare(image);finish()}catch(e){finish(e)}};
+  image.onload=()=>{if(settled)return;try{prepare(image);finish()}catch(e){finish(e)}};
   image.onerror=()=>finish(new Error('V4 avatar atlas unavailable'));
   image.src=url;
  });
