@@ -55,7 +55,7 @@ const shopCss=`
 .kc-season-shop .ss-tabs button[aria-pressed=true],.kc-season-shop .ss-primary{color:white;background:var(--shop-green);border-color:var(--shop-green)}
 .kc-season-shop .ss-card{display:grid;grid-template-columns:1fr;gap:5px;border:1px solid #aab9a9;background:#fdfdf8;border-radius:5px;padding:8px;margin-top:6px;min-width:0}
 .kc-season-shop .ss-card[data-selected=true]{outline:2px solid #367b57;outline-offset:-2px;background:#e9f3e3}.kc-season-shop .ss-card[data-worn=true]{border-color:#8d733c;box-shadow:inset 0 2px #d4b66e}
-.kc-season-shop .ss-name{display:flex;gap:6px;justify-content:space-between;align-items:baseline;flex-wrap:wrap}.kc-season-shop .ss-name strong{font-size:14px}.kc-season-shop .ss-state{font-size:11px;color:#365b48;font-weight:800}.kc-season-shop .ss-meta{font-size:12px;color:var(--shop-muted)}
+.kc-season-shop .ss-name{display:flex;gap:6px;justify-content:space-between;align-items:baseline;flex-wrap:wrap}.kc-season-shop .ss-name strong{font-size:14px}.kc-season-shop .ss-itemhead{display:flex;gap:8px;align-items:center}.kc-season-shop .ss-itemhead .ss-name{flex:1;min-width:0}.kc-season-shop .ss-art{display:block;width:48px;height:48px;flex:0 0 48px;object-fit:contain;border:1px solid #bca15e;background:#edf1e7;border-radius:5px}.kc-season-shop .ss-art[hidden]{display:none}.kc-season-shop .ss-state{font-size:11px;color:#365b48;font-weight:800}.kc-season-shop .ss-meta{font-size:12px;color:var(--shop-muted)}
 .kc-season-shop .ss-actions{display:flex;gap:5px;flex-wrap:wrap}.kc-season-shop .ss-actions button{flex:1;min-width:90px;font-size:12px}
 .kc-season-shop .ss-note{font-size:12px;color:var(--shop-muted);margin-top:10px;padding:8px 0;border-top:1px solid var(--shop-line)}
 .kc-season-shop .ss-error{border:1px solid #b88c63;border-radius:6px;background:#fff7e9;padding:12px;color:#694a29}.kc-season-shop .ss-error button{margin-top:8px;width:100%}
@@ -89,6 +89,19 @@ function filterItems(items,filter){
 export async function openShop(host,headers,profile,onChange){
   const api='/api/account/game-records/shop';
   let busy=false,filter='all',selected=null;
+  const icons=new Map();
+  function itemIcon(item){
+    const img=node('img','ss-art');img.alt='';img.hidden=true;
+    const key=item.id+':'+item.theme;
+    if(!icons.has(key))icons.set(key,runtime().then(api=>{
+      if(typeof api.drawSeasonIcon!=='function')return '';
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=96;
+      try{return api.drawSeasonIcon(canvas.getContext('2d'),{id:item.id,theme:item.theme})?canvas.toDataURL('image/png'):''}
+      finally{canvas.width=canvas.height=0}
+    }).catch(()=> ''));
+    icons.get(key).then(src=>{if(src&&img.isConnected){img.src=src;img.hidden=false}});
+    return img;
+  }
   function render(data){
     host.replaceChildren();
     const style=node('style',null,shopCss);host.append(style);
@@ -128,7 +141,8 @@ export async function openShop(host,headers,profile,onChange){
           void load({item:item.id,season:data.season,action});
         },'ss-primary');
         act.disabled=!(item.owned||item.available);actions.append(act);
-        card.append(name,node('p','ss-meta',itemTerm(item,data.now)),actions);items.append(card);
+        const itemhead=node('div','ss-itemhead');itemhead.append(itemIcon(item),name);
+        card.append(itemhead,node('p','ss-meta',itemTerm(item,data.now)),actions);items.append(card);
       }
     }
     function select(item){
