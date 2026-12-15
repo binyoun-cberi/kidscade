@@ -1,8 +1,9 @@
 (function(root,factory){
-  const api=factory();
+  const expansion=typeof module==='object'&&module.exports?require('./product-expansion.js'):root.FractionSmithExpansion;
+  const api=factory(expansion);
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.FractionSmithArt=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(){
+})(typeof globalThis!=='undefined'?globalThis:this,function(X){
   'use strict';
   const ASSET_ROOT='../../assets/game/2d/platformer-art/';
   const REQUEST=ASSET_ROOT+'expansions/request/';
@@ -31,6 +32,7 @@
     hammer:'<path class="piece-secondary" d="M114 85H128V211H114Z"/><path class="piece-primary" d="M45 41H192L199 103H38Z"/><path class="etched" d="M65 55H170M65 90H170"/>',
     crown:'<path class="piece-primary" d="M41 70 65 115 91 45 120 112 149 43 174 113 201 68 191 177H49Z"/><path class="piece-secondary" d="M52 155H188L185 186H55Z"/><path class="etched" d="M68 170H173"/><circle class="gem" cx="120" cy="146" r="11"/><circle class="gem" cx="77" cy="145" r="7"/><circle class="gem" cx="163" cy="145" r="7"/>'
   };
+  for(const item of X.products){PARTS[item.id]=item.parts;SHAPES[item.id]=item.shape;if(item.asset)SPRITES[item.id]=ASSET_ROOT+'base/items/'+item.asset;}
   const TOOL_SHAPES={
     '+':'<path class="wood" d="M19 14 25 11 51 59 45 62Z"/><path class="steel" d="M9 16 40 0 49 19 19 35Z"/><path class="glint" d="M15 17 39 5"/>',
     '-':'<path class="wood" d="M18 10 25 11 34 66 26 66Z"/><path class="steel" d="M5 9 16 2 30 30 16 36Z"/><path class="glint" d="M11 11 20 27"/>',
