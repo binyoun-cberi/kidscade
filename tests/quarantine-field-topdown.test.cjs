@@ -6,7 +6,7 @@ const path=require('node:path');
 const ROOT=path.resolve(__dirname,'..');
 const gameDir=path.join(ROOT,'games','high_quarantine_17');
 
-test('격리구역 17 v37 prioritizes 2D inspection and preserves emergency response',()=>{
+test('격리구역 17 v38 prioritizes 2D inspection and preserves emergency response',()=>{
   const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
   const outbreak=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
   const field=fs.readFileSync(path.join(gameDir,'field-topdown-v18.js'),'utf8');
@@ -23,7 +23,7 @@ test('격리구역 17 v37 prioritizes 2D inspection and preserves emergency resp
   assert.doesNotMatch(html,/<script[^>]+(?:quarantine-3d-v22|facility-3d-v20|field-3d-v21|three-r160)/);
   assert.match(html,/inspection-desk\.css\?v=7/);
   assert.match(html,/id="docCompare"/);
-  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=37');
+  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=38');
 
   assert.match(field,/api\.respondCamp=function/);
   assert.match(field,/api\.respondGlobal=function/);
@@ -232,7 +232,7 @@ test('Q17 blood reading is available before the decision and cannot spill into a
  const inspect=game.slice(game.indexOf('function inspectBlood()'),game.indexOf('function inspectResp()'));
  const state={started:true,locked:false,tests:{},bloodKits:2},buttons={blood:{disabled:false,classList:{add(){}}}};
  let result;
- const run=new Function('state','buttons','current','addChip','clickSound','emitMain3D','spendTime','setToolAvailability','showMsg','tone','emergencyKits','cancelProbe',inspect+'inspectBlood();');
+ const run=new Function('state','buttons','current','addChip','clickSound','emitMain3D','spendTime','setToolAvailability','showMsg','tone','emergencyKits','cancelProbe','function equipmentSound(){}\n'+inspect+'inspectBlood();');
  run(state,buttons,()=>({blood:true}),(label,value)=>{result=[label,value]},()=>{},()=>{},()=>{},()=>{},()=>{},()=>{},()=>false,()=>{});
  assert.deepEqual(result,['혈액','양성 (+)']);
  assert.equal(state.bloodKits,1);
@@ -286,7 +286,7 @@ test('Q17 body probes reveal evidence only on the right target and UV needs all 
  const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
  const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
  const start=game.indexOf('const PROBE_REGIONS='),end=game.indexOf('function createUvSweep(',start);
- const part=game.slice(start,end)+'\nconst uvSweep={stop(){}};'
+ const part=game.slice(start,end)+'\nconst uvSweep={stop(){}};function equipmentSound(){}'
  const state={started:true,locked:false,tests:{}};
  const buttons=Object.fromEntries(['temp','uv','resp'].map(k=>[k,{disabled:false,classList:{add(){}},setAttribute(){}}]));
  const regions=['forehead','leftCheek','rightCheek','neck','chest'].map(region=>({dataset:{probeRegion:region},classList:{toggle(){}},setAttribute(){}}));
@@ -315,7 +315,7 @@ test('Q17 body probes reveal evidence only on the right target and UV needs all 
 test('Q17 manual document notes and bag reveal do not expose answers or charge twice',()=>{
  const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
  const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
- const part=game.slice(game.indexOf('const DOC_FIELDS='),game.indexOf('function resetTests()'));
+ const part=game.slice(game.indexOf('const DOC_FIELDS='),game.indexOf('function resetTests()'))+'\nfunction equipmentSound(){}';
  const state={started:true,locked:false,tests:{id:true}};
  const buttons=Object.fromEntries(['doc','bag'].map(k=>[k,{disabled:false,classList:{add(){}}}]));
  const nodes={docCompare:{hidden:false,querySelectorAll:()=>[]},idCard:{classList:{contains:()=>true}},docProgress:{}};
@@ -464,4 +464,46 @@ test('Q17 eight-week seeded campaign has sufficient mandatory blood kits and obs
   });
   assert.equal(count,62);
  }
+});
+
+test('Q17 linked citizen threads remember only prior decisions and remain separate from evidence',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const part=game.slice(game.indexOf('const STORY_GROUPS='),game.indexOf('let activeStory='));
+ const api=new Function(part+'return {STORY_THREADS,threadAt,threadStory,rememberThread,threadReport,citizenStory};')();
+ const ledger=new Map(),person={name:'이전 시민',job:'교사',district:'A-1',cough:false},next={...person,name:'다음 시민'};
+ assert.equal(api.STORY_THREADS.length,3);
+ const slots=new Set();
+ for(const t of api.STORY_THREADS){
+  for(const slot of [t.first,t.later,t.last])slots.add(slot.join(':'));
+  for(const action of ['pass','retest','quarantine']){
+   ledger.clear();
+   const first=api.threadStory(person,...t.first,api.citizenStory(person,t.first[0]),ledger);
+   assert.equal(first.threadStep,1);
+   api.rememberThread(first,person,action,t.first[0],ledger);
+   const later=api.threadStory(next,...t.later,api.citizenStory(next,t.later[0]),ledger);
+   assert.equal(later.threadStep,2);
+   assert.match(later.purpose,/이전 시민/);
+   assert.match(later.purpose,action==='pass'?/통과 기록/:action==='retest'?/관찰실 접수/:/최종 격리 판정 기록/);
+   assert.deepEqual(later,api.threadStory({...next,infected:true,forged:true,bioSample:true},...t.later,api.citizenStory({...next,infected:true},t.later[0]),ledger));
+   api.rememberThread(later,next,'pass',t.later[0],ledger);
+   const last=api.threadStory(person,...t.last,api.citizenStory(person,t.last[0]),ledger);
+   assert.equal(last.threadStep,3);assert.match(last.purpose,/다음 시민/);
+   assert.equal(api.threadReport(ledger).length,1);
+  }
+ }
+ assert.equal(slots.size,9);
+ ledger.clear();assert.deepEqual(api.threadReport(ledger),[]);
+ const base=api.citizenStory(person,0);assert.deepEqual(api.threadStory(person,0,1,base,ledger),base);
+ assert.match(game,/function restart\(\)\{threadLedger\.clear\(\)/);
+});
+test('Q17 inspection sounds use short local tones without continuous timers',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const part=game.slice(game.indexOf('function equipmentSound('),game.indexOf('function showMsg('));
+ const calls=[];const play=new Function('tone',part+'return equipmentSound;')((...args)=>calls.push(args));
+ for(const tool of ['temp','uv','resp','blood','paper','stamp'])play(tool);
+ play('blood',true);play('unknown');
+ assert.equal(calls.length,7);
+ assert.notEqual(calls[3][0],calls[6][0]);
+ assert.ok(calls.every(x=>x[1]<=.13&&x[3]<=.03));
+ assert.doesNotMatch(part,/setInterval|setTimeout|fetch\(/);
 });
