@@ -81,3 +81,11 @@ test('main play rewards add sprout power and no longer add pet experience', () =
   assert.doesNotMatch(bootstrap, /KidscadeSproutPower\?\.earn/);
   assert.doesNotMatch(bootstrap, /addPetExp:/);
 });
+
+test('ranking login shortcut is not hidden by guest profile styles', () => {
+  const css=fs.readFileSync(path.join(ROOT,'home-v2.css'),'utf8');
+  const gate=fs.readFileSync(path.join(ROOT,'account-profile-gate.js'),'utf8');
+  assert.match(css,/data-kc-profile-access="guest"[^\n]*\.kc-home-profile-tools \{display:grid\}/);
+  assert.match(css,/\.kc-home-profile-tools > :not\(#kc-sprout-power-entry\) \{display:none!important\}/);
+  assert.match(gate,/:not\(#kc-sprout-power-entry\)/);
+});
