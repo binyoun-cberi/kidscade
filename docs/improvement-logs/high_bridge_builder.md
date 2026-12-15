@@ -2,11 +2,11 @@
 
 - 게임 ID: `high_bridge_builder`
 - 주요 코드 위치: `games/high_bridge_builder/index.html`, `bridge-builder.js`, `bridge-builder.css`
-- 확인 기준: 2026-11-14 `main`에서 분석 후 별도 브랜치 수정
-- 최신 상태: **부분 검증** — 실제 Chromium 터치/마우스 플레이 통과, iPad/Android 실기기 미검증
-- 마지막 갱신일: 2026-11-15
+- 확인 기준: 2026-12-16 main `9a7817ef683a0426f55fcb10913d99aeb22b7e75`
+- 최신 상태: **부분 검증** — #850 V8 모의 DOM 18/18, 40단계 주행 경로; 신규 그래픽 실제 브라우저 미검증
+- 마지막 갱신일: 2026-12-16
 - 확정 요구: 구조공학/하중 시뮬레이션 추가하지 않기. 기존 자동차 그리기 게임을 유지하면서 학생 발견 오류, 태블릿 조작, 스테이지 다양성 개선
-- 다음 시작점: 갤럭시탭 Chrome/삼성 인터넷 및 iPad Safari에서 1·8·16·40단계 손그리기/점 찍기를 직접 플레이하고 세로→가로 회전·실제 터치 안정성을 확인한다
+- 다음 시작점: #850 Chromium 브라우저 CI 및 지역별 화면/충돌 마커 시각 검수, 모바일 FPS 및 실기기 확인. 이후 기존 40단계 순서·랭크 공정성을 보존하며 퍼즐 다양화 검토.
 
 ## 현재 남은 문제
 
@@ -74,3 +74,14 @@
 - 요청: 종료/보상 연출 우선 개편. 기준 main 211429ba1296b40ca57e675b8ef2bfaae5879388; 실제 기존 결과 판정, SDK 발행, 개인 랭크 제출 유지. 공통 app/platform/game-result.css를 사용하며 기존 버튼·저장 규칙 유지. 새 SP/아이템 지급 및 DB 변경 없음.
 - 확인: 변경 JS/인라인 JS/4개 테스트 구문 파싱, 배구 실제 finish 함수 CPU 승/패 및 2인 3개 모의 DOM 사례 실행 통과(중복 종료/점수/랭크 분리). 실제 Node CI와 브라우저, 실기기 미실행. 맞춤법·다리 추가 회귀는 CI에서 확인 필요.
 - 브랜치 ui/game-result-pilot-20261216; 공통 기록 game-result-ui.md 참고. 다음: 브라우저 결과 화면 및 실제 랭크/업적 알림 확인. 병합·배포 없음.
+
+
+### 2026-12-16 — 지역별 풍경과 실패 피드백 리워크
+- 요청: 다리야 버텨줘! 개선 또는 리워크. 기존 사용자 확정 요구인 선 하나 자동차 자동주행과 점 찍기 유지, 하중 계산 미도입.
+- 기준 main `9a7817ef683a0426f55fcb10913d99aeb22b7e75`: 40단계 및 5종 차량, 동일한 벽/배경 반복, 충돌 직후 차량 리셋과 순간 안내. 최신 결과 카드와 기존 업적/랭크 유지.
+- 브랜치 `rework/bridge-builder-scenic-route-20261216`, PR https://github.com/revernus-dev/kidscade/pull/850 (열림, 미병합).
+- 변경: games/high_bridge_builder/{bridge-builder.js,bridge-builder.css,index.html}, tests/{bridge-builder.test.cjs,bridge-builder-interaction.test.cjs,bridge-builder-real-browser-play.cjs}, 개선 로그/INDEX. 7개 풍경, 길 가장자리/점선, 도착 깃발, UI, 충돌·낙하 위치 안내, 성공 차량/별점 설명, 브라우저 테스트의 구 결과 문구 수정. 기존 차량/장애물 배치/점수 산식/SDK 계약 보존, 외부 에셋 추가 없음.
+- 1차 검증: V8 Function 구문 파싱 하니스에서 기존 브라우저 검사 파일의 shebang 때문에 SyntaxError 발생. 수정 코드는 아직 올리지 않았음.
+- 2차 검증: shebang을 구문 검사 시에만 제외, JS 및 테스트 4개 파일 구문 파싱 성공. 기존 static/interaction 테스트 소스를 Node 호환 V8 shim으로 실행, 18/18 통과(40/40 단계에 대한 주행 가능 경로, 실패 마커 위치와 재시도 초기화, 기록 발행, 터치 취소 포함). 실제 Node 프로세스와 Chromium/캔버스 시각 검사는 미실행.
+- 미완료: 실제 브라우저 CI 및 풍경 시각 품질, FPS, 태블릿 실기기, 학생 재미/조작 성공률, 후반 퍼즐 구조 다양화. 단계 ID 및 시즌 별점 비교 공정성 때문에 장애물 좌표 변경하지 않았음. 자산은 기존 Canvas 도형을 활용했으며 외부 라이선스/의존성 없음.
+- main 직접 푸시, 병합, 배포, 원격 D1, 개인정보 및 비밀정보 접근 없음.
