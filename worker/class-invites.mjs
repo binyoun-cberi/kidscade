@@ -108,7 +108,7 @@ async function attach(request,env,input){
   if(!/^[A-HJ-NP-Z2-9]{10}$/.test(code))return fail('invalid_form',400);
   if(!await rateAllowed(request,env))return fail('try_later',429);
   const hash=await digest(env,'code/'+code);
-  const receipt=await digest(env,'attach/'+hash+'/'+row.student_id);
+  const receipt=await digest(env,'attach/'+hash+'/'+row.student_id+'/'+crypto.randomUUID());
   const now=Date.now(),iso=new Date(now).toISOString();
   const db=env.DB;
   const result=await db.batch([
