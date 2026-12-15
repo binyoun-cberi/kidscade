@@ -122,6 +122,8 @@
       bridge.updateModalTitle?.(`진행 중: ${title}`);
       bridge.afterOpen?.(activatedSession);
       if (typeof window !== 'undefined') {
+        if (typeof document !== 'undefined' && typeof CustomEvent === 'function') document.dispatchEvent?.(new CustomEvent('kidscade:game-portrait'));
+        window.KidscadeIntervals?.game?.(title);
         try { window.KidscadeAchievements?.recordPlayedGame?.(gameId, startedAt); } catch (_) {}
         window.KidscadeActivity?.record?.('start', {
           title: title + ' 플레이 시작', place: title, gameId
@@ -168,6 +170,7 @@
     // Close/reset the iframe first so shared game audio is stopped before
     // the lobby close chime is played.
     bridge.closeModal?.();
+    if (typeof window !== 'undefined') window.KidscadeIntervals?.game?.('');
     bridge.playSound?.('close');
 
     try {
@@ -177,7 +180,7 @@
 
       sessionSec = Math.max(0, Math.floor((closedAt - finiteNumber(session.startedAt)) / 1000));
       reward = calculateReward(sessionSec, bridge.minRewardPlaySec);
-      // Analytics must be independent of rewards, mission writes, and local storage.
+      // Analytics must be independent of rewards, local storage.
       if (reward.eligible) {
         try { bridge.recordPlay?.(session, reward.sessionSec); }
         catch (statsError) { console.warn('[KidscadeGameLauncher] stats enqueue failed:', statsError); }
@@ -187,13 +190,6 @@
       if (reward.eligible) {
         bridge.addCoins?.(reward.rewardSeeds, `게임 도전 · ${reward.durationText}`);
         bridge.addSproutPower?.(reward.rewardPower, `게임 도전 · ${session.title} · ${reward.durationText}`);
-        bridge.updateMission?.(session.category, session.id);
-        bridge.recordGardenSession?.({
-          game: session.id,
-          title: session.title,
-          category: session.category,
-          seconds: reward.sessionSec
-        });
         if (typeof window !== 'undefined') {
           try {
             window.KidscadeActivity?.record?.('play', {

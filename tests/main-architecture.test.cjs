@@ -172,8 +172,7 @@ test('pet recommendation scoring is catalog/state driven and source-owned', () =
   assert.match(recommendation, /function\s+scoreCurrent\s*\(/);
   assert.match(recommendation, /KidscadeDashboard/);
   assert.doesNotMatch(recommendation, /querySelector|getAttribute|\.game-card/);
-  assert.equal(index.includes('window.KidscadeRecommendations?.scoreCurrent?.(game'), true);
-  assert.equal(index.includes('window.KidscadeGames?.get?.(gameId)'), true);
+  assert.doesNotMatch(index + bootstrap,/KidscadeRecommendations|game-recommendations\.js/);
   assert.equal(bootstrap.includes('const petScoreStart ='), false);
 });
 
@@ -187,7 +186,7 @@ test('game launcher owns modal lifecycle and the lobby source owns its bridge', 
   assert.match(launcher, /function\s+close\s*\(/);
   assert.match(launcher, /bridge\.remember/);
   assert.match(launcher, /bridge\.checkpointPlayTime/);
-  assert.match(launcher, /bridge\.recordGardenSession/);
+  assert.doesNotMatch(launcher, /bridge\.(?:recordGardenSession|updateMission)/);
   assert.match(index, /const\s+gameLauncherBridge\s*=/);
   assert.match(index, /KidscadeGameLauncher\.open/);
   assert.match(index, /KidscadeGameLauncher\.close/);

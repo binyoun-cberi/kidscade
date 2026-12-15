@@ -134,6 +134,8 @@
 
   // Dynamic namespaces are prefixes, not concrete localStorage records.
   const PREFIXES = Object.freeze({
+    localIntervals: 'kidscade_local_intervals_v1:',
+    localTitle: 'kidscade_local_title_v1:',
     languageV3: 'kidscade_language_v3_',
     gameSdkV1: 'kidscade_game_v1:',
     gameSdkV2: 'kidscade_game_v2:',

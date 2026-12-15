@@ -16,10 +16,9 @@ test('index_base loads daily state and daily UI after the shared wallet state', 
   assert.ok(dailyUi > daily, 'daily-ui.js must load after daily-progress.js');
 });
 
-test('mission UI and rewards delegate to KidscadeDailyUI', () => {
+test('mission rewards stay disconnected from the lobby', () => {
   const html = read('index_base.html');
-  assert.match(html, /KidscadeDailyUI\.renderDailyMissions/);
-  assert.match(html, /KidscadeDailyUI\.updateMissionProgress/);
+  assert.doesNotMatch(html,/renderDailyMissions|updateMissionProgress|updateMission:/);
   assert.doesNotMatch(html, /function\s+getTodayMissionState\s*\(/);
   assert.doesNotMatch(html, /function\s+buildTodayMissionState\s*\(/);
   assert.doesNotMatch(html, /function\s+saveTodayMissionState\s*\(/);

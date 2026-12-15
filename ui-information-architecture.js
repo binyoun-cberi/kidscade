@@ -3,10 +3,8 @@
 
   const STYLE_ID = 'kidscade-information-architecture-style';
   const PROFILE_IDENTITY_ID = 'kc-profile-identity';
-  const ACTIVITY_STRIP_ID = 'kc-activity-strip';
   const MOBILE_SIGNATURE = 'profile-search-v2';
   let bodyObserver = null;
-  let modalObserver = null;
   let syncQueued = false;
 
   function addStyles() {
@@ -171,89 +169,10 @@
       #kc-local-profile-card .kph-name { font-size:.92rem !important; }
       #kc-local-profile-card .kph-note { font-size:.62rem !important; }
 
-      /* Cube Pets는 진입 버튼이 아니라 월드 안 친구들의 현황 카드입니다. */
-      #sidebar-recommend { display:none !important; }
-
-      /* 미션은 프로필 사이드바에서 제거하고 게임 영역의 활동 도구로 이동합니다. */
-      #sidebar-mission-card { display:none !important; }
-      #${ACTIVITY_STRIP_ID} {
-        display:grid;
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:9px;
-        margin:0 0 14px;
-      }
-      #${ACTIVITY_STRIP_ID} .kc-activity-btn {
-        min-width:0;
-        min-height:64px;
-        padding:10px 12px;
-        border:1px solid var(--kc-line,rgba(148,163,184,.22));
-        border-radius:17px;
-        background:var(--kc-panel,#fff);
-        color:var(--kc-ink,#334155);
-        box-shadow:0 8px 18px rgba(15,23,42,.06);
-        cursor:pointer;
-        text-align:left;
-        transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
-      }
-      #${ACTIVITY_STRIP_ID} .kc-activity-btn:hover {
-        transform:translateY(-2px);
-        border-color:rgba(124,92,255,.28);
-        box-shadow:0 12px 23px rgba(15,23,42,.10);
-      }
-      #${ACTIVITY_STRIP_ID} .kc-activity-title {
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        gap:8px;
-        font-size:.83rem;
-        font-weight:1000;
-      }
-      #${ACTIVITY_STRIP_ID} .kc-activity-sub {
-        display:block;
-        margin-top:4px;
-        color:var(--kc-muted,#64748b);
-        font-size:.67rem;
-        line-height:1.35;
-        font-weight:750;
-      }
-      #${ACTIVITY_STRIP_ID} .kc-activity-count {
-        flex:none;
-        padding:4px 7px;
-        border-radius:999px;
-        background:#eefaf3;
-        color:#258754;
-        font-size:.62rem;
-        font-weight:1000;
-      }
-
-      @media (min-width:941px) {
-        #${ACTIVITY_STRIP_ID}.kc-activity-sidebar {
-          grid-template-columns:1fr;
-          gap:8px;
-          margin:0;
-        }
-        #${ACTIVITY_STRIP_ID}.kc-activity-sidebar .kc-activity-btn {
-          min-height:58px;
-          padding:10px 11px;
-          border-radius:16px;
-        }
-        #${ACTIVITY_STRIP_ID}.kc-activity-sidebar .kc-activity-title {
-          font-size:.77rem;
-        }
-        #${ACTIVITY_STRIP_ID}.kc-activity-sidebar .kc-activity-sub {
-          font-size:.62rem;
-          line-height:1.4;
-        }
-      }
-
-      /* 같은 모달을 사용하지만 탭을 숨겨 각 진입점이 독립 기능처럼 보이게 합니다. */
-      #pet-modal .sook-main-tabs { display:none !important; }
-      #pet-modal .sook-coach-body { padding-top:12px !important; }
 
       @media (max-width:940px) {
         .kc-side-card.avatar-shell { scroll-margin-top:12px; }
         #kc-local-profile-card { scroll-margin-top:12px; }
-        #${ACTIVITY_STRIP_ID} { margin-bottom:11px; }
 
         /* 모바일 메인은 게임만 보여주고 프로필은 하단 탭에서만 엽니다. */
         body:not([data-kc-mobile-section]) .kc-myspace,
@@ -273,10 +192,6 @@
         .avatar-plaza-actions { grid-template-columns:1fr 1fr !important; gap:6px !important; }
         .avatar-plaza-actions #avatar-open-btn,
         .avatar-plaza-actions #btn-open-shop { min-height:42px !important; font-size:.67rem !important; }
-        #${ACTIVITY_STRIP_ID} { grid-template-columns:1fr 1fr; gap:7px; }
-        #${ACTIVITY_STRIP_ID} .kc-activity-btn { min-height:58px; padding:8px 9px; }
-        #${ACTIVITY_STRIP_ID} .kc-activity-title { font-size:.75rem; }
-        #${ACTIVITY_STRIP_ID} .kc-activity-sub { font-size:.61rem; }
       }
     `;
     document.head.appendChild(style);
@@ -364,107 +279,6 @@
     return true;
   }
 
-  function openMission() {
-    const source = document.getElementById('sidebar-mission-card');
-    if (source) source.click();
-  }
-
-  function openRecommendation() {
-    const source = document.getElementById('sidebar-recommend');
-    if (source) source.click();
-  }
-
-  function desktopActivitySidebarEnabled() {
-    return window.matchMedia?.('(min-width: 941px)')?.matches ?? window.innerWidth > 940;
-  }
-
-  function positionActivityStrip(strip) {
-    if (!strip) return false;
-    const sidebar = document.querySelector('.kc-myspace-inner');
-    const avatar = sidebar?.querySelector('.kc-side-card.avatar-shell');
-    const hero = document.querySelector('.kc-arcade .kc-hero');
-
-    if (desktopActivitySidebarEnabled() && sidebar && avatar) {
-      strip.classList.add('kc-activity-sidebar');
-      if (avatar.nextElementSibling !== strip) avatar.insertAdjacentElement('afterend', strip);
-      return true;
-    }
-
-    strip.classList.remove('kc-activity-sidebar');
-    if (hero && hero.nextElementSibling !== strip) hero.insertAdjacentElement('afterend', strip);
-    return Boolean(hero);
-  }
-
-  function ensureActivityStrip() {
-    const arcade = document.querySelector('.kc-arcade');
-    const hero = arcade?.querySelector('.kc-hero');
-    if (!arcade || !hero) return false;
-
-    let strip = document.getElementById(ACTIVITY_STRIP_ID);
-    if (!strip) {
-      strip = document.createElement('section');
-      strip.id = ACTIVITY_STRIP_ID;
-      strip.setAttribute('aria-label', '오늘의 활동 도구');
-      strip.innerHTML = `
-        <button class="kc-activity-btn" type="button" data-kc-activity="missions">
-          <span class="kc-activity-title"><span>🎯 오늘의 미션</span><span class="kc-activity-count" data-kc-mission-count>0 / 3</span></span>
-          <span class="kc-activity-sub" data-kc-mission-note>게임을 플레이하고 오늘의 목표를 채워보세요.</span>
-        </button>
-        <button class="kc-activity-btn" type="button" data-kc-activity="recommend">
-          <span class="kc-activity-title"><span>💬 게임 추천</span><span class="kc-activity-count">맞춤 추천</span></span>
-          <span class="kc-activity-sub">무엇을 할지 고민되면 지금 나에게 맞는 게임을 골라봐요.</span>
-        </button>
-      `;
-      hero.insertAdjacentElement('afterend', strip);
-      strip.querySelector('[data-kc-activity="missions"]')?.addEventListener('click', openMission);
-      strip.querySelector('[data-kc-activity="recommend"]')?.addEventListener('click', openRecommendation);
-    }
-    positionActivityStrip(strip);
-    syncActivityStrip();
-    return true;
-  }
-
-  function syncActivityStrip() {
-    const strip = document.getElementById(ACTIVITY_STRIP_ID);
-    if (!strip) return;
-    const sourceCount = document.getElementById('sidebar-mission-count')?.textContent?.trim();
-    const sourceNote = document.getElementById('sidebar-mission-note')?.textContent?.trim();
-    const targetCount = strip.querySelector('[data-kc-mission-count]');
-    const targetNote = strip.querySelector('[data-kc-mission-note]');
-    if (targetCount && sourceCount && targetCount.textContent !== sourceCount) targetCount.textContent = sourceCount;
-    if (targetNote && sourceNote && targetNote.textContent !== sourceNote) targetNote.textContent = sourceNote;
-  }
-
-  function activeSookPanel() {
-    return document.querySelector('#pet-modal .sook-tab-panel.active')?.dataset?.sookPanel || 'missions';
-  }
-
-  function syncModalIdentity() {
-    const modal = document.getElementById('pet-modal');
-    if (!modal) return false;
-    const title = modal.querySelector('.sook-coach-header > span');
-    const mode = activeSookPanel();
-    const labels = {
-      missions: ['🎯 오늘의 미션', '오늘의 미션'],
-      recommend: ['💬 게임 추천', '게임 추천']
-    };
-    const [text, aria] = labels[mode] || labels.missions;
-    if (title && title.textContent !== text) title.textContent = text;
-    if (modal.getAttribute('aria-label') !== aria) modal.setAttribute('aria-label', aria);
-    return true;
-  }
-
-  function attachModalObserver() {
-    const modal = document.getElementById('pet-modal');
-    if (!modal || modal.dataset.iaModalObserved === '1') return false;
-    modal.dataset.iaModalObserved = '1';
-    modalObserver?.disconnect?.();
-    modalObserver = new MutationObserver(() => syncModalIdentity());
-    modalObserver.observe(modal, { attributes:true, subtree:true, attributeFilter:['class'] });
-    syncModalIdentity();
-    return true;
-  }
-
   function setMobileActive(name) {
     document.querySelectorAll('.kc-mobile-nav-btn').forEach(button => {
       button.classList.toggle('active', button.dataset.mobileNav === name);
@@ -515,8 +329,6 @@
   function removeLegacyWording() {
     const sideTitle = document.querySelector('.kc-side-card.avatar-shell .kc-side-title');
     if (sideTitle && sideTitle.textContent !== '내 프로필') sideTitle.textContent = '내 프로필';
-    const petHeader = document.querySelector('#pet-modal .sook-coach-header > span');
-    if (petHeader && /내 공간/.test(petHeader.textContent || '')) syncModalIdentity();
   }
 
   function sync() {
@@ -524,9 +336,6 @@
     addStyles();
     ensureProfileIdentity();
     normalizePlayRecordCard();
-    ensureActivityStrip();
-    attachModalObserver();
-    syncModalIdentity();
     ensureMobileNav();
     removeLegacyWording();
   }

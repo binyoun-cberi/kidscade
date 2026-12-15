@@ -11,6 +11,13 @@
   let flushing = false;
   let ranking = null;
   let mode = 'weekly';
+  const games = {
+    war: {gameId:'high_classroom_war_3d',metric:'score',mode:'v4',name:'교실전쟁 3D',unit:'점'},
+    timing: {gameId:'math_timing_lcd',metric:'exact_10_hits',mode:'classic_v1',name:'딱! 타임 LCD',unit:'회'}
+  };
+  const gameCache = new Map();
+  let requestVersion=0;
+  function gameMode(){return mode==='games' ? games[document.getElementById('ksp-game')?.value] : null}
   let flushTimer = 0;
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -96,8 +103,8 @@
   function badge(rank) {
     return rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}위`;
   }
-  function row(item) {
-    return `<div class="row${item.self ? ' self' : ''}"><div class="rank">${esc(badge(Number(item.rank || 0)))}</div><div class="name">${esc(item.nickname || '새싹 게이머')}${item.self ? '<small>나</small>' : ''}</div><div class="value">🌟 ${Number(item.value || 0).toLocaleString('ko-KR')}</div></div>`;
+  function row(item,unit="") {
+    return `<div class="row${item.self ? ' self' : ''}"><div class="rank">${esc(badge(Number(item.rank || 0)))}</div><div class="name">${esc(item.nickname || '새싹 게이머')}${item.self ? '<small>나</small>' : ''}</div><div class="value">${unit?"":"🌟 "}${Number(item.value || 0).toLocaleString('ko-KR')}${unit}</div></div>`;
   }
 
   function ensureModal() {
@@ -111,18 +118,26 @@
       <section class="card" role="dialog" aria-modal="true" aria-label="우리 반 새싹력 랭킹">
         <div class="head"><div><h2>🌟 우리 반 새싹력 랭킹</h2><div class="sub" id="ksp-sub">불러오는 중...</div></div><button class="close" type="button">✕</button></div>
         <div class="mine"><div><span>내 새싹력</span><strong id="ksp-mine">🌟 0</strong></div><span id="ksp-level">Lv.1</span></div>
-        <div class="tabs"><button class="tab active" data-mode="weekly" type="button">🔥 이번 주</button><button class="tab" data-mode="total" type="button">🏆 누적</button></div>
+        <div class="tabs" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))"><button class="tab active" data-mode="weekly" type="button">🔥 이번 주</button><button class="tab" data-mode="total" type="button">🏆 누적</button><button type="button" class="tab" data-mode="games">게임별</button></div>
+        <select id="ksp-game" hidden aria-label="게임별 랭킹" style="width:100%;min-height:44px;margin-top:8px;border-radius:8px;padding:6px;background:#fff;color:#193831">
+          <option value="war">교실전쟁 3D · 최고 점수</option><option value="timing">딱! 타임 LCD · 10초 성공 횟수</option>
+        </select>
         <div class="list" id="ksp-list"><div class="empty">랭킹을 불러오는 중...</div></div>
         <button class="refresh" id="ksp-refresh" type="button">새로고침</button>
-        <div class="note">새싹력은 게임 도전·미션·성취로 쌓이는 성장 기록이에요. 씨앗처럼 소비되지 않아요.</div>
+        <div class="note">새싹력은 게임 도전·성취로 쌓이는 성장 기록이에요. 씨앗처럼 소비되지 않아요.</div>
       </section>`;
     document.body.appendChild(modal);
     modal.querySelector('.close')?.addEventListener('click', close);
     modal.addEventListener('click', event => { if (event.target === modal) close(); });
     modal.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
-      mode = button.dataset.mode === 'total' ? 'total' : 'weekly';
+      const next=button.dataset.mode;
+      if(next===mode)return;
+      mode=next;
+      requestVersion++;
       render();
+      if(mode==='games'||!ranking)refresh();
     }));
+    modal.querySelector('#ksp-game')?.addEventListener('change',refresh);
     modal.querySelector('#ksp-refresh')?.addEventListener('click', refresh);
     return modal;
   }
@@ -137,6 +152,22 @@
     if (levelEl) levelEl.textContent = 'Lv.' + levelFor(mine);
     const list = modal.querySelector('#ksp-list');
     if (!list) return;
+    modal.querySelector('#ksp-game').hidden=mode!=='games';
+    modal.querySelector('.mine').style.display=mode==='games'?'none':'';
+    modal.querySelector('.note').hidden=mode==='games';
+    if(mode==='games'){
+      const game=gameMode();
+      const data=gameCache.get(game.gameId)?.data;
+      modal.querySelector('#ksp-sub').textContent=game.name+' · 우리 반 상위 10명과 내 순위 · 30초간 재사용';
+      if(!data||data.competitionDisabled||!data.top?.length){
+        list.innerHTML='<div class="empty">'+(!data?'기록을 불러오는 중…':data.competitionDisabled?'우리 반은 순위 공개를 사용하지 않아요.':'아직 등록된 기록이 없어요.')+'</div>';
+        return;
+      }
+      const rows=data.top.slice(0,10);
+      if(data.self&&!rows.some(x=>x.self))rows.push(data.self);
+      list.innerHTML=rows.map(item=>row(item,game.unit)).join('');
+      return;
+    }
     if (!ranking) {
       list.innerHTML = '<div class="empty">랭킹을 불러오는 중...</div>';
       return;
@@ -177,7 +208,9 @@
     const meta = loginId
       ? `Lv.${levelFor(value)} · ${value.toLocaleString('ko-KR')} ›`
       : '로그인 후 우리 반 순위 보기 ›';
-    el.innerHTML = `<div class="ksp-kicker">RANKING</div><button type="button"><span>🌟 새싹력 랭킹</span><span>${meta}</span></button>`;
+    if(el.dataset.summary===meta)return;
+    el.dataset.summary=meta;
+    el.innerHTML = `<div class="ksp-kicker">RANKING</div><button type="button"><span>🌟 새싹력 · 게임 랭킹</span><span>${meta}</span></button>`;
     el.querySelector('button')?.addEventListener('click', () => {
       if (!loginId) {
         window.KidscadeAccount?.login?.();
@@ -189,9 +222,29 @@
 
   async function refresh() {
     const list = ensureModal().querySelector('#ksp-list');
+    const owner=loginId, version=++requestVersion;
+    const current=()=>version===requestVersion && owner===loginId && owner===account()?.loginId;
+    const game=gameMode();
     try {
+      if(game){
+        if(!owner||isTeacher())return;
+        const cached=gameCache.get(game.gameId);
+        if(cached&&Date.now()-cached.at<30000){render();return}
+        gameCache.delete(game.gameId);
+        render();
+        const {gameId,metric,mode:rule}=game;
+        const response=await fetch('/api/account/game-records/ranking?'+new URLSearchParams({gameId,metric,mode:rule}),{
+          cache:'no-store',credentials:'same-origin',headers:{'x-kidscade-login':owner}
+        });
+        const data=await response.json();
+        if(!current())return;
+        if(!response.ok||!data.ok)throw Error('ranking unavailable');
+        gameCache.set(gameId,{at:Date.now(),data});
+        render();return;
+      }
       const response = await fetch('/api/account/sprout-power-ranking', { credentials:'same-origin', cache:'no-store' });
       const body = await response.json().catch(() => ({}));
+      if(!current())return;
       if (!response.ok || !body.ok) {
         const message = body.error === 'sprout_power_schema_not_ready' ? '새싹력 서버를 준비 중이에요.' :
           ['not_authenticated','session_expired'].includes(body.error) ? '로그인한 뒤 랭킹을 볼 수 있어요.' : '랭킹을 불러오지 못했어요.';
@@ -201,6 +254,7 @@
       ranking = body;
       render();
     } catch (_) {
+      if (!current())return;
       if (list) list.innerHTML = '<div class="empty">네트워크 연결을 확인해 주세요.</div>';
     }
   }
@@ -209,10 +263,15 @@
     const modal = ensureModal();
     modal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
-    refresh();
+    mode='weekly';
+    modal.querySelector('[data-mode="games"]').hidden=isTeacher();
+    render();refresh();
   }
   function close() {
-    document.getElementById(MODAL_ID)?.classList.add('hidden');
+    requestVersion++;
+    const modal=document.getElementById(MODAL_ID);
+    if(!modal||modal.classList.contains('hidden'))return;
+    modal.classList.add('hidden');
     document.body.style.overflow = '';
   }
 
@@ -260,6 +319,10 @@
   function poll() {
     const nextLogin = String(account()?.loginId || '');
     if (nextLogin !== loginId) {
+      requestVersion++;
+      gameCache.clear();
+      mode='weekly';
+      if(loginId)close();
       loginId = nextLogin;
       ranking = null;
       pending = loginId && !isTeacher() ? loadPending(loginId) : 0;

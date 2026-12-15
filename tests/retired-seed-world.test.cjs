@@ -10,10 +10,7 @@ test('retired world leaves no boot scripts, rewards or pet save writes', () => {
   assert.doesNotMatch(boot, /seed-house-entry\.js|life-world-integration\.js|seed-world-meta\.js|openKidscadeLifeWorld|recordGardenSession|savePet\(|setItem\(['"]kidscade_pet/);
   assert.match(boot, /avatar-preview-boot-fix\.js/);
   assert.doesNotMatch(lobby, /data-sook-panel="room"|id="shop-modal"|id="pet-widget"/);
-  for (const name of ['missions', 'recommend']) {
-    assert.ok(lobby.includes('data-sook-panel="' + name + '"'));
-    assert.ok(lobby.includes("switchSookTab('" + name + "')"));
-  }
+  assert.doesNotMatch(lobby,/data-sook-panel|switchSookTab/);
 });
 
 test('world release excludes gameplay but restores bookmark return pages', () => {
