@@ -122,3 +122,61 @@ test('wardrobe clears decorations at expiry and on account change without pollin
     assert.equal(requests,1);
   }
 });
+
+test('RPG season shop filters, previews and sends only confirmed orders; recovery reads balance',async()=>{
+  const requests=[],changes=[],renders=[];
+  let accepts=false,failPost=false,holdPost=false,release,owned=false,worn=false;
+  class El{
+    constructor(tag){this.tag=tag;this.children=[];this.style={};this.dataset={};this.attrs={};this.connected=true;this._text='';this.disabled=false}
+    get isConnected(){return this.connected&&(!this.parent||this.parent.isConnected)}
+    get textContent(){return this._text+this.children.map(c=>c.textContent).join(' ')}
+    set textContent(t){this.replaceChildren();this._text=String(t)}
+    append(...kids){for(const k of kids){k.parent=this;this.children.push(k)}}
+    replaceChildren(...kids){for(const k of this.children){k.connected=false}this.children=[];this._text='';this.append(...kids)}
+    setAttribute(k,v){this.attrs[k]=v}
+    getContext(){return {}}
+    click(){if(!this.disabled)this.onclick?.()}
+  }
+  const host=new El('host'),profile={};
+  const items=()=>[
+    {id:'cape',name:'별빛 망토',price:200,term:'구매 후 30일',theme:2,owned,worn,used:owned,available:!owned,expires:owned?1000+86400000*30:null},
+    {id:'crown',name:'챔피언 왕관',price:0,term:'영구',theme:2,owned:false,worn:false,used:false,available:false,expires:null},
+    {id:'orbit',name:'시즌 별자리',price:300,term:'이번 시즌 종료까지',theme:2,owned:false,worn:false,used:true,available:false,expires:null}
+  ];
+  const context={
+    document:{createElement:t=>new El(t)},
+    window:{KidscadeStorage:{getRaw:()=> '010000000'},KidscadeAvatarV4:{init:async()=>{},decode:v=>v,motionPose:()=>({}),render:(ctx,code,pose)=>renders.push({code,pose})}},
+    confirm:()=>accepts,
+    fetch:async(url,opt)=>{
+      const order=opt.body?JSON.parse(opt.body):null;requests.push({method:opt.method,order});
+      if(order&&holdPost)await new Promise(r=>release=r);
+      if(order&&failPost)throw Error('lost response');
+      if(order?.action==='buy')owned=true;
+      if(order?.action==='wear')worn=true;
+      if(order?.action==='remove')worn=false;
+      return {ok:true,json:async()=>({ok:true,title:'겨울 시즌',season:'2026-3',now:1000,balance:owned?300:500,spent:owned?200:0,earned:500,items:items()})};
+    }
+  };
+  vm.runInNewContext(readFileSync('app/platform/season-shop.js','utf8').replaceAll('export async','async'),context);
+  const flush=async()=>{for(let n=0;n<30;n++)await Promise.resolve()};
+  const all=(el,fn)=>[...(fn(el)?[el]:[]),...el.children.flatMap(c=>all(c,fn))];
+  const find=(tag,text)=>all(host,e=>e.tag===tag&&e.textContent===text)[0];
+  const cards=()=>all(host,e=>e.className==='ss-card');
+  await context.openShop(host,{},profile,data=>changes.push(data));await flush();
+  assert.equal(requests.length,1);assert.equal(requests[0].method,'GET');assert.equal(cards().length,3);
+  assert.ok(host.textContent.includes('500 SP')&&host.textContent.includes('기간 만료'));
+  find('button','내 장식').click();assert.equal(cards().length,0);
+  find('button','획득 가능').click();assert.equal(cards().length,1);
+  find('button','미리보기').click();await flush();
+  assert.equal(renders.at(-1).pose.seasonGear.id,'cape');assert.equal(requests.length,1);
+  find('button','200 SP 구매').click();assert.equal(requests.length,1);
+  accepts=true;holdPost=true;const buy=find('button','200 SP 구매');buy.click();buy.click();
+  assert.equal(requests.length,2);assert.equal(requests[1].order.action,'buy');
+  holdPost=false;release();await flush();assert.equal(profile.outfit,null);assert.equal(cards().length,0);
+  find('button','내 장식').click();assert.equal(cards().length,1);assert.ok(host.textContent.includes('30일 남음'));
+  find('button','착용').click();await flush();assert.equal(profile.outfit.item,'cape');assert.equal(cards()[0].dataset.worn,'true');
+  failPost=true;find('button','벗기').click();await flush();assert.ok(find('button','상점 다시 확인'));assert.equal(requests.at(-1).method,'POST');
+  failPost=false;find('button','상점 다시 확인').click();await flush();assert.equal(requests.at(-1).method,'GET');assert.equal(profile.outfit.item,'cape');
+  find('button','벗기').click();await flush();assert.equal(profile.outfit,null);assert.equal(renders.at(-1).pose.seasonGear,undefined);
+  assert.equal(changes.length,5);
+});
