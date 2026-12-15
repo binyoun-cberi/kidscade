@@ -204,3 +204,15 @@ button:focus-visible{outline:3px solid #e9d18c!important;outline-offset:2px}
 #game .checklist-items span{font-size:11px;padding:4px 7px;border:1px solid #87937b;background:#263229}
 #game .checklist-items .done{background:#586949;border-color:#93a181;color:#ecf0d4}
 #game .case-checklist small{display:block;color:#c2cbb0;font-size:10px;line-height:1.4}
+
+/* v39: a restrained idle breath after arrival; freeze the body while scanning. */
+#game .citizen.arriving:not(.coughing) .body{animation:q17Arrive .38s ease-out both,q17Breathe 3.8s .4s ease-in-out infinite}
+#game .citizen:has(.probe-targets:not([hidden])) .body{animation:none}
+@keyframes q17Breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.008)}}
+@media(prefers-reduced-motion:reduce){#game .citizen.arriving:not(.coughing) .body{animation:none}}
+/* Match targets to the actual 96x128 portrait (face at x=24..72, neck at y=72..85). */
+#game .probe-region.forehead{left:50%;top:26%}
+#game .probe-region.left-cheek{left:33%;top:43%}
+#game .probe-region.right-cheek{left:67%;top:43%}
+#game .probe-region.neck{left:50%;top:62%}
+#game .probe-region.chest{left:50%;top:84%}
