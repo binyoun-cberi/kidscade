@@ -102,3 +102,7 @@ button:focus-visible{outline:3px solid #e9d18c!important;outline-offset:2px}
 #game .id-head b{letter-spacing:.04em}
 #game .decide{font-family:ui-monospace,monospace;letter-spacing:.06em}
 @media(max-width:760px){#game .window{background-position:center bottom}#game .citizen-wrap{top:33px;height:240px;width:180px}#game .citizen,#game .citizen .body{width:180px;height:240px}#game .cough-fx{top:120px}#game .uv-spot.s1{left:66px;top:125px}#game .uv-spot.s2{right:30px;top:194px}.instrument{grid-template-columns:85px minmax(0,1fr);gap:6px;padding:6px}.instrument-grille{display:none}.instrument-screen strong{font-size:16px}#game .tool img{width:30px;height:30px}}
+
+@media(min-width:761px) and (max-width:1050px){#game .tools{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+#game .tool span{min-width:0}#game .tool b,#game .tool small{overflow-wrap:anywhere}
+#game .tool img{flex:none}
