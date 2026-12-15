@@ -176,8 +176,8 @@ const equipmentArt={
 for(const [key,button] of Object.entries(buttons)){const icon=button.querySelector('img');if(icon)icon.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">'+equipmentArt[key]+'</svg>')}
 
 
-const bagPanel=document.createElement('section');bagPanel.className='bag-panel';bagPanel.id='bagPanel';bagPanel.setAttribute('aria-label','소지품 검사 결과');booth.appendChild(bagPanel);
-const reviewPanel=document.createElement('section');reviewPanel.className='test-review';reviewPanel.id='testReview';reviewPanel.setAttribute('aria-label','검사 기록 다시보기');booth.appendChild(reviewPanel);
+const bagPanel=document.createElement('section');bagPanel.className='bag-panel';bagPanel.id='bagPanel';bagPanel.setAttribute('aria-label','소지품 검사 결과');$id('deskPapers').appendChild(bagPanel);
+const reviewPanel=document.createElement('section');reviewPanel.className='test-review';reviewPanel.id='testReview';reviewPanel.setAttribute('aria-label','검사 기록 다시보기');$id('deskPapers').appendChild(reviewPanel);
 const desk=booth.querySelector('.desk');desk.append($id('idCard'),bagPanel,reviewPanel);
 const reviewBtn=document.createElement('button');reviewBtn.type='button';reviewBtn.className='review-results';reviewBtn.textContent='검사 기록 다시보기 · V';$id('testStrip').insertAdjacentElement('afterend',reviewBtn);
 const tag=document.createElement('div');tag.className='case-tag';tag.id='caseTag';booth.appendChild(tag);
@@ -279,10 +279,51 @@ function scanRegion(region){
 function focusProbeTarget(){
  if(probeMode)$id('probeTargets').querySelector('button:not([hidden])')?.focus({preventScroll:true});
 }
-function resetTests(){uvReadings.clear();cancelProbe();setInstrument('대기 중','--','검사 장비를 선택하십시오.');state.tests={id:false,doc:false,temp:false,uv:false,blood:false,resp:false,bag:false};Object.keys(buttons).forEach(function(k){buttons[k].classList.remove('done')});$id('idCard').classList.remove('open');bagPanel.classList.remove('open');reviewPanel.classList.remove('open');booth.classList.remove('uvmode');$id('testStrip').innerHTML='<span class="result-chip">검사 결과가 여기에 기록됩니다.</span>'}
+const DOC_FIELDS=['photo','code','expiry','district'];
+const DOC_LABELS={photo:'사진',code:'발급번호',expiry:'유효기간',district:'거주지'};
+let docNotes=new Map(),bagOpened=new Set();
+function recordDocument(field,judgment){
+ if(!state.started||state.locked||buttons.doc.disabled||!state.tests.id||$id('docCompare').hidden||!$id('idCard').classList.contains('open'))return;
+ if(!DOC_FIELDS.includes(field)||!['match','mismatch'].includes(judgment))return;
+ docNotes.set(field,judgment);renderDocNotes();
+ if(DOC_FIELDS.every(key=>docNotes.has(key))&&!state.tests.doc){
+  state.tests.doc=true;buttons.doc.classList.add('done');spendTime(2);addChip('문서','4개 항목 대조 완료');
+ }
+ setInstrument('문서',docNotes.size+'/4',state.tests.doc?'대조 기록 저장 · 판정은 직접 선택':'각 항목의 일치 여부를 직접 표시');
+}
+function renderDocNotes(){
+ for(const button of $id('docCompare').querySelectorAll('[data-doc-field]')){
+  const selected=docNotes.get(button.dataset.docField)===button.dataset.docJudgment;
+  button.setAttribute('aria-pressed',String(selected));
+ }
+ $id('docProgress').textContent=docNotes.size+'/4 항목 기록';
+}
+function documentNotesText(){
+ return DOC_FIELDS.filter(key=>docNotes.has(key)).map(key=>DOC_LABELS[key]+' '+(docNotes.get(key)==='match'?'일치':'불일치')).join(' · ');
+}
+function permitNumber(pp,wi,index){return pp.permitCode||('#'+String(170000+wi*100+index)+'-01')}
+function permitExpiry(pp,wi){return pp.docIssue==='expired'?wi:8}
+function renderBag(){
+ const items=current().bagItems;
+ bagPanel.innerHTML='<div class="desk-paper-head"><h3>소지품 검사 · 봉투 개봉</h3><button type="button" id="closeBag">접기</button></div><p class="bag-guide">각 물품을 눌러 내용물을 확인하고 규정과 대조하세요. '+bagOpened.size+'/'+items.length+'</p><div class="bag-grid">'+items.map(function(it,i){
+ const opened=bagOpened.has(i);
+ return '<button type="button" class="bag-item '+(opened?'opened':'sealed')+'" data-bag-index="'+i+'" aria-label="'+(opened?esc(it):'미확인 물품 '+(i+1))+'"><span class="bag-packet" aria-hidden="true">'+(opened?'✓':'?')+'</span><span><small>물품 '+(i+1)+'</small><b>'+(opened?esc(it):'미확인 봉투')+'</b></span></button>';
+ }).join('')+'</div>';
+}
+function revealBagItem(index){
+ if(!state.started||state.locked||buttons.bag.disabled||!bagPanel.classList.contains('open'))return;
+ const items=current().bagItems;
+ if(!Number.isInteger(index)||index<0||index>=items.length)return;
+ bagOpened.add(index);renderBag();
+ if(bagOpened.size===items.length&&!state.tests.bag){
+  state.tests.bag=true;buttons.bag.classList.add('done');spendTime(3);addChip('소지품',items.length+'개 확인 완료');
+ }
+ setInstrument('소지품',bagOpened.size+'/'+items.length,items[index]);
+}
+function resetTests(){docNotes.clear();bagOpened.clear();renderDocNotes();uvReadings.clear();cancelProbe();setInstrument('대기 중','--','검사 장비를 선택하십시오.');state.tests={id:false,doc:false,temp:false,uv:false,blood:false,resp:false,bag:false};Object.keys(buttons).forEach(function(k){buttons[k].classList.remove('done')});$id('idCard').classList.remove('open');bagPanel.classList.remove('open');reviewPanel.classList.remove('open');booth.classList.remove('uvmode');$id('testStrip').innerHTML='<span class="result-chip">검사 결과가 여기에 기록됩니다.</span>'}
 function setInstrument(label,value,note){$id('instrumentLabel').textContent=label;$id('instrumentValue').textContent=value;$id('instrumentNote').textContent=note||'검사 기록에 저장됨'}
 function addChip(label,value,cls){if(['체온','UV','혈액','호흡','소지품','문서','신원'].includes(label))setInstrument(label,value);const strip=$id('testStrip');if(strip.children.length===1&&strip.textContent.indexOf('검사 결과')>=0)strip.innerHTML='';const s=document.createElement('span');s.className='result-chip '+(cls||'');s.innerHTML='<strong>'+esc(label)+'</strong> '+esc(value);strip.appendChild(s)}
-function testReviewItems(){const pp=current(),items=[];if(state.tests.id)items.push(['신원','통행증 펼침']);if(state.tests.doc){items.push(['문서 대조','통행증과 접수 기록 열람'])}if(state.tests.temp)items.push(['체온',pp.temp.toFixed(1)+'℃']);if(state.tests.uv)items.push(['UV',pp.uv?'형광 반응 있음':'반응 없음']);if(state.tests.blood)items.push(['혈액',pp.blood?'양성 (+)':'음성 (−)']);if(state.tests.resp)items.push(['호흡',pp.resp?'비정상 · 위험':'정상']);if(state.tests.bag)items.push(['소지품',pp.bioSample?'오염 의심 물품':'이상 없음']);return items}
+function testReviewItems(){const pp=current(),items=[];if(state.tests.id)items.push(['신원','통행증 펼침']);if(docNotes.size){items.push(['문서 대조 (본인 기록)',documentNotesText()])}if(state.tests.temp)items.push(['체온',pp.temp.toFixed(1)+'℃']);if(state.tests.uv)items.push(['UV',pp.uv?'형광 반응 있음':'반응 없음']);if(state.tests.blood)items.push(['혈액',pp.blood?'양성 (+)':'음성 (−)']);if(state.tests.resp)items.push(['호흡',pp.resp?'비정상 · 위험':'정상']);if(bagOpened.size)items.push(['소지품',Array.from(bagOpened).map(i=>pp.bagItems[i]).join(' · ')]);return items}
 function toggleReview(){cancelProbe();clickSound();const items=testReviewItems();reviewPanel.innerHTML='<h3>'+esc(current().name)+' · 검사 기록</h3>'+(items.length?'<div class="test-review-grid">'+items.map(function(x){return '<div class="test-review-item"><b>'+esc(x[0])+'</b>'+esc(x[1])+'</div>'}).join('')+'</div>':'<div class="test-review-empty">아직 실시한 검사가 없습니다.</div>');reviewPanel.classList.toggle('open');if(reviewPanel.classList.contains('open')){$id('idCard').classList.remove('open');bagPanel.classList.remove('open')}}
 function flagsFor(pp){const arr=[],shown=pp.documentDistrict||pp.district;if(pp.bagRequired)arr.push('<span class="permit-flag warn">소지품 검사</span>');if(pp.bloodRequired)arr.push('<span class="permit-flag warn">R-혈액</span>');if(shown==='D-7')arr.push('<span class="permit-flag warn">D-7 특별관리</span>');return arr.join('')}
 function portrait(pp,sprite,red=false){
@@ -361,15 +402,29 @@ function portrait(pp,sprite,red=false){
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 128" shape-rendering="crispEdges">'+parts.join('')+'</svg>';
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
-function loadCase(){state.locked=false;resetTests();const pp=current();img.src=portrait(pp,pp.sprite,pp.redEyes);$id('livePhoto').src=portrait(pp,pp.sprite);$id('idPhoto').src=portrait(pp,pp.docSprite||pp.sprite);$id('idExpiry').textContent=(pp.docIssue==='expired'?state.weekIndex:8)+'주차까지';$id('liveDistrict').textContent='신고 거주지: '+pp.district;$id('docStandard').textContent='현재 '+(state.weekIndex+1)+'주차 · 발급번호 #17xxxx-xx · 사진과 신고 구역을 대조하십시오.';$id('docCompare').hidden=true;speech.textContent=(pp.cough?'[지속 기침] ':'')+pp.dialogue;citizen.classList.toggle('coughing',pp.cough);citizen.classList.remove('uv-positive');citizen.classList.toggle('red-eyes',pp.redEyes||(pp.infected&&pp.temp>=38.5));img.style.filter='drop-shadow(0 7px 0 #1118)';$id('idName').textContent=pp.name;$id('idAge').textContent=pp.age+'세';const shownDistrict=pp.documentDistrict||pp.district;$id('idDistrict').textContent=shownDistrict+' 구역';$id('idJob').textContent=pp.job;$id('permit').textContent=pp.permitCode||('#'+String(170000+state.weekIndex*100+state.caseIndex));$id('idZone').innerHTML=(shownDistrict==='D-7'?'특별관리구역 D-7':'일반 통행 구역 '+shownDistrict)+'<div class="permit-flags">'+flagsFor(pp)+'</div>';tag.textContent=state.weekIndex<2?'기본 검역':'전산 신고 · '+pp.district;renderHeader();renderQueue();setToolAvailability();emitMain3D('case')}
-function inspectId(){if(state.locked||buttons.id.disabled)return;cancelProbe();clickSound();emitMain3D('inspect',{tool:'id'});if(!state.tests.id){state.tests.id=true;buttons.id.classList.add('done');spendTime(1);addChip('신원','통행증 펼침')}else setInstrument('신원','통행증 펼침');$id('idCard').classList.toggle('open');if($id('idCard').classList.contains('open')){bagPanel.classList.remove('open');reviewPanel.classList.remove('open')}}
-function inspectDocument(){if(state.locked||buttons.doc.disabled)return;cancelProbe();clickSound();emitMain3D('inspect',{tool:'doc'});if(!state.tests.id)inspectId();if(!state.tests.doc){state.tests.doc=true;buttons.doc.classList.add('done');spendTime(2);addChip('문서','대조 기록 열람')}else setInstrument('문서','대조 기록 열람');bagPanel.classList.remove('open');reviewPanel.classList.remove('open');$id('idCard').classList.add('open');$id('docCompare').hidden=false;showMsg('사진 · 발급번호 · 기한 · 신고 구역을 직접 대조하세요.',1600,true)}
+function loadCase(){state.locked=false;resetTests();const pp=current();img.src=portrait(pp,pp.sprite,pp.redEyes);$id('livePhoto').src=portrait(pp,pp.sprite);$id('idPhoto').src=portrait(pp,pp.docSprite||pp.sprite);$id('idExpiry').textContent=permitExpiry(pp,state.weekIndex)+'주차까지';$id('liveDistrict').textContent='신고 거주지: '+pp.district;$id('docStandard').textContent='현재 '+(state.weekIndex+1)+'주차 · 발급번호 #17xxxx-xx · 사진과 신고 구역을 대조하십시오.';$id('docCompare').hidden=true;speech.textContent=(pp.cough?'[지속 기침] ':'')+pp.dialogue;citizen.classList.toggle('coughing',pp.cough);citizen.classList.remove('uv-positive');citizen.classList.toggle('red-eyes',pp.redEyes||(pp.infected&&pp.temp>=38.5));img.style.filter='drop-shadow(0 7px 0 #1118)';$id('idName').textContent=pp.name;$id('idAge').textContent=pp.age+'세';const shownDistrict=pp.documentDistrict||pp.district;$id('idDistrict').textContent=shownDistrict+' 구역';$id('idJob').textContent=pp.job;$id('permit').textContent=permitNumber(pp,state.weekIndex,state.caseIndex);$id('idZone').innerHTML=(shownDistrict==='D-7'?'특별관리구역 D-7':'일반 통행 구역 '+shownDistrict)+'<div class="permit-flags">'+flagsFor(pp)+'</div>';tag.textContent=state.weekIndex<2?'기본 검역':'전산 신고 · '+pp.district;renderHeader();renderQueue();setToolAvailability();emitMain3D('case')}
+function inspectId(){if(!state.started||state.locked||buttons.id.disabled)return;cancelProbe();clickSound();emitMain3D('inspect',{tool:'id'});if(!state.tests.id){state.tests.id=true;buttons.id.classList.add('done');spendTime(1);addChip('신원','통행증 펼침')}else setInstrument('신원','통행증 펼침');$id('idCard').classList.toggle('open');if($id('idCard').classList.contains('open')){bagPanel.classList.remove('open');reviewPanel.classList.remove('open')}}
+function inspectDocument(){
+ if(!state.started||state.locked||buttons.doc.disabled)return;
+ cancelProbe();clickSound();emitMain3D('inspect',{tool:'doc'});
+ if(!state.tests.id)inspectId();
+ bagPanel.classList.remove('open');reviewPanel.classList.remove('open');$id('idCard').classList.add('open');$id('docCompare').hidden=false;
+ renderDocNotes();setInstrument('문서',docNotes.size+'/4','통행증과 접수 기록을 대조하여 직접 표시');
+}
 function inspectTemp(){selectProbe('temp')}
 function inspectUv(){selectProbe('uv')}
 function emergencyKits(){if(state.emergencyUsed)return false;state.emergencyUsed=true;state.bloodKits+=2;state.score=Math.max(0,state.score-150);state.trust=clamp(state.trust-2,0,100);showMsg('비상 혈액키트 2개 지급 · 점수/신뢰 감소',1800,true);setToolAvailability();renderHeader();return true}
 function inspectBlood(){if(state.locked||buttons.blood.disabled)return;cancelProbe();clickSound();emitMain3D('inspect',{tool:'blood'});if(state.tests.blood){setInstrument('혈액',current().blood?'양성 (+)':'음성 (−)');showMsg('기록 확인 · 혈액 '+(current().blood?'양성 (+)':'음성 (−)'),1400,true);return}if(state.bloodKits<=0){if(!emergencyKits()){errorSound();showMsg('혈액 키트가 모두 소진되었습니다.',1400);return}}state.tests.blood=true;state.bloodKits--;buttons.blood.classList.add('done');spendTime(4);setToolAvailability();const positive=current().blood;addChip('혈액',positive?'양성 (+)':'음성 (−)',positive?'warn':'');showMsg(positive?'항원 양성':'항원 음성',900);tone(positive?210:700,.09,'square',.03)}
 function inspectResp(){selectProbe('resp')}
-function inspectBag(){if(state.locked||buttons.bag.disabled)return;cancelProbe();clickSound();emitMain3D('inspect',{tool:'bag'});if(!state.tests.bag){state.tests.bag=true;buttons.bag.classList.add('done');spendTime(3);addChip('소지품',current().bioSample?'오염 의심 물품':'이상 없음',current().bioSample?'danger':'')}else setInstrument('소지품',current().bioSample?'오염 의심 물품':'이상 없음');const pp=current();bagPanel.innerHTML='<h3>소지품 검사 기록</h3>'+pp.bagItems.map(function(it){const danger=/샘플|시료|조직|배양|혈액/.test(it);return '<div class="bag-item '+(danger?'danger':'')+'"><img src="'+itemIcons.bag+'" alt=""><span>'+esc(it)+'</span></div>'}).join('');bagPanel.classList.toggle('open');if(bagPanel.classList.contains('open')){$id('idCard').classList.remove('open');reviewPanel.classList.remove('open')}}
+function inspectBag(){
+ if(!state.started||state.locked||buttons.bag.disabled)return;
+ cancelProbe();clickSound();emitMain3D('inspect',{tool:'bag'});
+ bagPanel.classList.toggle('open');
+ if(bagPanel.classList.contains('open')){
+  $id('idCard').classList.remove('open');reviewPanel.classList.remove('open');renderBag();
+  setInstrument('소지품',bagOpened.size+'/'+current().bagItems.length,'봉투를 하나씩 개봉하십시오.');
+ }
+}
 function outcome(pp,wi){if(window.Q17Systems&&typeof window.Q17Systems.evaluate==='function')return window.Q17Systems.evaluate(pp,wi);const fever=pp.temp>=38;if(wi===0)return fever&&pp.cough?'quarantine':'pass';if(wi===1)return (fever&&pp.cough)||pp.uv?'quarantine':'pass';if(wi===2){if(fever&&pp.cough)return'quarantine';if(pp.district==='D-7')return pp.blood?'quarantine':'pass';if(pp.uv)return'retest';return'pass'}if(wi===3){if(fever&&pp.cough)return'quarantine';if(pp.district==='D-7'&&pp.blood)return'quarantine';if(pp.forged)return'retest';if(pp.uv)return'retest';return'pass'}if(wi===4){if(pp.bioSample)return'quarantine';if(fever&&pp.cough)return'quarantine';if(pp.district==='D-7'&&pp.blood)return'quarantine';if(pp.forged||pp.uv)return'retest';return'pass'}if(wi===5){if(pp.bioSample)return'quarantine';if(pp.district==='D-7'&&pp.blood)return'quarantine';if(pp.cough&&pp.resp)return'quarantine';if(pp.forged||pp.uv||(fever&&pp.cough))return'retest';return'pass'}if(wi===6){if(pp.bioSample)return'quarantine';if(pp.district==='D-7'&&pp.blood)return'quarantine';if(pp.cough&&pp.resp)return'quarantine';if(pp.forged||pp.uv||pp.blood)return'retest';return'pass'}if(pp.bioSample)return'quarantine';if(pp.district==='D-7'&&pp.blood)return'quarantine';if(pp.cough&&pp.resp)return'quarantine';if(pp.blood&&(pp.resp||pp.uv))return'quarantine';if(pp.forged||pp.uv||pp.blood||(fever&&pp.cough))return'retest';return'pass'}
 function reasonFor(pp,wi){if(window.Q17Systems&&typeof window.Q17Systems.reason==='function')return window.Q17Systems.reason(pp,wi);const o=outcome(pp,wi),fever=pp.temp>=38;if(o==='quarantine'){if(pp.bioSample)return'오염 생체시료 반입 규정에 따라 격리';if(pp.district==='D-7'&&pp.blood)return'D-7 의무 혈액검사 양성';if(wi>=5&&pp.cough&&pp.resp)return'기침 + 비정상 호흡 복합 기준';if(wi===7&&pp.blood&&(pp.resp||pp.uv))return'혈액 양성 + 추가 이상 소견 복합 기준';if(fever&&pp.cough)return'고열 + 지속 기침 복합 기준';if(pp.uv)return'UV 형광 반응 격리 기준';return'현행 즉시 격리 기준 충족'}if(o==='retest'){if(pp.forged)return'통행증 사진과 실제 얼굴 불일치';if(wi>=6&&pp.blood&&pp.district!=='D-7')return'D-7 외 혈액 단독 양성은 교차반응 가능';if(pp.uv)return'D-7 외 단독 UV 반응은 추가검사 대상';if(wi>=5&&fever&&pp.cough&&!pp.resp)return'고열·기침은 있으나 호흡 정상';return'단일 이상 소견으로 확정할 수 없음'}if(pp.district==='D-7')return'D-7 의무 혈액검사 음성 및 다른 격리 기준 없음';return'현행 격리·추가검사 기준에 해당하지 않음'}
 function requiredChecks(pp,wi){const req=[];if(wi<=5)req.push('temp');if(wi>=1)req.push('uv');if(wi>=3)req.push('id','doc');if(wi>=2&&pp.district==='D-7')req.push('blood');if(wi>=6&&pp.bloodRequired)req.push('blood');if(wi>=4&&pp.bagRequired)req.push('bag');if(wi>=5&&pp.cough)req.push('resp');return Array.from(new Set(req))}
@@ -390,6 +445,9 @@ function showBriefing(){const w=currentWeek();let extra='';const incident=window
 function restart(){state={weekIndex:0,caseIndex:0,trust:82,infection:9,score:0,bloodKits:0,records:[],tests:{},locked:false,started:true,time:0,streak:0,bestStreak:0,totalCorrect:0,totalCases:0,emergencyUsed:false};if(window.Q17Outbreak&&window.Q17Outbreak.reset)window.Q17Outbreak.reset();$id('reportModal').classList.remove('show');prepareWeek();showBriefing()}
 
 const start=$id('startBtnV2');if(start)start.addEventListener('click',function(){clickSound();$id('introModal').classList.remove('show');state.started=true;prepareWeek();showBriefing()});
+$id('docCompare').addEventListener('click',function(e){const button=e.target.closest('[data-doc-field]');if(button)recordDocument(button.dataset.docField,button.dataset.docJudgment)});
+$id('closePermit').addEventListener('click',function(){$id('idCard').classList.remove('open')});
+bagPanel.addEventListener('click',function(e){if(e.target.closest('#closeBag')){bagPanel.classList.remove('open');return}const button=e.target.closest('[data-bag-index]');if(button){const index=Number(button.dataset.bagIndex);revealBagItem(index);bagPanel.querySelector('[data-bag-index="'+index+'"]')?.focus({preventScroll:true})}});
 $id('probeTargets').addEventListener('click',function(e){const target=e.target.closest('[data-probe-region]');if(target&&!target.hidden)scanRegion(target.dataset.probeRegion)});
 $id('probeCancel').addEventListener('click',function(){if(!probeMode)return;cancelProbe();setInstrument('대기 중','--','장비를 내려놓았습니다. 이미 확인한 검사 기록은 유지됩니다.')});
 buttons.id.addEventListener('click',inspectId);buttons.doc.addEventListener('click',inspectDocument);buttons.temp.addEventListener('click',inspectTemp);buttons.uv.addEventListener('click',inspectUv);buttons.blood.addEventListener('click',inspectBlood);buttons.resp.addEventListener('click',inspectResp);buttons.bag.addEventListener('click',inspectBag);reviewBtn.addEventListener('click',toggleReview);
