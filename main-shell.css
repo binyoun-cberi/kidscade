@@ -2750,3 +2750,58 @@ body.kc-lobby-booting .kc-lobby-boot-screen {
 .kc-game-season-board [data-board-withdraw]{margin-top:5px}
 
 .kc-game-season-board [data-board-rule],.kc-game-season-board [data-board-lifetime]{color:#cbd5e1;line-height:1.45}
+
+
+/* Game detail / launch: retain the shared runtime and existing game artwork. */
+.kc-game-stage{background:#151b29;align-items:flex-start;overscroll-behavior:contain}
+.kc-game-stage-card{width:min(1080px,100%);grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);border-radius:16px;background:#20293b;border:1px solid #3a465b;backdrop-filter:none;box-shadow:0 12px 32px #0004;align-items:start}
+.kc-game-stage-cover-wrap{min-height:0;aspect-ratio:16/10;align-self:start;margin:20px 0 20px 20px;border-radius:10px;background:#101624;overflow:hidden}
+.kc-game-stage-cover{height:100%;min-height:0;object-fit:contain}
+.kc-game-stage-copy{padding:clamp(16px,3vw,30px);justify-content:flex-start}
+.kc-game-stage-kicker{color:#b6b8ef;letter-spacing:0;text-transform:none;font-size:.8rem}
+.kc-game-stage-title{font-size:clamp(1.55rem,3vw,2.4rem);margin:6px 0 8px;overflow-wrap:anywhere}
+.kc-game-stage-desc{color:#d8e0ee;font-weight:500}
+.kc-game-stage-meta{margin:12px 0;gap:6px}
+.kc-game-stage-chip{border-radius:6px;min-height:28px;padding:4px 8px;background:#2b3547;border:0;color:#e2e8f0;font-size:.78rem}
+.kc-game-stage-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:0;gap:8px}
+.kc-game-stage-primary,.kc-game-stage-secondary{border-radius:8px;min-height:48px;box-shadow:none}
+.kc-game-stage-primary{background:#6353ce;color:white}
+.kc-game-stage-primary:active{transform:none;box-shadow:none;background:#5142b0}
+.kc-game-stage-status[hidden],.kc-game-detail[hidden],.kc-game-detail [hidden]{display:none!important}
+.kc-game-detail{margin-top:18px;min-width:0}
+.kc-game-detail-nav{display:flex;border-bottom:1px solid #465268;gap:4px;margin-bottom:12px}
+.kc-game-detail-nav button{flex:1 1 0;min-width:0;min-height:44px;padding:7px 4px;border:0;border-bottom:3px solid transparent;background:transparent;color:#c5cfdf;font-weight:700;font-size:.85rem;cursor:pointer}
+.kc-game-detail-nav button[aria-pressed=true]{color:#fff;border-bottom-color:#aaa0ff;background:#303b50}
+.kc-game-detail-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:8px}
+.kc-game-detail-stats>div{background:#2b3548;border:1px solid #424f66;border-radius:8px;padding:10px;min-width:0}
+.kc-game-detail-stats span{display:block;color:#c6d0e2;font-size:.72rem}
+.kc-game-detail-stats strong{display:block;margin-top:5px;font-size:1.05rem;line-height:1.35;overflow-wrap:anywhere}
+.kc-game-detail-note{font-size:.8rem;line-height:1.5;color:#c6d0e2;margin:8px 0}
+.kc-game-detail-link{border:1px solid #54627c;border-radius:8px;background:transparent;color:#e8e6ff;min-height:44px;padding:8px 12px;font-weight:700;cursor:pointer;text-align:left}
+.kc-game-detail .kc-game-season-board{padding:0;border:0;background:none;margin:0}
+.kc-game-detail .kc-game-season-board ol{max-height:240px;overscroll-behavior:contain}
+.kc-game-detail .kc-game-season-board li{border-radius:6px;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);background:#2b3548}
+.kc-game-detail .kc-game-season-board li.is-self{background:#5547aa}
+.kc-game-detail .kc-game-season-board li strong{text-align:right;overflow-wrap:anywhere}
+.kc-game-detail .kc-game-season-board [data-board-withdraw]{background:transparent}
+.kc-game-detail-reward{display:grid;gap:4px;padding:12px;border:1px solid #7768bb;border-radius:8px;background:#332f50;margin-bottom:12px}
+.kc-game-detail-reward span,.kc-game-detail-reward small{color:#d2c8ff;font-size:.77rem}
+.kc-game-detail-reward strong{font-size:1.1rem}
+.kc-game-detail-reward p,.kc-game-detail-goal p{margin:0;font-size:.82rem;line-height:1.5;color:#d4ddec;overflow-wrap:anywhere}
+.kc-game-detail-goals{display:grid;gap:6px}
+.kc-game-detail-goal{padding:10px 12px;border:1px solid #414d62;border-radius:7px;background:#263044}
+.kc-game-detail-goal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px}
+.kc-game-detail-goal-head strong{font-size:.87rem;overflow-wrap:anywhere}
+.kc-game-detail-goal-head span,.kc-game-detail-goal small{font-size:.72rem;color:#c0cbe0}
+.kc-game-detail-goal-head span{flex-shrink:0}
+.kc-game-detail-goal-head span.is-complete{color:#a5e4b8}
+.kc-game-detail button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:720px){
+ .kc-game-stage{inset:50px 0 0;padding:10px}
+ .kc-game-stage-card{grid-template-columns:minmax(0,1fr);border-radius:12px}
+ .kc-game-stage-cover-wrap{margin:10px 10px 0;aspect-ratio:16/9;max-height:24vh}
+ .kc-game-stage-copy{padding:14px}
+ .kc-game-stage-title{font-size:1.55rem}
+ .kc-game-stage-actions{grid-template-columns:minmax(0,1fr) auto}
+ .kc-game-stage-secondary{width:auto;padding-inline:12px}
+}

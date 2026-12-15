@@ -84,3 +84,52 @@ test('season board renders private personal records and rejects stale responses 
   assert.match(get('status').textContent,/로그인/);
   assert.equal(get('lifetime').textContent,'');
 });
+
+
+test('game detail exposes only real rewards and redacts locked secret goals',()=>{
+  const vm=require('node:vm');
+  const fn=source.slice(source.indexOf('  function detailAchievementData('),source.indexOf('  function renderDetailAchievements('));
+  let items=[{id:'g.a',title:'공개 목표',description:'공개 조건',target:3,progress:2,unlocked:false},{id:'g.b',title:'숨은 제목',description:'숨은 조건',target:10,progress:9,hidden:true,unlocked:false}];
+  const root={KidscadeAchievements:{getGameProgress:()=>({total:2,unlocked:0,percent:0,items})},KidscadeAvatarRewards:{getGameReward:()=>({label:'모자',condition:'숨은 보상 조건',achievementIds:['g.b']})}};
+  const ctx={root};vm.runInNewContext(fn+';this.read=detailAchievementData;',ctx);
+  const hidden=ctx.read('g');
+  assert.equal(hidden.reward,null);
+  assert.equal(hidden.goals[1].title,'비밀 업적');
+  assert.equal(hidden.goals[1].progress,'');
+  assert.ok(!JSON.stringify(hidden).includes('숨은'));
+  items[1].unlocked=true;
+  const visible=ctx.read('g');
+  assert.equal(visible.reward.label,'모자');
+  assert.equal(visible.reward.complete,true);
+  assert.equal(visible.goals[0].title,'숨은 제목');
+  root.KidscadeAchievements=null;
+  assert.equal(ctx.read('g'),null);
+});
+
+test('preview requests can populate a closed ranking panel without duplicating on navigation',async()=>{
+  const vm=require('node:vm');
+  const node=()=>({hidden:false,textContent:'',children:[],dataset:{},replaceChildren(){this.children=[]},append(...nodes){this.children.push(...nodes)},appendChild(n){this.children.push(n)},setAttribute(){}});
+  const selectors=['rows','status','self','lifetime','join','withdraw','retry','scope','period'];
+  const boardNodes=Object.fromEntries(selectors.map(k=>['[data-board-'+k+']',node()]));
+  boardNodes['[data-board-scope]'].value='global';boardNodes['[data-board-period]'].value='current';
+  const statNodes=Object.fromEntries(['rank','best','note'].map(k=>['[data-detail-'+k+']',node()]));
+  const panels=['overview','ranking','rewards'].map(k=>Object.assign(node(),{dataset:{detailPanel:k}}));
+  const tabs=['overview','ranking','rewards'].map(k=>Object.assign(node(),{dataset:{detailTab:k}}));
+  const stage={querySelector:s=>s==='.kc-game-season-board'?board:statNodes[s],querySelectorAll:s=>s==='[data-detail-panel]'?panels:tabs};
+  const board={hidden:false,open:false,dataset:{},closest:()=>stage,querySelector:s=>boardNodes[s],querySelectorAll:s=>s.split(',').map(k=>boardNodes[k])};
+  let calls=0,resolve;
+  const root={KidscadeAccount:{account:{role:'student',loginId:'fixture'}},document:{createElement:node},fetch:()=>{calls++;return new Promise(r=>{resolve=r})}};
+  const select=source.slice(source.indexOf('  function selectDetail('),source.indexOf('  function resetDetailStats('));
+  const code=source.slice(source.indexOf('  function clearSeasonBoard('),source.indexOf('  function renderIntro('));
+  const ctx={root,URLSearchParams,Date};vm.runInNewContext("let boardRevision=0,status='intro',current={game:{id:'g'}};"+select+code+";this.load=loadSeasonBoard;this.select=selectDetail;",ctx);
+  const pending=ctx.load(board,undefined,true);
+  ctx.select(stage,'ranking');assert.equal(calls,1);
+  ctx.select(stage,'overview');assert.equal(board.open,false);
+  resolve({ok:true,json:async()=>({ok:true,season:{title:'겨울',end:Date.now()+86400000},unit:'점',participantCount:5,participating:true,hasParticipation:true,personalBest:12,lifetimeBest:20,top:[],self:{rank:3,score:12}})});
+  await pending;
+  assert.equal(statNodes['[data-detail-rank]'].textContent,'3위');
+  assert.equal(statNodes['[data-detail-best]'].textContent,'12 점');
+  ctx.select(stage,'ranking');assert.equal(calls,1);
+  assert.equal(panels[1].hidden,false);
+  assert.equal(panels[0].hidden,true);
+});
