@@ -145,3 +145,16 @@ test('point mode accepts tightly spaced ascending points between obstacles',()=>
   h.event('game','pointerdown',{clientX:b.leftX+153,clientY:360});
   assert.equal(a.S.waypoints.length,2,'backward point must still be ignored');
 });
+
+test('a failed crossing marks its location and clears the mark on retry',()=>{
+  const h=boot(),a=h.game;
+  a.S.level=1;a.resetLevel();h.event('modeBtn','click');
+  h.event('goBtn','click');advance(a);
+  assert.equal(a.S.mode,'build');
+  assert.ok(a.S.failure);
+  assert.ok(a.S.failure.x>a.banks().leftX);
+  assert.match(h.el('hint').textContent,/장애물/);
+  assert.equal(h.results.length,0);
+  h.event('resetBtn','click');
+  assert.equal(a.S.failure,null);
+});
