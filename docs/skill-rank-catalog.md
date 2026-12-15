@@ -29,7 +29,7 @@
 | sim_tidy_king | 싹싹! 정리왕 | 검토 | 동일 난이도 한 판의 목표 달성률 · 실패 수 |
 | hanja_sichuan | 한자 사천성 | 검토 | 동일 문제 무힌트 완성 · 최소 조작 수 |
 | high_midnight_diner | 수상한 심야식당 | 검토 | 동일 난이도 한 판의 목표 달성률 · 실패 수 |
-| science_periodic_memory | 원소주기율표 외우기 | 검토 | 같은 수준 고정 문항 수 · 첫 시도 정답률 · 최장 연속 정답 |
+| science_periodic_memory | 원소주기율표 외우기 | 시즌 순위 시범 | 1~20번 표 채우기 정답 수, 동점 시 풀이 시간 |
 | science_cosmic_growth | 먼지에서 블랙홀까지 | 개인 | 반복·장기 진행은 주요 목표 최초 완료만 |
 | kor_hand_twist_typing | 손 꼬임 타자왕 | 검토 | 같은 지문 정확도 우선 · 정확 타수 |
 | math_pi_memory | 원주율 외우기 | 개인 시범 | 도전 모드 연속 정답 · 최대 1,000자리 |

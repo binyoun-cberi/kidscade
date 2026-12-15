@@ -575,7 +575,7 @@
             <button class="btn" style="background-color: #2ecc71; flex: 1; font-size:14px;" onclick="startGame(false, 'normal')">연습 (1판)</button>
             <button class="btn" id="rank-btn" style="flex: 2; font-size:15px;" onclick="startGame(false, 'rank')">배치고사 시작 (5판)</button>
         </div>
-        <p style="font-size:13px;line-height:1.5;text-align:center;margin:8px 0">시즌 경쟁: 30초 · 문제 보고 답 찾기 · 승급전 20문제 정답 수</p>
+        <p style="font-size:13px;line-height:1.5;text-align:center;margin:8px 0">시즌 경쟁: 30초 · 문제 보고 답 찾기 · 승급전 20문제 정답 수, 동점 시 풀이 시간</p>
     </div>
 
     <!-- 게임 화면 -->
@@ -780,7 +780,7 @@
     // 게임 상태 변수
     const TOTAL_QUESTIONS = 20;
     // Separate fixed-condition seasonal record from configurable local ranks.
-    let seasonRoundOwner=null, seasonRoundEpoch=0, seasonRoundAnswers=[], seasonQuestionSettled=false;
+    let seasonRoundOwner=null, seasonRoundEpoch=0, seasonRoundAnswers=[], seasonQuestionSettled=false, seasonElapsed=0, seasonQuestionStart=0;
     function seasonAccount(){
         try { const a=window.parent.KidscadeAccount?.account; return a?.role==='student'&&a.loginId?a.loginId:null; } catch(_){return null;}
     }
@@ -809,9 +809,11 @@
         if(seasonRoundAnswers.length!==TOTAL_QUESTIONS||currentIndex!==TOTAL_QUESTIONS)return;
         seasonRoundOwner=null;
         const correct=seasonRoundAnswers.filter(Boolean).length;
+        const ticks=Math.max(1,Math.min(6000,Math.ceil(seasonElapsed/100)));
+        const score=correct*36001+36000-ticks;
         seasonResultNote('시즌 기록 저장 중…');
-        fetch('/api/account/game-records/submit',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-kidscade-login':owner},body:JSON.stringify({gameId:'fraction_quiz',metric:'performance',mode:'rank_accuracy_v1',loginId:owner,value:correct,details:{mode:'rank',total:20,timeLimit:30,quizType:'word',correct}})})
-          .then(async response=>{const data=await response.json();if(epoch===seasonRoundEpoch&&accountRevision===seasonAccountRevision&&seasonAccount()===owner)seasonResultNote(response.ok&&data.ok?'시즌 기록 제출 완료 · '+correct+'/20':'시즌 기록을 저장하지 못했어요.');})
+        fetch('/api/account/game-records/submit',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-kidscade-login':owner},body:JSON.stringify({gameId:'fraction_quiz',metric:'performance',mode:'rank_accuracy_time_v2',loginId:owner,value:score,details:{mode:'rank',total:20,timeLimit:30,quizType:'word',correct,ticks}})})
+          .then(async response=>{const data=await response.json();if(epoch===seasonRoundEpoch&&accountRevision===seasonAccountRevision&&seasonAccount()===owner)seasonResultNote(response.ok&&data.ok?'시즌 기록 제출 완료 · '+correct+'/20 · '+(ticks/10).toFixed(1)+'초':'시즌 기록을 저장하지 못했어요.');})
           .catch(()=>{if(epoch===seasonRoundEpoch&&accountRevision===seasonAccountRevision&&seasonAccount()===owner)seasonResultNote('시즌 기록을 저장하지 못했어요.');});
     } 
     const TOTAL_ROUNDS = 5;
@@ -1055,7 +1057,7 @@
     }
 
     function startRound() {
-        seasonRoundEpoch++; seasonRoundAnswers=[]; seasonQuestionSettled=false;
+        seasonRoundEpoch++; seasonRoundAnswers=[]; seasonQuestionSettled=false; seasonElapsed=0;
         seasonRoundOwner=currentMode==='rank'&&timeLimit===30&&quizType==='word'?seasonAccount():null;
         const note=document.getElementById('season-record-note');if(note)note.textContent='';
         const shuffledWords = shuffleArray([...wordDictionary]);
@@ -1120,6 +1122,7 @@
 
         setupChoiceMode(currentQ);
 
+        seasonQuestionStart=performance.now();
         timeLeft = timeLimit;
         ui.timer.textContent = `${timeLeft}초`;
         timerInterval = setInterval(updateTimer, 1000);
@@ -1230,6 +1233,7 @@
         if(seasonQuestionSettled)return;
         seasonQuestionSettled=true;
         seasonRoundAnswers.push(isSuccess);
+        seasonElapsed+=Math.min(30000,Math.max(0,performance.now()-seasonQuestionStart));
         const currentQ = currentQuestions[currentIndex];
         const choiceButtons = document.querySelectorAll('.choice-btn');
         choiceButtons.forEach(b => b.disabled = true);
