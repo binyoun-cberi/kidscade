@@ -26,7 +26,7 @@
     const a=active;
     if(a.seen.has(key))return;
     a.seen.add(key);
-    const card=document.createElement('div');card.className='kr-award';
+    const card=document.createElement('div');card.className='kr-award'+(item?' kr-award-item':'');
     const art=document.createElement('span');art.className='kr-award-icon';art.textContent=icon;
     const text=document.createElement('div'),label=document.createElement('small'),name=document.createElement('strong');
     label.textContent=kicker;name.textContent=title;text.append(label,name);
