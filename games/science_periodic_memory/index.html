@@ -20,6 +20,7 @@ button,input,select{font:inherit}button{cursor:pointer}.top{display:flex;align-i
 @media(max-width:430px){.app{padding-left:9px;padding-right:9px}.top p{display:none}.hero{padding:19px}.side{grid-template-columns:1fr 1fr;padding:13px}.rain-field{min-height:430px}.fall-card{width:92px;min-height:75px}.fall-card b{font-size:19px}}
 [hidden]{display:none!important}
 </style>
+<link rel="stylesheet" href="../../app/platform/game-result.css?v=7">
 </head>
 <body>
 <div class="app">
@@ -60,9 +61,11 @@ button,input,select{font:inherit}button{cursor:pointer}.top{display:flex;align-i
 </section>
 <section id="study" class="view panel study"><div class="game-head"><button class="back">← 처음 화면</button><strong>원소 카드</strong></div><p>카드를 눌러 기호를 가린 뒤 기억해 보세요.</p><div id="cards" class="cards"></div></section>
 <section id="puzzleView" class="view panel table-panel"><div class="game-head"><button class="back">← 처음 화면</button><div class="hud"><span class="chip" id="puzzleHud"></span></div></div><div id="puzzlePrompt" class="puzzle-prompt"></div><div class="scroll"><div id="puzzleTable" class="table"></div></div><div id="puzzleFeedback" class="puzzle-prompt"></div></section>
-<section id="result" class="view panel result"><h2 id="resultTitle">원소비 종료!</h2><div class="result-score" id="resultScore">0점</div><p id="resultNote"></p><div class="result-actions"><button id="retry" class="primary">다시 도전</button><button id="resultReview" class="ghost">틀린 원소 복습</button><button class="back ghost">처음 화면</button></div></section>
+<section id="result" class="view panel result kc-result kc-result-periodic"><h2 id="resultTitle" class="kr-title">원소비 종료!</h2><div class="result-score" id="resultScore">0점</div><p id="resultNote"></p><div id="periodicSeasonReceipt" class="kr-season-receipt" role="status"></div><div id="periodicAwards" class="kr-summary"></div><div class="result-actions"><button id="retry" class="primary">다시 도전</button><button id="resultReview" class="ghost">틀린 원소 복습</button><button class="back ghost">처음 화면</button></div></section>
 </div>
 <script src="elements.js"></script>
-<script src="game.js"></script>
+<script src="../../app/platform/game-result-season.js?v=1"></script>
+<script src="../../app/platform/game-result-awards.js?v=2"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>

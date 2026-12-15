@@ -47,3 +47,12 @@
 - 검증: JS/인라인/Worker 구문 검사 성공, 기존 SQLite 통합 테스트에 원주율/교실전쟁 receipt 확인 추가. 실제 최신 CI·브라우저·실계정 및 6게임 통합 플레이 미검증. 브랜치 ui/result-presentation-polish-20261216, [PR #853](https://github.com/revernus-dev/kidscade/pull/853) 갱신, 미병합·미배포. 다음: 실제 최신 CI 및 6게임 결과 검수, 추가 게임 후보 확대.
 
 - 확대 2차 검토: 공유 CSS/랭크 스크립트 캐시 버전을 기존 3게임과 통일, 교실전쟁 이전 계정/종료 패널이 사라진 응답 표시 방지, 원주율 계정 변경 후 실패 응답 무시. 첫 모의 실행은 URLSearchParams 대역 누락으로 중단되어 대역 추가 후 재실행. 실제 launcher 신규 3게임 이벤트 모의 테스트와 기존 원주율/랭크 표시 모의 테스트 총 3/3 통과(JS 런타임 Node VM/DOM 대역), 신규 종료 조건 정적 단언도 실행 통과. 변경 구문 검사 성공. 실제 최신 CI/브라우저 확인 대기.
+
+
+### 2026-12-16 · 시즌 경쟁 10게임 결과 화면 확대
+- #853 main 병합 9ab4ea159384202b40a9f2aefdfc75086e23e811, 실제 다리 Chrome 49669906946 성공, architecture 49669906943 진행 중에 사용자 병합 승인 반영. 추가 4게임: math_quiz, fraction_quiz, science_periodic_memory, math_timing_lcd. 기존 경쟁 모드의 저장 요청에 resultReceipt 플래그 및 같은 D1 batch의 시즌 최고/직전 기록·공개 동의 본인 순위 적용. 화면은 정답수/풀이 시간 또는 평균 오차를 원래 단위로 표시, 최고 갱신 및 순위 상승을 구분. 기존 로컬 5판 랭크·오답/복습·LCD 조작·정확히 10초 누적 보존. 네 게임은 기존 SP/종합 실력 대상 아님: 추가 지급/등급 없음. 주기율표 실제 완료와 LCD 실제 성공 이벤트에만 새 업적 표시, 두 수학 게임의 플레이 중 기존 업적은 소급 표시하지 않음. 새 외부 에셋·DB 스키마·운영 데이터 변경 없음.
+- 검증: 변경 JS/인라인/Worker 구문 검사, 실제 신규 공통 포매터 모의 테스트 1/1 성공(시간/정답/오차, 비공개/만료/잘못된 점수). 기존 SQLite 테스트에 실제 receipt 단언 추가 및 4게임 연결 회귀 추가, 실제 최신 Node CI/브라우저/모바일 미실행. 브랜치 ui/season-results-ten-games-20261216; 미병합·미배포. 다음: CI 및 실제 10게임 검수, 미지원 게임의 결과 디자인 확대.
+
+- 7차 PR [#854](https://github.com/revernus-dev/kidscade/pull/854), 미병합·미배포.
+
+- #853 병합 후 architecture 49669906943 실패 확인: achievement-system의 finishRound 시그니처 추출, source-owned-integrations의 교실전쟁 이전 캐시 버전, seed-futsal의 이전 game.js 버전 단언 3개. #854에서 실제 새 시그니처/버전 및 token 단언 반영. 실제 스포츠 결과 추출 모의 회귀 1/1 및 두 캐시 버전 단언 재실행 성공. 최신 CI는 아직 미확인. #853 다리 Chrome 성공은 유지.

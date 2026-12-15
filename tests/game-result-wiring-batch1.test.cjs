@@ -126,3 +126,11 @@ test('new result receipts remain attached to existing completion conditions',()=
   assert.match(war,/id="restartBtn"/);
   assert.match(read('classroom-war-records.js'),/resultReceipt:true/);
 });
+
+test('four competition-only games share receipt UI with native result modes intact',()=>{
+  for(const file of ['games/math_quiz/사칙연산 퀴즈.html','games/fraction_quiz/약분과 통분 퀴즈.html','games/science_periodic_memory/index.html','딱! 타임 LCD.html']){
+    const html=read(file);assert.match(html,/app\/platform\/game-result\.css\?v=7/);assert.match(html,/app\/platform\/game-result-season\.js/);
+  }
+  assert.match(read('games/science_periodic_memory/game.js'),/resultReceipt:true/);
+  assert.match(read('딱! 타임 LCD.html'),/resultReceipt:true/);
+});
