@@ -256,7 +256,7 @@ test('a stale Google form cannot consume a second tab’s pending identity',asyn
 
 
 test('personal Google signup is opt-in, isolated, and retains one student across logins',async t=>{
-  const {db,env,browser,post}=googleFixture(t);
+  const {db,env,browser,post,manage}=googleFixture(t);
   const old=await browser('personal-disabled');
   assert.equal((await (await old.verify()).json()).personal,false);
   assert.equal((await old.send('personal',{nickname:'구름'})).status,400);
@@ -276,6 +276,10 @@ test('personal Google signup is opt-in, isolated, and retains one student across
   const row=db.prepare("SELECT * FROM student_accounts WHERE class_id LIKE 'personal:%'").get();
   assert.equal(row.pin_ciphertext,null);
   assert.equal(row.qr_token_hash,null);
+  assert.equal((await manage({classId:row.class_id})).status,403);
+  const {ensureTeacherCredential,resetTeacherCredential}=await import('../worker/teacher-auth.mjs');
+  await assert.rejects(ensureTeacherCredential(env,row.class_id,'PRIVATE'),/class_not_found/);
+  await assert.rejects(resetTeacherCredential(env,row.class_id),/class_not_found/);
   assert.equal((await handleAccountRequest(post('/api/account/login',{loginId:first.account.loginId,pin:'123456'}),env)).status,401);
   assert.equal(db.prepare('SELECT failed_attempts FROM student_accounts WHERE id=?').get(row.id).failed_attempts,0);
   const second=await (await browser('personal-one')).verify();
@@ -336,6 +340,8 @@ test('Google request failures are separated from credential and infrastructure f
   const invalid=await b.send('verify',{credential:'a.b.c'});
   assert.equal(invalid.status,401);
   assert.equal((await invalid.json()).error,'google_credential_invalid');
+  const badRequest=await b.send('verify',{credential:null});
+  assert.equal(badRequest.status,401);
   const original=env.DB;
   env.DB={prepare(){throw new Error('synthetic database failure')}};
   const failed=await b.verify();
