@@ -4,12 +4,28 @@
   const account = () => root.KidscadeAccount?.account;
   const key = () => {
     const a = account();
-    return a?.role === 'student' && a.loginId ? 'kc_time_v1:' + encodeURIComponent(a.loginId) : '';
+    return a?.role === 'student' && a.loginId ? 'kidscade_local_intervals_v1:' + encodeURIComponent(a.loginId) : '';
   };
   let game = '';
   const clock = factory(() => root.localStorage, Date.now);
+  // Expire idle students' data too, without loading it into another account's feed.
+  try {
+    const storage=root.localStorage;
+    for(const id of Object.keys(storage).filter(k=>k.startsWith('kidscade_local_intervals_v1:'))){
+      const saved=JSON.parse(storage.getItem(id)||'[]');
+      if(!Array.isArray(saved))continue;
+      const kept=saved.filter(x=>x?.end>Date.now()-30*86400000);
+      if(!kept.length)storage.removeItem(id);
+      else if(kept.length!==saved.length)storage.setItem(id,JSON.stringify(kept));
+    }
+  } catch { /* storage can be blocked */ }
   const update = () => clock.switchTo(key(), document.hidden ? 'away' : game ? 'game' : 'home', game);
-  const reset = () => { game = ''; update(); };
+  let owner=key();
+  const reset = () => {
+    const next=key();
+    if(next!==owner){game='';owner=next;}
+    update();
+  };
   root.KidscadeIntervals = {
     game(title) { game = String(title || '').slice(0,80); update(); },
     rows() { update(); return clock.rows(key()); },

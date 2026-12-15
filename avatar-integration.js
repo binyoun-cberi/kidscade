@@ -134,6 +134,19 @@
   }
   document.addEventListener('kidscade:account-changed',()=>document.querySelector('.kc-game-portrait')?.remove());
   document.addEventListener('kidscade:game-portrait',showPlayerPortrait);
+  let victoryTimer;
+  document.addEventListener('kidscade:portrait-win',()=>{
+    const img=document.querySelector('#game-modal .kc-game-portrait');
+    const runtime=window.KidscadeAvatarV4;
+    if(!img||!externalGameActive()||!runtime?.ready||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+    try{
+      const frame=runtime.frame(v4Code(),'victory',0.3);
+      if(!isPreviewData(frame))return;
+      img.src=frame;
+      clearTimeout(victoryTimer);
+      victoryTimer=setTimeout(()=>{if(img.isConnected&&externalGameActive())showPlayerPortrait()},1300);
+    }catch{ /* game result processing must not depend on optional artwork */ }
+  });
   function ownedSummary() {
     return '새싹 옷장 V4.5 · 180종';
   }

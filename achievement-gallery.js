@@ -135,6 +135,8 @@
       .kca-dialog .kca-desc{font-size:12px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
       .kca-dialog .kca-progress i{background:#368461}
       .kca-dialog .kca-progress-text{font-size:12px;text-align:center}
+      .kca-dialog .kca-game-head{flex-wrap:wrap}
+      .kca-play{min-height:44px;border-radius:7px;background:#e0f1e2;color:#143e2c;font-weight:800;border:1px solid #a4cfb0;padding:5px 12px;cursor:pointer}
       .kca-body{min-height:0;overscroll-behavior:contain}
       .kca-game{content-visibility:auto;contain-intrinsic-size:auto 240px}
       @media(max-width:500px){.kca-dialog .kca-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.kca-head p{display:none}.kca-tools{padding-inline:10px}}
@@ -170,6 +172,8 @@
     });
     overlay.querySelector('.kca-close')?.addEventListener('click', close);
     overlay.addEventListener('click', event => {
+      const launch=event.target.closest?.('[data-achievement-game]');
+      if(launch && window.KidscadePlay?.open){close();window.KidscadePlay.open(launch.dataset.achievementGame);return}
       const button=event.target.closest?.('[data-frame]');
       if(button){
         const id=button.dataset.frame;
@@ -224,7 +228,7 @@
   ].map(([name,color])=>['kidscade.'+name,color]));
   function frameKey(){
     const account=window.KidscadeAccount?.account;
-    return account?.role==='student'&&account.loginId?'kc_frame_v1:'+encodeURIComponent(account.loginId):'';
+    return account?.role==='student'&&account.loginId?'kidscade_local_title_v1:'+encodeURIComponent(account.loginId):'';
   }
   function selectedFrame(){
     try{return localStorage.getItem(frameKey())||''}catch{return ''}
@@ -319,8 +323,10 @@
       let offset=0;
       function next(){
         const slice=groups.slice(offset,offset+8);
-        const html=slice.map(({name,group,items})=>
-          '<section class="kca-game"><div class="kca-game-head"><b>'+escapeHtml(name)+'</b><span>'+group.unlocked+' / '+group.total+' · '+group.percent+'%</span></div><div class="kca-grid">'+items.map(badgeCard).join('')+'</div></section>'
+        const play=id=>id!=='kidscade'&&window.KidscadePlay?.open&&window.KidscadeCatalog?.games?.some(g=>g.id===id&&!g.disabled)?
+          '<button type="button" class="kca-play" data-achievement-game="'+escapeHtml(id)+'">게임 시작</button>':'';
+        const html=slice.map(({name,group,items,gameId})=>
+          '<section class="kca-game"><div class="kca-game-head"><b>'+escapeHtml(name)+'</b><span>'+group.unlocked+' / '+group.total+' · '+group.percent+'%</span>'+play(gameId)+'</div><div class="kca-grid">'+items.map(badgeCard).join('')+'</div></section>'
         ).join('');
         offset+=slice.length;
         body.insertAdjacentHTML('beforeend',html);

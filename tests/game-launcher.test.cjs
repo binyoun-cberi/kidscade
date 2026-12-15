@@ -120,7 +120,7 @@ test('open blocks aria-disabled cards and missing hrefs before opening', () => {
   assert.equal(missingResult.reason, 'missing-href');
 });
 
-test('close records seeds, sprout power, mission and Seed World session in one lifecycle', () => {
+test('close preserves play rewards without retired missions and garden writes', () => {
   const calls = [];
   const result = launcher.close({
     now: () => 121000,
@@ -143,9 +143,7 @@ test('close records seeds, sprout power, mission and Seed World session in one l
   assert.deepEqual(calls.slice(0, 2), [['modal-close'], ['sound', 'close']]);
   assert.ok(calls.some(call => call[0] === 'coins' && call[1] === 10));
   assert.ok(calls.some(call => call[0] === 'power' && call[1] > 0));
-  assert.ok(calls.some(call => call[0] === 'mission'));
-  assert.ok(calls.some(call => call[0] === 'garden' && call[1].seconds === 120));
-  assert.ok(calls.some(call => call[0] === 'garden' && Object.hasOwn(call[1], 'title')));
+  assert.equal(calls.some(call=>['mission','garden'].includes(call[0])),false);
   assert.deepEqual(calls.slice(-2), [['reset'], ['badges']]);
 });
 

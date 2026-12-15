@@ -107,9 +107,6 @@ function setBusy(busy){for(const id of controlIds)$(id).disabled=busy;}
 const policy=connected?window.parent.KidscadeAvatarRewards:null;
 const allowed=(i,j)=>!connected || (policy?.canWear?.(i,j) ?? j<(i<6?2:1));
 const choices=i=>groups[i].slice(1).map((_,j)=>j).filter(j=>allowed(i,j));
-function filteredIds(i,mode=filter){
- return groups[i].slice(1).map((_,j)=>j).filter(j=>mode==='all'||(mode==='owned'?allowed(i,j):!allowed(i,j)));
-}
 function setFilter(mode){filter=mode;refresh()}
 $('goalClose').onclick=()=>$('goalDialog').close();
 function itemKind(i,j){return j<(i<6?2:1)?'basic':policy?.getReward?.(i,j)?'achievement':'other'}
@@ -256,7 +253,7 @@ function queueShelf(){if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scr
 shelf.addEventListener('scroll',queueShelf,{passive:true});
 window.addEventListener('resize',queueShelf);
 shelf.addEventListener('wheel',e=>{
- if(e.ctrlKey||Math.abs(e.deltaY)<40&&e.deltaMode===0||!e.deltaY)return;
+ if(e.ctrlKey||Math.abs(e.deltaY)<40&&e.deltaMode===0||!e.deltaY||shelf.scrollHeight<=shelf.clientHeight)return;
  const step=(shelf.querySelector('.row:not([hidden]) .choice:not([hidden])')?.offsetHeight||96)+6;
  const dest=shelf.scrollTop+Math.sign(e.deltaY)*step;
  if(dest<0&&shelf.scrollTop<=0||dest>shelf.scrollHeight-shelf.clientHeight&&shelf.scrollTop+shelf.clientHeight>=shelf.scrollHeight-1)return;

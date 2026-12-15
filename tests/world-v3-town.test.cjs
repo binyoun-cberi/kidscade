@@ -975,7 +975,7 @@ test('profile keeps retired world and pet entries out of navigation',()=>{
   assert.doesNotMatch(indexBase,/id="kc-pet-card"/);
   assert.doesNotMatch(indexBase,/id="pet-widget"/);
   assert.doesNotMatch(indexBase,/id="btn-open-shop"|data-open-life-world|씨앗 월드/);
-  assert.match(indexBase,/id="sidebar-recommend"/);
+  assert.doesNotMatch(indexBase,/id="sidebar-recommend"|id="sidebar-mission-card"/);
   assert.doesNotMatch(uiInfo,/씨앗 월드/);
   assert.match(integration,/kc-world-meta/);
   assert.doesNotMatch(uiInfo,/kc-pet-card|sidebar-pet-open|pet-widget/);

@@ -216,6 +216,7 @@
       const structuredClear = detail.event === 'result' && detail.status === 'completed' &&
         (detail.outcome === 'win' || detail.outcome === 'clear');
       if (legacyClear || structuredClear) {
+        if(typeof CustomEvent==='function')document.dispatchEvent?.(new CustomEvent('kidscade:portrait-win'));
         record('clear', {
           title: name + ' 클리어!',
           summary: clean(detail.stage || detail.level || detail.message || '도전을 완료했어요.', 120),
