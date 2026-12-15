@@ -211,7 +211,7 @@ async function main(){
    const t=i/20;return [startPoint[0]+(finishPoint[0]-startPoint[0])*t,startPoint[1]+(finishPoint[1]-startPoint[1])*t]
  }),false);
  await until('window.__bridgeAudit.state().mode==="end"','desktop first crossing',140);
- assert.match(await evaluate('document.getElementById("resultTitle").textContent'),/건넜다/);
+ assert.match(await evaluate('document.getElementById("resultTitle").textContent'),/1단계 성공!/);
  await screenshot('desktop-stage-1-win');
  await clickMouse('continueBtn');
  assert.equal((await evaluate('window.__bridgeAudit.state()')).level,2);
@@ -223,6 +223,7 @@ async function main(){
  await until('window.__bridgeAudit.state().mode==="run"','collision car started',30);
  await until('window.__bridgeAudit.state().mode==="build" && document.getElementById("toast").textContent.includes("장애물")','rock collision',130);
  assert.ok((await evaluate('document.getElementById("toast").textContent')).includes('장애물'),'failed crossing must explain collision');
+ assert.match(await evaluate('document.getElementById("hint").textContent'),/표시된 위치/);
  await screenshot('desktop-stage-2-collision');
  await clickMouse('resetBtn');
  assert.equal((await evaluate('window.__bridgeAudit.state()')).mode,'build');
