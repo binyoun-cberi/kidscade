@@ -391,12 +391,16 @@ function renderCamp(){
 function renderDock(){
  const iso=window.Q17Outbreak.getIsolationSnapshot?window.Q17Outbreak.getIsolationSnapshot():[];
  const isoDanger=iso.filter(function(x){return x.status==='positive'||x.status==='turning'||x.status==='zombie'||x.status==='exposed'}).length;
+ const isoReady=iso.filter(x=>x.status==='cleared'||x.status==='security').length;
+ const aFull=!!(window.Q17Outbreak.canRetest&&!window.Q17Outbreak.canRetest());
+ const isoOpen=document.getElementById('q17Isolation')?.classList.contains('show'),campOpen=document.getElementById('q17Camp')?.classList.contains('show');
+ currentView=isoOpen?'isolation':campOpen?'camp':'station';
  const campDanger=dangerCount();
  const ib=document.getElementById('q17ViewIsoBadge'),cb=document.getElementById('q17ViewCampBadge'),sb=document.getElementById('q17ViewStationBadge');
- if(ib){ib.textContent=isoDanger;ib.hidden=!isoDanger}
+ if(ib){ib.textContent=isoDanger?'위험 '+isoDanger:isoReady?'처리 '+isoReady:aFull?'만실':'';ib.hidden=!(isoDanger||isoReady||aFull);ib.classList.toggle('ready',!isoDanger&&!aFull&&isoReady>0)}
  if(cb){cb.textContent=campDanger;cb.hidden=!campDanger}
  if(sb){sb.textContent=globalIncident?'!':'';sb.hidden=!globalIncident}
- document.querySelectorAll('.q17-view-btn').forEach(function(b){b.classList.toggle('active',b.dataset.view===currentView)});
+ document.querySelectorAll('.q17-view-btn').forEach(function(b){b.classList.toggle('active',b.dataset.view===currentView);b.setAttribute('aria-pressed',String(b.dataset.view===currentView))});
  const alert=document.getElementById('q17GlobalAlert');
  if(alert){
   alert.classList.toggle('show',!!globalIncident);
