@@ -199,7 +199,17 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   await readBoard('b',bridge.gameId,'global','current',false);
   assert.equal((await readBoard('a',bridge.gameId)).participantCount,1);
   assert.equal((await readBoard('b',bridge.gameId)).personalBest,3);
-  assert.equal((await seasonalBoard('a','math_timing_lcd')).status,400);
+  assert.equal((await seasonalBoard('a','math_timing_lcd')).status,200);
+  const timing={gameId:'math_timing_lcd',metric:'performance',mode:'classic5_error_v1'};
+  const timingDetails={mode:'classic',targetHundredths:1000,attempts:[1000,1001,999,1002,998]};
+  assert.equal((await call('a',timing,{loginId:'a',value:44989,details:timingDetails})).best,44989);
+  assert.equal((await readBoard('a',timing.gameId)).self.score,.012);
+  assert.equal((await call('a',timing,{loginId:'a',value:44995,details:timingDetails})).error,'record_value_mismatch');
+  const periodic={gameId:'science_periodic_memory',metric:'performance',mode:'table20_time_v1'};
+  const periodicDetails={mode:'table',range:20,answers:Array.from({length:20},(_,i)=>[i+1,i+1]),ticks:500};
+  assert.equal((await call('a',periodic,{loginId:'a',value:20*36001+35500,details:periodicDetails})).best,20*36001+35500);
+  assert.equal((await readBoard('a',periodic.gameId)).self.score,20);
+  assert.equal((await readBoard('a',periodic.gameId)).self.ticks,500);
   for(const gameId of ['math_quiz','fraction_quiz']){
     const key={gameId,metric:'performance',mode:'rank_accuracy_v1'};
     const details={mode:'rank',total:20,timeLimit:30,quizType:'word',correct:17};

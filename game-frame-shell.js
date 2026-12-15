@@ -25,7 +25,8 @@
     high_bridge_builder:'40개 스테이지별 최고 별 합계 (최대 120별)',
     math_quiz:'30초 · 문제 보고 답 · 승급전 20문제 정답 수, 동점은 풀이 시간',
     fraction_quiz:'30초 · 문제 보고 답 · 승급전 20문제 정답 수, 동점은 풀이 시간',
-    science_periodic_memory:'1~20번 주기율표 채우기 · 정답 수, 동점은 풀이 시간'
+    science_periodic_memory:'1~20번 주기율표 채우기 · 정답 수, 동점은 풀이 시간',
+    math_timing_lcd:'클래식 10초 연속 5회 평균 절대 오차 (작을수록 우수)'
   });
 
   function cleanText(value) {
@@ -222,7 +223,7 @@
       const join=board.querySelector('[data-board-join]');
       join.hidden=data.competitionDisabled||data.participating;
       join.onclick=()=>{
-        if(!root.confirm('이번 시즌 대상 게임(현재 9개)의 기록을 무작위 닉네임으로 공개 순위에 표시할까요? 실명과 학교는 공개되지 않아요.'))return;
+        if(!root.confirm('이번 시즌 대상 게임(현재 10개)의 기록을 무작위 닉네임으로 공개 순위에 표시할까요? 실명과 학교는 공개되지 않아요.'))return;
         loadSeasonBoard(board,true);
       };
       const withdraw=board.querySelector('[data-board-withdraw]');
@@ -231,7 +232,7 @@
         if(!root.confirm('모든 시즌의 공개 순위에서 내 기록을 숨길까요? 개인 기록은 유지돼요.'))return;
         loadSeasonBoard(board,false);
       };
-      const format=(value,ticks)=>value==null?'기록 없음':value+' '+data.unit+(Number.isInteger(ticks)?' · '+(ticks/10).toFixed(1)+'초':'');
+      const format=(value,ticks)=>value==null?'기록 없음':(data.averageError?'±'+Number(value).toFixed(3):value)+' '+data.unit+(Number.isInteger(ticks)?' · '+(ticks/10).toFixed(1)+'초':'');
       const list=board.querySelector('[data-board-rows]');
       for(const row of data.top){
         const li=root.document.createElement('li');
