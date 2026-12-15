@@ -53,7 +53,17 @@
     const unit=gameId==='high_bridge_builder'?'별 ':gameId==='swipe_spelling'?'정답 ':'기록 ';
     add('span','kr-rank-detail','개인 최고 '+unit+record.best+(next?' · 다음 '+next.tier+' 목표 '+next.target:' · 최고 등급'));
     if(Number.isFinite(record.seasonSP)&&Date.now()<record.seasonEnd){
+      if(compare&&Number.isSafeInteger(record.earnedSP)&&record.earnedSP>0){
+        add('strong','kr-earned-sp','이번 도전 +'+record.earnedSP.toLocaleString('ko-KR')+' SP');
+      }
       add('span','kr-rank-sp','이번 시즌 이 게임 누적 '+record.seasonSP.toLocaleString('ko-KR')+' SP');
+      // Rank comes from the same server transaction and is only returned for
+      // participating, visible students. Never repeat cached public rank.
+      if(compare&&Number.isSafeInteger(record.seasonRank)&&record.seasonRank>0){
+        const previous=record.previousSeasonRank;
+        const improved=Number.isSafeInteger(previous)&&previous>record.seasonRank;
+        add('span','kr-season-rank',improved?'시즌 전체 순위 '+previous+'위 → '+record.seasonRank+'위':'시즌 전체 순위 '+record.seasonRank+'위');
+      }
     }
   }
   async function submit(node,details){

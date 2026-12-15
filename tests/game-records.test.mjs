@@ -114,17 +114,17 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   }
   const DB={async batch(items){
     db.exec('BEGIN');
-    try{for(const q of items)await q.run();db.exec('COMMIT');}
+    try{const results=[];for(const q of items)results.push(await q.run());db.exec('COMMIT');return results;}
     catch(e){db.exec('ROLLBACK');throw e;}
   },prepare:sql=>({bind:(...args)=>({
     first:()=>db.prepare(sql).get(...args),all:()=>({results:db.prepare(sql).all(...args)}),
-    run:()=>({meta:db.prepare(sql).run(...args)})
+    run:()=>/^\s*(SELECT|WITH)\b/i.test(sql)?{results:db.prepare(sql).all(...args)}:{meta:db.prepare(sql).run(...args)}
   })})};
   const pilot=gameId=>({gameId,metric:'performance',mode:'pilot_v1'});
   const bridge=pilot('high_bridge_builder');
   const clear=(stage,stars)=>call('a',bridge,{loginId:'a',details:{stage,stars},value:99999});
   const first=await clear(40,2);
-  assert.equal(first.best,2);assert.equal(first.previousBest,null);assert.equal(first.previousSkill.tier,'배치 전');assert.equal(first.seasonSP,0);
+  assert.equal(first.best,2);assert.equal(first.previousBest,null);assert.equal(first.previousSkill.tier,'배치 전');assert.equal(first.seasonSP,0);assert.equal(first.earnedSP,0);assert.equal(first.seasonRank,null);
   const repeat=await clear(40,1);
   assert.equal(repeat.best,2);assert.equal(repeat.previousBest,2);
   assert.equal((await clear(40,3)).best,3);
@@ -141,8 +141,8 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   assert.equal((await answer('review')).error,'invalid_record_details');
   const answered=await answer('standard');
   assert.equal(answered.best,18);assert.equal(answered.previousBest,null);assert.equal(answered.skill.tier,'다이아몬드');
-  assert.equal(answered.seasonSP,480);
-  const repeated=await answer('standard');assert.equal(repeated.previousBest,18);assert.equal(repeated.seasonSP,480);
+  assert.equal(answered.seasonSP,480);assert.equal(answered.earnedSP,480);assert.equal(answered.seasonRank,null);
+  const repeated=await answer('standard');assert.equal(repeated.previousBest,18);assert.equal(repeated.seasonSP,480);assert.equal(repeated.earnedSP,0);
   const pi={gameId:'math_pi_memory',metric:'digits',mode:'challenge_v1'};
   const war={gameId:'high_classroom_war_3d',metric:'score',mode:'v4'};
   async function call(id,key,body){
@@ -199,6 +199,8 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   const cross=await readBoard('a',bridge.gameId);
   assert.equal(cross.participantCount,2);
   assert.equal(cross.top[1].score,3);
+  const rankedReplay=await clear(40,3);
+  assert.equal(rankedReplay.seasonRank,1);assert.equal(rankedReplay.previousSeasonRank,1);assert.equal(rankedReplay.earnedSP,0);
   assert.equal((await readBoard('a',bridge.gameId,'class')).participantCount,1);
   db.exec("UPDATE student_accounts SET class_id='c' WHERE id='b'");
   assert.equal((await readBoard('a',bridge.gameId,'class')).participantCount,1);
@@ -253,6 +255,7 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   assert.deepEqual((await call('b',war)).top,[]);
   assert.equal((await readBoard('a',bridge.gameId)).competitionDisabled,true);
   assert.deepEqual((await readBoard('a',bridge.gameId)).top,[]);
+  const hiddenReplay=await clear(40,3);assert.equal(hiddenReplay.seasonRank,null);assert.equal(hiddenReplay.earnedSP,0);
   assert.deepEqual(await (await summary('a')).json(),profile);
   assert.equal((await set(true)).status,200);
   assert.deepEqual(await call('b',war),board);
@@ -436,7 +439,7 @@ test('pilot result rank renders server-confirmed changes, cumulative season SP a
   const make=()=>({children:[],style:{},textContent:'',className:'',setAttribute(){},appendChild(n){this.children.push(n)},remove(){this.removed=true}});
   const node=make();node.closest=()=>true;
   let calls=0;
-  const response={ok:true,best:18,previousBest:16,previousSkill:skillFor('swipe_spelling',16),skill:skillFor('swipe_spelling',18),seasonSP:480,seasonEnd:Date.now()+60000};
+  const response={ok:true,best:18,previousBest:16,previousSkill:skillFor('swipe_spelling',16),skill:skillFor('swipe_spelling',18),seasonSP:480,earnedSP:180,seasonRank:2,previousSeasonRank:5,seasonEnd:Date.now()+60000};
   const context={document:{currentScript:{dataset:{rankGame:'swipe_spelling'}},createElement:make},
     window:{parent:{KidscadeAccount:{account}}},fetch:async()=>{calls++;return {ok:true,json:async()=>response}}};
   vm.runInNewContext(fs.readFileSync('app/platform/personal-rank.js','utf8'),context);
@@ -445,9 +448,11 @@ test('pilot result rank renders server-confirmed changes, cumulative season SP a
   const text=()=>node.children.at(-1).children.map(n=>n.textContent).join(' ');
   assert.match(text(),/플래티넘 → 다이아몬드/);
   assert.match(text(),/이번 시즌 이 게임 누적 480 SP/);
+  assert.match(text(),/이번 도전 \+180 SP/);
+  assert.match(text(),/시즌 전체 순위 5위 → 2위/);
   await submit(node,{correct:17});
   assert.equal(calls,1);
-  assert.doesNotMatch(text(),/→|갱신/);
+  assert.doesNotMatch(text(),/→|갱신|이번 도전|시즌 전체 순위/);
   account.loginId='B';await submit(node,{correct:20});
   assert.equal(calls,1);
 });

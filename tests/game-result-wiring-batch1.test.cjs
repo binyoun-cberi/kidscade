@@ -106,7 +106,7 @@ test('volleyball result uses actual final scores, CPU outcome and local two-play
 test('three pilot result panels use shared CSS without replacing actual result event sources',()=>{
   for(const file of ['games/high_seed_volleyball/index.html','마춤뻡 뀌주.html','games/high_bridge_builder/index.html']){
     const html=read(file);
-    assert.match(html,/app\/platform\/game-result\.css\?v=3/);
+    assert.match(html,/app\/platform\/game-result\.css\?v=4/);
     assert.match(html,/class="[^"]*kc-result[^"]*"/);
   }
   assert.match(read('app/platform/game-result.css'),/prefers-reduced-motion/);

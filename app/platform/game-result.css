@@ -47,3 +47,6 @@
 .kc-result .kr-rank-meter{height:7px;background:#101a2c;border-radius:6px;overflow:hidden}
 .kc-result .kr-rank-meter i{display:block;height:100%;background:#94c9e9;border-radius:6px}
 .kc-result .kr-rank-sp{color:#f8d58c;font-size:13px;font-weight:850;padding-top:5px;border-top:1px solid #465675}
+
+.kc-result .kr-earned-sp{display:block;color:#ffdb88;font-weight:950;font-size:clamp(19px,4vw,28px);line-height:1.25}
+.kc-result .kr-season-rank{display:block;color:#b6dafa;font-weight:800;font-size:13px;border-top:1px solid #465675;padding-top:5px}
