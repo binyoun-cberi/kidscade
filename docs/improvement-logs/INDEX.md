@@ -23,7 +23,7 @@
 | `trivia_zoolympic` | 줄림픽 Zoolympic | [개선 이력](./trivia_zoolympic.md) | 보상 실기기 확인 |
 | `sim_mosquito` | 한 입만 더 (모기 시뮬레이터) | [개선 이력](./sim_mosquito.md) | 보상 실기기 확인 |
 | `toddler_muk_jji_ppa` | 묵찌빠! | [개선 이력](./toddler_muk_jji_ppa.md) | 보상 실기기 확인 |
-| `tod_heaven_stairs` | 천국의 계단 콩콩! | [개선 이력](./tod_heaven_stairs.md) | 보상 실기기 확인 |
+| `tod_heaven_stairs` | 천국의 계단 콩콩! | [개선 이력](./tod_heaven_stairs.md) | V4 플레이·보상 실기기 확인 |
 | `tod_symbol_duel` | 딱 하나! 그림 대결 | [개선 이력](./tod_symbol_duel.md) | 보상 실기기 확인 |
 | `geo_exorcist` | 도형퇴마왕 | [개선 이력](./geo_exorcist.md) | 보상 실기기 확인 |
 | `high_rhythm_dash` | 리듬 대시 | [개선 이력](./high_rhythm_dash.md) | 보상 실기기 확인 |
@@ -32,7 +32,7 @@
 | `trash_runner` | 달려라! 분리수거 트럭 | [개선 이력](./trash_runner.md) | 보상 실기기 확인 |
 | `alkkagi_janggi` | 장기 알까기 대전 | [개선 이력](./alkkagi_janggi.md) | 보상 실기기 확인 |
 | `word_snake` | 영어뱀: 지식 포식자 | [개선 이력](./word_snake.md) | 보상 실기기 확인 |
-| `patience_tower` | 인내의 탑 | [개선 이력](./patience_tower.md) | 보상 실기기 확인 |
+| `patience_tower` | 인내의 탑 | [개선 이력](./patience_tower.md) | V4 플레이·보상 실기기 확인 |
 | `math_corner_clash` | PIXEL KINGDOMS (코너 클래시) | [개선 이력](./math_corner_clash.md) | 보상 실기기 확인 |
 | `jineung_bird` | 지능=새 | [개선 이력](./jineung_bird.md) | 보상 실기기 확인 |
 | `triangle_situation` | 삼각한 상황 | [개선 이력](./triangle_situation.md) | 보상 실기기 확인 |
@@ -88,7 +88,7 @@
 | `math_quiz` | 사칙연산 퀴즈 | [개선 이력](./math_quiz.md) | 보상 실기기 확인 |
 | `fraction_quiz` | 약분과 통분 퀴즈 | [개선 이력](./fraction_quiz.md) | 보상 실기기 확인 |
 | `threes` | 1+2=3 퍼즐 | [개선 이력](./threes.md) | 보상 실기기 확인 |
-| `high_gugudan_stairs` | 구구단 천국의 계단 | [개선 이력](./high_gugudan_stairs.md) | 보상 실기기 확인 |
+| `high_gugudan_stairs` | 구구단 천국의 계단 | [개선 이력](./high_gugudan_stairs.md) | V4 플레이·보상 실기기 확인 |
 | `low_cleanup_squad` | 청소 특공대 | [개선 이력](./low_cleanup_squad.md) | 보상 실기기 확인 |
 | `code_breaker` | 코드 브레이커 | [개선 이력](./code_breaker.md) | 보상 실기기 확인 |
 | `sudoku` | 나른한 스도쿠 | [개선 이력](./sudoku.md) | 보상 실기기 확인 |

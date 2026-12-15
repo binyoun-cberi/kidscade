@@ -730,7 +730,9 @@
         </div>
     </div>
 
-    <script src="../../kidscade-game-sdk.js" data-game-id="high_gugudan_stairs" data-title="구구단 천국의 계단" data-shell="false"></script>
+    <script src="/app/features/avatar/avatar-v4-runtime.js?v=platform-1"></script>
+<script src="/app/features/avatar/game-avatar-bridge.js?v=platform-1"></script>
+<script src="../../kidscade-game-sdk.js" data-game-id="high_gugudan_stairs" data-title="구구단 천국의 계단" data-shell="false"></script>
 <script>
         let globalHighScore = 0;
         const LOCAL_STORAGE_KEY = 'multiplicationHeavenStairsHighScore';
@@ -1204,6 +1206,10 @@
         }
 
         function drawGhost(x, y, hopY, dir) {
+            const jumping=Math.abs(hopY)>1;
+            const api=window.KidscadeGameAvatar;
+            if(api?.outfit&&api.drawPlatform(ctx,x,y+hopY,58,dir,jumping?'jump':'idle',jumping?3:Math.floor(performance.now()/125)%8,api.outfit))return;
+            // Preserve the original ghost for guests or unavailable avatar assets.
             ctx.save();
             ctx.translate(x, y + hopY);
 
