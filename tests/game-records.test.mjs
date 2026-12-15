@@ -225,10 +225,11 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   t.mock.timers.enable({apis:['Date'],now:current.end});
   const resetBoard=await readBoard('a',bridge.gameId);
   assert.equal(resetBoard.participating,false);
+  assert.equal(resetBoard.hasParticipation,true,'past participation remains withdrawable after reset');
   assert.equal(resetBoard.personalBest,null);
   assert.deepEqual(resetBoard.top,[]);
   assert.equal((await readBoard('a',bridge.gameId,'global','previous')).self.score,6);
-  await readBoard('a',bridge.gameId,'global','current',false);
+  assert.equal((await readBoard('a',bridge.gameId,'global','current',false)).hasParticipation,false);
   assert.deepEqual((await readBoard('a',bridge.gameId,'global','previous')).top,[]);
   const hall=async()=> (await handleGameRecordRequest(new Request(endpoint+'hall',{headers:{
     cookie:'kc_session='+'b'.repeat(64),'x-kidscade-login':'b'}}),env)).json();

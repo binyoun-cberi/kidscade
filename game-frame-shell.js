@@ -72,7 +72,8 @@
               <label>시즌 <select data-board-period><option value="current">이번 시즌</option><option value="previous">지난 시즌</option></select></label>
             </div>
             <p data-board-status role="status"></p>
-            <button type="button" data-board-join hidden></button>
+            <button type="button" data-board-join hidden>이번 시즌 공개 순위 참가</button>
+            <button type="button" data-board-withdraw hidden>모든 시즌 공개 순위에서 숨기기</button>
             <ol data-board-rows></ol>
             <p data-board-self></p>
           </details>
@@ -170,8 +171,9 @@
     board.querySelector('[data-board-rows]').replaceChildren();
     board.querySelector('[data-board-status]').textContent='';
     board.querySelector('[data-board-self]').textContent='';
-    const join=board.querySelector('[data-board-join]');
-    join.hidden=true;join.onclick=null;join.disabled=false;
+    for(const button of board.querySelectorAll('[data-board-join],[data-board-withdraw]')){
+      button.hidden=true;button.onclick=null;button.disabled=false;
+    }
   }
 
   async function loadSeasonBoard(board,enabled) {
@@ -201,13 +203,16 @@
       if(data.competitionDisabled)message.textContent='학급 설정으로 공개 경쟁이 꺼져 있어요.';
       else if(scope==='class'&&!data.classAvailable)message.textContent='학급 연결 후 우리 반 순위를 볼 수 있어요.';
       const join=board.querySelector('[data-board-join]');
-      join.hidden=data.competitionDisabled&&!data.participating;
-      join.textContent=data.participating?'공개 순위 참가 취소':'이번 시즌 공개 순위 참가';
+      join.hidden=data.competitionDisabled||data.participating;
       join.onclick=()=>{
-        const next=!data.participating;
-        const prompt=next?'이번 시즌 6개 게임의 기록을 무작위 닉네임으로 공개 순위에 표시할까요? 실명과 학교는 공개되지 않아요.':'모든 시즌의 공개 순위에서 내 기록을 숨길까요? 개인 기록은 유지돼요.';
-        if(!root.confirm(prompt))return;
-        loadSeasonBoard(board,next);
+        if(!root.confirm('이번 시즌 6개 게임의 기록을 무작위 닉네임으로 공개 순위에 표시할까요? 실명과 학교는 공개되지 않아요.'))return;
+        loadSeasonBoard(board,true);
+      };
+      const withdraw=board.querySelector('[data-board-withdraw]');
+      withdraw.hidden=!data.hasParticipation;
+      withdraw.onclick=()=>{
+        if(!root.confirm('모든 시즌의 공개 순위에서 내 기록을 숨길까요? 개인 기록은 유지돼요.'))return;
+        loadSeasonBoard(board,false);
       };
       const list=board.querySelector('[data-board-rows]');
       for(const row of data.top){

@@ -474,11 +474,12 @@ async function gameSeasonLeaderboard(request,env) {
     }
   } else if(request.method!=='GET')return methodNotAllowed('GET, POST');
   const optin=await env.DB.prepare('SELECT alias FROM season_leaderboard_optins WHERE student_id=? AND season=?').bind(student,now.id).first();
+  const hasParticipation=!!optin||!!await env.DB.prepare('SELECT 1 FROM season_leaderboard_optins WHERE student_id=? LIMIT 1').bind(student).first();
   const selfBest=await env.DB.prepare(`
     SELECT SUM(value) AS value FROM season_bests
     WHERE student_id=? AND season=? AND game_id=? AND mode GLOB ?
   `).bind(student,season.id,gameId,spec[0]).first();
-  const result={ok:true,gameId,scope,period,season,unit:spec[1],participating:!!optin,alias:optin?.alias??null,
+  const result={ok:true,gameId,scope,period,season,unit:spec[1],participating:!!optin,hasParticipation,alias:optin?.alias??null,
     personalBest:selfBest?.value??null,competitionDisabled:blocked,classAvailable:!personal,
     participantCount:0,top:[],self:null};
   if(blocked||scope==='class'&&personal)return json(result);

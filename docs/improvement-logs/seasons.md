@@ -15,3 +15,5 @@
 - 기존 season_bests와 유효 결과 검증 재사용. 0025 migration: 시즌 참가 명시 동의, 임의 시즌별 별명, 학급별 경기 당시 최고 성적, 조회 인덱스. 공개 순위는 로그인 계정만, 학급 숨김 설정 적용. 참가 취소는 모든 시즌 공개 목록에서 제거하며 개인 기록/SP/업적은 보존. 실제 점수 조작 완전 방어는 불가. 학급 기록은 마이그레이션 이후 플레이만 반영하며 이전 시즌 표는 실시간 재집계(고정 명예의 전당 아님). 시즌마다 참가 재동의. 실명/학교/계정 식별자 비공개.
 - 게임 준비 화면에서 펼쳐서 전체/우리 반·현재/직전 시즌, 상위 50, 동점 공동 순위, 자신의 순위 및 개인 시즌 최고 기록. 서버 요청은 열 때/변경 때만, 게임 시작을 막지 않음. 교사 기존 공개 경쟁 설정 재사용.
 - 변경: worker/game-records.mjs, migrations/0025_game_season_leaderboards.sql, game-frame-shell.js, main-shell.css, app/platform/skill-profile.js, tests/game-records.test.mjs. 검증 결과와 PR은 후속 기록. 브랜치 feature/game-season-leaderboards. 실제 배포/원격 D1 적용 없음.
+
+- 2차 검토: 마이그레이션 미적용 호환 정규식 수정. 새 시즌 미참가 상태에서도 지난 시즌 공개 동의를 철회할 수 있도록 별도 철회 버튼 및 hasParticipation 응답 추가. 실제 계정 데이터 조회/변경 없음.
