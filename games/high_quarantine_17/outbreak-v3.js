@@ -83,7 +83,7 @@ helpBtn.addEventListener('click',function(){openTutorial(0)});
 document.getElementById('q17TutPrev').addEventListener('click',function(){if(tutorialIndex>0){tutorialIndex--;renderTutorial()}});
 document.getElementById('q17TutNext').addEventListener('click',function(){if(tutorialIndex<tutorialSteps.length-1){tutorialIndex++;renderTutorial()}else closeTutorial()});
 document.getElementById('q17TutClose').addEventListener('click',closeTutorial);
-const startForTutorial=document.getElementById('startBtnV2');if(startForTutorial)startForTutorial.addEventListener('click',function(){let seen=false;try{seen=localStorage.getItem(Q17_TUTORIAL_KEY)==='1'||localStorage.getItem(Q17_TUTORIAL_LEGACY)==='1';if(seen&&!localStorage.getItem(Q17_TUTORIAL_KEY))localStorage.setItem(Q17_TUTORIAL_KEY,'1')}catch(e){}if(!seen)setTimeout(function(){openTutorial(0)},450)});
+// Detailed help remains available on demand; weekly briefings introduce tools in sequence.
 
 const canvas=document.getElementById('q17CombatCanvas'),ctx=canvas.getContext('2d');
 const images={};Object.keys(SPRITES).forEach(function(k){const im=new Image();im.src=SPRITES[k];images[k]=im});
