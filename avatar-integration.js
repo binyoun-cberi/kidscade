@@ -405,6 +405,20 @@
       changeStudioMode(event.data.mode);
       return;
     }
+    if (activeStudioMode === 'v4' && event.data?.type === 'kidscade:avatar-v4-launch-goal') {
+      if(!overlay?.classList.contains('open'))return;
+      const {slot,option}=event.data;
+      const reward=window.KidscadeAvatarRewards?.getReward?.(slot,option);
+      const game=reward&&window.KidscadeGames?.get?.(reward.gameId);
+      if(!game||game.disabled||!game.href||game.href==='#'||typeof window.KidscadePlay?.open!=='function')return;
+      // Use the existing launcher and its normal session/permission checks, never an arbitrary URL.
+      closeStudio();
+      try{
+        const result=window.KidscadePlay.open(game.id);
+        if(!result?.opened){openStudio();window.alert('지금은 게임을 열 수 없어요. 잠시 후 다시 도전해 주세요.')}
+      }catch{openStudio();window.alert('게임을 열지 못했어요. 다시 시도해 주세요.')}
+      return;
+    }
     if (activeStudioMode === 'v4' && event.data?.type === 'kidscade:avatar-v4-save') {
       const code=event.data.code,source=event.source;
       if(typeof code!=='string'||!/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(code)||!overlay?.classList.contains('open'))return;

@@ -57,8 +57,8 @@
   if(button)button.onclick=async()=>{
     if(!valid()||dialog?.open)return;
     dialog=document.createElement('dialog');
-    dialog.style.cssText='width:min(420px,85vw);max-height:82vh;overflow:auto;border:0;border-radius:18px;background:#edf5ff;color:#183752';
-    dialog.innerHTML='<button type="button" style="float:right">닫기 ×</button><h2>시즌 장식</h2><section></section>';
+    dialog.style.cssText='box-sizing:border-box;width:min(690px,94vw);max-height:90dvh;overflow:auto;border:1px solid #607e6c;border-radius:10px;background:#f3f5ed;color:#233b36;padding:14px;box-shadow:0 16px 55px #102d2840';
+    dialog.innerHTML='<header style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><h2 style="font-size:19px;margin:0">시즌 장식</h2><button type="button" aria-label="시즌 상점 닫기" style="min-width:44px;min-height:44px;font-size:22px">×</button></header><section></section>';
     const panel=dialog;
     panel.querySelector('button').onclick=()=>panel.close();
     panel.onclose=()=>{panel.remove();if(valid())refresh();};

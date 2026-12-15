@@ -2,6 +2,8 @@
 (function(root){
 'use strict';
 const atlasSource=new URL('../../../assets/avatar-v4/seed-pair.png',document.currentScript?.src||document.baseURI).href;
+// The build enables this only after emitting and validating the optimized asset.
+const hasOptimizedAtlas=false;
 let atlas=document.createElement('canvas'),loaded=false,pending=null;
 const groups=[
  ['헤어','새싹 숏컷','리본 웨이브','밤하늘','벚꽃 웨이브','꿀빛 숏컷','바다 물결','은빛 숏컷','포도 웨이브'],
@@ -837,6 +839,18 @@ function seasonalLayer(ctx,gear,front){
  }
  ctx.restore();
 }
+// Draw the same seasonal layer alone in a 96px item slot. No atlas or account needed.
+function drawSeasonIcon(ctx,gear){
+ if(!ctx||!['cape','crown','orbit'].includes(gear?.id))return false;
+ ctx.save();
+ try{
+  ctx.clearRect(0,0,96,96);ctx.translate(48,48);
+  if(gear.id==='cape'){ctx.scale(.145,.145);ctx.translate(0,-170)}
+  else if(gear.id==='crown'){ctx.scale(.30,.30);ctx.translate(0,538)}
+  else{ctx.scale(.125,.125);ctx.translate(0,90)}
+  seasonalLayer(ctx,gear,gear.id!=='cape');return true;
+ }finally{ctx.restore()}
+}
 function render(ctx,state,p,shadow=true){
  const [h,f,m,b,l,s]=state;p={...p,glove:state[9]};
  ctx.clearRect(0,0,688,1080);ctx.save();ctx.translate(344,1056);
@@ -914,7 +928,7 @@ function init(){
  if(pending)return pending;
  // The deployed build may provide a lossless, smaller WebP; raw source and
  // older browsers retain the original PNG. Both paths have a finite timeout.
- const preferred=/^https?:/.test(atlasSource)?atlasSource.replace(/\.png$/,'.webp'):atlasSource;
+ const preferred=hasOptimizedAtlas&&/^https?:/.test(atlasSource)?atlasSource.replace(/\.png$/,'.webp'):atlasSource;
  pending=loadAtlas(preferred).catch(error=>{
   if(preferred===atlasSource)throw error;
   return loadAtlas(atlasSource);
@@ -973,5 +987,5 @@ function frame(code,mode='stand',time=0,options={}){
  if(frameCache.size>=32)frameCache.delete(frameCache.keys().next().value);
  frameCache.set(key,src);return src;
 }
-root.KidscadeAvatarV4=Object.freeze({VERSION,CODE_KEY,groups,blank,atlas:baseSheet,boxes,decode,encode,prepare,init,render,frame,motionPose,styleHair,glove,boot,shirt,dyed,hair,portrait,facewear,hat,fittedHat,wings,upperGarment,bottom,shoes,get ready(){return loaded}});
+root.KidscadeAvatarV4=Object.freeze({VERSION,CODE_KEY,groups,blank,atlas:baseSheet,boxes,decode,encode,prepare,init,render,frame,motionPose,drawSeasonIcon,styleHair,glove,boot,shirt,dyed,hair,portrait,facewear,hat,fittedHat,wings,upperGarment,bottom,shoes,get ready(){return loaded}});
 })(window);

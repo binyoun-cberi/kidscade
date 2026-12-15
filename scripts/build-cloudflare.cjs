@@ -260,7 +260,12 @@ async function optimizeAvatarAtlas() {
     if(a[i+3]<125&&b[i+3]<125)continue;
     if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2]||a[i+3]!==b[i+3])return;
   }
+  const runtimePath=path.join(OUT,'app/features/avatar/avatar-v4-runtime.js');
+  const runtime=fs.readFileSync(runtimePath,'utf8');
+  const marker='const hasOptimizedAtlas=false;';
+  if(!runtime.includes(marker))throw new Error('V4 atlas build marker missing');
   fs.writeFileSync(webpPath,webp);
+  fs.writeFileSync(runtimePath,runtime.replace(marker,'const hasOptimizedAtlas=true;'));
   console.log('[avatar atlas] '+formatKiB(original.length)+' -> '+formatKiB(webp.length));
 }
 function writeStaticHeaders() {

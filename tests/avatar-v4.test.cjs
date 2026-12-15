@@ -36,7 +36,9 @@ test('V4 standalone assets and published paths', () => {
   if (process.env.GITHUB_ACTIONS) {
     assert.ok(fs.readFileSync(path.join(root,'dist',page),'utf8').includes(runtimePath));
     assert.ok(fs.readFileSync(path.join(root,'dist',sprite)).equals(png));
-    assert.equal(fs.readFileSync(path.join(root,'dist',runtimePath),'utf8'),runtimeSource);
+    const optimized=fs.existsSync(path.join(root,'dist/assets/avatar-v4/seed-pair.webp'));
+    assert.equal(fs.readFileSync(path.join(root,'dist',runtimePath),'utf8'),
+      optimized?runtimeSource.replace('const hasOptimizedAtlas=false;','const hasOptimizedAtlas=true;'):runtimeSource);
   }
 });
 
@@ -47,6 +49,21 @@ function check() {
     const buttons = document.querySelectorAll('.choice');
     expect(buttons.length === 184,'wardrobe options');
     expect(document.querySelectorAll('.choice canvas').length===8,'only current page canvases');
+    expect(document.querySelectorAll('.equip-slot').length===10,'ten equipment slots');
+    expect($('inventoryPanel')&&$('equipmentPanel')&&$('backEquipment'),'mobile equipment navigation');
+    const viewportWidth=innerWidth;
+    expect(getComputedStyle($('backEquipment')).display!=='none' ? viewportWidth<=760 : viewportWidth>760,'mobile-only return button');
+    expect(Array.from(document.querySelectorAll('.equip-slot')).every(el=>el.getBoundingClientRect().width>=44&&el.getBoundingClientRect().height>=44),'equipment touch targets');
+    expect(Array.from(document.querySelectorAll('.equip-art')).every(img=>!img.hidden&&img.getAttribute('src').startsWith('data:image/png')),'actual equipped thumbnails');
+    const iconBefore=$('tabs').children[0].querySelector('img').getAttribute('src');
+    $('itemDetail').click();expect($('goalDialog').open&&!$('goalArt').hidden,'item detail with art');
+    expect($('goalItem').textContent===groups[0][state[0]+1]&&$('goalApply').hidden,'current item details');
+    $('goalClose').click();expect(!$('goalDialog').open,'close detail');
+    expect($('tabs').children[0].querySelector('img').getAttribute('src')===iconBefore,'unchanged icon reused');
+    $('locked').click();expect(document.querySelectorAll('.choice canvas').length===0&&!$('emptyItems').hidden,'empty locked view in standalone');
+    $('owned').click();expect(document.querySelectorAll('.choice canvas').length===8,'owned page');
+    $('all').click();expect(document.querySelectorAll('.choice canvas').length===8&&$('emptyItems').hidden,'return to all');
+    expect($('tabs').children[0].lastChild.textContent===groups[0][state[0]+1],'equipped slot text');
     if (!sessionStorage.getItem('restore')) {
       localStorage.setItem(key,'1101');
       sessionStorage.setItem('restore','1');
@@ -185,6 +202,15 @@ function check() {
     }
     expect(frames.size===5,'motion frames');
     const api=window.KidscadeAvatarV4;
+    const seasonIcon=document.createElement('canvas');seasonIcon.width=seasonIcon.height=96;
+    const seasonContext=seasonIcon.getContext('2d'),seasonLooks=new Set();
+    for(const id of ['cape','crown','orbit']){
+      expect(api.drawSeasonIcon(seasonContext,{id,theme:2}),'season icon '+id);
+      expect(seasonContext.getImageData(0,0,96,96).data.some((v,i)=>i%4===3&&v>0),'season icon pixels '+id);
+      seasonLooks.add(seasonIcon.toDataURL());
+    }
+    expect(seasonLooks.size===3,'distinct seasonal artwork');
+    expect(!api.drawSeasonIcon(seasonContext,{id:'unknown'}),'invalid season icon');
     expect(api.encode(api.decode('1101'))==='110001000','legacy code');
     expect(api.encode(api.decode('abcdef012'))==='abcdef012','hex code');
     expect(api.decode('bad')===null&&api.encode([16])===null,'invalid code');
@@ -207,7 +233,7 @@ function check() {
   } catch (e) { document.title='V4_FAIL '+e.message; }
 }
 
-test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:90000}, () => {
+test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:130000}, () => {
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'kc-v4-'));
   try {
     const file=path.join(tmp,'avatar-v4.html');
@@ -215,7 +241,7 @@ test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:900
     // A file: canvas needs an embedded image to stay origin-clean.
     fs.writeFileSync(file,html.replace('<script src="'+runtimePath+'?v=3"></script>',()=>'<script>'+inlineRuntime+'</script>')
       + '<script>addEventListener("load",async()=>{await bootTask;('+check.toString()+')()})</script>');
-    for (const size of ['1024,720','600,960']) {
+    for (const size of ['1024,720','600,960','390,844']) {
       const result=spawnSync(chrome,['--headless=new','--no-first-run','--disable-gpu',
         '--disable-background-networking',...(win?['--disable-crashpad-for-testing']:[]),
         '--user-data-dir='+path.join(tmp,size.replace(',','-')),'--window-size='+size,
@@ -231,19 +257,22 @@ test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:900
 
 test('V4 atlas loader: fallback, timeout, late callback and retry', async () => {
   const vm=require('node:vm');
-  function harness(src='https://example.test/app/features/avatar/avatar-v4-runtime.js'){
+  function harness(src='https://example.test/app/features/avatar/avatar-v4-runtime.js',optimized=true){
     const images=[],timers=new Map(),window={};let id=0,draws=0,failPrepare=false;
     const ctx={drawImage(){draws++;if(failPrepare)throw Error('prepare failed')},
       getImageData(){return {data:new Uint8ClampedArray([10,20,30,125])}},putImageData(){}};
     const document={currentScript:{src},createElement(){return {getContext:()=>ctx}}};
     class Image {constructor(){images.push(this)} set src(v){this.url=v} removeAttribute(){this.url=''}}
-    vm.runInNewContext(runtimeSource,{window,document,Image,URL,
+    vm.runInNewContext(optimized?runtimeSource.replace('const hasOptimizedAtlas=false;','const hasOptimizedAtlas=true;'):runtimeSource,{window,document,Image,URL,
       setTimeout(fn,ms){timers.set(++id,{fn,ms});return id},
       clearTimeout(n){timers.delete(n)}});
     return {api:window.KidscadeAvatarV4,images,timers,get draws(){return draws},fail(){failPrepare=true}};
   }
   const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve()};
-  let h=harness(),p=h.api.init();
+  let h=harness('https://example.test/app/features/avatar/avatar-v4-runtime.js',false),p=h.api.init();
+  assert.match(h.images[0].url,/\.png$/);h.images[0].onload();assert.equal(await p,true);
+  assert.equal(h.images.length,1,'raw source never requests a build-only file');
+  h=harness();p=h.api.init();
   assert.equal(h.api.init(),p);
   assert.equal(h.images.length,1);
   assert.match(h.images[0].url,/\.webp$/);
