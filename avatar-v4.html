@@ -44,6 +44,7 @@ footer small{min-width:0;overflow-wrap:anywhere}#save{flex-shrink:0;background:v
 .choice[data-kind="achievement"]{box-shadow:inset 0 2px #c8ac68}.choice[data-kind="basic"]{box-shadow:inset 0 2px #91b99a}
 #itemDetail{font-size:12px;white-space:nowrap;min-height:44px}#goalArt{display:block;width:116px;height:91px;object-fit:contain;margin:0 auto 10px;background:#e8eee2;border:1px solid #b6c6b4;border-radius:6px}#goalKind{font-size:12px;color:var(--muted);margin-bottom:5px}#goalState{font-size:13px;color:var(--green);margin-top:9px}#goalApply{width:100%;margin-top:14px;background:var(--green);color:white;border-color:var(--green)}
 @media(max-width:760px){.equipment-grid{grid-template-rows:repeat(5,minmax(66px,1fr))}.equip-slot{grid-template-columns:minmax(0,1fr);grid-template-rows:12px 29px auto;justify-items:center;text-align:center;gap:2px;padding:3px}.equip-slot strong,.equip-slot span{grid-column:1}.equip-slot strong{grid-row:1;font-size:10px}.equip-slot .equip-art{grid-column:1;grid-row:2;width:38px;height:29px}.equip-slot span{grid-row:3;font-size:10px}.equip-slot{min-height:66px}.doll canvas{height:89%}}
+#goalProgress{margin-top:12px;padding:10px;background:#e5ede1;border:1px solid #b5c6b1;border-radius:6px;font-size:13px}#goalProgress p{margin:5px 0}#goalProgress progress{display:block;width:100%;height:10px;accent-color:var(--green)}#goalLaunch{width:100%;margin-top:8px;min-height:44px;font-weight:700}#goalProgress[hidden],#goalLaunch[hidden]{display:none}
 </style>
 <main>
 <header><div><small>KIDSCADE · MY EQUIPMENT</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>되돌리기</button><button id="random">랜덤 코디</button></div></header>
@@ -75,7 +76,7 @@ footer small{min-width:0;overflow-wrap:anywhere}#save{flex-shrink:0;background:v
  <img id="goalArt" alt="" hidden>
  <p id="goalKind"></p><h2 id="goalItem"></h2>
  <strong id="goalGame"></strong>
- <p id="goalText"></p><p id="goalState"></p><button id="goalApply" type="button" hidden>착용하기</button>
+ <p id="goalText"></p><p id="goalState"></p><div id="goalProgress" hidden></div><button id="goalLaunch" type="button" hidden>게임 도전하기</button><button id="goalApply" type="button" hidden>착용하기</button>
 </dialog>
 <script src="app/features/avatar/avatar-v4-runtime.js?v=3"></script>
 <script>
@@ -114,6 +115,35 @@ function explain(i,j){
  $('goalGame').textContent=game?.title||reward?.gameId||(kind==='basic'?'기본 지급':'새싹 옷장');
  $('goalText').textContent=reward?.condition||(kind==='basic'?'처음부터 사용할 수 있어요.':!connected?'독립 옷장에서는 자유롭게 체험할 수 있어요.':'획득 조건이 아직 확인되지 않았어요.');
  $('goalState').textContent=state[i]===j?'현재 착용 중':wearable?(connected?'착용 가능':'체험 가능'):'미획득 · 조건 달성 후 착용 가능';
+ const progress=$('goalProgress'),launch=$('goalLaunch');
+ progress.replaceChildren();progress.hidden=true;launch.hidden=true;launch.onclick=null;
+ if(reward&&connected){
+  const api=window.parent.KidscadeAchievements;
+  const account=window.parent.KidscadeAccount?.account;
+  if(account?.role==='student'){
+   progress.hidden=false;
+   try{
+    const result=api&&policy?.progressFor?.(i,j,{achievementState:api.loadAchievementState(),definitionFor:api.getDefinition});
+    const goals=result?.goals||[];
+    if(!goals.length)progress.textContent='업적 진행 상태를 확인할 수 없어요.';
+    else{
+     const summary=document.createElement('strong');summary.textContent='필요 업적 '+goals.filter(g=>g.complete).length+' / '+goals.length+' 달성';progress.append(summary);
+     for(const goal of goals){
+      const line=document.createElement('p');line.textContent=goal.title+' · '+(!goal.supported?'확인 불가':goal.complete?'달성':goal.target?goal.value+' / '+goal.target+' · 미달성':'미달성');progress.append(line);
+      if(goal.supported&&goal.target){const meter=document.createElement('progress');meter.max=goal.target;meter.value=goal.value;meter.setAttribute('aria-label',goal.title+' 진행값');progress.append(meter)}
+     }
+    }
+   }catch{progress.textContent='업적 진행 상태를 확인할 수 없어요.'}
+  }
+  const registered=window.parent.KidscadeGames?.get?.(reward.gameId);
+  if(registered&&!registered.disabled&&registered.href&&registered.href!=='#'&&typeof window.parent.KidscadePlay?.open==='function'){
+   launch.hidden=false;launch.textContent=(game?.title||registered.title||'게임')+' 도전하기';
+   launch.onclick=()=>{
+    if(runtime.encode(state)!==savedCode&&!confirm('저장하지 않은 코디 변경 내용이 사라져요. 게임으로 이동할까요?'))return;
+    window.parent.postMessage({type:'kidscade:avatar-v4-launch-goal',slot:i,option:j},location.origin);
+   };
+  }
+ }
  const art=iconData(i,j);$('goalArt').hidden=!art;if(art)$('goalArt').src=art;else $('goalArt').removeAttribute('src');
  const apply=$('goalApply');apply.hidden=!wearable||state[i]===j;
  apply.onclick=()=>{if(!allowed(i,j))return;$('goalDialog').close();choose(state.map((v,k)=>i===k?j:v))};
