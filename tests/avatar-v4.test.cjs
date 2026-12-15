@@ -198,6 +198,15 @@ function check() {
     }
     expect(frames.size===5,'motion frames');
     const api=window.KidscadeAvatarV4;
+    const seasonIcon=document.createElement('canvas');seasonIcon.width=seasonIcon.height=96;
+    const seasonContext=seasonIcon.getContext('2d'),seasonLooks=new Set();
+    for(const id of ['cape','crown','orbit']){
+      expect(api.drawSeasonIcon(seasonContext,{id,theme:2}),'season icon '+id);
+      expect(seasonContext.getImageData(0,0,96,96).data.some((v,i)=>i%4===3&&v>0),'season icon pixels '+id);
+      seasonLooks.add(seasonIcon.toDataURL());
+    }
+    expect(seasonLooks.size===3,'distinct seasonal artwork');
+    expect(!api.drawSeasonIcon(seasonContext,{id:'unknown'}),'invalid season icon');
     expect(api.encode(api.decode('1101'))==='110001000','legacy code');
     expect(api.encode(api.decode('abcdef012'))==='abcdef012','hex code');
     expect(api.decode('bad')===null&&api.encode([16])===null,'invalid code');
