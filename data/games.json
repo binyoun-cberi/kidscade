@@ -2,6 +2,35 @@
   "schemaVersion": 7,
   "games": [
     {
+      "id": "clap_369",
+      "achievements": false,
+      "addedAt": "2026-12-16T01:39:00+09:00",
+      "title": "369! 짝짝짝!",
+      "href": "games/clap-369/index.html",
+      "category": "math",
+      "age": "low",
+      "ages": [
+        "low",
+        "high"
+      ],
+      "icon": "👏",
+      "cover": "assets/gate-image/clap_369.svg",
+      "description": "CPU 친구들과 숫자 릴레이! 다음 숫자를 직접 입력하거나 3·6·9 개수만큼 박수를 치세요. 클래식 기록 도전, 생존전, 연습 모드를 즐겨요.",
+      "subject": "math",
+      "genre": "rhythm",
+      "difficulty": "medium",
+      "sessionMinutes": 3,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": true
+    },
+    {
       "id": "click_to_best",
       "achievements": false,
       "addedAt": "2026-12-14T12:30:00+09:00",

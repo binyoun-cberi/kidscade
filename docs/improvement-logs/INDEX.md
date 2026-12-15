@@ -7,6 +7,7 @@
 새 게임별 로그를 작성할 때 아래 표에 추가합니다.
 | 게임 ID | 게임명 | 이력 파일 | 다음 시작점 |
 | --- | --- | --- | --- |
+| `clap_369` | 369! 짝짝짝! | [개선 이력](./clap_369.md) | CI 및 PC·모바일 실제 플레이, 온라인 대전 검토 |
 | `high_fraction_smith` | 프랙션 스미스 | [개선 이력](./high_fraction_smith.md) | PR #843 5차 40종 제작품 CI·도감/납품 실기기 검증 후 특수 의뢰 |
 | `click_to_best` | Click to Best | [개선 이력](./click_to_best.md) | 터치 및 저장 복원 확인 |
 | `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | v41 시설 관리·업적 CI·실기기 검수 |
