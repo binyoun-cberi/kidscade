@@ -72,3 +72,32 @@ test('anonymous account readiness smoke checks the target, configuration and ori
   const cacheable=fixtures();cacheable[2]=response(200,{client_id:clientId,nonce:'a'.repeat(64)},'public');
   await assert.rejects(run(cacheable),/Google challenge contract/);
 });
+
+test('revernus D1 preflight is read-only and fails closed on wrong target or migration ledger',()=>{
+  const {check}=require('../scripts/check-revernus-d1.cjs');
+  const config=JSON.parse(fs.readFileSync(path.join(__dirname,'../wrangler.jsonc'),'utf8'));
+  const expected=['0013_first.sql','0013_second.sql','0024_last.sql'];
+  const json=rows=>JSON.stringify([{success:true,results:rows}]);
+  const calls=[];
+  const run=(ledger=expected,overrides={})=>check({config,expected,query:sql=>{
+    calls.push(sql);
+    return sql==='SELECT 1 AS ready'?json([{ready:1}]):json(ledger.map(name=>({name})));
+  },...overrides});
+  run();
+  assert.deepEqual(calls,['SELECT 1 AS ready','SELECT name FROM d1_migrations ORDER BY name']);
+  calls.length=0;
+  run([], {targetOnly:true});
+  assert.deepEqual(calls,['SELECT 1 AS ready']);
+  for(const ledger of [[],expected.slice(0,2),[...expected,'0025_unknown.sql'],[expected[0],expected[0],expected[2]]])
+    assert.throws(()=>run(ledger),/migration ledger/);
+  const wrong=structuredClone(config);wrong.d1_databases[0].database_id='wrong';
+  assert.throws(()=>run(expected,{config:wrong,query:()=>{throw Error('remote query must not run')}}),/Unexpected revernus/);
+  assert.throws(()=>run(expected,{query:()=>json([{ready:0}])}),/connection probe/);
+  assert.throws(()=>run(expected,{query:()=>JSON.stringify([{success:false,results:[]}])}),/Invalid D1/);
+  assert.throws(()=>run(expected,{query:()=> 'not JSON'}),SyntaxError);
+  const pre=yaml.indexOf('node scripts/check-revernus-d1.cjs --target-only');
+  const migrate=yaml.indexOf('npx wrangler d1 migrations apply DB --remote');
+  const ledger=yaml.indexOf('node scripts/check-revernus-d1.cjs\n');
+  const deploy=yaml.indexOf('npx wrangler deploy');
+  assert.ok(pre>=0&&pre<migrate&&migrate<ledger&&ledger<deploy);
+});
