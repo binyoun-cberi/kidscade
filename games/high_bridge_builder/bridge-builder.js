@@ -264,6 +264,7 @@ var S={
   hintTimer:0,
   autoTimer:0,
   smoke:[],
+  failure:null,
   crashFlash:0
 };
 
@@ -446,9 +447,10 @@ function resetLevel(){
   S.pointer=null;
   S.smoke=[];
   S.crashFlash=0;
+  S.failure=null;
   el.result.classList.add("hidden");
   el.stageTitle.textContent=level().title+" / "+LEVELS.length;
-  el.stageGoal.textContent=level().goal;
+  el.stageGoal.textContent=sceneTheme().name+" · "+level().goal;
   parkVehicle();
   showHint(level().tip,false);
   updateControls();
@@ -491,6 +493,7 @@ function startStroke(p){
   S.pointerAngle=0;
   S.smoke=[];
   S.crashFlash=0;
+  S.failure=null;
   parkVehicle();
   if(p.x>b.leftX+4)appendPoint({x:p.x,y:p.y},true);
 }
@@ -516,6 +519,7 @@ function extendStroke(p){
   appendPoint(p,false);
 }
 function rebuildWaypointPreview(){
+  S.failure=null;
   var b=banks();
   S.points=[{x:b.leftX,y:b.leftY}].concat(S.waypoints,[{x:b.rightX,y:b.rightY}]);
   S.drawLength=0;
@@ -637,6 +641,7 @@ function clearBridge(){
   S.drawLength=0;
   S.smoke=[];
   S.crashFlash=0;
+  S.failure=null;
   el.result.classList.add("hidden");
   parkVehicle();
   showHint(level().tip,false);
@@ -690,6 +695,7 @@ function startTest(){
   if(S.paused||S.mode!=="build"||!S.bridgeReady||!S.roadProfile)return;
   var b=banks(),v=VEHICLES[level().vehicle];
   S.mode="run";
+  S.failure=null;
   S.vehicle={
     x:b.leftX-58,
     y:b.leftY-29,
@@ -712,11 +718,12 @@ function fail(msg,impact){
     crashSound();
     S.crashFlash=1;
   }
+  S.failure={x:S.vehicle.x,y:clamp(S.vehicle.y,70,banks().waterY-10),message:msg};
   S.mode="build";
   S.smoke=[];
   parkVehicle();
   showToast(msg);
-  showHint(level().tip,false);
+  showHint(msg+" · 표시된 위치를 확인하세요",false);
   try{window.KidscadeGame?.sound?.("wrong")}catch(_){}
 }
 
@@ -733,7 +740,7 @@ function succeed(){
   document.getElementById("resultStage").textContent="다리야 버텨줘! · "+(S.level+1)+" / "+LEVELS.length+" 단계";
   el.resultTitle.textContent=(S.level+1)+"단계 성공!";
   document.getElementById("resultRating").textContent="획득 별 "+stars+" / 3";
-  el.resultText.textContent=stars===3?"장애물을 깔끔하게 피했어요!":"자동차가 무사히 건넜어요.";
+  el.resultText.textContent=VEHICLES[L.vehicle].label+"가 무사히 도착했어요. "+(stars===3?"효율적인 경로를 완성했어요!":"더 짧은 경로로 별 3개에 도전하세요.");
   window.KidscadeRank?.submit(el.resultText,{stage:S.level+1,stars});
   el.stars.textContent="★".repeat(stars)+"☆".repeat(3-stars);
   el.cont.textContent=S.level===LEVELS.length-1?"처음부터":"다음 단계";
@@ -813,41 +820,6 @@ function drawCloud(x,y,s){
   ctx.fill();
 }
 
-function drawBricks(x,y,w,h){
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x,y,w,h);
-  ctx.clip();
-
-  var grad=ctx.createLinearGradient(0,y,0,H);
-  grad.addColorStop(0,"#f47126");
-  grad.addColorStop(1,"#c84220");
-  ctx.fillStyle=grad;
-  ctx.fillRect(x,y,w,h);
-
-  ctx.strokeStyle="rgba(255,199,107,.62)";
-  ctx.lineWidth=4;
-  var bh=36,bw=82;
-  for(var yy=y;yy<y+h;yy+=bh){
-    ctx.beginPath();
-    ctx.moveTo(x,yy);
-    ctx.lineTo(x+w,yy);
-    ctx.stroke();
-    var row=Math.floor((yy-y)/bh);
-    var offset=row%2?bw/2:0;
-    for(var xx=x-bw+offset;xx<x+w+bw;xx+=bw){
-      ctx.beginPath();
-      ctx.moveTo(xx,yy);
-      ctx.lineTo(xx,Math.min(yy+bh,y+h));
-      ctx.stroke();
-    }
-  }
-
-  ctx.fillStyle="rgba(255,188,72,.75)";
-  ctx.fillRect(x,y,w,10);
-  ctx.restore();
-}
-
 function drawEndpoint(x,y,active){
   ctx.save();
   ctx.strokeStyle=active?"rgba(255,216,72,.98)":"rgba(255,255,255,.92)";
@@ -895,16 +867,6 @@ function drawObstacles(){
 
     if(o.type==="up"){
       drawHazardStripe(o.x,o.y,o.w,false);
-      ctx.fillStyle="#303840";
-      ctx.beginPath();
-      ctx.moveTo(o.x,o.y);
-      ctx.lineTo(o.x+o.w*.16,o.y-12);
-      ctx.lineTo(o.x+o.w*.36,o.y-4);
-      ctx.lineTo(o.x+o.w*.55,o.y-16);
-      ctx.lineTo(o.x+o.w*.76,o.y-5);
-      ctx.lineTo(o.x+o.w,o.y);
-      ctx.closePath();
-      ctx.fill();
     }else{
       drawHazardStripe(o.x,o.y+o.h-14,o.w,true);
       ctx.strokeStyle="#252d35";
@@ -919,42 +881,99 @@ function drawObstacles(){
   }
 }
 
-function drawBackground(){
-  var b=banks();
-  var sky=ctx.createLinearGradient(0,0,0,H);
-  sky.addColorStop(0,"#1db8ea");
-  sky.addColorStop(1,"#77dbf7");
-  ctx.fillStyle=sky;
-  ctx.fillRect(0,0,W,H);
 
-  drawCloud(95,105,1);
-  drawCloud(380,145,.72);
-  drawCloud(930,112,.88);
-
-  ctx.fillStyle="rgba(22,128,196,.26)";
-  ctx.fillRect(b.leftX,b.waterY,b.rightX-b.leftX,H-b.waterY);
-  ctx.strokeStyle="rgba(255,255,255,.25)";
-  ctx.lineWidth=2;
-  for(var y=b.waterY+14;y<H;y+=20){
-    ctx.beginPath();
-    ctx.moveTo(b.leftX+8,y);
-    for(var x=b.leftX+8;x<b.rightX-10;x+=38){
-      ctx.quadraticCurveTo(x+12,y-5,x+25,y);
+var SCENES=[
+  {name:"초록 들판",sky:"#82c7e5",horizon:"#e4f0ca",far:"#a0c6a2",near:"#729f80",ground:"#526c46",soil:"#85694e",water:"#438fa8",kind:"field"},
+  {name:"공사 현장",sky:"#a4c6d4",horizon:"#eee0bd",far:"#b3b3a2",near:"#8e9b93",ground:"#927b4a",soil:"#796451",water:"#4c8897",kind:"works"},
+  {name:"도시 외곽",sky:"#88b7d2",horizon:"#dae6e7",far:"#a1b7c3",near:"#718d9c",ground:"#677980",soil:"#586d76",water:"#477d99",kind:"city"},
+  {name:"높은 산맥",sky:"#739fc7",horizon:"#deebee",far:"#a5b8c8",near:"#748c9d",ground:"#6c8b69",soil:"#68747b",water:"#45869b",kind:"mountain"},
+  {name:"푸른 해안",sky:"#7dc7dd",horizon:"#ededd7",far:"#9ac5c5",near:"#65a4a8",ground:"#d1b67b",soil:"#ad9369",water:"#367f9b",kind:"coast"},
+  {name:"붉은 사막",sky:"#e9ab75",horizon:"#fbe2b0",far:"#d4a180",near:"#b77d62",ground:"#c4a26a",soil:"#a26b4e",water:"#477e88",kind:"desert"},
+  {name:"폭풍의 협곡",sky:"#526c91",horizon:"#a4bdca",far:"#8399ab",near:"#637c8e",ground:"#687b7c",soil:"#4e626c",water:"#416b87",kind:"storm"}
+];
+function sceneTheme(){return SCENES[S.level<8?0:S.level<16?1:S.level<20?2:S.level<24?3:S.level<28?4:S.level<32?5:6]}
+function scenePolygon(points,color){
+  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+  for(var i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+  ctx.closePath();ctx.fill();
+}
+function drawLandscape(t){
+  if(t.kind==="city"||t.kind==="works"){
+    for(var i=0;i<19;i++){
+      var x=i*67,w=49+(i%3)*5,h=48+(i*37%120),y=400-h;
+      ctx.fillStyle=i%2?t.far:t.near;ctx.fillRect(x,y,w,h);
+      ctx.fillStyle="rgba(242,249,237,.35)";
+      for(var yy=y+12;yy<390;yy+=18){ctx.fillRect(x+9,yy,8,8);ctx.fillRect(x+29,yy,8,8);}
     }
+    if(t.kind==="works"){
+      ctx.strokeStyle=t.near;ctx.lineWidth=7;ctx.beginPath();
+      ctx.moveTo(140,400);ctx.lineTo(140,180);ctx.lineTo(375,180);
+      ctx.moveTo(140,180);ctx.lineTo(100,218);ctx.lineTo(250,180);
+      ctx.moveTo(340,180);ctx.lineTo(340,250);ctx.stroke();
+    }
+  }else{
+    scenePolygon([[0,370],[0,290],[115,232],[220,314],[355,190],[465,292],[610,222],[720,315],[885,177],[1030,291],[1200,218],[1200,420],[0,420]],t.far);
+    scenePolygon([[0,420],[0,348],[150,291],[280,361],[420,302],[560,372],[760,286],[900,366],[1040,292],[1200,344],[1200,450]],t.near);
+    if(t.kind==="mountain"){
+      scenePolygon([[300,244],[355,190],[403,239],[370,225],[352,240],[338,224]],"#eef4f2");
+      scenePolygon([[829,233],[885,177],[934,232],[903,213],[885,228],[870,213]],"#eef4f2");
+    }
+    if(t.kind==="field"||t.kind==="mountain"){
+      for(var j=0;j<12;j++){
+        var tx=j*106+24,ty=375+(j%3)*9;
+        scenePolygon([[tx-16,ty],[tx,ty-48],[tx+16,ty]],t.ground);
+        ctx.fillStyle=t.soil;ctx.fillRect(tx-3,ty,6,12);
+      }
+    }
+  }
+}
+function drawBank(x,y,w,t){
+  ctx.fillStyle=t.soil;ctx.fillRect(x,y,w,H-y);
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,H-y);ctx.clip();
+  ctx.strokeStyle="rgba(35,49,57,.20)";ctx.lineWidth=2;
+  for(var row=y+58;row<H;row+=51){
+    ctx.beginPath();ctx.moveTo(x,row);
+    for(var px=x;px<x+w+36;px+=36)ctx.lineTo(px,row+((px/36|0)%3-1)*7);
     ctx.stroke();
   }
-
-  drawBricks(0,b.leftY,b.leftX,H-b.leftY);
-  drawBricks(b.rightX,b.rightY,W-b.rightX,H-b.rightY);
-
-  ctx.fillStyle="rgba(20,39,54,.28)";
-  ctx.fillRect(0,b.leftY-4,b.leftX,4);
-  ctx.fillRect(b.rightX,b.rightY-4,W-b.rightX,4);
-
-  if(S.mode==="build"){
-    drawEndpoint(b.leftX,b.leftY,S.drawing);
-    drawEndpoint(b.rightX,b.rightY,S.drawing);
+  ctx.fillStyle=t.ground;ctx.fillRect(x,y,w,32);
+  ctx.fillStyle="#35464d";ctx.fillRect(x,y,w,17);
+  ctx.fillStyle="#eef0d5";ctx.fillRect(x,y+3,w,3);
+  ctx.restore();
+}
+function drawBackground(){
+  var b=banks(),t=sceneTheme();
+  var sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,t.sky);sky.addColorStop(.74,t.horizon);
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  if(t.kind!=="storm"){ctx.fillStyle="rgba(255,244,199,.76)";ctx.beginPath();ctx.arc(995,150,48,0,TAU);ctx.fill();}
+  drawCloud(95,105,1);drawCloud(380,145,.72);drawCloud(930,112,.88);
+  drawLandscape(t);
+  ctx.fillStyle=t.water;ctx.fillRect(b.leftX,b.waterY,b.rightX-b.leftX,H-b.waterY);
+  ctx.fillStyle="rgba(255,255,255,.55)";ctx.fillRect(b.leftX,b.waterY,b.rightX-b.leftX,3);
+  ctx.strokeStyle="rgba(235,250,251,.34)";ctx.lineWidth=2;
+  for(var y=b.waterY+15;y<H;y+=20){
+    ctx.beginPath();ctx.moveTo(b.leftX+8,y);
+    for(var x=b.leftX+8;x<b.rightX-10;x+=38)ctx.quadraticCurveTo(x+12,y-5,x+25,y);
+    ctx.stroke();
   }
+  drawBank(0,b.leftY,b.leftX,t);drawBank(b.rightX,b.rightY,W-b.rightX,t);
+  ctx.fillStyle="#34464e";ctx.fillRect(b.rightX+58,b.rightY-95,5,95);
+  for(var r=0;r<3;r++)for(var c=0;c<4;c++){
+    ctx.fillStyle=(r+c)%2?"#26363e":"#fff9ed";
+    ctx.fillRect(b.rightX+63+c*11,b.rightY-95+r*11,11,11);
+  }
+  if(S.mode==="build"){drawEndpoint(b.leftX,b.leftY,S.drawing);drawEndpoint(b.rightX,b.rightY,S.drawing);}
+}
+function drawFailure(){
+  if(!S.failure||S.mode!=="build")return;
+  var p=S.failure;
+  ctx.save();ctx.translate(p.x,p.y);
+  ctx.strokeStyle="#fff";ctx.fillStyle="#b54235";ctx.lineWidth=4;
+  ctx.beginPath();ctx.arc(0,0,17,0,TAU);ctx.fill();ctx.stroke();
+  ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(-6,-6);ctx.lineTo(6,6);ctx.moveTo(6,-6);ctx.lineTo(-6,6);ctx.stroke();
+  ctx.restore();
 }
 
 function drawBridge(){
@@ -974,12 +993,13 @@ function drawBridge(){
       for(var j=1;j<pts.length;j++)ctx.lineTo(pts[j].x,pts[j].y+offset);
     }
   }
-  ctx.strokeStyle="rgba(8,20,30,.28)";
-  ctx.lineWidth=22;trace(6);ctx.stroke();
-  ctx.strokeStyle=S.bridgeReady?"#20252b":"#323941";
-  ctx.lineWidth=17;trace(0);ctx.stroke();
-  ctx.strokeStyle="rgba(255,255,255,.18)";
-  ctx.lineWidth=3;trace(-3);ctx.stroke();
+  ctx.strokeStyle="rgba(8,20,30,.24)";
+  ctx.lineWidth=24;trace(5);ctx.stroke();
+  ctx.strokeStyle="#f0d7a1";ctx.lineWidth=19;trace(0);ctx.stroke();
+  ctx.strokeStyle=S.bridgeReady?"#35464d":"#4d6269";
+  ctx.lineWidth=14;trace(0);ctx.stroke();
+  ctx.strokeStyle="#f2d47c";ctx.lineWidth=2;
+  ctx.setLineDash([13,11]);trace(0);ctx.stroke();ctx.setLineDash([]);
   if(S.pointMode&&S.mode==="build"){
     for(var k=0;k<S.waypoints.length;k++)drawEndpoint(S.waypoints[k].x,S.waypoints[k].y,true);
   }
@@ -1089,6 +1109,7 @@ function render(){
   drawObstacles();
   drawSmoke();
   drawCar();
+  drawFailure();
   drawMarker();
   if(S.crashFlash>0){
     ctx.fillStyle="rgba(255,226,80,"+(S.crashFlash*.32)+")";
