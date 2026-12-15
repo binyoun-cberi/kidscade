@@ -450,16 +450,17 @@ test('Q17 eight-week seeded campaign has sufficient mandatory blood kits and obs
   weeks.forEach((w,wi)=>{
    const prep=window.Q17Systems.prepareWeek(w,wi);
    const available=w.bloodKits+(prep.bloodKitsDelta||0);
-   let blood=0;
+   let blood=0,time=0;
    for(const p of w.citizens){
     count++;const checks=req(p,wi),observed=req(p,wi,{blood:checks.includes('blood')});
-    blood+=Number(checks.includes('blood'));
+    blood+=Number(checks.includes('blood'));time+=1+observed.reduce((sum,k)=>sum+costs[k],0);
     assert.ok(observed.every(k=>costs[k]));
     assert.ok(['pass','retest','quarantine'].includes(window.Q17Systems.evaluate(p,wi)));
     if(wi===7&&p.cough)assert.ok(observed.includes('temp')&&observed.includes('resp'));
     if(wi===7&&p.blood&&p.district!=='D-7')assert.ok(observed.includes('blood')&&observed.includes('resp'));
    }
    assert.ok(blood<=available+2,'mandatory kits exceed emergency reserve: week '+(wi+1));
+   assert.ok(time<=w.time,'mandatory checks exceed shift time: week '+(wi+1));
   });
   assert.equal(count,62);
  }
