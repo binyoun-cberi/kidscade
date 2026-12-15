@@ -6,7 +6,7 @@
 <title>프랙션 스미스</title>
 <link rel="stylesheet" href="style.css?v=5">
 <link rel="stylesheet" href="workshop-v2.css?v=1">
-<link rel="stylesheet" href="workshop-v3.css?v=2">
+<link rel="stylesheet" href="workshop-v3.css?v=3">
 </head>
 <body class="smith-v2 smith-v3">
 <div class="game-shell">
@@ -82,12 +82,14 @@
           <div class="held-stage-tool" id="stageTool" aria-hidden="true"></div>
         </div>
         <div class="avatar-caption"><span class="live-dot"></span> 오늘의 대장장이</div>
+        <div class="workshop-rank"><span>공방 등급</span><strong id="workshopRank">견습 대장간</strong><small id="workshopRankProgress"></small></div>
       </div>
 
       <div class="anvil-zone">
         <div class="active-blueprint"><span class="blueprint-caption" id="partCaption">첫 번째 부품 제작</span><strong id="partName">칼날</strong><small id="partInstruction">주문에 맞는 길이의 금속을 만드세요.</small></div>
         <div class="math-bench" id="mathBench">
           <div class="equation-line" id="equationLine" role="status" aria-live="polite">재료 두 개를 모루에 올려요</div>
+          <div id="measureResult" class="measure-result" hidden aria-label="가공 전후 길이 비교"></div>
           <div class="anvil" id="anvil" aria-label="작업 모루">
           <button class="slot" id="slotA" data-slot="0" aria-label="첫 번째 재료"><span>1</span></button>
           <div class="op-badge" id="opBadge">?</div>
@@ -175,6 +177,7 @@
         <button id="shopCloseBtn" class="shop-close">작업대로 돌아가기 ✕</button>
       </div>
       <p>주문으로 번 골드를 투자하면 제작이 더 쉬워지고 보상도 늘어납니다.</p>
+      <div class="shop-workshop-rank" id="shopWorkshopRank"></div>
       <div class="shop-wallet">보유 골드 <strong id="shopGold">0 G</strong></div>
       <div class="upgrade-grid" id="upgradeGrid"></div>
       <div class="collection-heading"><h3>📖 제작품 도감</h3><span id="collectionCount">3/8종 해금</span></div>
@@ -219,10 +222,10 @@
 <script src="puzzle-generator.js?v=2"></script>
 <script src="order-generator.js?v=4"></script>
 <script src="forge-minigame.js?v=4"></script>
-<script src="metal-workbench.js?v=1"></script>
+<script src="metal-workbench.js?v=2"></script>
 <script src="workshop-art.js?v=2"></script>
-<script src="progress-store.js?v=3"></script>
+<script src="progress-store.js?v=4"></script>
 <script src="fraction-smith-avatar.js?v=1"></script>
-<script src="game.js?v=7"></script>
+<script src="game.js?v=8"></script>
 </body>
 </html>
