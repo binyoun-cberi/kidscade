@@ -6,7 +6,7 @@ const path=require('node:path');
 const ROOT=path.resolve(__dirname,'..');
 const gameDir=path.join(ROOT,'games','high_quarantine_17');
 
-test('격리구역 17 v29 keeps one 3D flow and preserves outbreak pressure across eight weeks',()=>{
+test('격리구역 17 v30 prioritizes 2D inspection and preserves emergency response',()=>{
   const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
   const outbreak=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
   const field=fs.readFileSync(path.join(gameDir,'field-topdown-v18.js'),'utf8');
@@ -18,13 +18,12 @@ test('격리구역 17 v29 keeps one 3D flow and preserves outbreak pressure acro
   const catalog=JSON.parse(fs.readFileSync(path.join(ROOT,'data','games.json'),'utf8'));
   const entry=(catalog.games||catalog).find(g=>g.id==='high_quarantine_17');
 
-  assert.match(html,/surveillance-v11\.js\?v=12/);
+  assert.match(html,/surveillance-v11\.js\?v=13/);
   assert.match(html,/field-topdown-v18\.js\?v=13/);
-  assert.match(html,/facility-3d-v20\.js\?v=9/);
-  assert.match(html,/field-3d-v21\.js\?v=8/);
-  assert.match(html,/three-r160\/three\.module\.js/);
-  assert.match(html,/3D 격리시설\/CAMP-17/);
-  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=29');
+  assert.doesNotMatch(html,/<script[^>]+(?:quarantine-3d-v22|facility-3d-v20|field-3d-v21|three-r160)/);
+  assert.match(html,/inspection-desk\.css\?v=1/);
+  assert.match(html,/id="docCompare"/);
+  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=30');
 
   assert.match(field,/api\.respondCamp=function/);
   assert.match(field,/api\.respondGlobal=function/);
@@ -182,7 +181,8 @@ test('격리구역 17 v29 keeps one 3D flow and preserves outbreak pressure acro
   assert.match(outbreak,/resolveIsolationField:function/);
   assert.match(outbreak,/현장 소탕 완료/);
 
-  assert.match(game,/patrolWeek=\[1,3,5\]/);
+  assert.doesNotMatch(game,/field\.startPatrol\(/);
+  assert.match(game,/support=\[1,3,5\]\.includes\(state\.weekIndex\)&&okCount\/Math\.max\(1,total\)>=\.88/);
   assert.match(game,/time:94/);
   assert.match(game,/time:102/);
   for(const rel of [
@@ -205,4 +205,48 @@ test('격리구역 17 v29 keeps one 3D flow and preserves outbreak pressure acro
   assert.doesNotThrow(()=>new Function(main3d.replace(/^import .*$/mg,'').replace(/import\.meta\.url/g,'document.baseURI')));
   assert.doesNotThrow(()=>new Function(game));
   assert.doesNotThrow(()=>new Function(outbreak));
+});
+
+test('Q17 portraits and physical permit comparison are consistent',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
+ const css=fs.readFileSync(path.join(gameDir,'inspection-desk.css'),'utf8');
+ const start=game.indexOf('function portrait('),end=game.indexOf('function loadCase(',start);
+ const portrait=new Function(game.slice(start,end)+'return portrait;')();
+ const pp={name:'김도윤'};
+ const img=portrait(pp,'player');
+ assert.equal(img,portrait(pp,'player'));
+ assert.notEqual(img,portrait(pp,'female'));
+ assert.notEqual(img,portrait(pp,'player',true));
+ assert.match(decodeURIComponent(img),/<svg[\s\S]*<\/svg>$/);
+ const inspect=game.slice(game.indexOf('function inspectDocument()'),game.indexOf('function inspectTemp()'));
+ assert.match(inspect,/docCompare'\)\.hidden=false/);
+ assert.doesNotMatch(inspect,/documentCheck|pp\.forged/);
+ assert.match(game,/pp\.docIssue==='expired'\?state\.weekIndex:8/);
+ assert.match(game,/buttons\.id\.disabled=wi<2/);
+ for(const id of ['idExpiry','livePhoto','liveDistrict','docStandard'])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(css,/@media\(max-width:760px\)/);
+});
+test('Q17 blood reading is available before the decision and cannot spill into another case',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const inspect=game.slice(game.indexOf('function inspectBlood()'),game.indexOf('function inspectResp()'));
+ const state={locked:false,tests:{},bloodKits:2},buttons={blood:{disabled:false,classList:{add(){}}}};
+ let result;
+ const run=new Function('state','buttons','current','addChip','clickSound','emitMain3D','spendTime','setToolAvailability','showMsg','tone','emergencyKits',inspect+'inspectBlood();');
+ run(state,buttons,()=>({blood:true}),(label,value)=>{result=[label,value]},()=>{},()=>{},()=>{},()=>{},()=>{},()=>{},()=>false);
+ assert.deepEqual(result,['혈액','양성 (+)']);
+ assert.equal(state.bloodKits,1);
+ assert.equal(state.tests.blood,true);
+ assert.doesNotMatch(inspect,/setTimeout/);
+});
+test('Q17 surveillance pauses during briefings, reports and hidden tabs',()=>{
+ const s=fs.readFileSync(path.join(gameDir,'surveillance-v11.js'),'utf8');
+ const pause=s.slice(s.indexOf('function inspectionPaused()'),s.indexOf('function simulationStep()'));
+ const doc={hidden:false,querySelector:()=>null};
+ const fn=new Function('document',pause+'return inspectionPaused;')(doc);
+ assert.equal(fn(),false);
+ doc.hidden=true;assert.equal(fn(),true);
+ doc.hidden=false;doc.querySelector=()=>({});assert.equal(fn(),true);
+ assert.match(s,/function simulationStep\(\)\{\s*if\(inspectionPaused\(\)\)return/);
+ assert.match(s,/function isolationTick\(\)\{\s*if\(inspectionPaused\(\)\)return/);
 });
