@@ -37,15 +37,19 @@
     '×':'<path class="wood" d="M9 13 15 9 54 60 48 64Z"/><path class="wood" d="M54 13 48 9 9 60 15 64Z"/><path class="steel" d="M1 8 20 0 29 20 10 28ZM44 0 63 8 54 28 35 20Z"/>',
     '÷':'<path class="wood" d="M24 26H32L36 67H28Z"/><path class="steel" d="M29 0Q6 4 4 30L30 27 42 34 43 2Z"/><path class="glint" d="M25 8 11 25"/>'
   };
+  let illustrationId=0;
   function model(itemId,partCount=2,lengths=[]){
-    const shape=SHAPES[itemId]||SHAPES.sword;
+    const uid='smith-metal-'+(++illustrationId),shape=(SHAPES[itemId]||SHAPES.sword)
+      .replace(/class="piece-primary"/g,'class="piece-primary" style="fill:url(#'+uid+'-steel)"')
+      .replace(/class="piece-secondary"/g,'class="piece-secondary" style="fill:url(#'+uid+'-brass)"');
+    const defs='<defs><linearGradient id="'+uid+'-steel" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#f4f6e9"/><stop offset=".30" stop-color="#a5b6b1"/><stop offset=".48" stop-color="#657b78"/><stop offset=".55" stop-color="#dce7de"/><stop offset="1" stop-color="#52635e"/></linearGradient><linearGradient id="'+uid+'-brass" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#f4d58a"/><stop offset=".4" stop-color="#9c7742"/><stop offset=".58" stop-color="#e4c27a"/><stop offset="1" stop-color="#6b4b2b"/></linearGradient></defs>';
     const count=Math.max(0,Math.min(2,partCount));
     // The solved metal lengths influence the finished silhouette. Clamp only
     // the *illustration* size so unusually large correct fractions stay legible.
     const scale=value=>value&&Number.isFinite(value.n/value.d)
       ?Math.max(.76,Math.min(1.25,.73+value.n/value.d*.27)):1;
     const primarySize=scale(lengths[0]),secondarySize=scale(lengths[1]);
-    return '<svg class="smith-item-svg" viewBox="0 0 240 224" role="img" aria-label="제작 중인 금속 물건" data-built="'+count+'">'+
+    return '<svg class="smith-item-svg" viewBox="0 0 240 224" role="img" aria-label="제작 중인 금속 물건" data-built="'+count+'">'+defs+
       '<g class="item-shadow"><ellipse cx="120" cy="214" rx="66" ry="8"/></g>'+
       '<rect class="forge-ingot" x="42" y="130" width="156" height="34" rx="7" />'+
       '<g class="item-art" style="--primary-size:'+primarySize+';--secondary-size:'+secondarySize+'">'+shape+'</g></svg>';
