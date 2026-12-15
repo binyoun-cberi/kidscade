@@ -139,15 +139,18 @@ import {handleGoogle} from '../worker/google-students.mjs';
 import {generateKeyPairSync,sign} from 'node:crypto';
 const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
 const encode=obj=>Buffer.from(JSON.stringify(obj)).toString('base64url');
-function googleFixture(t){
+function googleFixture(t,keyResponse=()=>Response.json({keys:[{...publicKey.export({format:'jwk'}),kid:'key',alg:'RS256',use:'sig'}]})){
   const fixture=setup(t);
   const {db,env,post}=fixture;
   db.exec(readFileSync(new URL('../migrations/0020_google_students.sql',import.meta.url),'utf8'));
   env.GOOGLE_CLIENT_ID='123-test.apps.googleusercontent.com';
   env.KIDSCADE_GOOGLE_ORIGIN=origin;
-  t.mock.method(globalThis,'fetch',async url=>{
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
     assert.equal(url,'https://www.googleapis.com/oauth2/v3/certs');
-    return Response.json({keys:[{...publicKey.export({format:'jwk'}),kid:'key',alg:'RS256',use:'sig'}]});
+    // Model the deployed Workers compatibility date: error mode is unsupported.
+    if(options?.redirect==='error')throw new TypeError('unsupported redirect mode');
+    assert.equal(options?.redirect,'manual');
+    return keyResponse();
   });
   async function browser(sub='first'){
     const start=await handleGoogle(post('/api/google/start',{}),env);
@@ -348,4 +351,34 @@ test('Google request failures are separated from credential and infrastructure f
   assert.equal(failed.status,503);
   assert.equal((await failed.json()).error,'google_storage_unavailable');
   env.DB=original;
+});
+
+
+test('Google key retrieval refuses redirects without consuming a challenge',async t=>{
+  const {browser,db}=googleFixture(t,()=>new Response(null,{status:302,headers:{location:'https://example.invalid/keys'}}));
+  const b=await browser();
+  const res=await b.verify();
+  assert.equal(res.status,503);
+  assert.equal((await res.json()).error,'google_key_response_invalid');
+  assert.equal(db.prepare('SELECT count(*) n FROM google_attempts').get().n,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM student_google').get().n,0);
+});
+
+
+test('Google key network and crypto failures use fixed diagnostic labels and do not consume attempts',async t=>{
+  const {browser,db}=googleFixture(t,()=>{throw new Error('private internal details');});
+  const b=await browser();
+  const res=await b.verify();
+  assert.equal(res.status,503);
+  assert.deepEqual(await res.json(),{ok:false,error:'google_key_fetch_failed'});
+  assert.equal(db.prepare('SELECT count(*) n FROM google_attempts').get().n,0);
+});
+
+test('Google public key import failure never creates a session',async t=>{
+  const {browser,db}=googleFixture(t,()=>Response.json({keys:[{kid:'key',kty:'RSA',alg:'RS256',use:'sig',n:undefined,e:undefined}]}));
+  const res=await (await browser()).verify();
+  assert.equal(res.status,503);
+  assert.deepEqual(await res.json(),{ok:false,error:'google_crypto_import_failed'});
+  assert.equal(res.headers.get('set-cookie'),null);
+  assert.equal(db.prepare('SELECT count(*) n FROM google_attempts').get().n,0);
 });

@@ -52,6 +52,10 @@ export async function beginGoogle(){
     const reason=String(code?.message||code);
     const messages={
       google_library:'Google 로그인 화면을 불러오지 못했어요. 일반 Chrome에서 다시 시도해 주세요.',
+      verify_503_google_key_fetch_failed:'Google 공개키 서버에 연결하지 못했어요. (G-KEY-FETCH)',
+      verify_503_google_key_response_invalid:'Google 공개키 서버의 응답을 확인하지 못했어요. (G-KEY-RESPONSE)',
+      verify_503_google_crypto_import_failed:'Google 인증 공개키를 처리하지 못했어요. (G-KEY-IMPORT)',
+      verify_503_google_crypto_verify_failed:'Google 인증 서명을 처리하지 못했어요. (G-KEY-CRYPTO)',
       verify_503_google_key_service_unavailable:'Google 인증 정보 검증 서비스에 연결하지 못했어요. 잠시 후 다시 시도해 주세요. (G-KEY)',
       verify_503_google_storage_unavailable:'계정 저장소에 연결하지 못했어요. 잠시 후 다시 시도해 주세요. (G-DB)',
       verify_400_google_invalid_request:'인증 요청을 읽지 못했어요. 닫고 다시 시도해 주세요. (G-REQUEST)',

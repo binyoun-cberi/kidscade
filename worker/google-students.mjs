@@ -22,6 +22,8 @@ export function googleEnabled(req,env){
     && req.url.startsWith('https://') && new URL(req.url).origin===env.KIDSCADE_GOOGLE_ORIGIN;
 }
 
+// Only these fixed labels may leave the verification implementation.
+const verificationErrors=new Set(['google_key_fetch_failed','google_key_response_invalid','google_crypto_import_failed','google_crypto_verify_failed']);
 let keys=[],until=0;
 async function verify(token,audience,nonce){
   if(typeof token!=='string'||!/^[-\w]+\.[-\w]+\.[-\w]+$/.test(token))return null;
@@ -38,11 +40,16 @@ async function verify(token,audience,nonce){
      p.iat>now+60||p.iat<now-300||p.exp<=p.iat||p.exp>now+7200||
      typeof p.sub!=='string'||!p.sub.length||p.sub.length>255)return null;
   if(now>=until){
-    const res=await fetch('https://www.googleapis.com/oauth2/v3/certs',{redirect:'error'});
-    if(!res.ok)throw Error();
+    // Older Workers reject redirect:'error' before sending. Manual mode never
+    // follows redirects, and !res.ok rejects every non-success response.
+    let res;
+    try{res=await fetch('https://www.googleapis.com/oauth2/v3/certs',{redirect:'manual',signal:AbortSignal.timeout(10000)});}
+    catch{throw new Error('google_key_fetch_failed');}
+    if(!res.ok)throw new Error('google_key_response_invalid');
     const age=Number(res.headers.get('cache-control')?.match(/max-age=(\d+)/)?.[1]||0);
-    const body=await res.json();
-    if(!Array.isArray(body?.keys))throw new Error('invalid_google_keys');
+    let body;
+    try{body=await res.json();}catch{throw new Error('google_key_response_invalid');}
+    if(!Array.isArray(body?.keys))throw new Error('google_key_response_invalid');
     keys=body.keys;
     until=now+Math.min(600,Math.max(0,age-Number(res.headers.get('age')||0)));
   }
@@ -50,9 +57,13 @@ async function verify(token,audience,nonce){
   if(!jwk)return null;
   // Import only the RSA public parameters; avoid platform-specific optional JWK fields.
   const algorithm={name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'};
-  const key=await crypto.subtle.importKey('jwk',{kty:'RSA',n:jwk.n,e:jwk.e,alg:'RS256',ext:true,key_ops:['verify']},algorithm,false,['verify']);
-  if(!await crypto.subtle.verify({name:algorithm.name},key,signature,enc.encode(header+'.'+payload)))return null;
-  return {subject:await hash('google/'+p.sub),expires:p.exp*1000};
+  let key;
+  try{key=await crypto.subtle.importKey('jwk',{kty:'RSA',n:jwk.n,e:jwk.e,alg:'RS256',ext:true,key_ops:['verify']},algorithm,false,['verify']);}
+  catch{throw new Error('google_crypto_import_failed');}
+  try{
+    if(!await crypto.subtle.verify({name:algorithm.name},key,signature,enc.encode(header+'.'+payload)))return null;
+    return {subject:await hash('google/'+p.sub),expires:p.exp*1000};
+  }catch{throw new Error('google_crypto_verify_failed');}
 }
 
 export async function handleGoogle(req,env){
@@ -134,8 +145,9 @@ export async function handleGoogle(req,env){
     if(env.KIDSCADE_CLASS_INVITES!=='1')return fail(404);
     const joined=await join(req,env,data,subject);
     return joined.ok?await googleSession(env,subject):joined;
-  }catch{
+  }catch(error){
     // Do not log credentials, raw JWTs, cookie values or SQL parameters.
+    if(stage==='signature'&&verificationErrors.has(error?.message))return fail(503,error.message);
     if(stage==='request')return fail(400,'google_invalid_request');
     return fail(503,stage==='signature'?'google_key_service_unavailable':stage==='storage'?'google_storage_unavailable':'google_start_unavailable');
   }
