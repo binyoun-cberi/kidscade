@@ -228,3 +228,41 @@ test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:900
     }
   } finally { fs.rmSync(tmp,{force:true,recursive:true,maxRetries:4,retryDelay:150}); }
 });
+
+test('V4 atlas loader: fallback, timeout, late callback and retry', async () => {
+  const vm=require('node:vm');
+  function harness(src='https://example.test/app/features/avatar/avatar-v4-runtime.js'){
+    const images=[],timers=new Map(),window={};let id=0,draws=0,failPrepare=false;
+    const ctx={drawImage(){draws++;if(failPrepare)throw Error('prepare failed')},
+      getImageData(){return {data:new Uint8ClampedArray([10,20,30,125])}},putImageData(){}};
+    const document={currentScript:{src},createElement(){return {getContext:()=>ctx}}};
+    class Image {constructor(){images.push(this)} set src(v){this.url=v} removeAttribute(){this.url=''}}
+    vm.runInNewContext(runtimeSource,{window,document,Image,URL,
+      setTimeout(fn,ms){timers.set(++id,{fn,ms});return id},
+      clearTimeout(n){timers.delete(n)}});
+    return {api:window.KidscadeAvatarV4,images,timers,get draws(){return draws},fail(){failPrepare=true}};
+  }
+  const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve()};
+  let h=harness(),p=h.api.init();
+  assert.equal(h.api.init(),p);
+  assert.equal(h.images.length,1);
+  assert.match(h.images[0].url,/\.webp$/);
+  h.images[0].onerror();await flush();
+  assert.match(h.images[1].url,/\.png$/);
+  h.images[1].onload();
+  assert.equal(await p,true);assert.equal(h.api.ready,true);assert.equal(h.draws,1);
+  assert.equal(h.timers.size,0);
+  await h.api.init();assert.equal(h.images.length,2);
+  h=harness();p=h.api.init();const failed=assert.rejects(p,/timed out/);
+  const late=h.images[0].onload;
+  assert.equal([...h.timers.values()][0].ms,10000);
+  [...h.timers.values()][0].fn();await flush();
+  late();assert.equal(h.draws,0);
+  [...h.timers.values()][0].fn();await failed;
+  assert.equal(h.api.ready,false);
+  p=h.api.init();h.images[2].onload();assert.equal(await p,true);
+  h=harness('file:///tmp/app/features/avatar/avatar-v4-runtime.js');
+  p=h.api.init();const broken=assert.rejects(p,/prepare failed/);
+  assert.match(h.images[0].url,/\.png$/);h.fail();h.images[0].onload();await broken;
+  assert.equal(h.api.ready,false);
+});
