@@ -105,8 +105,8 @@ export async function openShop(host,headers,profile,onChange){
     previewPane.append(previewTitle,preview,description,button('현재 착용 보기',()=>select(worn||null)));
     const tabs=node('div','ss-tabs'),items=node('div');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','상점 필터');
     list.append(tabs,items);layout.append(previewPane,list);root.append(layout);
-    root.append(node('p','ss-note','장식은 한 번에 하나만 착용할 수 있어요. 기간제는 만료 후 사용할 수 없으며, 품목별 시즌 1회만 구매할 수 있어요. SP는 게임 성취로 획득해요.'));
-    const filters=[['all','전체'],['owned','내 장식'],['available','구매 가능']];
+    root.append(node('p','ss-note','미리보기는 저장된 코디 기준이에요. 장식은 한 번에 하나만 착용할 수 있어요. 기간제는 만료 후 사용할 수 없으며, 품목별 시즌 1회만 구매할 수 있어요. SP는 게임 성취로 획득해요.'));
+    const filters=[['all','전체'],['owned','내 장식'],['available','획득 가능']];
     const tabsByKey=new Map();
     function renderList(){
       items.replaceChildren();
@@ -134,7 +134,7 @@ export async function openShop(host,headers,profile,onChange){
     function select(item){
       selected=item?.id||null;
       previewTitle.textContent=item?item.name:'기본 코디';
-      description.textContent=item?(item.worn?'현재 착용 중 · ':'미리보기 · 실제 착용은 변경되지 않아요. ')+itemState(item):'시즌 장식을 착용하지 않은 모습이에요.';
+      description.textContent=item?(item.worn?'':'미리보기 · 실제 착용은 변경되지 않아요. ')+itemState(item):'시즌 장식을 착용하지 않은 모습이에요.';
       void portrait(preview,item?.id,item?.theme);
       renderList();
     }
@@ -155,6 +155,7 @@ export async function openShop(host,headers,profile,onChange){
       if(!host.isConnected)return;
       const worn=data.items.find(i=>i.worn);
       profile.outfit=worn?{item:worn.id,theme:worn.theme,expires:worn.expires}:null;
+      if(order?.action==='wear'||order?.action==='remove')selected=worn?.id||null;
       render(data);
     }catch{
       if(!host.isConnected)return;
