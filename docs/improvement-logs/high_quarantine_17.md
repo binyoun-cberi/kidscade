@@ -18,4 +18,4 @@
 - 1회차: `격리구역 17.html`, `game-v2.js`, `inspection-desk.css`, `surveillance-v11.js` 변경. 3D 모듈 로드 제외(기존 소스·공용 자산 보존), 자체 픽셀풍 초상과 문서 대조 기록, 종이 검사대/가변 레이아웃, 혈액 결과 즉시 반영, 브리핑/보고서/숨긴 탭 동안 시설 시간 정지. 정기 순찰 대신 2·4·6주차 정확도 88% 이상이면 기존 순찰 성공 효과(감염률 -2%p, 신뢰 +1, 점수 +220)를 지원팀으로 부여. 자발적 2D 긴급 출동 유지. `data/games.json` 기존 버전 핀 29→30 및 설명 변경.
 - 2회차: `tests/quarantine-field-topdown.test.cjs`의 진입점/정기 순찰 기대값 변경 및 초상·문서, 혈액 기록, 시설 시간 정지 회귀 추가. V8 구문 검사(game-v2, surveillance, 테스트 코드) 및 JSON 파싱 성공. 실제 GitHub 읽기 결과를 사용한 V8 모의 node:test/단언 실행 4개 통과, 파일 존재 검사 11개는 우회되어 미검증. Node 정식 테스트 및 전체 CI·빌드·실브라우저 미실행. 컨테이너 `git ls-remote` 실패: GitHub DNS 해석 불가.
 - 제한: 3D 레거시 코드 삭제는 하지 않음. 시설/현장 2D 기존 에셋 유지, 픽셀풍 인물·모바일 레이아웃 시각 검수 필요. 소각 판정, 시설 위험 및 8주 엔딩 기준·기존 최고점 키·q17_trust 신호는 유지. 전체 캠페인 및 실제 로비 보상 이벤트 미확인. API·계정·D1·배포 설정 변경 없음.
-- 브랜치: `rework/q17-inspection-desk`. PR 제출 예정(후속 기록에 실제 링크). main 미병합·미배포.
+- 브랜치: `rework/q17-inspection-desk`. [PR #830](https://github.com/revernus-dev/kidscade/pull/830) 제출 완료. 최초 응답의 mergeable=false, 최신 충돌/CI 상태 재확인 필요. main 미병합·미배포.
