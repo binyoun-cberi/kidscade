@@ -7,13 +7,13 @@
   const KEY='kidscade_fraction_smith_progress_v2';
   const COSTS={furnace:[80,180],hammer:[90,210],counter:[100,250]};
   const IDS=['sword','axe','shield','spear','helmet','dagger','hammer','crown'];
-  const fresh=()=>({gold:0,crafted:0,collection:{},upgrades:{furnace:0,hammer:0,counter:0}});
+  const fresh=()=>({gold:0,crafted:0,collection:{},bestQuality:{},upgrades:{furnace:0,hammer:0,counter:0}});
   const count=value=>Number.isSafeInteger(value)&&value>=0?Math.min(value,100000000):0;
   const upgradeLevel=value=>Math.min(2,count(value));
   function normalize(saved){
     const data=fresh();if(!saved||typeof saved!=='object')return data;
     data.gold=count(saved.gold);data.crafted=count(saved.crafted);
-    for(const id of IDS)data.collection[id]=count(saved.collection?.[id]);
+    for(const id of IDS){data.collection[id]=count(saved.collection?.[id]);data.bestQuality[id]=Math.min(100,count(saved.bestQuality?.[id]));}
     for(const id of Object.keys(COSTS))data.upgrades[id]=upgradeLevel(saved.upgrades?.[id]);
     return data;
   }
@@ -26,10 +26,11 @@
   function save(data){
     try{root.localStorage?.setItem(KEY,JSON.stringify(data));return true}catch(_){return false}
   }
-  function reward(data,itemId,amount){
+  function reward(data,itemId,amount,quality){
     const next=normalize(data);
     next.gold=count(next.gold+count(amount));next.crafted=count(next.crafted+1);
     next.collection[itemId]=count((next.collection[itemId]||0)+1);
+    if(IDS.includes(itemId)&&Number.isFinite(quality))next.bestQuality[itemId]=Math.max(next.bestQuality[itemId]||0,Math.max(0,Math.min(100,Math.round(quality))));
     save(next);return next;
   }
   function upgradeCost(data,id){
