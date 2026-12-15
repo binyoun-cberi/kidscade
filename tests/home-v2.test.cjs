@@ -431,3 +431,44 @@ test('home character lobby retains one live profile and restores it in library/p
   assert.equal(plaza.parentElement,card);
   assert.equal(card.listeners,1);
 });
+
+
+test('showcase seasons use Korean calendar boundaries and account controls retain identity', () => {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const source = fs.readFileSync(require.resolve('../ui-information-architecture.js'), 'utf8');
+  function node() {
+    return {
+      dataset:{}, children:[], parentElement:null, open:false,
+      appendChild(child) { if(child.parentElement)child.parentElement.children.splice(child.parentElement.children.indexOf(child),1); this.children.push(child); child.parentElement=this; },
+      remove() { if(this.parentElement)this.parentElement.children.splice(this.parentElement.children.indexOf(this),1); this.parentElement=null; },
+      addEventListener(){},
+      querySelector(){return null;}
+    };
+  }
+  const sidebar=node(), card=node(), identity=node(), top=node(), edit=node(), slot=node(), panel=node(), menu=node();
+  menu.className='kc-showcase-account';
+  menu.querySelector=selector=>selector==='.kc-showcase-account-panel'?panel:null;
+  menu.appendChild(panel);
+  function contains(root,target){return root===target||root.children.some(child=>contains(child,target));}
+  identity.querySelector=selector=>selector==='.kc-profile-id-top'?top:selector==='.kc-profile-id-edit'&&contains(identity,edit)?edit:selector==='.kc-showcase-account'&&contains(identity,menu)?menu:null;
+  card.appendChild(identity); identity.appendChild(top); top.appendChild(edit); identity.appendChild(slot);
+  const document={readyState:'loading',addEventListener(){},createElement:()=>menu,getElementById:id=>({'kc-profile-identity':identity,'kc-home-profile-card':card,'kc-account-slot':slot}[id])};
+  const window={KidscadeAccount:{account:{role:'student'}}};
+  vm.runInNewContext(source.replace("  if (document.readyState === 'loading')", "  window.testSeason = showcaseSeason; window.testMenu = syncShowcaseMenu;\n  if (document.readyState === 'loading')"),{window,document});
+  assert.equal(window.testSeason(new Date('2026-02-28T15:00:00Z')),'spring');
+  assert.equal(window.testSeason(new Date('2026-05-31T15:00:00Z')),'summer');
+  assert.equal(window.testSeason(new Date('2026-08-31T15:00:00Z')),'autumn');
+  assert.equal(window.testSeason(new Date('2026-11-30T15:00:00Z')),'winter');
+  window.testMenu(); window.testMenu();
+  assert.deepEqual(panel.children,[edit,slot]);
+  sidebar.appendChild(identity); window.testMenu();
+  assert.equal(edit.parentElement,top);
+  assert.equal(slot.parentElement,identity);
+  assert.equal(menu.parentElement,null);
+  card.appendChild(identity); window.testMenu();
+  assert.equal(slot.parentElement,panel);
+  window.KidscadeAccount.account=null; window.testMenu();
+  assert.equal(slot.parentElement,identity);
+  assert.equal(edit.parentElement,top);
+});
