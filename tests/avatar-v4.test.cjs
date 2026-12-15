@@ -50,6 +50,10 @@ function check() {
     expect(buttons.length === 184,'wardrobe options');
     expect(document.querySelectorAll('.choice canvas').length===8,'only current page canvases');
     expect(document.querySelectorAll('.equip-slot').length===10,'ten equipment slots');
+    expect($('inventoryPanel')&&$('equipmentPanel')&&$('backEquipment'),'mobile equipment navigation');
+    const viewportWidth=innerWidth;
+    expect(getComputedStyle($('backEquipment')).display!=='none' ? viewportWidth<=760 : viewportWidth>760,'mobile-only return button');
+    expect(Array.from(document.querySelectorAll('.equip-slot')).every(el=>el.getBoundingClientRect().width>=44&&el.getBoundingClientRect().height>=44),'equipment touch targets');
     expect(Array.from(document.querySelectorAll('.equip-art')).every(img=>!img.hidden&&img.getAttribute('src').startsWith('data:image/png')),'actual equipped thumbnails');
     const iconBefore=$('tabs').children[0].querySelector('img').getAttribute('src');
     $('itemDetail').click();expect($('goalDialog').open&&!$('goalArt').hidden,'item detail with art');
