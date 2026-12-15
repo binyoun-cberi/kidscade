@@ -40,3 +40,13 @@
 - 실제 격리 JS 실행: 유효 재단 688건 보존, 유효 연산 113건 공통 척도 및 결과 길이 검증, 강화 조합 27건 모든 등급·입력 불변, 기존 저장에서 구매 후 골드/수량/등급 보존 1건, 생성 퍼즐 36건 최단경로, 8개 JS 문법 및 HTML ID/연결·CSS 등급/러시 분기 검사 통과. Node 테스트 2개 추가(문법 확인, 직접 node --test 미실행). 실제 브라우저와 실기기 화면 검수 미실행; 최종 head CI 미확인.
 - 브랜치: `feature/fraction-smith-workshop-rework`, [PR #843](https://github.com/revernus-dev/kidscade/pull/843) 업데이트. main 미병합·미배포. 학생 기록, 원격 D1, SDK, 비용 미변경.
 - 다음: 실제 390px 화면에서 재단 결과 및 강화 외형 비교, 타격 타이밍 확인. 이후 생활용품·농기구부터 제작품 확장 및 특수 주문. 전체 공방 레이아웃 확장은 별도 구현.
+
+
+### 2026-12-16 — 5차 제작품 40종 확장 (부분 검증)
+- 요청: 직전 기획의 제작품 및 에셋 확장 진행. main `83a5df925cc50611c8190af5137215fd32bc9646`, PR #843 head `05e2f780cb38d6fd4175716803f838c8a6d854c5` 확인. 3·4차 head quality audit 및 Destiny Dice smoke 성공, architecture checks 취소.
+- 회차 1: 8종 보존, 생활용품 8/농기구 6/의전·무기 8/방어구 8/장신구 6/왕실 제작품 4로 총 40종. 신규 32종 각각 부품 2개, 별도 SVG 실루엣, 재료·의뢰·해금 조건, 신규 고객 6명(기존 고객 스프라이트 재사용), 세공용 precision 프로필 추가. 해금은 누적 제작 1~40개, 기존 8종 해금 시점 유지. 견습에서만 신규 의뢰 선택 가능, 러시/마스터의 원래 8종 순서와 점수 산식 유지. 도감 6분류 필터, 기존 저장 키에서 신규 32종 수량·최고점 저장. 번호형 generic 에셋 실제 이미지 확인 불가로 임의 매핑 제외. GitHub contents로 확인한 key-yellow.png 및 gem-blue/red/green/yellow.png 재사용, 기존 금속·검/방패·아바타·소리 유지. SVG 모델은 새로 작성했으며 실제 렌더 품질 미검증.
+- 회차 2: 반복 제작을 선택지에서 배제해 고정 이전 ID 기준 39종만 등장하는 테스트 실패 발견. 후보 회전에서 이전 제작품도 허용하여 수정. 이후 40종 모두 노출 확인.
+- 변경: games/high_fraction_smith/{product-expansion.js,order-generator.js,workshop-art.js,forge-minigame.js,progress-store.js,index.html,game.js,workshop-v3.css}, tests/fraction-smith.test.cjs, 로그 및 색인. 회귀 테스트 3개 추가 및 기존 8종 기대값 수정.
+- 실제 격리 JS 실행: 40종 × 부품 2개 모델 및 타격 세션 80건 성공, 선택 후보 6,900건 및 40종 전체 등장, 러시/마스터 기존 선택 순서 1,472건 일치, 신규 32종 저장과 기존 골드·품질·강화 보존, 생성 퍼즐 36건, JS 문법 9개 및 HTML ID/스크립트·분류 UI 연결 확인. Node 전체 테스트 직접 미실행, 실제 화면/터치 검수 미실행. 최종 CI 확인 필요.
+- [PR #843](https://github.com/revernus-dev/kidscade/pull/843) 동일 브랜치에 추가; main 미병합·미배포. 공용 SDK/D1/학생 계정/비용 변경 없음.
+- 다음: 실제 390px 도감·새 제작품 1건 납품 검수, SVG 품질 검토 및 특수 의뢰/품질별 반응. 신규 고객 고유 초상 및 제품별 독립 미니게임, 공방 공간 확장은 미구현.
