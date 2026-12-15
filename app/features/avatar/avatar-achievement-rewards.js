@@ -207,6 +207,23 @@
     // A candidate is only a display/validation signal, not authorization or ownership.
     return Object.freeze({status,reward,checks:Object.freeze(checks)});
   }
+  // Read-only detail: use the exact same supported definitions and unlocked checks as canWear.
+  function progressFor(slot,option,{achievementState,definitionFor}={}){
+    const result=inspect(slot,option,{achievementState,definitionFor});
+    if(!result.checks)return result;
+    const goals=result.checks.map(check=>{
+      const def=check.supported?definitionFor(check.id):null;
+      const target=Number(def?.target);
+      const raw=Number(achievementState?.progress?.[check.id]);
+      const measurable=Number.isFinite(target)&&target>1;
+      return Object.freeze({id:check.id,supported:check.supported,complete:check.complete,
+        title:def?.title||'업적 조건',
+        target:measurable?target:null,
+        // Only an actual unlock can display completion. Never infer progress from unrelated play counts.
+        value:measurable?(check.complete?target:Number.isFinite(raw)?Math.max(0,Math.min(target,raw)):0):null});
+    });
+    return Object.freeze({status:result.status,reward:result.reward,goals:Object.freeze(goals)});
+  }
   function canWear(slot,option){
     if(isBasic(slot,option))return true;
     const api=window.KidscadeAchievements;
@@ -214,5 +231,5 @@
     if(!api)return false;
     return inspect(slot,option,{achievementState:api.loadAchievementState(),definitionFor:api.getDefinition}).status==='candidate';
   }
-  return Object.freeze({SLOT_COUNTS,canWear,rewards,isBasic,getReward,getGameReward,inspect});
+  return Object.freeze({SLOT_COUNTS,canWear,rewards,isBasic,getReward,getGameReward,inspect,progressFor});
 });
