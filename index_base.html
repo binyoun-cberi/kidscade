@@ -1274,10 +1274,14 @@
             }
             if (clearSearchBtn) {
                 clearSearchBtn.addEventListener('click', function() {
-                    if (gameSearchInput) gameSearchInput.value = '';
-                    searchKeyword = '';
-                    applyFilters();
-                    if (gameSearchInput) gameSearchInput.focus();
+                    if (gameSearchInput) {
+                        gameSearchInput.value = '';
+                        gameSearchInput.dispatchEvent(new Event('input', { bubbles:true }));
+                        gameSearchInput.focus();
+                    } else {
+                        searchKeyword = '';
+                        applyFilters();
+                    }
                 });
             }
 
