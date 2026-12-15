@@ -69,7 +69,7 @@ test('typed helpers round-trip JSON and booleans', () => {
 
 test('registered physical keys include shared, game and dynamic namespaces', () => {
   const storage = loadStorage();
-  assert.equal(storage.isRegisteredPhysicalKey('kidscade_coins'), false);
+  assert.equal(storage.isRegisteredPhysicalKey('kidscade_coins'), true);
   assert.equal(storage.isRegisteredPhysicalKey('kidscade_sprout_power'), true);
   assert.equal(storage.isRegisteredPhysicalKey('kidscade_seed_world_meta_v1'), true);
   assert.equal(storage.isRegisteredPhysicalKey('kidscade_aquarium_v1'), true);
