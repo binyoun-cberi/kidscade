@@ -249,7 +249,10 @@ async function submitRecord(request, env) {
   const now = nowDate.toISOString();
 
   // Legacy consumers retain their existing response and score validation.
-  const receipt=definition.pilot||(body.resultReceipt===true&&['math_pi_memory',CLASSROOM_WAR_GAME_ID].includes(gameId));
+  const receipt=definition.pilot||(body.resultReceipt===true&&(
+    ['math_pi_memory',CLASSROOM_WAR_GAME_ID].includes(gameId)||
+    (['math_quiz','fraction_quiz','science_periodic_memory','math_timing_lcd'].includes(gameId)&&boardMode(gameId)?.[0]===mode)
+  ));
   let counted=true, pilotSnapshots=null;
   if (definition.strategy === 'sum') {
     const previousUpdatedAt = existing?.updated_at ? new Date(existing.updated_at).getTime() : 0;
@@ -386,6 +389,15 @@ async function submitRecord(request, env) {
     resultReceipt={previousBest:before.best,previousSkill:skillFor(gameId,before.best),
       seasonSP,earnedSP:Number.isFinite(seasonSP)&&Number.isFinite(previousSP)?Math.max(0,seasonSP-previousSP):undefined,
       seasonRank:after.rank??null,previousSeasonRank:before.rank??null};
+    const spec=boardMode(gameId);
+    if(spec?.[2]&&spec[0]===mode){
+      const decode=value=>spec[2]==='error'
+        ?(value==null?null:{averageError:(TIMING_SERIES_MAX-value)/500})
+        :(value==null?null:decodeTimed(value));
+      resultReceipt.seasonRecord=decode(after.seasonBest);
+      resultReceipt.previousSeasonRecord=decode(before.seasonBest);
+      resultReceipt.seasonImproved=after.seasonBest!=null&&(before.seasonBest==null||after.seasonBest>before.seasonBest);
+    }
     if(definition.pilot)return json({ok:true,best:after.best,skill:skillFor(gameId,after.best),seasonEnd:season.end,...resultReceipt});
   }
   if(definition.pilot){

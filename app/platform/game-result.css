@@ -101,3 +101,18 @@
 .kc-result-war .grid .mini{background:var(--kr-surface);border:1px solid var(--kr-line)}
 .kc-result-war .kcr-save-box{background:none;border:0;padding:0}
 @media(max-height:480px) and (orientation:landscape){.kc-result-pi.result,.kc-result-war.panel{padding:12px;max-height:calc(100dvh - 24px)}.kc-result-pi .result-spiral{width:min(180px,100%)}}
+
+/* Competitive-only games: receipts show the server's actual units, never encoded scores. */
+.kc-result .kr-season-receipt{margin:8px 0;padding:10px 12px;border:1px solid #657e9b;border-radius:9px;background:#24384c;color:#e1efff;font-size:13px;font-weight:750;line-height:1.6;text-align:left;overflow-wrap:anywhere}
+.kc-result .kr-season-receipt:empty,.kc-result .kr-summary:empty{display:none}
+.kc-result-academic{background:var(--kr-bg);padding:clamp(12px,3vw,22px);border:1px solid var(--kr-line);border-radius:16px}
+.kc-result-academic .kr-hero{display:grid;gap:6px;place-items:center;background:#263750;color:var(--kr-ink);border:1px solid var(--kr-line);padding:14px}
+.kc-result-academic .score-display{color:var(--kr-gold);font-variant-numeric:tabular-nums}
+.kc-result-academic .best-score,.kc-result-academic .setting-group>label{color:var(--kr-muted)}
+.kc-result-academic .wrong-list{max-height:240px;overflow:auto}
+.kc-result-periodic.panel{background:var(--kr-bg);color:var(--kr-ink);border-color:var(--kr-line)}
+.kc-result-periodic .result-score{color:var(--kr-gold);font-variant-numeric:tabular-nums}
+.kc-result-periodic .result-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kc-result-timing .kr-season-receipt{font-size:12px;margin:6px 0;padding:7px 9px}
+.kc-result-timing .kr-awards{margin:6px 0}
+@media(max-width:440px){.kc-result-periodic .result-actions{grid-template-columns:1fr}.kc-result-academic .kr-hero{padding:8px}}

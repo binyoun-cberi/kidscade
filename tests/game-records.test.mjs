@@ -212,12 +212,14 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   assert.equal((await seasonalBoard('a','math_timing_lcd')).status,200);
   const timing={gameId:'math_timing_lcd',metric:'performance',mode:'classic5_error_v1'};
   const timingDetails={mode:'classic',targetHundredths:1000,attempts:[1000,1001,999,1002,998]};
-  assert.equal((await call('a',timing,{loginId:'a',value:44989,details:timingDetails})).best,44989);
+  const timingReceipt=await call('a',timing,{loginId:'a',value:44989,details:timingDetails,resultReceipt:true});
+  assert.equal(timingReceipt.best,44989);assert.equal(timingReceipt.seasonRecord.averageError,.012);assert.equal(timingReceipt.seasonImproved,true);assert.equal(timingReceipt.seasonRank,1);assert.equal(timingReceipt.earnedSP,undefined);
   assert.equal((await readBoard('a',timing.gameId)).self.score,.012);
   assert.equal((await call('a',timing,{loginId:'a',value:44995,details:timingDetails})).error,'record_value_mismatch');
   const periodic={gameId:'science_periodic_memory',metric:'performance',mode:'table20_time_v1'};
   const periodicDetails={mode:'table',range:20,answers:Array.from({length:20},(_,i)=>[i+1,i+1]),ticks:500};
-  assert.equal((await call('a',periodic,{loginId:'a',value:20*36001+35500,details:periodicDetails})).best,20*36001+35500);
+  const periodicReceipt=await call('a',periodic,{loginId:'a',value:20*36001+35500,details:periodicDetails,resultReceipt:true});
+  assert.equal(periodicReceipt.best,20*36001+35500);assert.deepEqual(periodicReceipt.seasonRecord,{score:20,ticks:500});assert.equal(periodicReceipt.seasonImproved,true);
   assert.equal((await readBoard('a',periodic.gameId)).self.score,20);
   assert.equal((await readBoard('a',periodic.gameId)).self.ticks,500);
   for(const gameId of ['math_quiz','fraction_quiz']){
@@ -232,7 +234,8 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
     const timed={...key,mode:'rank_accuracy_time_v2'};
     const encode=(correct,ticks)=>correct*36001+36000-ticks;
     assert.equal((await call('a',timed,{loginId:'a',value:encode(17,300),details:{...details,ticks:300}})).best,encode(17,300));
-    assert.equal((await call('a',timed,{loginId:'a',value:encode(17,200),details:{...details,ticks:200}})).best,encode(17,200));
+    const timedReceipt=await call('a',timed,{loginId:'a',value:encode(17,200),details:{...details,ticks:200},resultReceipt:true});
+    assert.equal(timedReceipt.best,encode(17,200));assert.deepEqual(timedReceipt.seasonRecord,{score:17,ticks:200});assert.deepEqual(timedReceipt.previousSeasonRecord,{score:17,ticks:300});assert.equal(timedReceipt.seasonImproved,true);assert.equal(timedReceipt.skill,null);
     assert.equal((await call('a',timed,{loginId:'a',value:encode(16,1),details:{...details,correct:16,ticks:1}})).best,encode(17,200));
     const timedBoard=await readBoard('a',gameId);
     assert.equal(timedBoard.self.score,17);assert.equal(timedBoard.self.ticks,200);
@@ -464,4 +467,16 @@ test('pilot result rank renders server-confirmed changes, cumulative season SP a
   assert.equal(medals().children[0].attributes.class,'kr-rank-shield');
   account.loginId='B';await submit(node,{correct:20});
   assert.equal(calls,1);
+});
+
+test('competition receipts decode game units, suppress old seasons and never fabricate SP or rank',()=>{
+  const context={window:{}};
+  vm.runInNewContext(fs.readFileSync('app/platform/game-result-season.js','utf8'),context);
+  const text=context.window.KidscadeSeasonResult.text;
+  const base={ok:true,seasonEnd:Date.now()+60000,seasonImproved:true};
+  assert.match(text({...base,seasonRecord:{score:17,ticks:200},seasonRank:2,previousSeasonRank:5}),/17\/20 정답 · 20.0초.*5위 → 2위/);
+  assert.match(text({...base,seasonRecord:{averageError:.012},seasonRank:null}),/평균 오차 ±0.012초/);
+  assert.doesNotMatch(text({...base,seasonRecord:{score:20,ticks:1}}),/SP|순위/);
+  assert.equal(text({...base,seasonEnd:0,seasonRecord:{score:20,ticks:1}}),'');
+  assert.equal(text({...base,seasonRecord:{score:720000,ticks:1}}),'');
 });
