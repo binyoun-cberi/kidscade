@@ -245,6 +245,10 @@ async function submitRecord(request, env) {
   `).bind(auth.row.student_id, gameId, metric, mode).first();
 
   const previousBest = existing ? Math.max(0, Number(existing.value || 0)) : null;
+  // Stage records contribute their aggregate, not just the currently played stage.
+  const previousPilotBest = definition.stages
+    ? await personalBest(env.DB,auth.row.student_id,gameId,metric,definition)
+    : previousBest;
   const nowDate = new Date();
   const now = nowDate.toISOString();
 
@@ -354,7 +358,18 @@ async function submitRecord(request, env) {
 
   if(definition.pilot){
     const best=await personalBest(env.DB,auth.row.student_id,gameId,metric,definition);
-    return json({ok:true,best,skill:skillFor(gameId,best),seasonEnd:seasonAt(nowDate.getTime()).end});
+    const season=seasonAt(nowDate.getTime());
+    // Report actual cumulative SP for this game, not a per-request currency grant.
+    // This read is optional so a transient reporting failure does not invalidate a saved record.
+    let seasonSP;
+    try {
+      const row=await env.DB.prepare(`SELECT SUM(value) AS best FROM season_bests
+        WHERE student_id=? AND season=? AND game_id=?`).bind(auth.row.student_id,season.id,gameId).first();
+      const rows=row?.best==null?[]:[{season:season.id,game_id:gameId,best:row.best}];
+      seasonSP=seasonProfile(season,rows).records.find(r=>r.id===gameId)?.sp;
+    } catch (_) {}
+    return json({ok:true,best,skill:skillFor(gameId,best),previousBest:previousPilotBest,
+      previousSkill:skillFor(gameId,previousPilotBest),seasonEnd:season.end,seasonSP});
   }
   const saved = await env.DB.prepare(`
     SELECT value, details_json, achieved_at

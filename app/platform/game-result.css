@@ -39,3 +39,11 @@
 .kc-result .kr-award strong{color:var(--kr-ink);font-size:14px}
 .kc-result .kr-award small{color:var(--kr-gold);font-size:11px;font-weight:800}
 .kc-result .kr-award img{width:36px;height:46px;object-fit:contain}
+
+.kc-result .kr-rank-card[role=status]{display:grid;gap:5px;text-align:left;background:#202d45;border:1px solid #647998;padding:10px;border-radius:9px}
+.kc-result .kr-rank-label{font-size:11px;font-weight:800;color:#f4d38b}
+.kc-result .kr-rank-tier{font-size:clamp(19px,3vw,27px);font-weight:950;color:#e5edff;line-height:1.2}
+.kc-result .kr-rank-points,.kc-result .kr-rank-detail{font-size:12px;color:#d1dcef}
+.kc-result .kr-rank-meter{height:7px;background:#101a2c;border-radius:6px;overflow:hidden}
+.kc-result .kr-rank-meter i{display:block;height:100%;background:#94c9e9;border-radius:6px}
+.kc-result .kr-rank-sp{color:#f8d58c;font-size:13px;font-weight:850;padding-top:5px;border-top:1px solid #465675}
