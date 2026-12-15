@@ -57,7 +57,7 @@
   @media(max-width:980px){.layout{grid-template-columns:160px 1fr}.rules-panel{grid-column:1/-1}.rulebook{display:grid;grid-template-columns:1fr 260px}.paper{min-height:0}.booth{min-height:650px}.decision{margin-top:0}.topbar{grid-template-columns:1fr auto}.meters{grid-column:1/-1;justify-content:flex-start}}
   @media(max-width:680px){#game{padding:8px}.layout{display:block}.queue-panel{display:none}.booth{min-height:630px;margin-bottom:8px}.rules-panel{margin-top:8px}.rulebook{display:block}.tools{grid-template-columns:repeat(2,1fr)}.desk{height:220px}.citizen-wrap{top:85px}.speech{top:40px}.topbar{display:flex;flex-wrap:wrap}.meters{width:100%}.summary-cards{grid-template-columns:1fr}.briefing{grid-template-columns:1fr}.briefing img{display:none}}
 </style>
-<link rel="stylesheet" href="./inspection-desk.css?v=3">
+<link rel="stylesheet" href="./inspection-desk.css?v=4">
 </head>
 <body>
 <div id="game">
@@ -95,12 +95,6 @@
       </div>
       <div class="speech" id="speech">…</div>
 
-      <section class="id-card" id="idCard" aria-label="신분증">
-        <div class="id-head"><div class="id-photo"><img id="idPhoto" alt="신분증 사진" /></div><div><b>제17구역 통행증</b><br><small id="permit">#000000</small></div></div>
-        <dl><dt>성명</dt><dd id="idName"></dd><dt>나이</dt><dd id="idAge"></dd><dt>거주지</dt><dd id="idDistrict"></dd><dt>직업</dt><dd id="idJob"></dd><dt>유효 주차</dt><dd id="idExpiry"></dd></dl>
-        <div class="id-zone" id="idZone"></div><div id="docCompare" class="doc-compare" hidden><div><img id="livePhoto" alt="현재 시민 얼굴"><small>현재 얼굴</small></div><div><b>접수 기록</b><p id="liveDistrict"></p><p id="docStandard"></p></div></div>
-      </section>
-
       <div class="status-msg" id="statusMsg" aria-live="polite"></div>
       <div class="stamp" id="stamp">통과</div>
 
@@ -114,6 +108,24 @@
           <button class="tool" id="toolBlood" type="button"><img src="../../assets/game/2d/items/kenney-generic-items/colored/generic-item-color-093.png" alt=""><span><b>혈액 검사</b><small>항원 반응 · B</small></span><span class="kit-count" id="kitCount">0</span></button>
         </div>
         <div class="test-strip" id="testStrip"><span class="result-chip">검사 결과가 여기에 기록됩니다.</span></div>
+<div id="deskPapers" class="desk-papers">
+ <section class="id-card" id="idCard" aria-label="문서 대조 책상">
+  <div class="desk-paper-head"><h3>검역 문서</h3><button type="button" id="closePermit">접기</button></div>
+  <div class="paper-pair">
+   <article class="permit-paper">
+    <div class="id-head"><div class="id-photo"><img id="idPhoto" alt="신분증 사진"></div><div><b>제17구역 통행증</b><br><small id="permit">#000000</small></div></div>
+    <dl><dt>성명</dt><dd id="idName"></dd><dt>나이</dt><dd id="idAge"></dd><dt>거주지</dt><dd id="idDistrict"></dd><dt>직업</dt><dd id="idJob"></dd><dt>유효 주차</dt><dd id="idExpiry"></dd></dl>
+    <div class="id-zone" id="idZone"></div>
+   </article>
+   <article id="docCompare" class="doc-compare" hidden>
+    <h4>접수 기록 / REGISTRY</h4><div class="registry-photo"><img id="livePhoto" alt="현재 시민 얼굴"><small>현재 얼굴</small></div>
+    <p id="liveDistrict"></p><p id="docStandard"></p>
+    <div class="doc-checklist"><h4>대조표 <span id="docProgress">0/4 항목 기록</span></h4><div class="doc-check-row"><b>사진</b><button type="button" data-doc-field="photo" data-doc-judgment="match" aria-label="사진 일치" aria-pressed="false">일치</button><button type="button" data-doc-field="photo" data-doc-judgment="mismatch" aria-label="사진 불일치" aria-pressed="false">불일치</button></div><div class="doc-check-row"><b>발급번호</b><button type="button" data-doc-field="code" data-doc-judgment="match" aria-label="발급번호 일치" aria-pressed="false">일치</button><button type="button" data-doc-field="code" data-doc-judgment="mismatch" aria-label="발급번호 불일치" aria-pressed="false">불일치</button></div><div class="doc-check-row"><b>유효기간</b><button type="button" data-doc-field="expiry" data-doc-judgment="match" aria-label="유효기간 일치" aria-pressed="false">일치</button><button type="button" data-doc-field="expiry" data-doc-judgment="mismatch" aria-label="유효기간 불일치" aria-pressed="false">불일치</button></div><div class="doc-check-row"><b>거주지</b><button type="button" data-doc-field="district" data-doc-judgment="match" aria-label="거주지 일치" aria-pressed="false">일치</button><button type="button" data-doc-field="district" data-doc-judgment="mismatch" aria-label="거주지 불일치" aria-pressed="false">불일치</button></div></div>
+    <small>일치 여부는 본인의 기록이며 자동 정답 판정이 아닙니다.</small>
+   </article>
+  </div>
+ </section>
+</div>
       </div>
     </section>
 
@@ -149,7 +161,7 @@
 
 <script src="./systems-v9.js?v=3"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="high_quarantine_17" data-title="격리구역 17" data-shell="false"></script>
-<script src="./game-v2.js?v=22"></script>
+<script src="./game-v2.js?v=23"></script>
 <script src="./outbreak-v3.js?v=18"></script>
 <script src="./rework-v9.js?v=5"></script>
 <script src="./surveillance-v11.js?v=13"></script>
