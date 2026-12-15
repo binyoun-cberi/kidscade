@@ -3,55 +3,66 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>새싹 옷장 · Kidscade V4.5</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f8f6eb;color:#253b39;font:600 16px 'Malgun Gothic',sans-serif}button{font:inherit;cursor:pointer;color:inherit;background:#fffef9;border:2px solid #e0e5da;border-radius:15px;min-height:44px;touch-action:manipulation}button:hover{border-color:#73ae94}button:focus-visible{outline:3px solid #e47844;outline-offset:2px}button:active{transform:translateY(2px)}
-main{width:min(1060px,96%);margin:0 auto;padding:clamp(10px,2vh,24px) 0}header,.bar,footer,.poses,.pair{display:flex;align-items:center;gap:8px}header,.bar,footer{justify-content:space-between}header{margin:0 4px 12px}h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:-1.6px}small{font-size:12px;color:#536e63}header small{font:bold 12px monospace;letter-spacing:2px;color:#187853}header button{padding:0 14px;font-size:14px}
-.layout{display:grid;grid-template-columns:43% 1fr;gap:18px}.stage,.wardrobe{border:2px solid #254b41;border-radius:26px;box-shadow:0 5px #254b41;overflow:hidden}.stage{position:relative;display:flex;flex-direction:column;padding:16px;background:radial-gradient(#fff9 1.5px,transparent 2px) 0 0/18px 18px,linear-gradient(#b7e9e3,#e5f6cd 81%,#b3df9d 81%);isolation:isolate}.bar{position:relative;z-index:1}.tag{padding:8px 12px;border-radius:10px;background:#fffef5;color:#28614e;font-size:13px}.stage .bar button{width:46px;font-size:22px;border-color:#48876a}.doll{flex:1;min-height:0;display:grid;place-items:center;position:relative}.doll:before{content:'';width:70%;height:12%;background:#fff9d7;border:3px solid #407861;border-radius:50%;position:absolute;bottom:4%;box-shadow:0 7px #78b789;z-index:-1}.doll:after{content:'✦';position:absolute;top:24%;left:10%;color:white;font-size:29px;text-shadow:12px 30px 0 #f1b543, 275px 125px 0 white;z-index:-1}
-canvas{display:block;max-width:100%;object-fit:contain}
-#hero{object-position:center bottom}.doll canvas{position:absolute;width:100%;height:100%;bottom:6%}.poses{justify-content:center;z-index:1}.poses button{flex:1;padding:0 2px;white-space:nowrap;font-size:14px;border-color:#548366;border-radius:12px}
-.wardrobe{padding:clamp(14px,2vw,25px);background:#fffef9}h2{font-size:21px;margin:0}.pair button{white-space:nowrap;font-size:14px;padding:0 12px}#rows{margin:15px 0;display:grid;gap:10px}.row{display:grid;grid-template-columns:54px 1fr 1fr;align-items:center;gap:10px}.row b{font-size:15px}.choice{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;height:clamp(56px,8.3vh,88px);font-size:14px;background:#f8f7ef}.choice canvas{width:45%;height:90%}.choice[aria-pressed=true]{border-color:#198261;background:#dcf5e7;box-shadow:inset 0 0 0 1px #198261}.choice[aria-pressed=true]:after{content:'✓';background:#198261;color:white;border-radius:50%;position:absolute;right:5px;top:5px;width:19px;font:700 13px/19px sans-serif}.choice span{white-space:nowrap}
-footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49}footer small{max-width:58%;word-break:keep-all}#message{font-size:13px;text-align:center;margin:14px 0 0;color:#46685f}
-@media(max-width:920px){.choice{flex-direction:column;gap:0;font-size:13px;height:clamp(67px,9vh,88px)}.choice canvas{height:70%;width:90%}.layout{gap:12px}.row{grid-template-columns:44px 1fr 1fr;gap:6px}}
-@media(max-width:680px){.layout{display:block}.stage{height:clamp(270px,42svh,420px);padding:9px;position:sticky;top:0;z-index:3}.doll{margin-top:-34px}.wardrobe{margin-top:14px;padding:12px}.choice{height:82px}.row{grid-template-columns:37px 1fr 1fr}.row b{font-size:13px}.bar h2{font-size:17px}header{margin-bottom:10px}header button,.pair button{padding:0 9px;font-size:13px}#rows{gap:6px;margin:9px 0}.tag{font-size:11px;padding:6px}footer button{padding:0 10px}.stage,.wardrobe{border-radius:18px}}
-#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:12px 0}
-#tabs button{font-size:14px;border-radius:12px;min-height:40px}
-#tabs [aria-pressed=true]{background:#245c4a;color:white;border-color:#245c4a}
-#selected{color:#267352;font-size:14px}
-.row[hidden],.row b{display:none}.row{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-#rows{margin:8px 0 15px}.choice{height:clamp(96px,15vh,145px);padding:3px 0 6px;font-size:13px;flex-direction:column}
-.choice canvas{width:94%;height:72%}.choice[aria-pressed=true]:after{right:2px;top:2px}
-@media(max-width:920px){.choice{font-size:12px;height:95px}.row{gap:4px}.choice span{white-space:normal;word-break:keep-all}}
-@media(max-width:680px){#tabs button{min-height:38px}.choice{height:84px}#tabs{margin:8px 0}}
-.choice[hidden]{display:none}#tabs{grid-template-columns:repeat(5,1fr)}#tabs button{padding:2px;font-size:13px}#tabs button:nth-child(10){color:#934029}#tabs button[aria-pressed=true]{color:white}
-@media(max-width:680px){#tabs button{font-size:12px}}
-.try{display:flex;align-items:center;justify-content:space-evenly;margin-top:6px;font-size:13px;z-index:1}.try select,.try button{font:inherit;min-height:38px;border-radius:10px;padding:0 8px}
-#goalDialog{width:min(390px,92vw);max-height:90dvh;padding:0 22px 22px;border:2px solid #bedaca;border-radius:22px;color:#253b39;background:#fffef9;box-shadow:0 16px 55px #102d2840;word-break:keep-all;overflow-wrap:anywhere}
-#goalDialog::backdrop{background:#132e32a6}
-.goalTop{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fffef9;padding:12px 0;color:#306b55;font-size:14px}
-#goalClose{width:44px;height:44px;border-radius:50%;font-size:27px;line-height:1;background:#edf5ed}
-#goalItem{margin:0 0 14px;font-size:23px}
-#goalGame{display:block;color:#225e47;background:#e6f4e9;padding:10px 14px;border-radius:12px}
-#goalText{margin:14px 0 0;line-height:1.65;font-size:17px}
-#seasonGear{width:auto;min-width:0;max-width:65%;flex:1;font-size:13px;padding:4px 7px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
-.stage .bar #pause{flex:0 0 46px}.stage .tag{flex-shrink:0}
-#loadStatus{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:8px 0}
-#loadStatus #message{margin:0}#retry{padding:0 12px;min-height:36px;font-size:13px}
-#retry[hidden],#seasonGear[hidden]{display:none}
-@media(max-width:380px){.stage .tag{padding:4px;font-size:10px}#seasonGear{font-size:12px}.stage .bar{gap:4px}.stage .bar #pause{flex-basis:38px;width:38px}.try{gap:3px}.try select,.try button{padding:0 4px}}
+:root{color-scheme:light;--ink:#233b36;--muted:#526c61;--edge:#a9bdb0;--paper:#f3f5ed;--green:#28644e;--deep:#263e36;--gold:#e5c47b}
+*{box-sizing:border-box}body{margin:0;background:#dce5dc;color:var(--ink);font:600 15px/1.4 'Malgun Gothic',system-ui,sans-serif}
+[hidden]{display:none!important}button,select{font:inherit;color:inherit;min-height:44px;touch-action:manipulation}button{cursor:pointer;background:#f9faf4;border:1px solid var(--edge);border-radius:7px;padding:7px 10px}button:hover:not(:disabled){border-color:var(--green);background:#eaf4e9}button:disabled{opacity:.48;cursor:default}button:focus-visible,select:focus-visible{outline:3px solid #bd781c;outline-offset:2px}
+main{width:min(1120px,calc(100% - 24px));margin:auto;padding:14px 0 0}
+header,.bar,.pair,footer,.poses,.try{display:flex;align-items:center;gap:8px}header,.bar,footer{justify-content:space-between}
+header{padding:4px 2px 12px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,32px);letter-spacing:-1.2px}header small{font-size:11px;letter-spacing:2px;color:var(--green)}small{font-size:12px;color:var(--muted)}
+.pair{flex-wrap:wrap}.pair button{font-size:13px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:start;gap:12px}
+.stage,.wardrobe{min-width:0;background:var(--paper);border:1px solid #607e6c;border-radius:11px;overflow:hidden;box-shadow:0 3px 0 #607e6c44}
+.panel-title{background:var(--deep);color:#f0f5ec;padding:10px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.panel-title h2{font-size:17px;letter-spacing:-.3px}.panel-title small{color:#b9d1c2;font-size:10px;letter-spacing:1px}
+.stage-body,.inventory-body{padding:12px}.tag{color:var(--muted);font-size:12px}
+.stage .bar{margin-bottom:8px}.stage #pause{min-width:44px;font-size:17px;padding:4px 10px}
+.equipment-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(0,1fr);grid-template-rows:repeat(5,minmax(62px,1fr));gap:6px;min-height:360px}
+#tabs{display:contents}.equip-slot{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;padding:5px 6px;text-align:left;background:#f8faf5;box-shadow:inset 0 1px white;border:1px solid #a5b7a7;border-radius:5px}
+.equip-slot strong{font-size:11px;color:var(--muted)}.equip-slot span{font-size:12px;overflow-wrap:anywhere;word-break:keep-all;line-height:1.25}.equip-slot[aria-pressed=true]{border:2px solid #3d8a64;background:#e0f0dc;box-shadow:inset 0 0 0 1px #fff}
+.equip-slot:nth-child(1){grid-area:1/1}.equip-slot:nth-child(2){grid-area:2/1}.equip-slot:nth-child(3){grid-area:3/1}.equip-slot:nth-child(8){grid-area:4/1}.equip-slot:nth-child(7){grid-area:1/3}.equip-slot:nth-child(4){grid-area:2/3}.equip-slot:nth-child(5){grid-area:3/3}.equip-slot:nth-child(6){grid-area:4/3}.equip-slot:nth-child(10){grid-area:5/1}.equip-slot:nth-child(9){grid-area:5/3}
+.doll{grid-area:1/2/6/3;min-width:0;position:relative;border:1px solid #9ebba6;border-radius:7px;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#dbece1,#a9cdb2)}
+.doll:before{content:'';position:absolute;width:82%;height:8%;left:9%;bottom:7%;border-radius:50%;background:#789e8590;z-index:-1}.doll canvas{position:absolute;width:100%;height:90%;bottom:6%;object-fit:contain;object-position:center bottom}
+#seasonGear{width:100%;margin-top:8px;overflow-wrap:anywhere;white-space:normal;background:#f7f0d9;border-color:#b69b5e;color:#72501f;font-size:13px}
+.motion{margin-top:10px;border-top:1px solid #c6d2c5;padding-top:6px}.motion summary{cursor:pointer;min-height:36px;padding:7px 0;color:var(--muted);font-size:13px}.poses,.try{flex-wrap:wrap;justify-content:center}.poses button{flex:1;min-width:65px;padding:5px;font-size:12px}.try{margin-top:6px;font-size:12px}.try select{min-width:0;max-width:100%;border:1px solid var(--edge);border-radius:6px;background:white}.try button{font-size:12px}
+.inventory-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-bottom:1px solid var(--edge);padding-bottom:8px;margin-bottom:10px}.inventory-nav button{font-size:13px;padding:6px 2px;border-radius:5px}.inventory-nav button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}
+#selected{font-size:14px;font-weight:800;overflow-wrap:anywhere}#itemCount{font-size:12px;color:var(--muted);margin:4px 0 8px}
+#rows{min-height:180px}.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.row b{display:none}
+.choice{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;min-width:0;min-height:96px;height:clamp(96px,12vw,134px);padding:6px 3px;background:#fdfdf8;border:1px solid #adbcad;border-radius:5px;overflow:hidden;box-shadow:inset 0 1px 0 white}
+.choice canvas{display:block;min-height:0;flex:1;width:100%;max-width:100%;object-fit:contain}.choice span{font-size:12px;line-height:1.15;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.choice[aria-pressed=true]{border:2px solid #2a8359;background:#e5f4dd}.choice[aria-pressed=true]:after{content:'착용';position:absolute;right:2px;top:2px;border-radius:3px;background:#27634b;color:white;padding:2px 4px;font-size:10px}
+.choice[data-locked=true]{background:#e7e9e2;border-style:dashed;color:#536258}.choice[data-locked=true] canvas{opacity:.68}.choice[data-locked=true]:before{content:'미획득';position:absolute;left:3px;top:3px;background:#56635c;color:white;padding:2px 4px;border-radius:3px;font-size:9px;z-index:1}
+#emptyItems{padding:30px 8px;text-align:center;color:var(--muted);line-height:1.6}
+.pagebar{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}.pagebar button{min-width:44px;padding:5px 10px}.pagebar span{font-size:12px;min-width:56px;text-align:center;font-variant-numeric:tabular-nums}
+.legend{margin-top:12px;padding:8px;border-top:1px solid #c4d1c3;color:var(--muted);font-size:12px;line-height:1.6}
+footer{position:sticky;bottom:0;z-index:4;background:#f1f5ec;border:1px solid #9fb3a4;border-radius:8px 8px 0 0;margin-top:12px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -3px 12px #263e3612}
+footer small{min-width:0;overflow-wrap:anywhere}#save{flex-shrink:0;background:var(--green);border-color:var(--green);color:white;font-weight:800;padding:8px 22px}#save:hover:not(:disabled){background:#1c513d}
+#loadStatus{display:flex;align-items:center;gap:8px;justify-content:center;margin:0 0 10px;min-height:22px;flex-wrap:wrap}#message{color:var(--muted);font-size:12px;text-align:center}#retry{font-size:12px}
+#goalDialog{width:min(390px,92vw);max-height:90dvh;padding:0 18px 18px;border:1px solid #6f9a7d;border-radius:9px;color:var(--ink);background:var(--paper);box-shadow:0 16px 55px #102d2840;word-break:keep-all;overflow-wrap:anywhere}#goalDialog::backdrop{background:#132e32a6}.goalTop{display:flex;align-items:center;justify-content:space-between;padding:12px 0;color:var(--green);font-size:14px}#goalClose{width:44px;font-size:24px}#goalItem{font-size:22px;margin:0 0 12px}#goalGame{display:block;background:#dceadd;padding:9px;border-radius:5px}#goalText{margin:12px 0 0;line-height:1.65}
+@media(max-width:760px){main{width:calc(100% - 16px);padding-top:8px}.layout{grid-template-columns:minmax(0,1fr)}.equipment-grid{min-height:280px;grid-template-rows:repeat(5,minmax(50px,1fr));grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)}.stage-body,.inventory-body{padding:9px}.choice{height:106px}.panel-title{padding:8px 10px}}
+@media(max-width:380px){.equipment-grid{gap:4px}.equip-slot{padding:4px}.equip-slot span{font-size:11px}.row{gap:4px}.choice span{font-size:11px}.choice{height:90px}.inventory-nav button{font-size:12px}}
 </style>
 <main>
-<header><div><small>KIDSCADE / V4.5</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>↶ 이전</button><button id="random">랜덤 코디</button></div></header>
+<header><div><small>KIDSCADE · MY EQUIPMENT</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>되돌리기</button><button id="random">랜덤 코디</button></div></header>
 <div id="loadStatus"><p id="message" role="status">그림을 불러오고 있어요.</p><button id="retry" type="button" hidden>다시 불러오기</button></div>
 <div class="layout">
 <section class="stage" aria-label="캐릭터 미리보기">
-<div class="bar"><span class="tag">아이템 180종</span><button id="seasonGear" hidden>시즌 장식</button><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
-<div class="doll"><canvas id="hero" width="688" height="1080" role="img"></canvas></div>
-<div class="poses"><button id="wave">손 흔들기</button><button id="bow">인사</button><button id="jump">폴짝!</button><button id="wink">윙크</button></div>
-<div class="try"><select id="mode" aria-label="게임 동작"><option value="walk">걷기</option><option value="run">달리기</option><option value="attack">공격</option><option value="hurt">피격</option><option value="sit">앉기</option><option value="pickup">줍기</option><option value="dead">쓰러지기</option><option value="victory">승리</option></select><label><input id="gear" type="checkbox">장비</label><button id="play">동작 보기</button></div></section>
-<section class="wardrobe">
-<div class="bar"><h2>오늘의 코디</h2><div class="pair"><button id="a">A 후드</button><button id="b">B 니트</button></div></div>
-<div id="tabs" role="group" aria-label="꾸미기 부위"></div><div class="bar"><span id="selected"></span><button id="more" style="font-size:13px;padding:0 12px;min-height:36px"></button></div><div id="rows"></div>
-<footer><small>씨앗 차감 없이 자유롭게 입어 보세요.</small><button id="save">코디 저장</button></footer>
-</section></div>
+<div class="panel-title"><h2>장비창</h2><small>EQUIPMENT</small></div>
+<div class="stage-body">
+<div class="bar"><span class="tag">착용 부위를 눌러 바꾸세요</span><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
+<div class="equipment-grid"><div id="tabs" role="group" aria-label="착용 부위"></div><div class="doll"><canvas id="hero" width="688" height="1080" role="img"></canvas></div></div>
+<button id="seasonGear" hidden>시즌 장식</button>
+<details class="motion"><summary>동작 미리보기</summary><div class="poses"><button id="wave">손 흔들기</button><button id="bow">인사</button><button id="jump">폴짝!</button><button id="wink">윙크</button></div>
+<div class="try"><select id="mode" aria-label="게임 동작"><option value="walk">걷기</option><option value="run">달리기</option><option value="attack">공격</option><option value="hurt">피격</option><option value="sit">앉기</option><option value="pickup">줍기</option><option value="dead">쓰러지기</option><option value="victory">승리</option></select><label><input id="gear" type="checkbox">장비</label><button id="play">동작 보기</button></div></details></div></section>
+<section class="wardrobe" aria-label="인벤토리 및 도감">
+<div class="panel-title"><h2>인벤토리</h2><small>INVENTORY</small></div>
+<div class="inventory-body">
+<div class="inventory-nav" role="group" aria-label="아이템 보기"><button id="owned">보유 아이템</button><button id="all">전체 도감</button><button id="locked">미획득</button></div>
+<div class="bar"><span id="selected"></span><div class="pair"><button id="a">A 코디</button><button id="b">B 코디</button></div></div>
+<p id="itemCount" aria-live="polite"></p><div id="rows"></div><p id="emptyItems" hidden></p>
+<div class="pagebar"><button id="prev" aria-label="이전 페이지">←</button><span id="pageNumber"></span><button id="more" aria-label="다음 페이지">→</button></div>
+<p class="legend">착용 중인 아이템은 초록색으로 표시돼요. 미획득 아이템을 누르면 획득 조건을 볼 수 있어요.</p>
+</div></section></div>
+<footer><small id="saveInfo">코디를 변경하면 저장해 주세요.</small><button id="save">코디 저장</button></footer>
 </main>
 <dialog id="goalDialog" aria-labelledby="goalItem" aria-describedby="goalGame goalText">
  <div class="goalTop">🔒 아이템 획득 조건
@@ -74,14 +85,20 @@ if(!runtime){
 const {groups,blank,atlas,boxes,dyed,hair,portrait,facewear,hat,wings,upperGarment,bottom,shoes}=runtime;
 const key='kidscade-v4-fitting-v1';
 const connected=new URLSearchParams(location.search).get('mode')==='account'&&window.parent!==window;
-let category=0,page=0,ready=false,bootTask=null;
+let category=0,page=0,ready=false,bootTask=null,filter=connected?'owned':'all';
 const signedIn=()=>connected&&!!window.parent.KidscadeAccount?.account;
 const saveHint=()=>signedIn()?'저장하면 프로필과 게임에 적용돼요.':'로그인하면 다른 기기에서도 코디를 사용할 수 있어요. 지금은 이 기기에 저장돼요.';
-const controlIds=['a','b','random','undo','pause','wave','bow','jump','wink','play','mode','gear','save','more'];
+const controlIds=['a','b','random','undo','pause','wave','bow','jump','wink','play','mode','gear','save','more','prev','owned','all','locked'];
 function setBusy(busy){for(const id of controlIds)$(id).disabled=busy;}
 const policy=connected?window.parent.KidscadeAvatarRewards:null;
 const allowed=(i,j)=>!connected || (policy?.canWear?.(i,j) ?? j<(i<6?2:1));
 const choices=i=>groups[i].slice(1).map((_,j)=>j).filter(j=>allowed(i,j));
+function filteredIds(i,mode=filter){
+ return groups[i].slice(1).map((_,j)=>j).filter(j=>mode==='all'||(mode==='owned'?allowed(i,j):!allowed(i,j)));
+}
+function pageCount(){return Math.max(1,Math.ceil(filteredIds(category).length/8))}
+function selectedPage(){const at=filteredIds(category).indexOf(state[category]);return Math.max(0,Math.floor(at/8))}
+function setFilter(mode){filter=mode;page=selectedPage();refresh()}
 $('goalClose').onclick=()=>$('goalDialog').close();
 function explain(i,j){
  const reward=policy?.getReward(i,j);
@@ -139,18 +156,35 @@ function preview(c,i,j){
  }
  c.restore()
 }
-$('more').onclick=()=>{page=(page+1)%((groups[category].length-1)/8);refresh()};
+$('more').onclick=()=>{page=(page+1)%pageCount();refresh()};
+$('prev').onclick=()=>{page=(page+pageCount()-1)%pageCount();refresh()};
+for(const mode of ['owned','all','locked'])$(mode).onclick=()=>setFilter(mode);
 function refresh(){
- const count=(groups[category].length-1)/8;
- $('more').hidden=count===1;
- $('more').textContent=(page+1)+' / '+count+'  다음 →';
+ const ids=filteredIds(category),count=pageCount();
+ page=Math.max(0,Math.min(page,count-1));
+ const visible=new Set(ids.slice(page*8,page*8+8));
+ for(const mode of ['owned','all','locked'])$(mode).setAttribute('aria-pressed',String(mode===filter));
+ $('prev').disabled=$('more').disabled=count===1;
+ $('pageNumber').textContent=(page+1)+' / '+count;
+ $('itemCount').textContent=groups[category][0]+' · 보유 '+choices(category).length+' / '+(groups[category].length-1)+' · 표시 '+ids.length;
+ $('emptyItems').hidden=ids.length!==0;
+ $('emptyItems').textContent=filter==='locked'?'미획득 아이템이 없어요.':'표시할 아이템이 없어요.';
+ // Release hidden buffers before allocating the new page.
+ document.querySelectorAll('.row').forEach((r,i)=>r.querySelectorAll('button').forEach((el,j)=>{
+  if(i!==category||!visible.has(j)){
+   const c=el.querySelector('canvas');if(c){c.width=c.height=0;c.remove()}
+  }
+ }));
  document.querySelectorAll('.row').forEach((r,i)=>{
   r.hidden=i!==category;
   const tab=$('tabs').children[i];tab.setAttribute('aria-pressed',String(!r.hidden));
-  tab.title=groups[i][state[i]+1];
+  tab.title=groups[i][state[i]+1];tab.lastChild.textContent=tab.title;tab.setAttribute('aria-label',groups[i][0]+' · '+tab.title);
   r.querySelectorAll('button').forEach((el,j)=>{
    el.setAttribute('aria-pressed',String(state[i]===j));
-   el.hidden=(j>>3)!==page;
+   el.hidden=!visible.has(j)||r.hidden;
+   const locked=!allowed(i,j);
+   el.dataset.locked=String(locked);
+   if(locked)el.setAttribute('aria-haspopup','dialog');else el.removeAttribute('aria-haspopup');
    let canvas=el.querySelector('canvas');
    if(el.hidden||r.hidden){
     if(canvas){canvas.width=canvas.height=0;canvas.remove()}
@@ -167,6 +201,7 @@ function refresh(){
   })
  });
  $('selected').textContent=groups[category][0]+' · '+groups[category][state[category]+1];
+ $('saveInfo').textContent=historyList.length?'코디 변경 사항 · 저장해 주세요.':saveHint();
  hero.setAttribute('aria-label',state.map((v,i)=>groups[i][v+1]).join(', '));
  $('undo').disabled=!historyList.length;
  $('pause').textContent=paused?'▶':'Ⅱ';
@@ -177,20 +212,17 @@ function refresh(){
 function choose(next){
  if(String(next)===String(state))return;
  historyList.push(state);if(historyList.length>30)historyList.shift();
- state=next;page=state[category]>>3;action='';refresh();msg(saveHint())
+ state=next;page=selectedPage();action='';refresh();msg(saveHint())
 }
 function options(){
  groups.forEach(([name,...labels],i)=>{
-  const tab=document.createElement('button');tab.textContent=name;
-  tab.onclick=()=>{category=i;page=state[i]>>3;refresh()};$('tabs').append(tab);
+  const tab=document.createElement('button');tab.className='equip-slot';
+  const label=document.createElement('strong'),value=document.createElement('span');label.textContent=name;tab.append(label,value);
+  tab.onclick=()=>{category=i;page=selectedPage();refresh()};$('tabs').append(tab);
   const row=document.createElement('div');row.className='row';row.setAttribute('role','group');row.setAttribute('aria-label',name);row.innerHTML='<b>'+name+'</b>';
   labels.forEach((label,j)=>{
    const btn=document.createElement('button');btn.className='choice';btn.innerHTML='<span>'+label+'</span>';
-   if(!allowed(i,j)){
-    btn.lastChild.textContent='🔒 '+label;
-    btn.setAttribute('aria-haspopup','dialog');
-    btn.style.opacity='.67';
-   }
+   btn.setAttribute('aria-label',label);
    btn.onclick=()=>allowed(i,j)?choose(state.map((v,k)=>i===k?j:v)):explain(i,j);row.append(btn)
   });$('rows').append(row)
  })
@@ -204,7 +236,7 @@ function bindControls(){
   }
   choose(next)
  };
- $('undo').onclick=()=>{if(historyList.length){state=historyList.pop();page=state[category]>>3;refresh();msg('이전 코디로 돌아왔어요.')}};
+ $('undo').onclick=()=>{if(historyList.length){state=historyList.pop();page=selectedPage();refresh();msg('이전 코디로 돌아왔어요.')}};
  $('pause').onclick=()=>{paused=!paused;action='';refresh()};
  for(const id of ['bow','jump','wink','wave'])$(id).onclick=()=>{action=id;start=performance.now();if(!raf)tick(start)};
  $('play').onclick=()=>{action=$('mode').value;start=performance.now();if(!raf)tick(start)};
@@ -226,7 +258,7 @@ async function boot(){
  try{
   await runtime.init();
   try{state=runtime.decode(localStorage.getItem(connected?runtime.CODE_KEY:key))||blank()}catch{}
-  state=state.map((j,i)=>allowed(i,j)?j:0);page=state[0]>>3;
+  state=state.map((j,i)=>allowed(i,j)?j:0);page=selectedPage();
   ready=true;paint(performance.now());
   // Give the already-painted avatar a frame before creating item previews.
   await new Promise(resolve=>{
