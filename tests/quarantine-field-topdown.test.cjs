@@ -6,7 +6,7 @@ const path=require('node:path');
 const ROOT=path.resolve(__dirname,'..');
 const gameDir=path.join(ROOT,'games','high_quarantine_17');
 
-test('격리구역 17 v29 keeps one 3D flow and preserves outbreak pressure across eight weeks',()=>{
+test('격리구역 17 v34 prioritizes 2D inspection and preserves emergency response',()=>{
   const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
   const outbreak=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
   const field=fs.readFileSync(path.join(gameDir,'field-topdown-v18.js'),'utf8');
@@ -18,13 +18,12 @@ test('격리구역 17 v29 keeps one 3D flow and preserves outbreak pressure acro
   const catalog=JSON.parse(fs.readFileSync(path.join(ROOT,'data','games.json'),'utf8'));
   const entry=(catalog.games||catalog).find(g=>g.id==='high_quarantine_17');
 
-  assert.match(html,/surveillance-v11\.js\?v=12/);
+  assert.match(html,/surveillance-v11\.js\?v=13/);
   assert.match(html,/field-topdown-v18\.js\?v=13/);
-  assert.match(html,/facility-3d-v20\.js\?v=9/);
-  assert.match(html,/field-3d-v21\.js\?v=8/);
-  assert.match(html,/three-r160\/three\.module\.js/);
-  assert.match(html,/3D 격리시설\/CAMP-17/);
-  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=29');
+  assert.doesNotMatch(html,/<script[^>]+(?:quarantine-3d-v22|facility-3d-v20|field-3d-v21|three-r160)/);
+  assert.match(html,/inspection-desk\.css\?v=5/);
+  assert.match(html,/id="docCompare"/);
+  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=34');
 
   assert.match(field,/api\.respondCamp=function/);
   assert.match(field,/api\.respondGlobal=function/);
@@ -182,7 +181,8 @@ test('격리구역 17 v29 keeps one 3D flow and preserves outbreak pressure acro
   assert.match(outbreak,/resolveIsolationField:function/);
   assert.match(outbreak,/현장 소탕 완료/);
 
-  assert.match(game,/patrolWeek=\[1,3,5\]/);
+  assert.doesNotMatch(game,/field\.startPatrol\(/);
+  assert.match(game,/support=\[1,3,5\]\.includes\(state\.weekIndex\)&&okCount\/Math\.max\(1,total\)>=\.88/);
   assert.match(game,/time:94/);
   assert.match(game,/time:102/);
   for(const rel of [
@@ -205,4 +205,174 @@ test('격리구역 17 v29 keeps one 3D flow and preserves outbreak pressure acro
   assert.doesNotThrow(()=>new Function(main3d.replace(/^import .*$/mg,'').replace(/import\.meta\.url/g,'document.baseURI')));
   assert.doesNotThrow(()=>new Function(game));
   assert.doesNotThrow(()=>new Function(outbreak));
+});
+
+test('Q17 portraits and physical permit comparison are consistent',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
+ const css=fs.readFileSync(path.join(gameDir,'inspection-desk.css'),'utf8');
+ const start=game.indexOf('function portrait('),end=game.indexOf('function loadCase(',start);
+ const portrait=new Function(game.slice(start,end)+'return portrait;')();
+ const pp={name:'김도윤'};
+ const img=portrait(pp,'player');
+ assert.equal(img,portrait(pp,'player'));
+ assert.notEqual(img,portrait(pp,'female'));
+ assert.notEqual(img,portrait(pp,'player',true));
+ assert.match(decodeURIComponent(img),/<svg[\s\S]*<\/svg>$/);
+ const inspect=game.slice(game.indexOf('function inspectDocument()'),game.indexOf('function inspectTemp()'));
+ assert.match(inspect,/docCompare'\)\.hidden=false/);
+ assert.doesNotMatch(inspect,/documentCheck|pp\.forged/);
+ assert.match(game,/pp\.docIssue==='expired'\?wi:8/);
+ assert.match(game,/buttons\.id\.disabled=wi<2/);
+ for(const id of ['idExpiry','livePhoto','liveDistrict','docStandard'])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(css,/@media\(max-width:760px\)/);
+});
+test('Q17 blood reading is available before the decision and cannot spill into another case',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const inspect=game.slice(game.indexOf('function inspectBlood()'),game.indexOf('function inspectResp()'));
+ const state={locked:false,tests:{},bloodKits:2},buttons={blood:{disabled:false,classList:{add(){}}}};
+ let result;
+ const run=new Function('state','buttons','current','addChip','clickSound','emitMain3D','spendTime','setToolAvailability','showMsg','tone','emergencyKits','cancelProbe',inspect+'inspectBlood();');
+ run(state,buttons,()=>({blood:true}),(label,value)=>{result=[label,value]},()=>{},()=>{},()=>{},()=>{},()=>{},()=>{},()=>false,()=>{});
+ assert.deepEqual(result,['혈액','양성 (+)']);
+ assert.equal(state.bloodKits,1);
+ assert.equal(state.tests.blood,true);
+ assert.doesNotMatch(inspect,/setTimeout/);
+});
+test('Q17 surveillance pauses during briefings, reports and hidden tabs',()=>{
+ const s=fs.readFileSync(path.join(gameDir,'surveillance-v11.js'),'utf8');
+ const pause=s.slice(s.indexOf('function inspectionPaused()'),s.indexOf('function simulationStep()'));
+ const doc={hidden:false,querySelector:()=>null};
+ const fn=new Function('document',pause+'return inspectionPaused;')(doc);
+ assert.equal(fn(),false);
+ doc.hidden=true;assert.equal(fn(),true);
+ doc.hidden=false;doc.querySelector=()=>({});assert.equal(fn(),true);
+ assert.match(s,/function simulationStep\(\)\{\s*if\(inspectionPaused\(\)\)return/);
+ assert.match(s,/function isolationTick\(\)\{\s*if\(inspectionPaused\(\)\)return/);
+});
+
+test('Q17 detailed identity art is deterministic, distinctive and never keyed by infection',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const art=fs.readFileSync(path.join(gameDir,'checkpoint-backdrop.svg'),'utf8');
+ const css=fs.readFileSync(path.join(gameDir,'inspection-desk.css'),'utf8');
+ const start=game.indexOf('function portrait('),end=game.indexOf('function loadCase(',start);
+ const portrait=new Function(game.slice(start,end)+'return portrait;')();
+ const types=['player','female','adventurer','soldier'],samples=new Set();
+ for(let i=0;i<80;i++){
+   const person={name:'시민'+i,age:19+i%43},type=types[i%4],normal=portrait(person,type);
+   assert.equal(normal,portrait({...person,infected:true,uv:true,blood:true},type));
+   assert.notEqual(normal,portrait(person,types[(i+1)%4]));
+   assert.match(decodeURIComponent(normal),/viewBox="0 0 96 128"/);
+   samples.add(normal);
+ }
+ assert.equal(samples.size,80);
+ assert.match(art,/viewBox="0 0 640 330"/);
+ assert.match(css,/checkpoint-backdrop\.svg/);
+});
+test('Q17 analyzer shows only recorded evidence and resets between citizens',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
+ const nodes={instrumentLabel:{},instrumentValue:{},instrumentNote:{}};
+ const fn=new Function('$id',game.slice(game.indexOf('function setInstrument('),game.indexOf('function addChip('))+'return setInstrument;')(id=>nodes[id]);
+ fn('체온','38.4℃');assert.equal(nodes.instrumentValue.textContent,'38.4℃');assert.equal(nodes.instrumentLabel.textContent,'체온');
+ fn('대기 중','--','검사 장비를 선택하십시오.');assert.equal(nodes.instrumentValue.textContent,'--');
+ assert.match(game,/function resetTests\(\)\{docNotes\.clear\(\);bagOpened\.clear\(\);renderDocNotes\(\);uvReadings\.clear\(\);cancelProbe\(\);setInstrument\('대기 중','--'/);
+ assert.match(game,/function addChip\(label,value,cls\)\{if\(\[/);
+ for(const id of Object.keys(nodes))assert.ok(html.includes('id="'+id+'"'));
+ assert.match(game,/if\(state.tests.blood\)\{setInstrument\('혈액'/);
+});
+
+test('Q17 body probes reveal evidence only on the right target and UV needs all three regions',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
+ const start=game.indexOf('const PROBE_REGIONS='),end=game.indexOf('const STORY_GROUPS=',start);
+ const part=game.slice(start,end);
+ const state={started:true,locked:false,tests:{}};
+ const buttons=Object.fromEntries(['temp','uv','resp'].map(k=>[k,{disabled:false,classList:{add(){}},setAttribute(){}}]));
+ const regions=['forehead','leftCheek','rightCheek','neck','chest'].map(region=>({dataset:{probeRegion:region},classList:{toggle(){}},setAttribute(){}}));
+ const nodes={probeTargets:{dataset:{},querySelectorAll:()=>regions},probeHint:{}};
+ let pp={name:'시민 A',temp:38.5,uv:true,resp:true},cost=0,chips=[],last=null;
+ const api=new Function('state','buttons','$id','booth','current','clickSound','emitMain3D','setInstrument','spendTime','addChip',part+'return {selectProbe,scanRegion,cancelProbe,uvRegion,probeEvidence,clear:()=>uvReadings.clear()};')(state,buttons,id=>nodes[id],{classList:{toggle(){}}},()=>pp,()=>{},()=>{},(...args)=>{last=args},n=>{cost+=n},(...args)=>chips.push(args));
+ api.selectProbe('temp');assert.equal(cost,0);assert.equal(state.tests.temp,undefined);api.scanRegion('neck');assert.equal(cost,0);
+ api.scanRegion('forehead');assert.equal(state.tests.temp,true);assert.equal(cost,2);assert.equal(last[1],'38.5℃');
+ api.selectProbe('temp');api.scanRegion('forehead');assert.equal(cost,2);assert.equal(chips.length,1);
+ api.selectProbe('uv');const hit=api.uvRegion(pp),others=['leftCheek','rightCheek','neck'].filter(x=>x!==hit);
+ api.scanRegion(others[0]);assert.equal(last[1],'반응 없음');assert.equal(state.tests.uv,undefined);
+ api.scanRegion(others[0]);assert.equal(cost,2);
+ api.cancelProbe();api.scanRegion(hit);assert.equal(state.tests.uv,undefined);
+ api.selectProbe('uv');api.scanRegion(hit);assert.equal(last[1],'형광 반응 있음');assert.equal(state.tests.uv,undefined);
+ api.scanRegion(others[1]);assert.equal(state.tests.uv,true);assert.equal(cost,5);assert.deepEqual(chips[1],['UV','형광 반응 있음','warn']);
+ api.scanRegion(hit);assert.equal(cost,5);assert.equal(chips.length,2);
+ api.selectProbe('resp');api.scanRegion('forehead');assert.equal(state.tests.resp,undefined);
+ api.scanRegion('chest');assert.equal(cost,8);assert.equal(state.tests.resp,true);
+ api.clear();api.cancelProbe();state.tests={};pp={name:'시민 B',temp:36.5,uv:false,resp:false};api.selectProbe('uv');
+ for(const part of ['leftCheek','rightCheek','neck'])api.scanRegion(part);
+ assert.equal(state.tests.uv,true);assert.deepEqual(chips[3],['UV','반응 없음','']);
+ state.locked=true;api.selectProbe('resp');api.scanRegion('chest');assert.equal(state.tests.resp,undefined);
+ for(const region of regions)assert.ok(html.includes('data-probe-region="'+region.dataset.probeRegion+'"'));
+});
+
+test('Q17 manual document notes and bag reveal do not expose answers or charge twice',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
+ const part=game.slice(game.indexOf('const DOC_FIELDS='),game.indexOf('function resetTests()'));
+ const state={started:true,locked:false,tests:{id:true}};
+ const buttons=Object.fromEntries(['doc','bag'].map(k=>[k,{disabled:false,classList:{add(){}}}]));
+ const nodes={docCompare:{hidden:false,querySelectorAll:()=>[]},idCard:{classList:{contains:()=>true}},docProgress:{}};
+ const bagPanel={innerHTML:'',classList:{contains:()=>true}};
+ let pp={bagItems:['장갑','비밀 샘플','도시락'],bioSample:true},cost=0,chips=[];
+ const api=new Function('state','buttons','$id','bagPanel','current','esc','spendTime','addChip','setInstrument',part+'return {recordDocument,documentNotesText,renderBag,revealBagItem,permitNumber,permitExpiry,clear:()=>{docNotes.clear();bagOpened.clear()}};')(state,buttons,id=>nodes[id],bagPanel,()=>pp,String,n=>{cost+=n},(...args)=>chips.push(args),()=>{});
+ api.recordDocument('invalid','match');assert.equal(cost,0);
+ api.recordDocument('photo','mismatch');api.recordDocument('photo','match');api.recordDocument('code','match');api.recordDocument('expiry','match');assert.equal(state.tests.doc,undefined);assert.equal(cost,0);
+ api.recordDocument('district','mismatch');assert.equal(state.tests.doc,true);assert.equal(cost,2);assert.match(api.documentNotesText(),/거주지 불일치/);
+ api.recordDocument('district','match');assert.equal(cost,2);assert.equal(chips.length,1);
+ api.renderBag();assert.doesNotMatch(bagPanel.innerHTML,/비밀 샘플|도시락|장갑/);
+ api.revealBagItem(1);assert.match(bagPanel.innerHTML,/비밀 샘플/);assert.doesNotMatch(bagPanel.innerHTML,/도시락|장갑|danger/);
+ api.revealBagItem(1);assert.equal(cost,2);api.revealBagItem(0);assert.equal(state.tests.bag,undefined);
+ api.revealBagItem(2);assert.equal(state.tests.bag,true);assert.equal(cost,5);assert.equal(chips.length,2);
+ api.revealBagItem(2);assert.equal(cost,5);
+ api.clear();state.tests={id:true};pp={bagItems:['다른 물품']};api.renderBag();assert.doesNotMatch(bagPanel.innerHTML,/다른 물품|비밀 샘플/);assert.equal(api.documentNotesText(),'');
+ nodes.docCompare.hidden=true;api.recordDocument('photo','match');assert.equal(api.documentNotesText(),'');
+ assert.match(api.permitNumber({},3,2),/^#17\d{4}-\d{2}$/);assert.equal(api.permitExpiry({docIssue:'expired'},3),3);
+ for(const field of ['photo','code','expiry','district'])assert.ok(html.includes('data-doc-field="'+field+'"'));
+ assert.ok(html.indexOf('id="deskPapers"')>html.indexOf('id="testStrip"'));
+});
+
+test('Q17 citizen stories are deterministic and do not reveal hidden infection or document results',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
+ const part=game.slice(game.indexOf('const STORY_GROUPS='),game.indexOf('let activeStory='));
+ const api=new Function(part+'return {citizenStory,citizenReaction,STORY_QUESTIONS};')();
+ const roles=new Set(),purposes=new Set();
+ for(const job of ['간호사','정비사','운송기사','연구원','학생','조리사']){
+  for(let i=0;i<20;i++){
+   const p={name:'가상 시민'+i,job,district:'D-7',cough:i%2===0};
+   const story=api.citizenStory(p,3);
+   assert.deepEqual(story,api.citizenStory(p,3));
+   assert.deepEqual(story,api.citizenStory({...p,infected:true,forged:true,bioSample:true,temp:39.5,blood:true,uv:true,resp:true},3));
+   assert.match(story.route,/D-7/);
+   roles.add(story.role);purposes.add(story.purpose);
+   assert.notEqual(api.citizenReaction('pass',story),api.citizenReaction('retest',story));
+   assert.notEqual(api.citizenReaction('retest',story),api.citizenReaction('quarantine',story));
+  }
+ }
+ assert.equal(roles.size,7);
+ assert.ok(purposes.size>=12);
+ for(const key of Object.keys(api.STORY_QUESTIONS))assert.ok(html.includes('data-interview="'+key+'"'));
+ assert.doesNotMatch(game,/desk\.append\(\$id\('idCard'\)/);
+ assert.match(game,/beginInterview\(pp,state\.weekIndex\)/);
+});
+test('Q17 interview notes are optional, case-scoped and cannot change the decision state',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const part=game.slice(game.indexOf('const STORY_GROUPS='),game.indexOf('const DOC_FIELDS='));
+ const nodes={interview:{querySelectorAll:()=>[]},interviewRole:{},interviewLog:{replaceChildren(){},appendChild(){}}};
+ const document={createElement:()=>({append(){}})};
+ const state={started:true,locked:false,tests:{},score:7,time:20};
+ const api=new Function('state','$id','document','clickSound',part+'return {beginInterview,askCitizen,notes:()=>Array.from(interviewNotes.entries())};')(state,id=>nodes[id],document,()=>{});
+ api.beginInterview({name:'가상 시민 A',job:'학생',district:'A-1'},0);
+ assert.equal(api.notes().length,1);
+ api.askCitizen('health');api.askCitizen('health');api.askCitizen('pressure');api.askCitizen('unknown');assert.equal(api.notes().length,3);
+ assert.deepEqual(state.tests,{});assert.equal(state.time,20);assert.equal(state.score,7);
+ state.locked=true;api.askCitizen('route');assert.equal(api.notes().length,3);
+ state.locked=false;api.beginInterview({name:'가상 시민 B',job:'간호사',district:'D-7'},1);assert.equal(api.notes().length,1);
 });

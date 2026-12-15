@@ -8,7 +8,7 @@
 | 게임 ID | 게임명 | 이력 파일 | 다음 시작점 |
 | --- | --- | --- | --- |
 | `click_to_best` | Click to Best | [개선 이력](./click_to_best.md) | 터치 및 저장 복원 확인 |
-| `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | 7차 보상 실플레이 |
+| `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | v34 시민 진술 및 8주 실검수 |
 | `high_byeokrando_voyage` | 벽란도 상행기 | [개선 이력](./high_byeokrando_voyage.md) | 7차 보상 실플레이 |
 | `high_outbreak_korea` | OUTBREAK KOREA | [개선 이력](./high_outbreak_korea.md) | 7차 보상 실플레이 |
 | `physics_lab` | 와르르! 물리 연구소 | [개선 이력](./physics_lab.md) | V4 조작·보상 실기기 확인 |
@@ -151,4 +151,5 @@
 
 공통 UI: [캐릭터 로비](./home-character-lobby.md) — 반응형 화면·계정 상태 실기기 검증.
 
+공통 UI: [V4 캐릭터 꾸미기](./avatar-wardrobe-ui.md) — 모바일 및 시즌 상점 실기기 검증.
 | `high_code_quest` | 버그월드: 코드 원정대 | [개선 이력](./high_code_quest.md) | V4 4방향·전투 실기기 확인 |

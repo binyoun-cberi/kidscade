@@ -4,7 +4,6 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>격리구역 17</title>
-<script type="importmap">{"imports":{"three":"../../assets/vendor/three-r160/three.module.js","three/addons/":"../../assets/vendor/three-r160/addons/"}}</script>
 <style>
   :root{
     --bg:#121417; --panel:#1b1f24; --panel2:#242a31; --line:#3a424d;
@@ -58,6 +57,7 @@
   @media(max-width:980px){.layout{grid-template-columns:160px 1fr}.rules-panel{grid-column:1/-1}.rulebook{display:grid;grid-template-columns:1fr 260px}.paper{min-height:0}.booth{min-height:650px}.decision{margin-top:0}.topbar{grid-template-columns:1fr auto}.meters{grid-column:1/-1;justify-content:flex-start}}
   @media(max-width:680px){#game{padding:8px}.layout{display:block}.queue-panel{display:none}.booth{min-height:630px;margin-bottom:8px}.rules-panel{margin-top:8px}.rulebook{display:block}.tools{grid-template-columns:repeat(2,1fr)}.desk{height:220px}.citizen-wrap{top:85px}.speech{top:40px}.topbar{display:flex;flex-wrap:wrap}.meters{width:100%}.summary-cards{grid-template-columns:1fr}.briefing{grid-template-columns:1fr}.briefing img{display:none}}
 </style>
+<link rel="stylesheet" href="./inspection-desk.css?v=5">
 </head>
 <body>
 <div id="game">
@@ -78,28 +78,40 @@
     </aside>
 
     <section class="panel booth" id="booth">
-      <div class="window"></div><div class="hazard"></div>
+      <div class="window" aria-hidden="true"></div><div class="hazard"></div><div class="station-sign">Q–17 / 검역 창구<br><small>CHECKPOINT · 01</small></div>
       <div class="citizen-wrap">
         <div class="citizen" id="citizen">
           <img class="body" id="citizenImg" alt="검사 대상 시민" />
           <span class="eye e1"></span><span class="eye e2"></span>
           <img class="cough-fx" src="../../assets/game/effects/particles/kenney-particle-pack/smoke-03.png" alt="" />
-          <img class="uv-spot s1" src="../../assets/game/effects/splats/kenney-splat-pack/256px/splat13.png" alt="" />
-          <img class="uv-spot s2" src="../../assets/game/effects/splats/kenney-splat-pack/256px/splat13.png" alt="" />
+          <div id="probeTargets" class="probe-targets" hidden aria-label="신체 검사 부위">
+            <button type="button" data-probe-region="forehead" class="probe-region forehead" hidden><span>이마</span></button>
+            <button type="button" data-probe-region="leftCheek" class="probe-region left-cheek" hidden><span>왼쪽 볼</span></button>
+            <button type="button" data-probe-region="rightCheek" class="probe-region right-cheek" hidden><span>오른쪽 볼</span></button>
+            <button type="button" data-probe-region="neck" class="probe-region neck" hidden><span>목</span></button>
+            <button type="button" data-probe-region="chest" class="probe-region chest" hidden><span>가슴</span></button>
+          </div>
         </div>
       </div>
       <div class="speech" id="speech">…</div>
-
-      <section class="id-card" id="idCard" aria-label="신분증">
-        <div class="id-head"><div class="id-photo"><img id="idPhoto" alt="신분증 사진" /></div><div><b>제17구역 통행증</b><br><small id="permit">#000000</small></div></div>
-        <dl><dt>성명</dt><dd id="idName"></dd><dt>나이</dt><dd id="idAge"></dd><dt>거주지</dt><dd id="idDistrict"></dd><dt>직업</dt><dd id="idJob"></dd></dl>
-        <div class="id-zone" id="idZone"></div>
-      </section>
 
       <div class="status-msg" id="statusMsg" aria-live="polite"></div>
       <div class="stamp" id="stamp">통과</div>
 
       <div class="desk">
+        <section id="interview" class="interview" hidden aria-label="시민 진술">
+          <div class="interview-head"><b>창구 접수 기록</b><span id="interviewRole"></span></div>
+          <div id="interviewLog" class="interview-log" aria-live="polite"></div>
+          <div class="interview-actions">
+            <button type="button" data-interview="purpose" aria-pressed="false">통행 목적</button>
+            <button type="button" data-interview="health" aria-pressed="false">몸 상태</button>
+            <button type="button" data-interview="route" aria-pressed="false">신고 거주지</button>
+            <button type="button" data-interview="pressure" aria-pressed="false">개인 사정</button>
+          </div>
+          <small>진술은 참고용이며 검사 결과·규정과 별개입니다.</small>
+        </section>
+        <div class="instrument" aria-label="검사 장비 화면"><div class="instrument-case"><span class="instrument-led"></span><small>Q17 · ANALYZER</small><b id="instrumentLabel">대기 중</b></div><div class="instrument-screen"><strong id="instrumentValue">--</strong><span id="instrumentNote">검사 장비를 선택하십시오.</span></div><div class="instrument-grille" aria-hidden="true"></div></div>
+        <div class="probe-guide"><span id="probeHint" role="status" hidden></span><button id="probeCancel" type="button">장비 내려놓기</button></div>
         <div class="tools">
           <button class="tool" id="toolId" type="button"><img src="../../assets/game/2d/items/kenney-generic-items/colored/generic-item-color-151.png" alt=""><span><b>신분증</b><small>정보 확인 · I</small></span></button>
           <button class="tool" id="toolTemp" type="button"><img src="../../assets/game/2d/items/kenney-generic-items/colored/generic-item-color-094.png" alt=""><span><b>체온계</b><small>체온 측정 · T</small></span></button>
@@ -107,6 +119,24 @@
           <button class="tool" id="toolBlood" type="button"><img src="../../assets/game/2d/items/kenney-generic-items/colored/generic-item-color-093.png" alt=""><span><b>혈액 검사</b><small>항원 반응 · B</small></span><span class="kit-count" id="kitCount">0</span></button>
         </div>
         <div class="test-strip" id="testStrip"><span class="result-chip">검사 결과가 여기에 기록됩니다.</span></div>
+<div id="deskPapers" class="desk-papers">
+ <section class="id-card" id="idCard" aria-label="문서 대조 책상">
+  <div class="desk-paper-head"><h3>검역 문서</h3><button type="button" id="closePermit">접기</button></div>
+  <div class="paper-pair">
+   <article class="permit-paper">
+    <div class="id-head"><div class="id-photo"><img id="idPhoto" alt="신분증 사진"></div><div><b>제17구역 통행증</b><br><small id="permit">#000000</small></div></div>
+    <dl><dt>성명</dt><dd id="idName"></dd><dt>나이</dt><dd id="idAge"></dd><dt>거주지</dt><dd id="idDistrict"></dd><dt>직업</dt><dd id="idJob"></dd><dt>유효 주차</dt><dd id="idExpiry"></dd></dl>
+    <div class="id-zone" id="idZone"></div>
+   </article>
+   <article id="docCompare" class="doc-compare" hidden>
+    <h4>접수 기록 / REGISTRY</h4><div class="registry-photo"><img id="livePhoto" alt="현재 시민 얼굴"><small>현재 얼굴</small></div>
+    <p id="liveDistrict"></p><p id="docStandard"></p>
+    <div class="doc-checklist"><h4>대조표 <span id="docProgress">0/4 항목 기록</span></h4><div class="doc-check-row"><b>사진</b><button type="button" data-doc-field="photo" data-doc-judgment="match" aria-label="사진 일치" aria-pressed="false">일치</button><button type="button" data-doc-field="photo" data-doc-judgment="mismatch" aria-label="사진 불일치" aria-pressed="false">불일치</button></div><div class="doc-check-row"><b>발급번호</b><button type="button" data-doc-field="code" data-doc-judgment="match" aria-label="발급번호 일치" aria-pressed="false">일치</button><button type="button" data-doc-field="code" data-doc-judgment="mismatch" aria-label="발급번호 불일치" aria-pressed="false">불일치</button></div><div class="doc-check-row"><b>유효기간</b><button type="button" data-doc-field="expiry" data-doc-judgment="match" aria-label="유효기간 일치" aria-pressed="false">일치</button><button type="button" data-doc-field="expiry" data-doc-judgment="mismatch" aria-label="유효기간 불일치" aria-pressed="false">불일치</button></div><div class="doc-check-row"><b>거주지</b><button type="button" data-doc-field="district" data-doc-judgment="match" aria-label="거주지 일치" aria-pressed="false">일치</button><button type="button" data-doc-field="district" data-doc-judgment="mismatch" aria-label="거주지 불일치" aria-pressed="false">불일치</button></div></div>
+    <small>일치 여부는 본인의 기록이며 자동 정답 판정이 아닙니다.</small>
+   </article>
+  </div>
+ </section>
+</div>
       </div>
     </section>
 
@@ -122,7 +152,7 @@
       </div>
     </aside>
   </main>
-  <div class="footer-note">확장판 v29 · 3D 검역소 + 3D 격리시설/CAMP-17 + 3D 현장 출동</div>
+  <div class="footer-note">검역 기록실 · 제17검역소 / 2D 작전판</div>
 </div>
 
 <div class="modal show" id="introModal">
@@ -142,13 +172,10 @@
 
 <script src="./systems-v9.js?v=3"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="high_quarantine_17" data-title="격리구역 17" data-shell="false"></script>
-<script src="./game-v2.js?v=19"></script>
-<script src="./outbreak-v3.js?v=17"></script>
+<script src="./game-v2.js?v=24"></script>
+<script src="./outbreak-v3.js?v=19"></script>
 <script src="./rework-v9.js?v=5"></script>
-<script src="./surveillance-v11.js?v=12"></script>
+<script src="./surveillance-v11.js?v=13"></script>
 <script src="./field-topdown-v18.js?v=13"></script>
-<script type="module" src="./quarantine-3d-v22.js?v=6"></script>
-<script type="module" src="./facility-3d-v20.js?v=9"></script>
-<script type="module" src="./field-3d-v21.js?v=8"></script>
 </body>
 </html>

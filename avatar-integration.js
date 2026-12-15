@@ -331,9 +331,9 @@
     overlay.setAttribute('aria-hidden', 'true');
     overlay.innerHTML = `
       <div id="kidscade-avatar-studio-bar">
-        <div><strong>내 캐릭터 꾸미기</strong><span>새싹 옷장</span></div>
+        <div><strong>내 캐릭터 꾸미기</strong></div>
         <div class="kc-avatar-mode-nav" role="group" aria-label="캐릭터 종류">
-          <button type="button" data-kc-avatar-mode="v4" aria-pressed="true">새싹 V4</button>
+          <button type="button" data-kc-avatar-mode="v4" aria-pressed="true">새싹 캐릭터</button>
           <button type="button" data-kc-avatar-mode="3d" aria-pressed="false" hidden style="display:none">3D Chibi</button>
         </div>
         <button id="kidscade-avatar-studio-close" type="button">닫기 ✕</button>
@@ -381,7 +381,7 @@
       button.setAttribute('aria-pressed',String(chosen));
       button.classList.toggle('active',chosen);
     });
-    frame.title=mode==='3d'?'3D Chibi 캐릭터 꾸미기':'새싹 옷장 V4';
+    frame.title=mode==='3d'?'3D Chibi 캐릭터 꾸미기':'캐릭터 꾸미기';
     return true;
   }
 
