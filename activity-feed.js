@@ -21,7 +21,7 @@
     reward: { icon: '🌱', group: 'reward', label: '보상' }
   });
   const FILTERS = Object.freeze([
-    ['all', '전체'], ['game', '게임'], ['achievement', '달성'], ['reward', '보상']
+    ['all', '전체'], ['time', '이용 시간'], ['game', '게임'], ['achievement', '달성'], ['reward', '보상']
   ]);
 
   function clean(value, max = 100) {
@@ -330,6 +330,26 @@
         activeFilter === 'all' || TYPES[entry.type].group === activeFilter);
       const list = overlay.querySelector('.kc-feed-list');
       if (!list) return;
+      if (activeFilter === 'time') {
+        const tracker = window.KidscadeIntervals;
+        if (!tracker?.available()) {
+          list.innerHTML='<p class="kc-feed-empty">학생 계정으로 로그인하면 이 기기의 이용 시간을 볼 수 있어요.</p>';
+          return;
+        }
+        const rows = tracker.rows().reverse();
+        const stamp = ms => new Date(ms).toTimeString().slice(0,8);
+        list.innerHTML='<div class="kc-feed-entry"><div class="kc-feed-copy"><strong>이 기기의 이용 시간</strong><p>최근 30일 · 최대 1,500건 · 탭별 기록<br>화면이 보인 시간이며, 다른 앱 이름은 기록하지 않아요. 약 표시는 마지막 저장 시각이에요.</p><button type="button" data-clear-time>이용 시간 지우기</button></div></div>' +
+          rows.map(x => {
+            const label=x.kind==='away'?'화면 이탈':x.kind==='game'?x.title:'키즈케이드 홈';
+            const seconds=Math.floor((x.end-x.start)/1000);
+            const endDay=dateKey(x.start)===dateKey(x.end)?'':dateKey(x.end)+' ';
+            return '<article class="kc-feed-entry"><div class="kc-feed-copy"><div class="kc-feed-time">'+dateKey(x.start)+' · '+stamp(x.start)+' ~ '+(x.live?'현재':(x.estimate?'약 ':'')+endDay+stamp(x.end))+'</div><strong>'+escapeHtml(label)+'</strong><p>'+Math.floor(seconds/60)+'분 '+seconds%60+'초</p></div></article>';
+          }).join('');
+        list.querySelector('[data-clear-time]').onclick=()=>{
+          if (window.confirm('현재 계정의 이 기기 이용 시간 기록을 지울까요?')) {tracker.clear(); render();}
+        };
+        return;
+      }
       if (!entries.length) {
         list.innerHTML = '<div class="kc-feed-empty">아직 이 분류에 기록이 없어요.<br>게임을 플레이하면 여기에 차곡차곡 쌓여요.</div>';
         return;

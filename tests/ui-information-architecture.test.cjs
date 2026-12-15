@@ -36,12 +36,7 @@ test('mobile primary navigation exposes only games profile and search', () => {
   assert.match(source, />찾기</);
 });
 
-test('missions and recommendations are promoted to arcade activity tools', () => {
-  assert.match(source, /kc-activity-strip/);
-  assert.match(source, /🎯 오늘의 미션/);
-  assert.match(source, /💬 게임 추천/);
-  assert.match(source, /#sidebar-mission-card \{ display:none !important; \}/);
-});
+test('retired activity shortcuts stay absent',()=>assert.doesNotMatch(source,/오늘의 미션|게임 추천|openRecommendation|openMission/));
 
 test('profile identity and play record have separate labels', () => {
   assert.match(source, /PROFILE/);
@@ -95,9 +90,4 @@ test('signed-in play record copy describes account synchronization', () => {
   assert.match(accountGate, /학생 계정에 동기화해요/);
 });
 
-test('mission and recommendation modal excludes the retired world and duplicate tabs', () => {
-  assert.match(source, /#pet-modal \.sook-main-tabs \{ display:none !important; \}/);
-  assert.doesNotMatch(source, /room:\s*\[/);
-  assert.match(source, /missions: \['🎯 오늘의 미션', '오늘의 미션'\]/);
-  assert.match(source, /recommend: \['💬 게임 추천', '게임 추천'\]/);
-});
+test('no legacy modal observer',()=>assert.doesNotMatch(source,/syncModalIdentity|attachModalObserver/));

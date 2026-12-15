@@ -111,6 +111,30 @@
         .kca-grid{grid-template-columns:1fr;padding:9px}
       }
     `;
+    style.textContent += `
+      .kca-dialog{border-radius:15px;--book:#215540;--gold:#e2b55d}
+      .kca-dialog .kca-head{background:#163f36;color:#fff;align-items:center}
+      .kca-dialog .kca-head p,.kca-dialog .kca-kicker{color:#d2e8cf}
+      .kca-dialog .kca-close{width:44px;height:44px}
+      .kca-dialog .kca-summary{padding-block:9px}
+      .kca-dialog .kca-stat,.kca-dialog .kca-game{border-radius:9px;box-shadow:none}
+      .kca-tools{display:flex;gap:7px;flex-wrap:wrap;padding:0 16px 12px}
+      .kca-tools input,.kca-tools select{min-width:0;min-height:44px;border:1px solid #8da89e;background:#fff;color:#173c30;border-radius:7px;padding:6px 9px;font:inherit;font-size:14px}
+      .kca-tools input{flex:1 1 120px}
+      .kca-dialog .kca-grid{grid-template-columns:repeat(auto-fill,minmax(min(144px,100%),1fr));padding:9px}
+      .kca-dialog .kca-item{display:block;position:relative;text-align:center;border-radius:8px;opacity:1;padding:10px 6px}
+      .kca-dialog .kca-title-row{display:block}
+      .kca-dialog .kca-type{display:block;margin:6px auto 0;width:max-content}
+      .kca-dialog .kca-icon{display:grid;place-items:center;margin:2px auto 10px;width:54px;height:54px;border-radius:50%;font-size:26px;background:#e1e6e5;border:3px double #91a29d;filter:grayscale(1)}
+      .kca-dialog .unlocked .kca-icon{background:#fff2c2;border-color:#ae7713;filter:none}
+      .kca-dialog .unlocked{border:1px solid var(--gold)}
+      .kca-dialog .kca-desc{font-size:12px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+      .kca-dialog .kca-progress i{background:#368461}
+      .kca-dialog .kca-progress-text{font-size:12px;text-align:center}
+      .kca-body{min-height:0;overscroll-behavior:contain}
+      .kca-game{content-visibility:auto;contain-intrinsic-size:auto 240px}
+      @media(max-width:500px){.kca-dialog .kca-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.kca-head p{display:none}.kca-tools{padding-inline:10px}}
+    `;
     document.head.appendChild(style);
   }
 
@@ -134,8 +158,12 @@
     overlay = document.createElement('div');
     overlay.id = OVERLAY_ID;
     overlay.hidden = true;
-    overlay.innerHTML = '<section class="kca-dialog" role="dialog" aria-modal="true" aria-labelledby="kca-title"><header class="kca-head"><div><div class="kca-kicker">ACHIEVEMENT BOOK</div><h2 id="kca-title">🏆 나의 업적</h2><p>이 브라우저에 저장된 Kidscade 업적 기록이에요.</p></div><button class="kca-close" type="button" aria-label="업적 도감 닫기">×</button></header><div class="kca-summary"></div><div class="kca-body"></div></section>';
+    overlay.innerHTML = '<section class="kca-dialog" role="dialog" aria-modal="true" aria-labelledby="kca-title"><header class="kca-head"><div><div class="kca-kicker">ACHIEVEMENT BOOK</div><h2 id="kca-title">업적 도감</h2><p>새로운 목표를 찾고 보상 아이템을 확인하세요.</p></div><button class="kca-close" type="button" aria-label="업적 도감 닫기">×</button></header><div class="kca-summary"></div><div class="kca-tools"><input type="search" aria-label="업적 검색" placeholder="게임 · 업적 · 아이템 검색"><select aria-label="업적 분류"><option value="all">전체 업적</option><option value="pending">도전 중</option><option value="earned">획득 완료</option><option value="gear">의상 보상</option><option value="secret">비밀 업적</option></select></div><div class="kca-body"></div></section>';
     document.body.appendChild(overlay);
+    overlay.querySelector('.kca-tools').addEventListener('input',()=>{
+      overlay.querySelector('.kca-body').scrollTop=0;
+      renderOverlay();
+    });
     overlay.querySelector('.kca-close')?.addEventListener('click', close);
     overlay.addEventListener('click', event => {
       if (event.target === overlay) close();
@@ -213,11 +241,40 @@
 
     const body = overlay.querySelector('.kca-body');
     if (body) {
-      body.innerHTML = ids.map(gameId => {
-        const group = achievements.getGameProgress?.(gameId);
-        if (!group || !group.total) return '';
-        return '<section class="kca-game"><div class="kca-game-head"><b>' + escapeHtml(gameTitle(gameId)) + '</b><span>' + group.unlocked + ' / ' + group.total + ' · ' + group.percent + '%</span></div><div class="kca-grid">' + group.items.map(achievementMarkup).join('') + '</div></section>';
-      }).join('');
+      const query=overlay.querySelector('input').value.trim().toLowerCase();
+      const mode=overlay.querySelector('select').value;
+      const groups=ids.map(gameId=>{
+        const group=achievements.getGameProgress?.(gameId);
+        if(!group?.total)return null;
+        const name=gameTitle(gameId);
+        const items=group.items.filter(item=>{
+          if(mode==='earned'&&!item.unlocked||mode==='pending'&&item.unlocked)return false;
+          if(mode==='secret'&&!item.hidden)return false;
+          const reward=window.KidscadeAvatarRewards?.getGameReward?.(gameId);
+          const linked=reward?.achievementIds.includes(item.id)&&(!item.hidden||item.unlocked);
+          if(mode==='gear'&&!linked)return false;
+          const info=item.hidden&&!item.unlocked?'':item.title+' '+item.description+' '+(linked?reward.label:'');
+          return (name+' '+info).toLowerCase().includes(query);
+        });
+        if (!items.length)return null;
+        return {name,gameId,group,items};
+      }).filter(Boolean);
+      let offset=0;
+      function next(){
+        const slice=groups.slice(offset,offset+8);
+        const html=slice.map(({name,group,items})=>
+          '<section class="kca-game"><div class="kca-game-head"><b>'+escapeHtml(name)+'</b><span>'+group.unlocked+' / '+group.total+' · '+group.percent+'%</span></div><div class="kca-grid">'+items.map(achievementMarkup).join('')+'</div></section>'
+        ).join('');
+        offset+=slice.length;
+        body.insertAdjacentHTML('beforeend',html);
+        if(offset<groups.length){
+          const more=document.createElement('button');
+          more.type='button';more.className='kca-entry';more.textContent='게임 더 보기 ('+offset+' / '+groups.length+')';
+          more.onclick=()=>{more.remove();next()};body.appendChild(more);
+        }
+      }
+      body.innerHTML=groups.length?'':'<p role="status">해당하는 업적이 없어요.</p>';
+      next();
     }
     return true;
   }

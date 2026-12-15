@@ -48,7 +48,7 @@ function check() {
     const expect = (ok,why) => { if (!ok) throw Error(why); };
     const buttons = document.querySelectorAll('.choice');
     expect(buttons.length === 184,'wardrobe options');
-    expect(document.querySelectorAll('.choice canvas').length===8,'only current page canvases');
+    expect((document.querySelectorAll('.choice canvas').length>0&&document.querySelectorAll('.choice canvas').length<=20),'only visible rows painted');
     expect(document.querySelectorAll('.equip-slot').length===10,'ten equipment slots');
     expect($('inventoryPanel')&&$('equipmentPanel')&&$('backEquipment'),'mobile equipment navigation');
     const viewportWidth=innerWidth;
@@ -61,8 +61,8 @@ function check() {
     $('goalClose').click();expect(!$('goalDialog').open,'close detail');
     expect($('tabs').children[0].querySelector('img').getAttribute('src')===iconBefore,'unchanged icon reused');
     $('locked').click();expect(document.querySelectorAll('.choice canvas').length===0&&!$('emptyItems').hidden,'empty locked view in standalone');
-    $('owned').click();expect(document.querySelectorAll('.choice canvas').length===8,'owned page');
-    $('all').click();expect(document.querySelectorAll('.choice canvas').length===8&&$('emptyItems').hidden,'return to all');
+    $('owned').click();expect((document.querySelectorAll('.choice canvas').length>0&&document.querySelectorAll('.choice canvas').length<=20),'owned page');
+    $('all').click();expect((document.querySelectorAll('.choice canvas').length>0&&document.querySelectorAll('.choice canvas').length<=20)&&$('emptyItems').hidden,'return to all');
     expect($('tabs').children[0].lastChild.textContent===groups[0][state[0]+1],'equipped slot text');
     if (!sessionStorage.getItem('restore')) {
       localStorage.setItem(key,'1101');
@@ -94,12 +94,12 @@ function check() {
     const tabs=$('tabs').children;
     for(let j=0;j<10;j++){
       tabs[j].click();
-      expect(document.querySelectorAll('.choice canvas').length===8,'release hidden category canvases');
+      expect((document.querySelectorAll('.choice canvas').length>0&&document.querySelectorAll('.choice canvas').length<=20),'release hidden category canvases');
       const looks=new Set();
       const choices=document.querySelectorAll('.row')[j].querySelectorAll('button');
       for(let k=0;k<choices.length;k++){
-        for(let step=0;step<3&&choices[k].hidden;step++)$('more').click();
-        expect(!choices[k].hidden,'page navigation');
+        $('rows').scrollTop+=choices[k].getBoundingClientRect().top-$('rows').getBoundingClientRect().top;
+        paintShelf();expect(!choices[k].hidden&&choices[k].querySelector('canvas'),'scroll navigation');
         const btn=choices[k];btn.click();paint(1500);
         expect(btn.getAttribute('aria-pressed')==='true'&&!btn.parentElement.hidden,'selected item');
         const pixels=ctx.getImageData(0,0,688,1080).data;

@@ -172,8 +172,7 @@ test('pet recommendation scoring is catalog/state driven and source-owned', () =
   assert.match(recommendation, /function\s+scoreCurrent\s*\(/);
   assert.match(recommendation, /KidscadeDashboard/);
   assert.doesNotMatch(recommendation, /querySelector|getAttribute|\.game-card/);
-  assert.equal(index.includes('window.KidscadeRecommendations?.scoreCurrent?.(game'), true);
-  assert.equal(index.includes('window.KidscadeGames?.get?.(gameId)'), true);
+  assert.doesNotMatch(index + bootstrap,/KidscadeRecommendations|game-recommendations\.js/);
   assert.equal(bootstrap.includes('const petScoreStart ='), false);
 });
 

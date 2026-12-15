@@ -60,37 +60,11 @@
                 <div class="kc-boot-skeleton-card"><span></span><i></i><b></b></div>
                 <div class="kc-boot-skeleton-card"><span></span><i></i><b></b></div>
             </div>
-            <p class="kc-boot-tip">🌱 내 기록과 추천 게임을 안전하게 연결하고 있어요.</p>
+            <p class="kc-boot-tip">🌱 내 기록과 게임 목록을 안전하게 연결하고 있어요.</p>
         </div>
     </div>
 
     <div id="toast-container"></div>
-
-    <div id="pet-modal" class="hidden" aria-label="게임 활동">
-        <div class="shop-content sook-coach-content">
-            <div class="shop-header sook-coach-header">
-                <span>🌱 게임 활동</span>
-                <button class="close-btn" id="pet-modal-close" type="button">닫기 ✖</button>
-            </div>
-            <div class="shop-body sook-coach-body">
-                <section class="sook-tab-panel" data-sook-panel="missions">
-                    <div class="sook-panel-block sook-full-panel">
-                        <div class="sook-section-title">🎯 오늘의 미션</div>
-                        <div id="sook-mission-list" class="sook-mission-list"></div>
-                    </div>
-                </section>
-
-                <section class="sook-tab-panel" data-sook-panel="recommend">
-                    <div id="pet-talk-panel" class="pet-talk-panel hidden">
-                        <div class="pet-talk-title">💬 게임 추천</div>
-                        <div id="pet-talk-log" class="pet-talk-log"></div>
-                        <div id="pet-talk-choices" class="pet-talk-choices"></div>
-                        <div id="pet-recommendations" class="pet-recommendations hidden"></div>
-                    </div>
-                </section>
-            </div>
-        </div>
-    </div>
 
 
 
@@ -196,7 +170,6 @@
                                     </div>
                                 </div>
                                 <div class="avatar-plaza-actions">
-                                    <button class="kc-side-btn" id="sidebar-recommend" type="button">💬 게임 추천</button>
                                             <div class="avatar-plaza-seeds" id="avatar-plaza-seeds">🌱 0 씨앗 보유</div>
                                 </div>
                             </div>
@@ -213,14 +186,6 @@
                         </div>
                     </section>
 
-                    <section class="kc-side-card kc-mission-card" id="sidebar-mission-card" tabindex="0" role="button" aria-label="오늘의 미션 보기">
-                        <div class="kc-mission-row">
-                            <div class="kc-mission-title">🎯 오늘의 미션</div>
-                            <div class="kc-mission-count" id="sidebar-mission-count">0 / 3</div>
-                        </div>
-                        <div class="kc-mission-track"><div class="kc-mission-fill" id="sidebar-mission-fill"></div></div>
-                        <div class="kc-mission-note" id="sidebar-mission-note">게임을 플레이하면 씨앗 보상이 열려요.</div>
-                    </section>
 
                     <div class="kc-credits">Since 2026. 5. 7. · 삼보초등학교 5학년 4반<br>Produced by 걸리버선생님 · <a href="credits.html" target="_blank" rel="noopener">에셋/라이선스</a></div>
                 </div>
@@ -1042,7 +1007,7 @@
                 ],
                 badge: [
                     { id: 'badge_basic', name: '신입생 게이머', desc: '기본으로 주어지는 배지입니다.', price: 0, icon: '🌱', prefix: '신입생', noun: '게이머' },
-                    { id: 'badge_grow', name: '쑥쑥 탐험가', desc: '오늘의 미션을 즐기는 친구에게 잘 어울립니다.', price: 120, icon: '🌱', prefix: '쑥쑥', noun: '탐험가' },
+                    { id: 'badge_grow', name: '쑥쑥 탐험가', desc: '새로운 게임을 즐기는 친구에게 잘 어울립니다.', price: 120, icon: '🌱', prefix: '쑥쑥', noun: '탐험가' },
                     { id: 'badge_math', name: '반짝 수학가', desc: '수학·퍼즐 게임을 좋아하는 친구를 위한 배지입니다.', price: 180, icon: '🧠', prefix: '반짝', noun: '수학가' },
                     { id: 'badge_word', name: '말놀이 대장', desc: '국어와 언어 게임을 즐기는 친구에게 어울립니다.', price: 180, icon: '📖', prefix: '말놀이', noun: '대장' },
                     { id: 'badge_artist', name: '무지개 예술가', desc: '음악·예술·창작 게임을 좋아하는 친구를 위한 배지입니다.', price: 220, icon: '🎨', prefix: '무지개', noun: '예술가' },
@@ -1162,7 +1127,6 @@
                     changeSeeds,
                     showToast,
                     renderShop,
-                    updatePetUI
                 };
             }
 
@@ -1190,7 +1154,6 @@
                     },
                     claimDailyReward,
                     isDailyRewardClaimed: () => window.KidscadeDailyUI?.isDailyRewardClaimed?.(dailyUiContext()) === true,
-                    updatePetUI
                 };
             }
 
@@ -1214,41 +1177,6 @@
             }
 
             // =====================================
-            // Keep past study preferences read-only. Never initialize or write retired pet saves.
-            const pet = safeParseStorage('kidscade_pet', {}) || {};
-            function updatePetUI() { renderDailyMissions(); }
-
-            function getDominantPetCategory() {
-                const tracks = pet.expTracks || {};
-                const entries = Object.entries(tracks).filter(([key]) => key !== 'all');
-                if (!entries.length) return { key: 'all', label: '균형형', value: 0 };
-                entries.sort((a, b) => (Number(b[1]) || 0) - (Number(a[1]) || 0));
-                const [key, value] = entries[0];
-                const labels = { math: '수학·퍼즐형', korean: '국어형', lang: '외국어·한자형', trivia: '상식·생활형', music: '음악·예술형' };
-                return { key, label: labels[key] || '균형형', value: Number(value) || 0 };
-            }
-
-            function switchSookTab(tabName) {
-                if (tabName !== 'missions' && tabName !== 'recommend') return;
-                const modal = document.getElementById('pet-modal');
-                const name = tabName === 'missions' ? '오늘의 미션' : '게임 추천';
-                modal.setAttribute('aria-label', name);
-                modal.querySelector('.sook-coach-header > span').textContent = name;
-                modal.querySelectorAll('.sook-tab-panel').forEach(panel => panel.classList.toggle('active', panel.dataset.sookPanel === tabName));
-                modal.classList.remove('hidden');
-                document.body.style.overflow = 'hidden';
-                playUISound('open');
-                if (tabName === 'missions') renderDailyMissions();
-                else startPetTalk();
-            }
-            document.getElementById('pet-modal-close')?.addEventListener('click', () => {
-                playUISound('close');
-                document.getElementById('pet-modal').classList.add('hidden');
-                document.body.style.overflow = '';
-            });
-            document.getElementById('sidebar-recommend')?.addEventListener('click', (e) => { e.stopPropagation(); switchSookTab('recommend'); });
-            document.getElementById('sidebar-mission-card')?.addEventListener('click', () => switchSookTab('missions'));
-            document.getElementById('sidebar-mission-card')?.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); switchSookTab('missions'); } });
 
             // 메인 UI 필터링 및 로직
             // =====================================
@@ -1261,161 +1189,6 @@
             const ageNames = window.KidscadeAgeNavigation.names;
             const categoryNames = { all: '전체', math: '수학·퍼즐', korean: '국어', lang: '외국어·한자', trivia: '상식·생활', music: '음악·예술', job: '직업' };
             const subjectNames = { all: '전체', math: '수학', korean: '국어', language: '외국어·한자', social: '사회', science: '과학·환경', arts: '예술', career: '진로', thinking: '사고력' };
-
-            function renderDailyMissions() {
-                return window.KidscadeDailyUI.renderDailyMissions(dailyUiContext());
-            }
-
-            function updateMissionProgress(category, gameId) {
-                return window.KidscadeDailyUI.updateMissionProgress(category, gameId, dailyUiContext());
-            }
-
-            const visibleGameCount = document.getElementById('visible-game-count');
-            let petTalkState = { answers: {} };
-
-            function appendPetTalkMessage(type, html) {
-                const log = document.getElementById('pet-talk-log');
-                if (!log) return;
-                const msg = document.createElement('div');
-                msg.className = `pet-msg ${type}`;
-                msg.innerHTML = html;
-                log.appendChild(msg);
-                log.scrollTop = log.scrollHeight;
-            }
-
-            function setPetTalkChoices(choices) {
-                const choiceBox = document.getElementById('pet-talk-choices');
-                if (!choiceBox) return;
-                choiceBox.innerHTML = '';
-                choices.forEach(choice => {
-                    const btn = document.createElement('button');
-                    btn.className = 'pet-choice-btn';
-                    btn.type = 'button';
-                    btn.innerText = choice.label;
-                    btn.onclick = () => {
-                        playUISound('click');
-                        appendPetTalkMessage('user', choice.label);
-                        choice.action();
-                    };
-                    choiceBox.appendChild(btn);
-                });
-            }
-
-            function startPetTalk() {
-                const panel = document.getElementById('pet-talk-panel');
-                const log = document.getElementById('pet-talk-log');
-                const recBox = document.getElementById('pet-recommendations');
-                if (!panel || !log || !recBox) return;
-                panel.classList.remove('hidden');
-                log.innerHTML = '';
-                recBox.innerHTML = '';
-                recBox.classList.add('hidden');
-                petTalkState = { answers: {} };
-                appendPetTalkMessage('sook', '안녕! 키즈케이드 게임 도우미야. 몇 가지 물어보고 오늘 하기 좋은 게임을 골라줄게.');
-                askPetTalkCategory();
-            }
-
-            function askPetTalkCategory() {
-                appendPetTalkMessage('sook', '오늘은 어떤 느낌의 게임으로 시작해볼까?');
-                setPetTalkChoices([
-                    { label: '🧠 머리 쓰는 수학·퍼즐', action: () => { petTalkState.answers.category = 'math'; askPetTalkMood(); } },
-                    { label: '📖 말과 글, 국어', action: () => { petTalkState.answers.category = 'korean'; askPetTalkMood(); } },
-                    { label: '🔠 영어·한자·외국어', action: () => { petTalkState.answers.category = 'lang'; askPetTalkMood(); } },
-                    { label: '💡 상식·생활·직업체험', action: () => { petTalkState.answers.category = 'trivia'; askPetTalkMood(); } },
-                    { label: '🎨 음악·예술·창작', action: () => { petTalkState.answers.category = 'music'; askPetTalkMood(); } },
-                    { label: '🎲 알아서 골라줘', action: () => { petTalkState.answers.category = 'any'; askPetTalkMood(); } }
-                ]);
-            }
-
-            function askPetTalkMood() {
-                appendPetTalkMessage('sook', '좋아! 오늘의 플레이 스타일도 골라줘.');
-                setPetTalkChoices([
-                    { label: '⚡ 짧고 가볍게', action: () => { petTalkState.answers.style = 'short'; showPetRecommendations(); } },
-                    { label: '🏆 최고기록 도전', action: () => { petTalkState.answers.style = 'challenge'; showPetRecommendations(); } },
-                    { label: '🌱 최근 안 한 새 느낌', action: () => { petTalkState.answers.style = 'fresh'; showPetRecommendations(); } },
-                    { label: '⭐ 내가 좋아한 게임 위주', action: () => { petTalkState.answers.style = 'favorite'; showPetRecommendations(); } }
-                ]);
-            }
-
-            function scoreCardForPetTalk(card) {
-                const answers = petTalkState.answers || {};
-                const gameId = card.getAttribute('data-id');
-                const game = window.KidscadeGames?.get?.(gameId);
-                const delegated = window.KidscadeRecommendations?.scoreCurrent?.(game, {
-                    answers,
-                    dominantCategory: getDominantPetCategory()
-                });
-                if (Number.isFinite(delegated)) return delegated;
-
-                // Safe startup fallback until game-recommendations.js is available.
-                const category = card.getAttribute('data-category');
-                let score = 0;
-                if (answers.category && answers.category !== 'any' && category === answers.category) score += 12;
-                if (answers.category === 'any') {
-                    const dominant = getDominantPetCategory();
-                    if (dominant.value > 0 && category === dominant.key) score += 6;
-                }
-                if (answers.style === 'favorite' && favorites.includes(gameId)) score += 10;
-                if (answers.style === 'fresh' && !recents.includes(gameId)) score += 5;
-                if (answers.style === 'fresh' && recents.includes(gameId)) score -= 4;
-                if (answers.style === 'challenge' && (card.getAttribute('data-scorekey') || card.getAttribute('data-rankkey'))) score += 4;
-                if (answers.style === 'short') {
-                    const descLen = (card.querySelector('.game-desc')?.innerText || '').length;
-                    if (descLen < 60) score += 2;
-                }
-                score += Math.random() * 2;
-                return score;
-            }
-
-            function showPetRecommendations() {
-                const choiceBox = document.getElementById('pet-talk-choices');
-                const recBox = document.getElementById('pet-recommendations');
-                if (choiceBox) choiceBox.innerHTML = '';
-                if (!recBox) return;
-
-                let candidates = Array.from(gameCards).filter(card => {
-                    if (card.classList.contains('disabled')) return false;
-                    if (card.getAttribute('data-age') !== currentAgeGroup) return false;
-                    const wanted = petTalkState.answers.category;
-                    return !wanted || wanted === 'any' || card.getAttribute('data-category') === wanted;
-                });
-                if (candidates.length === 0) {
-                    candidates = Array.from(gameCards).filter(card => !card.classList.contains('disabled') && card.getAttribute('data-age') === currentAgeGroup);
-                }
-                candidates = candidates
-                    .map(card => ({ card, score: scoreCardForPetTalk(card) }))
-                    .sort((a, b) => b.score - a.score)
-                    .slice(0, 3)
-                    .map(entry => entry.card);
-
-                const categoryLabel = categoryNames[petTalkState.answers.category] || '전체';
-                appendPetTalkMessage('sook', `좋아. ${categoryLabel} 느낌으로 골라봤어! 마음에 드는 게임을 바로 시작해도 돼.`);
-                recBox.innerHTML = '';
-                if (candidates.length === 0) {
-                    recBox.classList.remove('hidden');
-                    recBox.innerHTML = '<div class="pet-rec-card"><div><div class="pet-rec-title">추천할 게임을 찾지 못했어요</div><div class="pet-rec-desc">현재 연령 모드에서 추천할 게임을 찾지 못했어요.</div></div></div>';
-                    return;
-                }
-                candidates.forEach(card => {
-                    const title = card.querySelector('.game-title')?.innerText || '추천 게임';
-                    const desc = card.querySelector('.game-desc')?.innerText || '추천 게임이에요.';
-                    const row = document.createElement('div');
-                    row.className = 'pet-rec-card';
-                    row.innerHTML = `<div><div class="pet-rec-title">${card.querySelector('.game-icon')?.innerText || '🎮'} ${title}</div><div class="pet-rec-desc">${desc}</div></div>`;
-                    const btn = document.createElement('button');
-                    btn.className = 'pet-rec-btn';
-                    btn.type = 'button';
-                    btn.innerText = '시작';
-                    btn.onclick = () => {
-                        document.getElementById('pet-modal').classList.add('hidden');
-                        openGameModal({ target: btn, preventDefault() {}, stopPropagation() {} }, card);
-                    };
-                    row.appendChild(btn);
-                    recBox.appendChild(row);
-                });
-                recBox.classList.remove('hidden');
-
-            }
 
             function decorateGameCards() {
                 gameCards.forEach(card => {
@@ -1484,7 +1257,7 @@
             window.KidscadeAgeNavigation.init({
                 onAgeChange(age) {
                     currentAgeGroup = age;
-                    applyFilters(); applyEquipped(); updateCoinUI(); updatePetUI();
+                    applyFilters(); applyEquipped(); updateCoinUI();
                 },
                 onSelect() { playUISound('open'); },
                 onEntered() { checkAttendance(); },
@@ -1655,7 +1428,6 @@
                 recordPlay: () => enqueueEligiblePlay(),
                 addCoins: (amount, reason) => addCoins(amount, reason),
                 addSproutPower: (amount, reason) => window.KidscadeSproutPower?.earn?.(amount, reason),
-                updateMission: (category, id) => updateMissionProgress(category, id),
                 resetSession: () => {
                     playStartTime = 0;
                     playCheckpointTime = 0;

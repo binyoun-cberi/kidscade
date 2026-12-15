@@ -122,6 +122,8 @@
       bridge.updateModalTitle?.(`진행 중: ${title}`);
       bridge.afterOpen?.(activatedSession);
       if (typeof window !== 'undefined') {
+        if (typeof document !== 'undefined' && typeof CustomEvent === 'function') document.dispatchEvent?.(new CustomEvent('kidscade:game-portrait'));
+        window.KidscadeIntervals?.game?.(title);
         try { window.KidscadeAchievements?.recordPlayedGame?.(gameId, startedAt); } catch (_) {}
         window.KidscadeActivity?.record?.('start', {
           title: title + ' 플레이 시작', place: title, gameId
@@ -168,6 +170,7 @@
     // Close/reset the iframe first so shared game audio is stopped before
     // the lobby close chime is played.
     bridge.closeModal?.();
+    if (typeof window !== 'undefined') window.KidscadeIntervals?.game?.('');
     bridge.playSound?.('close');
 
     try {

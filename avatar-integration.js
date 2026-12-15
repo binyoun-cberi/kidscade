@@ -113,9 +113,26 @@
       if(localStorage.getItem(PREVIEW_KEY)!==data)localStorage.setItem(PREVIEW_KEY,data);
       if(localStorage.getItem(PREVIEW_VERSION_KEY)!==v4Version(code))localStorage.setItem(PREVIEW_VERSION_KEY,v4Version(code));
       ensurePreviewLayer();
+      if(externalGameActive())showPlayerPortrait();
       return data;
     }catch(_){return ''}
   }
+  function showPlayerPortrait() {
+    const header=document.querySelector('#game-modal .modal-header');
+    if(!header)return;
+    const data=storedPreview();
+    let img=header.querySelector('.kc-game-portrait');
+    if(!data){img?.remove();return}
+    if(!img){
+      img=document.createElement('img');
+      img.className='kc-game-portrait';img.alt='';
+      img.style.cssText='width:34px;height:34px;object-fit:cover;object-position:center 18%;border-radius:50%;background:#e2efdb;flex:none;margin-right:7px;pointer-events:none';
+      header.prepend(img);
+    }
+    if(img.src!==data)img.src=data;
+  }
+  document.addEventListener('kidscade:account-changed',()=>document.querySelector('.kc-game-portrait')?.remove());
+  document.addEventListener('kidscade:game-portrait',showPlayerPortrait);
   function ownedSummary() {
     return '새싹 옷장 V4.5 · 180종';
   }
