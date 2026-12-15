@@ -14,3 +14,5 @@
 - 변경: app/platform/skill-profile.js, tests/season-shop.test.mjs, 본 로그 및 INDEX. 기존 서버/API/DB/보상·권한 규칙 유지. 신규 외부 에셋 없음. 엠블럼은 SVG 도형. 실제 화면 및 전체 CI 검증 필요. PR·검증 결과 후속 기록.
 
 - 2차 검토: 공통 버튼 스타일이 활성 탭 테두리를 덮지 않도록 선택자 우선순위 수정, dvh 미지원 fallback, 분야와 종합 반영 문구 동시 표시. 서버 실제 랭크 함수와 일치하는 검증 및 계정 전환·지난 시즌 응답·교사 설정 모의 DOM 회귀 추가.
+
+- 실제 검증: 변경 JS/테스트 ESM 구문 변환 후 new Function 검사 성공. 신규 테스트 2개를 JS 도구에서 실제 Worker overallSkills 및 Node vm/assert/DOM/fetch 모의로 실행 2/2 통과. 첫 실행의 모의 vm 변수 이름 충돌 수정 후 재실행 성공(제품 코드 변경 불필요). 기존 전체 Node/SQLite/브라우저·실계정 상점 거래 미실행. 랭크 임계값 UI 사본은 서버 기준 변경 시 함께 갱신. PR https://github.com/revernus-dev/kidscade/pull/845 미병합·미배포, DB 변경 없음. 다음: 실제 모바일/데스크톱 검수, 업적 도감 개편.
