@@ -207,3 +207,32 @@ test('Fraction Smith forge scene has immersive workshop layers and strike lighti
   for(const family of ['blade','guard','tool','royal'])assert.match(css,new RegExp('data-family="'+family+'"'));
   assert.match(js,/classList\.add\('forge-hit'\)/);
 });
+
+
+test('Workshop v3 keeps tools and material drawer in the working surface',()=>{
+  const dir=path.join(root,'games','high_fraction_smith');
+  const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+  const css=fs.readFileSync(path.join(dir,'workshop-v3.css'),'utf8');
+  const js=fs.readFileSync(path.join(dir,'game.js'),'utf8');
+  const start=html.indexOf('class="bench-controls"');
+  const end=html.indexOf('id="craftModal"',start);
+  assert.ok(start>0&&end>start);
+  assert.match(html.slice(start,end),/class="tool-rack"/);
+  assert.match(html.slice(start,end),/id="materialTray"/);
+  assert.match(html,/workshop-v3\.css/);
+  assert.match(css,/data-phase="craft"\] \.bench-controls/);
+  assert.match(css,/workshop-interior\.svg/);
+  assert.ok(fs.existsSync(path.join(dir,'workshop-interior.svg')));
+  assert.match(js,/render\(\);showResult\(p,op\);el\.equation\.textContent/);
+  assert.match(js,/목표 달성!/);
+  assert.doesNotThrow(()=>new Function(js));
+});
+
+test('Workshop artwork uses distinct gradient IDs for each rendered product',()=>{
+  const V=require(path.join(root,'games','high_fraction_smith','workshop-art.js'));
+  const first=V.model('sword',2),second=V.model('shield',2);
+  const id=first.match(/<linearGradient id="([^"]+)"/)[1];
+  assert.ok(first.includes('url(#'+id+')'));
+  assert.ok(!second.includes('id="'+id+'"'));
+  for(const item of O.ITEMS)assert.match(V.model(item.id,2),/class="item-art"/);
+});
