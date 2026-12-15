@@ -154,7 +154,7 @@ function googleFixture(t){
     const {nonce}=await start.json();
     const cookie=start.headers.get('set-cookie').split(';')[0];
     function send(action,body){
-      const req=post('/api/google/'+action,body);
+      const req=post('/api/google/'+action,{attempt:nonce,...body});
       req.headers.set('cookie',cookie);
       return handleGoogle(req,env);
     }
@@ -165,7 +165,7 @@ function googleFixture(t){
       const sig=sign('sha256',Buffer.from(part+(bad?'x':'')),privateKey);
       return send('verify',{credential:part+'.'+sig.toString('base64url')});
     }
-    return {send,verify};
+    return {send,verify,nonce};
   }
   return {...fixture,browser};
 }
@@ -239,4 +239,17 @@ test('Worker advertises Google only on configured host and pending links expire'
   db.exec('UPDATE google_attempts SET deadline=0');
   assert.equal((await b.send('link',{})).status,401);
   assert.equal((await b.verify()).status,409);
+});
+
+test('a stale Google form cannot consume a second tab’s pending identity',async t=>{
+  const {browser,db}=googleFixture(t);
+  const first=await browser('first');
+  await first.verify();
+  const second=await browser('second');
+  await second.verify();
+  for(const action of ['join','link']){
+    assert.equal((await second.send(action,{attempt:first.nonce})).status,401);
+    assert.equal((await second.send(action,{attempt:undefined})).status,401);
+  }
+  assert.equal(db.prepare('SELECT count(*) n FROM google_attempts WHERE pending IS NOT NULL').get().n,2);
 });
