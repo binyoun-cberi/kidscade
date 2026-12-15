@@ -6,7 +6,7 @@ const path=require('node:path');
 const ROOT=path.resolve(__dirname,'..');
 const gameDir=path.join(ROOT,'games','high_quarantine_17');
 
-test('격리구역 17 v40 prioritizes 2D inspection and preserves emergency response',()=>{
+test('격리구역 17 v41 prioritizes 2D inspection and preserves emergency response',()=>{
   const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
   const outbreak=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
   const field=fs.readFileSync(path.join(gameDir,'field-topdown-v18.js'),'utf8');
@@ -18,12 +18,12 @@ test('격리구역 17 v40 prioritizes 2D inspection and preserves emergency resp
   const catalog=JSON.parse(fs.readFileSync(path.join(ROOT,'data','games.json'),'utf8'));
   const entry=(catalog.games||catalog).find(g=>g.id==='high_quarantine_17');
 
-  assert.match(html,/surveillance-v11\.js\?v=14/);
+  assert.match(html,/surveillance-v11\.js\?v=15/);
   assert.match(html,/field-topdown-v18\.js\?v=13/);
   assert.doesNotMatch(html,/<script[^>]+(?:quarantine-3d-v22|facility-3d-v20|field-3d-v21|three-r160)/);
-  assert.match(html,/inspection-desk\.css\?v=9/);
+  assert.match(html,/inspection-desk\.css\?v=10/);
   assert.match(html,/id="docCompare"/);
-  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=40');
+  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=41');
 
   assert.match(field,/api\.respondCamp=function/);
   assert.match(field,/api\.respondGlobal=function/);
@@ -561,4 +561,26 @@ test('Q17 first-case practice follows outstanding visible checks without reveali
  assert.match(hint(p,0,{temp:true}),/판정 도장/);
  assert.equal(hint({...p,infected:true,forged:true,uv:true,blood:true},0,{}),hint(p,0,{}));
  assert.match(hint(p,1,{temp:true}),/UV/);
+});
+
+test('Q17 facility overview prioritizes observable danger and completed processing without hidden infection',()=>{
+ const o=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
+ const surv=fs.readFileSync(path.join(gameDir,'surveillance-v11.js'),'utf8');
+ const overview=new Function(o.slice(o.indexOf('function isolationOverview('),o.indexOf('function renderIsolation('))+'return isolationOverview;')();
+ const cap={A:4,B:2},person=(status,room='A')=>({status,room});
+ const empty=overview([],cap);assert.equal(empty.ready,0);assert.match(empty.priority,/안정적/);
+ const waiting=[person('testing'),person('exposed')];
+ assert.equal(overview(waiting,cap).pending,2);
+ assert.deepEqual(overview(waiting,cap),overview(waiting.map(x=>({...x,infectedAtEntry:true,acquired:true})),cap));
+ const full=[person('testing'),person('testing'),person('testing'),person('testing')];
+ assert.equal(overview(full,cap).aFull,true);assert.match(overview(full,cap).priority,/만실/);
+ const ready=[person('cleared'),person('security'),person('testing')];
+ assert.equal(overview(ready,cap).ready,2);assert.match(overview(ready,cap).priority,/퇴실/);
+ assert.match(overview([person('positive'),...ready],cap).priority,/B실로 분리/);
+ assert.match(overview([person('positive'),person('positive','B'),person('turning','B')],cap).priority,/B실이 만실/);
+ assert.match(overview([person('zombie','B'),...ready],cap).priority,/좀비화 경보/);
+ assert.match(o,/room\.dataset\.rendered!==next/);
+ assert.match(o,/replacement\.focus\(\{preventScroll:true\}\)/);
+ assert.match(surv,/isoReady\?'처리 '/);
+ assert.match(surv,/currentView=isoOpen\?'isolation':campOpen\?'camp':'station'/);
 });
