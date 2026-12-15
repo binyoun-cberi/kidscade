@@ -37,3 +37,38 @@ test('revernus publication is opt-in and migration approval stays separate',()=>
   const farm=fs.readFileSync(path.join(__dirname,'../.github/workflows/farm-live-smoke.yml'),'utf8');
   assert.ok(farm.includes("github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_dispatch' || vars.KIDSCADE_REVERNUS_AUTO_DEPLOY == '1')"));
 });
+
+test('anonymous account readiness smoke checks the target, configuration and origin isolation',async()=>{
+  const {checkAccountReadiness}=await import('../scripts/live-account-readiness-smoke.mjs');
+  const origin='https://kidscade.revernus.workers.dev';
+  const clientId='12345-test.apps.googleusercontent.com';
+  const response=(status,body,cache='no-store')=>({status,json:async()=>body,headers:{get:()=>cache}});
+  const fixtures=()=>[
+    response(401,{error:'not_authenticated'}),
+    response(403,{ok:false}),
+    response(200,{client_id:clientId,nonce:'a'.repeat(64)})
+  ];
+  const run=async(replies,target=origin)=>{
+    const requests=[];
+    await checkAccountReadiness({origin:target,clientId,request:async(url,opts)=>{
+      requests.push({url,opts});
+      return replies.shift();
+    }});
+    return requests;
+  };
+  const requests=await run(fixtures());
+  assert.equal(requests.length,3);
+  assert.equal(requests[0].url,origin+'/api/account/me');
+  assert.equal(requests[1].opts.headers.origin,'https://example.invalid');
+  assert.equal(requests[2].opts.headers.origin,origin);
+  assert.ok(requests.every(({opts})=>opts.redirect==='error'&&!opts.headers?.cookie));
+  await assert.rejects(run(fixtures(),'https://kidscade.binyoun.workers.dev'),/Unexpected account smoke target/);
+  const missing=fixtures();missing[0]=response(503,{error:'account_secret_not_configured'});
+  await assert.rejects(run(missing),/Anonymous account configuration/);
+  const crossOrigin=fixtures();crossOrigin[1]=response(200,{});
+  await assert.rejects(run(crossOrigin),/Google origin isolation/);
+  const wrongId=fixtures();wrongId[2]=response(200,{client_id:'other',nonce:'a'.repeat(64)});
+  await assert.rejects(run(wrongId),/Google challenge contract/);
+  const cacheable=fixtures();cacheable[2]=response(200,{client_id:clientId,nonce:'a'.repeat(64)},'public');
+  await assert.rejects(run(cacheable),/Google challenge contract/);
+});
