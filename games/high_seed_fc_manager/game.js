@@ -728,6 +728,11 @@ function updateCareer(replayData){
   if(best){var bc=state.career[best]||(state.career[best]={apps:0,goals:0,assists:0,keyPasses:0,progressive:0,mom:0});bc.mom=(bc.mom||0)+1;replayData.momId=best;}
 }
 function finishRound(f,hg,ag,replayData){
+  if(state.pyramid){
+    var owner=window.KidscadeRank?.seasonOwner;
+    if(state.round===0)state.rankOwner=owner||null;
+    else if(state.rankOwner!==owner)state.rankOwner=null;
+  }
   f.played=true;f.score=[hg,ag];resultToTable(state.table,f.home,f.away,hg,ag);currentFixtures().forEach(function(x){if(x===f)return;var g=aiResult(x.home,x.away);x.played=true;x.score=g;resultToTable(state.table,x.home,x.away,g[0],g[1]);});
   if(state.pyramid&&state.otherLeague){var otherRound=state.otherLeague.schedule[state.round]||[];otherRound.forEach(function(x){var g=aiResult(x.home,x.away);x.played=true;x.score=g;resultToTable(state.otherLeague.table,x.home,x.away,g[0],g[1]);});state.otherLeague.round=state.round+1;}
   var isHome=f.home===state.clubId,myGoals=isHome?hg:ag,oppGoals=isHome?ag:hg;state.lastResult={season:state.season,round:state.round+1,for:myGoals,against:oppGoals,opponent:opponent(f).id,league:leagueLabel()};state.matchHistory.push(clone(state.lastResult));
@@ -1040,6 +1045,18 @@ function showMatchResult(m,f,isHome){
   var star=null,starStats=null,best=-1;if(replayData){replayData.players.forEach(function(p){var st=replayData.stats[p.id]||{},score=Number(st.goals||0)*8+Number(st.assists||0)*5+Number(st.keyPasses||0)*1.5+Number(st.progressivePasses||0)*.35+Number(st.saves||0)*2+Number(st.touches||0)*.03;if(score>best){best=score;star=p;starStats=st;}});}
   var historyMoment='',original=null;if(star){original=sourcePlayerById(star.id);discoverHistoryPlayer(star.id);var action=Number(starStats.goals||0)?starStats.goals+'골':Number(starStats.assists||0)?starStats.assists+'도움':Number(starStats.keyPasses||0)?starStats.keyPasses+'번의 키패스':Number(starStats.progressivePasses||0)?starStats.progressivePasses+'번의 전진 패스':Number(starStats.saves||0)?starStats.saves+'번의 선방':Number(starStats.touches||0)+'번의 주요 관여';historyMoment='<div class="history-moment"><b>오늘의 역사 카드 · '+esc(star.name)+'</b><span>'+esc((original&&original.footballStyle)||star.footballStyle||'균형형')+'으로 '+esc(action)+'을 기록했습니다.</span><small>'+esc((original&&original.memory)||star.memory||'')+'</small></div>';}
   modalBody.innerHTML='<span class="eyebrow">'+esc(o.name)+'전</span><h2>'+verdict+'</h2><div class="result-score">'+mine+' : '+theirs+'</div><div class="fact-box"><b>감독 메모</b><br>'+esc(why)+'</div>'+historyMoment+'<div class="action-row" style="margin-top:16px"><button id="resultHome" class="primary" type="button">감독실로</button><button id="resultAnalysis" class="secondary" type="button">📊 경기 분석</button>'+(star?'<button id="resultHistory" class="secondary" type="button">📚 역사 카드</button>':'')+'<button id="resultTrain" class="secondary" type="button">바로 훈련</button></div>';
+  if(state.pyramid&&state.round===state.schedule.length&&window.KidscadeRank){
+    if(state.rankOwner&&state.rankOwner===window.KidscadeRank.seasonOwner){
+      window.KidscadeRank.submit(modalBody,{
+        division:state.pyramid.division,rank:rank(),
+        table:rows().map(function(t){return {w:t.w,l:t.l,draw:t.d,gf:t.gf,ga:t.ga};})
+      });
+    }else{
+      const info=document.createElement('p');
+      info.textContent='정규 시즌 첫 경기부터 같은 계정으로 접속해야 랭크가 기록돼요.';
+      modalBody.appendChild(info);
+    }
+  }
   modal.classList.remove('hidden');$('resultAnalysis').onclick=function(){modal.classList.add('hidden');$('matchLayer').classList.add('hidden');match=null;openReplay(0);};$('resultHome').onclick=function(){modal.classList.add('hidden');$('matchLayer').classList.add('hidden');match=null;render('home');};$('resultTrain').onclick=function(){modal.classList.add('hidden');$('matchLayer').classList.add('hidden');match=null;render('home');trainingModal();};if($('resultHistory'))$('resultHistory').onclick=function(){historyCardModal(star.id);};
 }
 function help(){

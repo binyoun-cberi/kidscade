@@ -36,7 +36,7 @@ footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49
 <header><div><small>KIDSCADE / V4.5</small><h1>새싹 옷장</h1></div><div class="pair"><button id="undo" disabled>↶ 이전</button><button id="random">랜덤 코디</button></div></header>
 <div class="layout">
 <section class="stage" aria-label="캐릭터 미리보기">
-<div class="bar"><span class="tag">아이템 180종</span><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
+<div class="bar"><span class="tag">아이템 180종</span><button id="seasonGear" hidden>시즌 장식</button><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
 <div class="doll"><canvas id="hero" width="688" height="1080" role="img"></canvas></div>
 <div class="poses"><button id="wave">손 흔들기</button><button id="bow">인사</button><button id="jump">폴짝!</button><button id="wink">윙크</button></div>
 <div class="try"><select id="mode" aria-label="게임 동작"><option value="walk">걷기</option><option value="run">달리기</option><option value="attack">공격</option><option value="hurt">피격</option><option value="sit">앉기</option><option value="pickup">줍기</option><option value="dead">쓰러지기</option><option value="victory">승리</option></select><label><input id="gear" type="checkbox">장비</label><button id="play">동작 보기</button></div></section>
@@ -54,7 +54,7 @@ footer button{background:#205c49;color:white;padding:0 16px;border-color:#205c49
  <strong id="goalGame"></strong>
  <p id="goalText"></p>
 </dialog>
-<script src="app/features/avatar/avatar-v4-runtime.js?v=1"></script>
+<script src="app/features/avatar/avatar-v4-runtime.js?v=2"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), hero=$('hero'), ctx=hero.getContext('2d');
@@ -95,8 +95,10 @@ function pose(t){
 function paint(t){
  const p=pose(t);
  if($('gear').checked)p.props={weapon:true,shield:true};
+ if(connected)p.seasonGear=window.KidscadeSeasonGear;
  runtime.render(ctx,state,p,true)
 }
+document.addEventListener('kidscade:season-gear',()=>{if(paused)paint(performance.now())});
 function tick(t){paint(t);raf=(!paused||action)?requestAnimationFrame(tick):0}
 function preview(c,i,j){
  const [h,f,m]=state;
@@ -196,4 +198,5 @@ src.onload=()=>{
 };
 src.onerror=()=>msg('캐릭터 그림을 불러오지 못했어요. 페이지를 다시 열어 주세요.');
 src.src='assets/avatar-v4/seed-pair.png';
-</script></html>
+</script>
+<script src="app/features/avatar/season-gear.js"></script></html>

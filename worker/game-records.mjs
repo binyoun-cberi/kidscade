@@ -1,3 +1,7 @@
+import {shop,wornItem} from './season-shop.mjs';
+import {seasonAt,seasonProfile} from './seasons.mjs';
+import {authorizeTeacherAccess} from './teacher-auth.mjs';
+import {overallSkills,skillFor,piDetails,pilotDefinition} from './skill-ranks.mjs';
 const JSON_HEADERS = Object.freeze({
   'content-type': 'application/json; charset=utf-8',
   'cache-control': 'no-store',
@@ -55,7 +59,7 @@ async function requireStudent(request, env) {
   if (!/^[0-9a-f]{64}$/i.test(token)) return { response: json({ ok: false, error: 'not_authenticated' }, 401) };
   const tokenHash = await sha256(token);
   const row = await env.DB.prepare(`
-    SELECT a.id AS student_id, a.class_id, a.nickname, a.disabled,
+    SELECT a.id AS student_id, a.login_id, a.class_id, a.nickname, a.disabled,
            c.name AS class_name, c.class_code,
            s.expires_at
     FROM student_sessions s
@@ -100,7 +104,8 @@ function normalizeClassroomWarDetails(raw = {}) {
   const hazardsDestroyed = integer(raw.hazardsDestroyed, 0, 50000);
   const maxArmy = integer(raw.maxArmy, 1, 99999);
   if (![survivalTenths, kills, bossKills, hazardsDestroyed, maxArmy].every(Number.isFinite)) return null;
-  if (bossKills > kills) return null;
+  // v4 reset starts at 48 s. Subsequent bosses are at least 28 s apart.
+  if (bossKills > kills || (bossKills>0 && survivalTenths < 479+(bossKills-1)*280)) return null;
   return {
     survivalTenths,
     kills,
@@ -119,6 +124,11 @@ export function normalizeExact10Details(raw = {}) {
 }
 
 function definitionFor(gameId, metric, mode) {
+  const pilot=pilotDefinition(gameId,metric,mode);
+  if(pilot)return pilot;
+  if(gameId==='math_pi_memory' && metric==='digits' && mode==='challenge_v1'){
+    return {normalizeDetails:piDetails,computeValue:d=>d.count,strategy:'best',personal:true};
+  }
   if (gameId === CLASSROOM_WAR_GAME_ID && metric === CLASSROOM_WAR_METRIC && mode === CLASSROOM_WAR_MODE) {
     return {
       normalizeDetails: normalizeClassroomWarDetails,
@@ -177,10 +187,13 @@ async function submitRecord(request, env) {
 
   const gameId = String(body?.gameId || '').trim();
   const metric = String(body?.metric || '').trim();
-  const mode = String(body?.mode || 'default').trim();
+  let mode = String(body?.mode || 'default').trim();
   const definition = definitionFor(gameId, metric, mode);
   if (!definition) return json({ ok: false, error: 'unsupported_game_record' }, 400);
 
+  if((definition.personal || Object.hasOwn(body,'loginId')) && (!body.loginId || body.loginId!==auth.row.login_id)){
+    return json({ok:false,error:'account_changed'},409);
+  }
   const details = definition.normalizeDetails(body?.details || {});
   if (!details) return json({ ok: false, error: 'invalid_record_details' }, 400);
   const computedValue = definition.computeValue(details);
@@ -188,7 +201,8 @@ async function submitRecord(request, env) {
     return json({ ok: false, error: 'invalid_record_value' }, 400);
   }
 
-  const submittedValue = integer(body?.value, 0, 1000000000);
+  if(definition.stages)mode+='_'+details.stage;
+  const submittedValue = definition.pilot ? computedValue : integer(body?.value, 0, 1000000000);
   if (!Number.isFinite(submittedValue) || submittedValue !== computedValue) {
     return json({ ok: false, error: 'record_value_mismatch', expected: computedValue }, 400);
   }
@@ -202,6 +216,7 @@ async function submitRecord(request, env) {
   const nowDate = new Date();
   const now = nowDate.toISOString();
 
+  let counted=true;
   if (definition.strategy === 'sum') {
     const previousUpdatedAt = existing?.updated_at ? new Date(existing.updated_at).getTime() : 0;
     if (previousUpdatedAt && Number.isFinite(previousUpdatedAt) && nowDate.getTime() - previousUpdatedAt < Number(definition.cooldownMs || 0)) {
@@ -217,7 +232,7 @@ async function submitRecord(request, env) {
       });
     }
 
-    await env.DB.prepare(`
+    const addition=await env.DB.prepare(`
       INSERT INTO game_records (
         student_id, game_id, metric, mode, value, details_json, achieved_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -226,6 +241,7 @@ async function submitRecord(request, env) {
         details_json = excluded.details_json,
         achieved_at = excluded.achieved_at,
         updated_at = excluded.updated_at
+      WHERE game_records.updated_at <= ?
     `).bind(
       auth.row.student_id,
       gameId,
@@ -234,12 +250,30 @@ async function submitRecord(request, env) {
       submittedValue,
       JSON.stringify(details),
       now,
-      now
+      now,
+      new Date(nowDate.getTime()-definition.cooldownMs).toISOString()
     ).run();
+    counted=addition.meta?.changes!==0;
   } else {
     const improved = previousBest === null || submittedValue > previousBest;
+    const season=seasonAt(nowDate.getTime());
+    const writes=[env.DB.prepare(`
+      INSERT INTO season_bests(student_id,season,game_id,mode,value) VALUES(?,?,?,?,?)
+      ON CONFLICT(student_id,season,game_id,mode) DO UPDATE SET value=excluded.value
+      WHERE excluded.value>season_bests.value
+    `).bind(auth.row.student_id,season.id,gameId,mode,submittedValue)];
+    if(gameId===CLASSROOM_WAR_GAME_ID){
+      // Store the class at play time. Moving class must never move leaderboard points.
+      writes.push(env.DB.prepare(`
+        INSERT INTO season_class_scores(class_id,season,student_id,score)
+        SELECT class_id,?,id,? FROM student_accounts WHERE id=? AND class_id=? AND disabled=0
+        AND NOT EXISTS(SELECT 1 FROM hidden_class_rankings WHERE class_id=?)
+        ON CONFLICT(class_id,season,student_id) DO UPDATE SET score=excluded.score
+        WHERE excluded.score>season_class_scores.score
+      `).bind(season.id,submittedValue,auth.row.student_id,auth.row.class_id,auth.row.class_id));
+    }
     if (improved) {
-      await env.DB.prepare(`
+      writes.push(env.DB.prepare(`
         INSERT INTO game_records (
           student_id, game_id, metric, mode, value, details_json, achieved_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -258,10 +292,23 @@ async function submitRecord(request, env) {
         JSON.stringify(details),
         now,
         now
-      ).run();
+      ));
+    }
+    try{
+      await env.DB.batch(writes);
+    }catch(error){
+      // The pre-season classroom game must still save if code arrives before D1 migrations.
+      // Never retry a currency/accumulation operation or mask a real write failure.
+      if(gameId!==CLASSROOM_WAR_GAME_ID ||
+        !/no such table: (?:main\.)?(?:season_bests|season_class_scores|hidden_class_rankings)\b/i.test(String(error?.message)))throw error;
+      if(improved)await writes.at(-1).run();
     }
   }
 
+  if(definition.pilot){
+    const best=await personalBest(env.DB,auth.row.student_id,gameId,metric,definition);
+    return json({ok:true,best,skill:skillFor(gameId,best),seasonEnd:seasonAt(nowDate.getTime()).end});
+  }
   const saved = await env.DB.prepare(`
     SELECT value, details_json, achieved_at
     FROM game_records
@@ -269,16 +316,27 @@ async function submitRecord(request, env) {
   `).bind(auth.row.student_id, gameId, metric, mode).first();
 
   const savedValue = Math.max(0, Number(saved?.value || submittedValue));
-  const improved = definition.strategy === 'sum' ? true : previousBest === null || submittedValue > previousBest;
+  const improved = (definition.strategy === 'sum' && counted) || (savedValue===submittedValue && (previousBest===null || submittedValue>previousBest));
   return json({
     ok: true,
-    accepted: true,
-    improved,
+    accepted: counted,
+    duplicate: !counted,
+    improved: counted && improved,
     previousBest,
+    seasonEnd:seasonAt(nowDate.getTime()).end,
     best: savedValue,
+    skill: skillFor(gameId,savedValue),
     details: parseDetails(saved?.details_json || JSON.stringify(details)),
     achievedAt: saved?.achieved_at || now
   });
+}
+
+async function personalBest(db,student,game,metric,definition){
+  // Up to 40 tiny rows, one maximum per stage. Repeated clears cannot inflate the sum.
+  const query=definition.stages
+    ? "SELECT SUM(value) AS value FROM game_records WHERE student_id=? AND game_id=? AND metric=? AND mode GLOB 'pilot_v1_[0-9]*'"
+    : "SELECT value FROM game_records WHERE student_id=? AND game_id=? AND metric=? AND mode='pilot_v1'";
+  return (await db.prepare(query).bind(student,game,metric).first())?.value??null;
 }
 
 async function getRanking(request, env) {
@@ -289,10 +347,27 @@ async function getRanking(request, env) {
   const gameId = String(url.searchParams.get('gameId') || '').trim();
   const metric = String(url.searchParams.get('metric') || '').trim();
   const mode = String(url.searchParams.get('mode') || 'default').trim();
-  if (!definitionFor(gameId, metric, mode)) {
+  const expected=request.headers.get('x-kidscade-login');
+  if(expected!==null&&expected!==auth.row.login_id)return json({ok:false,error:'account_changed'},409);
+  const definition=definitionFor(gameId,metric,mode);
+  if (!definition) {
     return json({ ok: false, error: 'unsupported_game_record' }, 400);
   }
 
+  if(definition.personal){
+    if(request.headers.get('x-kidscade-login')!==auth.row.login_id)return json({ok:false,error:'account_changed'},409);
+    if(definition.pilot){
+      const best=await personalBest(env.DB,auth.row.student_id,gameId,metric,definition);
+      const owner=gameId==='high_seed_fc_manager'?await sha256('league/'+auth.row.student_id):undefined;
+      return json({ok:true,best,skill:skillFor(gameId,best),owner});
+    }
+    const row=await env.DB.prepare('SELECT value FROM game_records WHERE student_id=? AND game_id=? AND metric=? AND mode=?')
+      .bind(auth.row.student_id,gameId,metric,mode).first();
+    return json({ok:true,best:row?.value??null,skill:skillFor(gameId,row?.value)});
+  }
+  if(await hidden(env.DB,auth.row.class_id)){
+    return json({ok:true,competitionDisabled:true,top:[],self:null});
+  }
   const result = await env.DB.prepare(`
     SELECT a.id AS student_id,
            a.nickname,
@@ -310,6 +385,9 @@ async function getRanking(request, env) {
 
   const rows = result?.results || [];
   const ranked = rankGameRecordRows(rows, auth.row.student_id);
+  if(gameId===CLASSROOM_WAR_GAME_ID){
+    for(const row of ranked)row.skill=skillFor(gameId,row.value);
+  }
   const classCountRow = await env.DB.prepare(`
     SELECT COUNT(*) AS count
     FROM student_accounts
@@ -333,14 +411,85 @@ function methodNotAllowed(allow) {
   return json({ ok: false, error: 'method_not_allowed' }, 405, { allow });
 }
 
+async function hall(request,env){
+  const auth=await requireStudent(request,env);
+  if(auth.response)return auth.response;
+  if(request.headers.get('x-kidscade-login')!==auth.row.login_id)return json({ok:false},409);
+  const previous=seasonAt(seasonAt(Date.now()).start-1);
+  const {results}=await env.DB.prepare(`
+    SELECT a.nickname,r.score FROM season_class_scores r
+    JOIN student_accounts a ON a.id=r.student_id AND a.class_id=r.class_id
+    WHERE r.class_id=? AND r.season=? AND a.disabled=0
+    AND NOT EXISTS(SELECT 1 FROM hidden_class_rankings h WHERE h.class_id=r.class_id)
+    ORDER BY r.score DESC,a.nickname,r.student_id LIMIT 10
+  `).bind(auth.row.class_id,previous.id).all();
+  return json({ok:true,season:previous.id,top:results.map(({nickname,score})=>({nickname,score}))});
+}
+
+async function summary(request,env){
+  const auth=await requireStudent(request,env);
+  if(auth.response)return auth.response;
+  if(request.headers.get('x-kidscade-login')!==auth.row.login_id)return json({ok:false},409);
+  const {results}=await env.DB.prepare(`
+    SELECT game_id,SUM(value) AS best FROM game_records WHERE student_id=? AND (
+      (game_id='high_classroom_war_3d' AND metric='score' AND mode='v4') OR
+      (game_id='math_pi_memory' AND metric='digits' AND mode='challenge_v1') OR
+      (game_id IN ('high_seed_volleyball','high_seed_fc_manager','swipe_spelling')
+        AND metric='performance' AND mode='pilot_v1') OR
+      (game_id='high_bridge_builder' AND metric='performance' AND mode GLOB 'pilot_v1_[0-9]*')
+    ) GROUP BY game_id
+  `).bind(auth.row.student_id).all();
+  const current=seasonAt(Date.now());
+  const previous=seasonAt(current.start-1);
+  const history=await env.DB.prepare(`
+    SELECT season,game_id,SUM(value) AS best FROM season_bests
+    WHERE student_id=? AND season IN (?,?) GROUP BY season,game_id
+  `).bind(auth.row.student_id,current.id,previous.id).all();
+  const outfit=env.KIDSCADE_SEASON_SHOP==='1'?await wornItem(env.DB,auth.row.student_id):null;
+  return json({ok:true,outfit,shop:env.KIDSCADE_SEASON_SHOP==='1',...overallSkills(results),seasons:[current,previous].map(s=>seasonProfile(s,history.results))});
+}
+
+async function hidden(db,id){
+  try{
+    return !!await db.prepare('SELECT 1 FROM hidden_class_rankings WHERE class_id=?').bind(id).first();
+  }catch(error){
+    if(/no such table: (?:main\.)?hidden_class_rankings\b/i.test(String(error?.message)))return true;
+    throw error;
+  }
+}
+
+async function competition(request,env){
+  const auth=await authorizeTeacherAccess(request,env);
+  if(auth.response)return auth.response;
+  if(auth.global||!auth.classId||request.headers.get('x-kidscade-login')!==auth.loginId)return json({ok:false},403);
+  if(request.method==='POST'){
+    if(request.headers.get('origin')!==new URL(request.url).origin)return json({ok:false},403);
+    const input=await parseJson(request).catch(()=>null);
+    if(typeof input?.enabled!=='boolean')return json({ok:false},400);
+    await env.DB.prepare(input.enabled?'DELETE FROM hidden_class_rankings WHERE class_id=?':
+      'INSERT OR IGNORE INTO hidden_class_rankings(class_id) VALUES (?)').bind(auth.classId).run();
+  }else if(request.method!=='GET')return methodNotAllowed('GET, POST');
+  return json({ok:true,enabled:!await hidden(env.DB,auth.classId)});
+}
+
 export async function handleGameRecordRequest(request, env) {
   const path = new URL(request.url).pathname;
-  if (path !== '/api/account/game-records/submit' && path !== '/api/account/game-records/ranking') return null;
   try {
-    if (path === '/api/account/game-records/submit') {
-      return request.method === 'POST' ? submitRecord(request, env) : methodNotAllowed('POST');
+    if(path==='/api/account/game-records/shop'){
+      if(env.KIDSCADE_SEASON_SHOP!=='1')return json({ok:false},404);
+      const auth=await requireStudent(request,env);
+      if(auth.response)return auth.response;
+      if(request.headers.get('x-kidscade-login')!==auth.row.login_id)return json({ok:false},409);
+      return await shop(request,env.DB,auth.row.student_id);
     }
-    return request.method === 'GET' ? getRanking(request, env) : methodNotAllowed('GET');
+    if(path==='/api/account/game-records/hall')return request.method==='GET'?await hall(request,env):methodNotAllowed('GET');
+    if(path==='/api/account/game-records/summary')return request.method==='GET'?await summary(request,env):methodNotAllowed('GET');
+    if(path==='/api/account/game-records/competition')return await competition(request,env);
+    if (path !== '/api/account/game-records/submit' && path !== '/api/account/game-records/ranking') return null;
+    if (path === '/api/account/game-records/submit') {
+      return request.method === 'POST' ? await submitRecord(request, env) : methodNotAllowed('POST');
+    }
+    return request.method === 'GET' ? await getRanking(request, env) : methodNotAllowed('GET');
   } catch (error) {
     const message = String(error?.message || '');
     if (/no such table: game_records|SQLITE_ERROR.*game_records/i.test(message)) {

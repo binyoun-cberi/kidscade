@@ -1,3 +1,4 @@
+import {targets} from './student-goals.mjs';
 import {mergeRewards,wearable} from './earned-wardrobe.mjs';
 import { sanitizeChibiAccountAvatar } from '../chibi/account-avatar-policy.mjs';
 import { authorizeGlobalAdmin, authorizeTeacherForClass, ensureTeacherCredential } from './teacher-auth.mjs';
@@ -275,12 +276,66 @@ export function sanitizeSyncState(input) {
 }
 
 // Student Chibi is archival only: never accept a new value from an old client.
+// Sync evidence for personal history only. Never use client timestamps or
+// progress to authorize currency, roles, competitive scores or new purchases.
+export function mergeGoalHistory(stored, incoming, now = Date.now()) {
+  const goals = {...safeObject(stored)};
+  for (const [id,pair] of Object.entries(safeObject(incoming))) {
+    if (!Object.hasOwn(targets,id) || !Array.isArray(pair) || pair.length !== 2) continue;
+    const [at,progress] = pair;
+    if (!Number.isSafeInteger(at) || at<0 || at>now+300000 ||
+        !Number.isSafeInteger(progress) || progress<0) continue;
+    const [previous=0,best=0] = goals[id] || [];
+    const earliest = previous && at ? Math.min(previous,at) : previous || at;
+    const value = Math.max(best,Math.min(progress,targets[id]));
+    if (earliest || value) goals[id] = [earliest,value];
+  }
+  return goals;
+}
+
+// Profile display state only. No client-supplied reward amount or mission text.
+export function sanitizeExtras(value, previous={}, now=Date.now()) {
+  const input=safeObject(value);
+  const ids=(list,limit)=>[...new Set((Array.isArray(list)?list:[]).filter(id=>
+    typeof id==='string' && /^[a-z0-9_-]{1,80}$/i.test(id)))].slice(0,limit);
+  const today=new Date(now+9*3600000).toISOString().slice(0,10);
+  const valid=d=>typeof d==='string' && /^20\d\d-\d\d-\d\d$/.test(d) && d<=today &&
+    Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
+  const attendance=[...new Set([...(previous.attendance||[]),
+    ...(Array.isArray(input.attendance)?input.attendance:[])].filter(valid))].sort().slice(-90);
+  const claimed=[previous.claimed,input.claimed].filter(valid).sort().pop() || '';
+  let daily=previous.daily || null;
+  if(valid(input.daily?.date) && Array.isArray(input.daily.progress) &&
+      (!daily || input.daily.date>=daily.date)){
+    const date=input.daily.date;
+    const progress=[1,1,2].map((limit,i)=>Math.max(date===daily?.date?daily.progress[i]:0,
+      clampInt(input.daily.progress[i],0,limit)));
+    daily={date,progress};
+  }
+  return {favorites:ids(input.favorites??previous.favorites,256),
+    recents:ids(input.recents??previous.recents,4),attendance,claimed,daily};
+}
+
 export function sanitizeStudentSyncState(input, storedState) {
   const state=sanitizeSyncState({...safeObject(input), chibiAvatar: safeObject(storedState).chibiAvatar});
+  if (new TextEncoder().encode(JSON.stringify(input?.playHistory || {})).length > 56*1024)
+    throw new Error('state-too-large');
+  state.extras=sanitizeExtras(input?.extras,storedState?.extras);
+  state.goals=mergeGoalHistory(storedState?.goals,input?.goals);
   state.wardrobeGoals=mergeRewards(storedState?.wardrobeGoals,input?.wardrobeGoals);
   state.avatarV4=wearable(state.avatarV4,state.wardrobeGoals);
   if(new TextEncoder().encode(JSON.stringify(state)).byteLength>MAX_STATE_BYTES)throw new Error('state-too-large');
   return state;
+}
+
+// Separate HMAC domain from PINs and QR codes. The deployment secret stays in the Worker.
+export async function draftKeyForStudent(id, pepper) {
+  if (!id || !pepper) throw Error('missing-recovery-identity');
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw',enc.encode(pepper),
+    {name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const bytes = await crypto.subtle.sign('HMAC',key,enc.encode('kidscade/recovery/v2/'+id));
+  return bytesToBase64(new Uint8Array(bytes));
 }
 
 function accountPayload(row) {
@@ -345,7 +400,7 @@ async function refreshStudentSessionIfNeeded(auth, env) {
   return true;
 }
 
-async function login(request, env) {
+export async function login(request, env, afterProof) {
   const missing = requireConfig(env);
   if (missing) return missing;
   await ensureStudentPinColumns(env);
@@ -380,6 +435,7 @@ async function login(request, env) {
     return json({ ok: false, error: lockedUntil ? 'temporarily_locked' : 'invalid_credentials' }, lockedUntil ? 429 : 401);
   }
 
+  if (afterProof) return afterProof(row);
   const encryptedPin = await encryptStudentPin(pin, env.KIDSCADE_ACCOUNT_PEPPER);
   const token = randomToken();
   const tokenHash = await sha256(token);
@@ -400,7 +456,7 @@ async function login(request, env) {
   `).bind(createdAt, createdAt, encryptedPin.ciphertext, encryptedPin.iv, row.id).run();
 
   row.last_login_at = createdAt;
-  return json({ ok: true, ...accountPayload(row) }, 200, { 'set-cookie': makeSessionCookie(token) });
+  return json({ ok: true, ...accountPayload(row), recoveryKey:await draftKeyForStudent(row.id,env.KIDSCADE_ACCOUNT_PEPPER) }, 200, { 'set-cookie': makeSessionCookie(token) });
 }
 
 async function qrLogin(request, env) {
@@ -443,7 +499,7 @@ async function qrLogin(request, env) {
   `).bind(createdAt, createdAt, row.id).run();
 
   row.last_login_at = createdAt;
-  return json({ ok: true, ...accountPayload(row) }, 200, { 'set-cookie': makeSessionCookie(sessionToken) });
+  return json({ ok: true, ...accountPayload(row), recoveryKey:await draftKeyForStudent(row.id,env.KIDSCADE_ACCOUNT_PEPPER) }, 200, { 'set-cookie': makeSessionCookie(sessionToken) });
 }
 
 async function logout(request, env) {
@@ -462,7 +518,7 @@ async function me(request, env) {
   // Refreshing the cookie itself is cheap and keeps active iPads signed in.
   // The database expiry is only extended inside the refresh window above.
   return json(
-    { ok: true, ...accountPayload(auth.row) },
+    { ok: true, ...accountPayload(auth.row), recoveryKey:await draftKeyForStudent(auth.row.student_id,env.KIDSCADE_ACCOUNT_PEPPER) },
     200,
     { 'set-cookie': makeSessionCookie(auth.token) }
   );
@@ -473,6 +529,14 @@ async function syncState(request, env) {
   if (auth.response) return auth.response;
   let body;
   try { body = await parseJson(request); } catch (_) { return json({ ok: false, error: 'invalid_json' }, 400); }
+  // Bind the submitted snapshot to its original account and revision.
+  // A server-side read here alone cannot detect another device's earlier write.
+  if (!Number.isSafeInteger(body?.baseRevision) || body.baseRevision < 0)
+    return json({ok:false,error:'revision_required'},409);
+  if (body.loginId !== auth.row.login_id)
+    return json({ok:false,error:'account_changed'},409);
+  if (body.baseRevision !== Number(auth.row.state_revision))
+    return json({ok:false,error:'state_conflict'},409);
   let state;
   if(body?.state?.wardrobeOwner && body.state.wardrobeOwner!==JSON.stringify([auth.row.class_code,auth.row.login_id]))
     return json({ok:false,error:'account_changed'},409);
@@ -485,14 +549,11 @@ async function syncState(request, env) {
     UPDATE student_accounts
     SET state_json = ?, state_revision = state_revision + 1, nickname = ?, updated_at = ?
     WHERE id = ? AND state_revision = ?
-  `).bind(JSON.stringify(state), nickname, now, auth.row.student_id,auth.row.state_revision).run();
+  `).bind(JSON.stringify(state), nickname, now, auth.row.student_id,body.baseRevision).run();
   if(written.meta?.changes===0)return json({ok:false,error:'state_conflict'},409);
-  const updated = await env.DB.prepare(`
-    SELECT a.*, c.name AS class_name, c.class_code
-    FROM student_accounts a
-    JOIN kidscade_classes c ON c.id = a.class_id
-    WHERE a.id = ?
-  `).bind(auth.row.student_id).first();
+  // A follow-up SELECT could acknowledge a later writer's revision.
+  const updated = {...auth.row, nickname, state_json:JSON.stringify(state),
+    state_revision:body.baseRevision + 1};
   return json({ ok: true, ...accountPayload(updated) });
 }
 
@@ -636,4 +697,17 @@ export async function handleAccountRequest(request, env) {
     return json({ ok: false, error: 'account_server_error' }, 500);
   }
   return null;
+}
+
+export async function googleSession(env, subject) {
+  const token = randomToken();
+  const now = nowIso();
+  const result = await env.DB.prepare(`
+    INSERT INTO student_sessions(token_hash,student_id,created_at,expires_at)
+    SELECT ?,a.id,?,? FROM student_google g JOIN student_accounts a ON a.id=g.student_id
+    WHERE g.subject_hash=? AND a.disabled=0 AND (a.locked_until IS NULL OR a.locked_until<=?)
+  `).bind(await sha256(token),now,new Date(Date.now()+SESSION_MAX_AGE_SEC*1000).toISOString(),subject,now).run();
+  if (!result.meta.changes) return json({ok:false,error:'unavailable'},403);
+  await env.DB.prepare('DELETE FROM student_sessions WHERE expires_at <= ?').bind(now).run();
+  return json({ok:true},200,{'set-cookie':makeSessionCookie(token),'cache-control':'no-store'});
 }
