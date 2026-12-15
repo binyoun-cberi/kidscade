@@ -157,4 +157,8 @@
 
 - [사칙연산 퀴즈](./math_quiz.md) · [약분과 통분 퀴즈](./fraction_quiz.md) — 시즌 순위 8게임 확대, #840, 실기기 확인 필요.
 
+- [원소주기율표 외우기](./science_periodic_memory.md) — 시즌 순위 및 정확도/시간 동점 판정, 실기기 미검증.
+
+- [딱! 타임 LCD](./math_timing_lcd.md) — 클래식 5회 평균 오차 시즌 순위, 실기기 미검증.
+
 | `toddler_traditional_play_yard` | 우리나라 전통놀이 마당 | [개선 이력](./toddler_traditional_play_yard.md) | 시청각 효과·대회 결과 및 실제 브라우저 검수 |
