@@ -359,7 +359,26 @@ test('Google key retrieval refuses redirects without consuming a challenge',asyn
   const b=await browser();
   const res=await b.verify();
   assert.equal(res.status,503);
-  assert.equal((await res.json()).error,'google_key_service_unavailable');
+  assert.equal((await res.json()).error,'google_key_response_invalid');
   assert.equal(db.prepare('SELECT count(*) n FROM google_attempts').get().n,0);
   assert.equal(db.prepare('SELECT count(*) n FROM student_google').get().n,0);
+});
+
+
+test('Google key network and crypto failures use fixed diagnostic labels and do not consume attempts',async t=>{
+  const {browser,db}=googleFixture(t,()=>{throw new Error('private internal details');});
+  const b=await browser();
+  const res=await b.verify();
+  assert.equal(res.status,503);
+  assert.deepEqual(await res.json(),{ok:false,error:'google_key_fetch_failed'});
+  assert.equal(db.prepare('SELECT count(*) n FROM google_attempts').get().n,0);
+});
+
+test('Google public key import failure never creates a session',async t=>{
+  const {browser,db}=googleFixture(t,()=>Response.json({keys:[{kid:'key',kty:'RSA',alg:'RS256',use:'sig',n:'!',e:'!'}]}));
+  const res=await (await browser()).verify();
+  assert.equal(res.status,503);
+  assert.deepEqual(await res.json(),{ok:false,error:'google_crypto_import_failed'});
+  assert.equal(res.headers.get('set-cookie'),null);
+  assert.equal(db.prepare('SELECT count(*) n FROM google_attempts').get().n,0);
 });
