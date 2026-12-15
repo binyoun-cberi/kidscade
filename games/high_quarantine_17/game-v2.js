@@ -186,7 +186,7 @@ const meters=document.querySelector('.meters');meters.insertAdjacentHTML('before
 document.querySelector('.footer-note').textContent='검역 기록실 · 제17검역소 / 2D 작전판';
 
 const introText=document.querySelector('#introModal .briefing > div');
-if(introText)introText.innerHTML='<h1>격리구역 17 : 검역 기록실</h1><p>매 캠페인마다 시민의 <b>이름·직업·출신구역·통행증</b>이 다시 구성됩니다. 사람을 외우지 말고 현재 지침과 검사 결과로 판정하세요.</p><p><b>추가검사</b>는 A 관찰실에서 정밀검사를 받는 보류 판정이고, <b>격리</b>는 검역대에서 즉시 소각되는 최종 판정입니다. 화면 아래의 <b>검역소 / 격리시설 / 생존자 캠프</b>를 오가며 시설 상황을 실시간으로 감시하고, 현장 출동은 긴급 상황에서만 선택하세요. 정기 순찰은 지원팀에 맡깁니다.</p><div class="brief-rules"><b>조작</b><br>I 신분증 · D 문서 대조 · T 체온 · U UV · B 혈액 · R 호흡 · G 소지품<br>체온/UV/호흡은 장비 선택 후 시민의 표시된 부위를 클릭 또는 탭하세요. UV는 3곳 모두 조사해야 합니다. 문서는 네 항목의 일치 여부를 기록하고, 소지품은 각각 개봉하세요. 시민에게 통행 목적과 사정을 물을 수 있지만 진술은 판정 증거가 아닙니다.<br>V 검사기록 · 판정은 <b>1 통과 · 2 추가검사·관찰 · 3 격리·소각</b></div><button class="primary" id="startBtnV2" type="button">8주 근무 시작</button>';
+if(introText)introText.innerHTML='<h1>격리구역 17 : 검역 기록실</h1><p>매 캠페인마다 시민의 <b>이름·직업·출신구역·통행증</b>이 다시 구성됩니다. 사람을 외우지 말고 현재 지침과 검사 결과로 판정하세요.</p><p><b>추가검사</b>는 A 관찰실에서 정밀검사를 받는 보류 판정이고, <b>격리</b>는 검역대에서 즉시 소각되는 최종 판정입니다. 화면 아래의 <b>검역소 / 격리시설 / 생존자 캠프</b>를 오가며 시설 상황을 실시간으로 감시하고, 현장 출동은 긴급 상황에서만 선택하세요. 정기 순찰은 지원팀에 맡깁니다.</p><div class="brief-rules"><b>조작</b><br>I 신분증 · D 문서 대조 · T 체온 · U UV · B 혈액 · R 호흡 · G 소지품<br>체온/UV/호흡은 장비 선택 후 시민의 표시된 부위를 클릭 또는 탭하세요. UV는 3곳을 누르거나 빛을 누른 채 이동하여 조사하세요. 문서는 네 항목의 일치 여부를 기록하고, 소지품은 각각 개봉하세요. 시민에게 통행 목적과 사정을 물을 수 있지만 진술은 판정 증거가 아닙니다.<br>V 검사기록 · 판정은 <b>1 통과 · 2 추가검사·관찰 · 3 격리·소각</b></div><button class="primary" id="startBtnV2" type="button">8주 근무 시작</button>';
 
 let state={weekIndex:0,caseIndex:0,trust:82,infection:9,score:0,bloodKits:0,records:[],tests:{},locked:false,started:false,time:0,streak:0,bestStreak:0,totalCorrect:0,totalCases:0,emergencyUsed:false};
 function currentWeek(){return weeks[state.weekIndex]}function current(){return currentWeek().citizens[state.caseIndex]}function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
@@ -230,6 +230,7 @@ function probeEvidence(pp,tool,region){
  return {value:hit?'형광 반응 있음':'반응 없음',warn:hit};
 }
 function setProbeMode(tool){
+ if(tool!=='uv')uvSweep.stop();
  probeMode=tool;
  const layer=$id('probeTargets');
  layer.hidden=!tool;layer.dataset.tool=tool||'';
@@ -249,7 +250,7 @@ function cancelProbe(){setProbeMode(null)}
 function selectProbe(tool){
  if(!state.started||state.locked||buttons[tool].disabled)return;
  clickSound();emitMain3D('inspect',{tool});setProbeMode(tool);
- const note=tool==='uv'?'양쪽 볼과 목을 차례대로 조사하세요.':tool==='temp'?'시민의 이마에 체온계를 대세요.':'시민의 가슴에 호흡 측정기를 대세요.';
+ const note=tool==='uv'?'빛을 누른 채 이동하거나 볼 양쪽과 목을 각각 누르세요.':tool==='temp'?'시민의 이마에 체온계를 대세요.':'시민의 가슴에 호흡 측정기를 대세요.';
  setInstrument(PROBE_LABELS[tool],tool==='uv'?uvReadings.size+'/3':'--',note);
 }
 function scanRegion(region){
@@ -279,6 +280,41 @@ function scanRegion(region){
 function focusProbeTarget(){
  if(probeMode)$id('probeTargets').querySelector('button:not([hidden])')?.focus({preventScroll:true});
 }
+// Continuous UV sweep: pointer capture keeps the lamp active between targets.
+function createUvSweep(layer,hitTest,scan,enabled){
+ let pointer=null,seen=new Set();
+ function stop(){
+  const id=pointer;pointer=null;seen.clear();layer.classList.remove('sweeping');
+  if(id!==null&&layer.hasPointerCapture?.(id))layer.releasePointerCapture(id);
+ }
+ function sample(e){
+  if(pointer!==e.pointerId)return;
+  if(!enabled()){stop();return}
+  const bounds=layer.getBoundingClientRect();
+  if(bounds.width>0&&bounds.height>0){
+   const x=Math.max(0,Math.min(100,(e.clientX-bounds.left)*100/bounds.width));
+   const y=Math.max(0,Math.min(100,(e.clientY-bounds.top)*100/bounds.height));
+   layer.style.setProperty('--uv-x',x+'%');layer.style.setProperty('--uv-y',y+'%');
+  }
+  const region=hitTest(e.clientX,e.clientY);
+  if(PROBE_REGIONS.uv.includes(region)&&!seen.has(region)){seen.add(region);scan(region)}
+ }
+ function start(e){
+  if(!enabled()||pointer!==null||e.isPrimary===false||e.button!==0)return;
+  e.preventDefault();pointer=e.pointerId;seen.clear();layer.classList.add('sweeping');
+  try{layer.setPointerCapture(pointer)}catch(_){}
+  sample(e);
+ }
+ function end(e){if(pointer!==e.pointerId)return;sample(e);stop()}
+ function cancel(e){if(pointer===e.pointerId)stop()}
+ return{start,sample,end,cancel,stop};
+}
+function uvRegionAt(x,y){
+ const layer=$id('probeTargets');
+ const button=document.elementFromPoint(x,y)?.closest('[data-probe-region]');
+ return button&&layer.contains(button)&&!button.hidden?button.dataset.probeRegion:null;
+}
+const uvSweep=createUvSweep($id('probeTargets'),uvRegionAt,scanRegion,()=>probeMode==='uv'&&state.started&&!state.locked&&!buttons.uv.disabled);
 // Testimony is flavor, not a medical or document oracle. No hidden disease flags used.
 const STORY_GROUPS=[
  {jobs:['간호사','간호조무사','약사'],role:'의료 지원',purpose:['진료소의 다음 교대에 들어갑니다.','의료진 휴게소에 들렀다가 진료소로 가야 해요.'],pressure:['야간 교대 인원이 부족하다고 연락을 받았어요.','동료가 밤새 근무해서 오늘은 제가 교대해야 합니다.']},
@@ -496,7 +532,16 @@ $id('interview').addEventListener('click',function(e){const b=e.target.closest('
 $id('docCompare').addEventListener('click',function(e){const button=e.target.closest('[data-doc-field]');if(button)recordDocument(button.dataset.docField,button.dataset.docJudgment)});
 $id('closePermit').addEventListener('click',function(){$id('idCard').classList.remove('open')});
 bagPanel.addEventListener('click',function(e){if(e.target.closest('#closeBag')){bagPanel.classList.remove('open');return}const button=e.target.closest('[data-bag-index]');if(button){const index=Number(button.dataset.bagIndex);revealBagItem(index);bagPanel.querySelector('[data-bag-index="'+index+'"]')?.focus({preventScroll:true})}});
-$id('probeTargets').addEventListener('click',function(e){const target=e.target.closest('[data-probe-region]');if(target&&!target.hidden)scanRegion(target.dataset.probeRegion)});
+const probeLayer=$id('probeTargets');
+probeLayer.addEventListener('pointerdown',uvSweep.start);
+probeLayer.addEventListener('pointermove',uvSweep.sample);
+probeLayer.addEventListener('pointerup',uvSweep.end);
+probeLayer.addEventListener('pointercancel',uvSweep.cancel);
+probeLayer.addEventListener('lostpointercapture',uvSweep.cancel);
+probeLayer.addEventListener('click',function(e){
+ if(probeMode==='uv'&&typeof PointerEvent!=='undefined'&&e.detail>0)return;
+ const target=e.target.closest('[data-probe-region]');if(target&&!target.hidden)scanRegion(target.dataset.probeRegion);
+});
 $id('probeCancel').addEventListener('click',function(){if(!probeMode)return;cancelProbe();setInstrument('대기 중','--','장비를 내려놓았습니다. 이미 확인한 검사 기록은 유지됩니다.')});
 buttons.id.addEventListener('click',inspectId);buttons.doc.addEventListener('click',inspectDocument);buttons.temp.addEventListener('click',inspectTemp);buttons.uv.addEventListener('click',inspectUv);buttons.blood.addEventListener('click',inspectBlood);buttons.resp.addEventListener('click',inspectResp);buttons.bag.addEventListener('click',inspectBag);reviewBtn.addEventListener('click',toggleReview);
 document.querySelectorAll('.decide').forEach(function(b){b.addEventListener('click',function(){decide(b.dataset.action)})});
