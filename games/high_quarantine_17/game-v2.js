@@ -201,7 +201,11 @@ function main3DSnapshot(){
 function emitMain3D(type,extra){try{window.dispatchEvent(new CustomEvent('q17-main3d',{detail:Object.assign({type:type,snapshot:main3DSnapshot()},extra||{})}))}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]})}
 function tone(freq,dur,type,gain){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;window.__q17ac=window.__q17ac||new AC();const ac=window.__q17ac,o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.value=freq||440;g.gain.value=gain||.03;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+(dur||.06));o.stop(ac.currentTime+(dur||.06))}catch(e){}}
-function clickSound(){tone(540,.035,'square',.025)}function errorSound(){tone(150,.13,'sawtooth',.035)}
+function clickSound(){tone(540,.035,'square',.018)}function errorSound(){tone(150,.13,'sawtooth',.025)}
+function equipmentSound(tool,positive=false){
+ const sounds={temp:[740,.07,'sine'],uv:[880,.06,'sine'],resp:[430,.10,'triangle'],blood:[positive?210:700,.09,'square'],paper:[190,.04,'triangle'],stamp:[92,.11,'triangle']};
+ const x=sounds[tool];if(x)tone(x[0],x[1],x[2],.025);
+}
 function showMsg(text,ms,big){const m=$id('statusMsg');m.textContent=text;m.classList.add('show');m.classList.toggle('big',!!big);clearTimeout(showMsg.t);showMsg.t=setTimeout(function(){m.classList.remove('show','big')},ms||1200)}
 function spendTime(n){state.time-=n;if(state.time<0){state.score=Math.max(0,state.score-n*8);showMsg('교대시간 초과 · 점수 감소',900)}renderHeader()}
 function cityHeadline(){if(state.infection>=28)return'도시 속보: <b>확산 경보</b> · 통제선 안쪽 신규 감염 급증';if(state.trust<45)return'시민 방송: <b>과잉 검역 논란</b> · 판정 기준 공개 요구';if(state.infection<=6&&state.trust>=78)return'도시 속보: <b>안정세</b> · 검역 정확도 상승';return'상황실: 감염률과 시민 신뢰를 동시에 관리하십시오.'}
@@ -257,7 +261,7 @@ function scanRegion(region){
  const tool=probeMode;
  if(!tool||!state.started||state.locked||buttons[tool].disabled)return;
  const result=probeEvidence(current(),tool,region);if(!result)return;
- clickSound();
+ equipmentSound(tool,result.warn);
  if(tool==='uv'){
   uvReadings.set(region,result);setProbeMode(tool);
   const complete=PROBE_REGIONS.uv.every(part=>uvReadings.has(part));
@@ -339,11 +343,42 @@ function citizenReaction(action,story){
  if(action==='retest')return '관찰실에서 결과를 기다리겠습니다. 얼마나 걸리는지 알려 주세요.';
  return '잠깐만요… 제 검사 기록을 다시 확인해 주실 수 있나요?';
 }
+// Three connected storylines, carried only in the current campaign.
+const STORY_THREADS=[
+ {id:'clinic',label:'진료소 교대',first:[0,0],later:[3,2],last:[6,0],role:'의료 지원',opening:'임시 진료소의 교대 근무를 도우러 갑니다.',situation:'진료소에 남은 동료들이 기다리고 있어요.'},
+ {id:'family',label:'가족의 행방',first:[1,0],later:[4,1],last:[7,7],role:'가족·생활',opening:'연락이 끊긴 가족의 소식을 확인하러 가요.',situation:'대피소의 명단이 매일 달라져요.'},
+ {id:'supply',label:'배급소의 기록',first:[2,1],later:[5,3],last:[7,8],role:'물자 지원',opening:'공동 배급소에 전달할 물품을 확인하러 갑니다.',situation:'아직 배급을 받지 못한 사람이 많습니다.'}
+];
+const threadLedger=new Map();
+function threadAt(wi,ci){
+ for(const t of STORY_THREADS){
+  const step=[t.first,t.later,t.last].findIndex(a=>a[0]===wi&&a[1]===ci);
+  if(step!==-1)return {thread:t,step};
+ }
+ return null;
+}
+function threadStory(pp,wi,ci,base,ledger){
+ const entry=threadAt(wi,ci);if(!entry)return base;
+ const {thread:t,step}=entry,previous=ledger.get(t.id);
+ let purpose=t.opening,pressure=t.situation;
+ if(step>0&&previous){
+  purpose=previous.action==='pass'?previous.name+' 님의 이전 통과 기록을 확인하러 왔습니다.':previous.action==='retest'?previous.name+' 님의 관찰실 접수 이후 소식을 알아보러 왔습니다.':previous.name+' 님의 최종 격리 판정 기록을 확인하고 싶습니다.';
+  pressure=step===2?'상황실에 제출할 마지막 연락 기록이 필요해요.':'그 뒤로 어떤 일이 있었는지는 아직 모릅니다.';
+ }else if(step>0){purpose='이전 접수 기록을 확인하러 왔습니다.'}
+ return {...base,role:t.role,purpose,pressure,threadId:t.id,threadLabel:t.label,threadStep:step+1};
+}
+function rememberThread(story,pp,action,wi,ledger){
+ if(!story?.threadId)return;
+ ledger.set(story.threadId,{name:String(pp.name),action,week:wi+1,step:story.threadStep});
+}
+function threadReport(ledger){
+ return STORY_THREADS.filter(t=>ledger.has(t.id)).map(t=>({label:t.label,...ledger.get(t.id)}));
+}
 let activeStory=null,interviewNotes=new Map();
 function renderInterview(){
  const box=$id('interview');box.hidden=!activeStory;
  if(!activeStory)return;
- $id('interviewRole').textContent=activeStory.role;
+ $id('interviewRole').textContent=activeStory.role+(activeStory.threadLabel?' · '+activeStory.threadLabel+' '+activeStory.threadStep+'/3':'');
  const list=$id('interviewLog');list.replaceChildren();
  for(const [key,answer] of interviewNotes){
   const row=document.createElement('div'),q=document.createElement('b'),a=document.createElement('span');
@@ -359,7 +394,7 @@ function askCitizen(key){
  interviewNotes.set(key,activeStory[key]);renderInterview();clickSound();
 }
 function beginInterview(pp,wi){
- activeStory=citizenStory(pp,wi);interviewNotes.clear();
+ activeStory=threadStory(pp,wi,state.caseIndex,citizenStory(pp,wi),threadLedger);interviewNotes.clear();
  interviewNotes.set('purpose',activeStory.purpose);renderInterview();
 }
 const DOC_FIELDS=['photo','code','expiry','district'];
@@ -368,7 +403,7 @@ let docNotes=new Map(),bagOpened=new Set();
 function recordDocument(field,judgment){
  if(!state.started||state.locked||buttons.doc.disabled||!state.tests.id||$id('docCompare').hidden||!$id('idCard').classList.contains('open'))return;
  if(!DOC_FIELDS.includes(field)||!['match','mismatch'].includes(judgment))return;
- docNotes.set(field,judgment);renderDocNotes();
+ docNotes.set(field,judgment);renderDocNotes();equipmentSound('paper');
  if(DOC_FIELDS.every(key=>docNotes.has(key))&&!state.tests.doc){
   state.tests.doc=true;buttons.doc.classList.add('done');spendTime(2);addChip('문서','4개 항목 대조 완료');
  }
@@ -397,7 +432,7 @@ function revealBagItem(index){
  if(!state.started||state.locked||buttons.bag.disabled||!bagPanel.classList.contains('open'))return;
  const items=current().bagItems;
  if(!Number.isInteger(index)||index<0||index>=items.length)return;
- bagOpened.add(index);renderBag();
+ bagOpened.add(index);renderBag();equipmentSound('paper');
  if(bagOpened.size===items.length&&!state.tests.bag){
   state.tests.bag=true;buttons.bag.classList.add('done');spendTime(3);addChip('소지품',items.length+'개 확인 완료');
  }
@@ -497,7 +532,7 @@ function inspectDocument(){
 function inspectTemp(){selectProbe('temp')}
 function inspectUv(){selectProbe('uv')}
 function emergencyKits(){if(state.emergencyUsed)return false;state.emergencyUsed=true;state.bloodKits+=2;state.score=Math.max(0,state.score-150);state.trust=clamp(state.trust-2,0,100);showMsg('비상 혈액키트 2개 지급 · 점수/신뢰 감소',1800,true);setToolAvailability();renderHeader();return true}
-function inspectBlood(){if(!state.started||state.locked||buttons.blood.disabled)return;cancelProbe();clickSound();emitMain3D('inspect',{tool:'blood'});if(state.tests.blood){setInstrument('혈액',current().blood?'양성 (+)':'음성 (−)');showMsg('기록 확인 · 혈액 '+(current().blood?'양성 (+)':'음성 (−)'),1400,true);return}if(state.bloodKits<=0){if(!emergencyKits()){errorSound();showMsg('혈액 키트가 모두 소진되었습니다.',1400);return}}state.tests.blood=true;state.bloodKits--;buttons.blood.classList.add('done');spendTime(4);setToolAvailability();const positive=current().blood;addChip('혈액',positive?'양성 (+)':'음성 (−)',positive?'warn':'');showMsg(positive?'항원 양성':'항원 음성',900);tone(positive?210:700,.09,'square',.03)}
+function inspectBlood(){if(!state.started||state.locked||buttons.blood.disabled)return;cancelProbe();clickSound();emitMain3D('inspect',{tool:'blood'});if(state.tests.blood){setInstrument('혈액',current().blood?'양성 (+)':'음성 (−)');showMsg('기록 확인 · 혈액 '+(current().blood?'양성 (+)':'음성 (−)'),1400,true);return}if(state.bloodKits<=0){if(!emergencyKits()){errorSound();showMsg('혈액 키트가 모두 소진되었습니다.',1400);return}}state.tests.blood=true;state.bloodKits--;buttons.blood.classList.add('done');spendTime(4);setToolAvailability();const positive=current().blood;addChip('혈액',positive?'양성 (+)':'음성 (−)',positive?'warn':'');showMsg(positive?'항원 양성':'항원 음성',900);equipmentSound('blood',positive)}
 function inspectResp(){selectProbe('resp')}
 function inspectBag(){
  if(!state.started||state.locked||buttons.bag.disabled)return;
@@ -539,8 +574,8 @@ function renderChecklist(){
 }
 function validateDecision(){const req=requiredChecks(current(),state.weekIndex,state.tests),missing=req.filter(function(k){return!state.tests[k]});if(!missing.length)return null;const names={id:'신분증 확인',doc:'문서 대조',temp:'체온',uv:'UV',blood:'혈액',resp:'호흡',bag:'소지품'};return'의무 검사 미완료: '+missing.map(function(k){return names[k]}).join(', ')}
 function decisionName(a){return{pass:'통과',retest:'추가검사·관찰',quarantine:'격리·소각'}[a]}
-function stamp(action){const s=$id('stamp');s.textContent={pass:'통 과',retest:'추가검사',quarantine:'격리·소각'}[action];s.className='stamp '+action;void s.offsetWidth;s.classList.add('show');tone(action==='quarantine'?115:action==='retest'?220:360,.09,'square',.04)}
-function decide(action){if(!state.started||state.locked)return;if(action==='retest'&&window.Q17Outbreak&&typeof window.Q17Outbreak.canRetest==='function'&&!window.Q17Outbreak.canRetest()){errorSound();showMsg('추가검사 관찰실 정원 초과 · CCTV에서 음성 판정자를 퇴실시키거나 양성자를 처리하세요.',2400,true);if(window.Q17Outbreak.openIsolation)window.Q17Outbreak.openIsolation();return}const err=validateDecision();if(err){errorSound();showMsg(err,1800,true);return}state.locked=true;cancelProbe();renderInterview();$id('idCard').classList.remove('open');bagPanel.classList.remove('open');reviewPanel.classList.remove('open');booth.classList.remove('uvmode');spendTime(1);const pp=current(),correct=outcome(pp,state.weekIndex),ok=action===correct;const testCount=Object.keys(state.tests).filter(function(k){return state.tests[k]}).length;state.totalCases++;if(ok){state.totalCorrect++;state.streak++;state.bestStreak=Math.max(state.bestStreak,state.streak);let gain=120+Math.min(80,state.streak*8);if(testCount<=requiredChecks(pp,state.weekIndex,state.tests).length+1)gain+=25;state.score+=gain;state.trust=clamp(state.trust+1,0,100);tone(520,.05,'square',.025)}else{state.streak=0;state.score=Math.max(0,state.score-55);if(action==='pass'&&pp.infected){state.infection=clamp(state.infection+5,0,99);state.trust=clamp(state.trust-3,0,100)}else if(action==='quarantine'&&correct!=='quarantine'){state.trust=clamp(state.trust-12,0,100)}else{state.trust=clamp(state.trust-3,0,100);state.infection=clamp(state.infection+1,0,99)}errorSound()}state.records.push({name:pp.name,chosen:action,correct:correct,ok:ok,reason:reasonFor(pp,state.weekIndex),purpose:activeStory?activeStory.purpose:'',tests:testCount,infected:!!pp.infected,sprite:pp.sprite});renderHeader();stamp(action);if(activeStory){speech.textContent=citizenReaction(action,activeStory);citizen.classList.remove('arriving','coughing');citizen.classList.add('departing')}emitMain3D('decision',{action:action,ok:ok,person:main3DCase(pp,state.caseIndex)});const payload={personId:'w'+state.weekIndex+'c'+state.caseIndex,name:pp.name,age:pp.age,sprite:pp.sprite,job:pp.job,district:pp.district,infected:!!pp.infected,action:action,correct:correct,ok:ok,weekIndex:state.weekIndex,infection:state.infection,wrongQuarantine:action==='quarantine'&&correct!=='quarantine',caseData:{temp:pp.temp,cough:!!pp.cough,uv:!!pp.uv,blood:!!pp.blood,resp:!!pp.resp,forged:!!pp.forged,bioSample:!!pp.bioSample,docIssueLabel:pp.docIssueLabel||'',bagRequired:!!pp.bagRequired}};const handled=window.Q17Outbreak&&typeof window.Q17Outbreak.onDecision==='function'?window.Q17Outbreak.onDecision(payload,function(){nextCase()}):false;if(!handled)setTimeout(nextCase,1050)}
+function stamp(action){const s=$id('stamp');s.textContent={pass:'통 과',retest:'추가검사',quarantine:'격리·소각'}[action];s.className='stamp '+action;void s.offsetWidth;s.classList.add('show');equipmentSound('stamp');tone(action==='quarantine'?115:action==='retest'?220:360,.09,'triangle',.02)}
+function decide(action){if(!state.started||state.locked)return;if(action==='retest'&&window.Q17Outbreak&&typeof window.Q17Outbreak.canRetest==='function'&&!window.Q17Outbreak.canRetest()){errorSound();showMsg('추가검사 관찰실 정원 초과 · CCTV에서 음성 판정자를 퇴실시키거나 양성자를 처리하세요.',2400,true);if(window.Q17Outbreak.openIsolation)window.Q17Outbreak.openIsolation();return}const err=validateDecision();if(err){errorSound();showMsg(err,1800,true);return}state.locked=true;cancelProbe();renderInterview();$id('idCard').classList.remove('open');bagPanel.classList.remove('open');reviewPanel.classList.remove('open');booth.classList.remove('uvmode');spendTime(1);const pp=current(),correct=outcome(pp,state.weekIndex),ok=action===correct;const testCount=Object.keys(state.tests).filter(function(k){return state.tests[k]}).length;state.totalCases++;if(ok){state.totalCorrect++;state.streak++;state.bestStreak=Math.max(state.bestStreak,state.streak);let gain=120+Math.min(80,state.streak*8);if(testCount<=requiredChecks(pp,state.weekIndex,state.tests).length+1)gain+=25;state.score+=gain;state.trust=clamp(state.trust+1,0,100);tone(520,.05,'square',.025)}else{state.streak=0;state.score=Math.max(0,state.score-55);if(action==='pass'&&pp.infected){state.infection=clamp(state.infection+5,0,99);state.trust=clamp(state.trust-3,0,100)}else if(action==='quarantine'&&correct!=='quarantine'){state.trust=clamp(state.trust-12,0,100)}else{state.trust=clamp(state.trust-3,0,100);state.infection=clamp(state.infection+1,0,99)}errorSound()}rememberThread(activeStory,pp,action,state.weekIndex,threadLedger);state.records.push({name:pp.name,chosen:action,correct:correct,ok:ok,reason:reasonFor(pp,state.weekIndex),purpose:activeStory?activeStory.purpose:'',tests:testCount,infected:!!pp.infected,sprite:pp.sprite});renderHeader();stamp(action);if(activeStory){speech.textContent=citizenReaction(action,activeStory);citizen.classList.remove('arriving','coughing');citizen.classList.add('departing')}emitMain3D('decision',{action:action,ok:ok,person:main3DCase(pp,state.caseIndex)});const payload={personId:'w'+state.weekIndex+'c'+state.caseIndex,name:pp.name,age:pp.age,sprite:pp.sprite,job:pp.job,district:pp.district,infected:!!pp.infected,action:action,correct:correct,ok:ok,weekIndex:state.weekIndex,infection:state.infection,wrongQuarantine:action==='quarantine'&&correct!=='quarantine',caseData:{temp:pp.temp,cough:!!pp.cough,uv:!!pp.uv,blood:!!pp.blood,resp:!!pp.resp,forged:!!pp.forged,bioSample:!!pp.bioSample,docIssueLabel:pp.docIssueLabel||'',bagRequired:!!pp.bagRequired}};const handled=window.Q17Outbreak&&typeof window.Q17Outbreak.onDecision==='function'?window.Q17Outbreak.onDecision(payload,function(){nextCase()}):false;if(!handled)setTimeout(nextCase,1050)}
 function nextCase(){if(state.caseIndex+1<currentWeek().citizens.length){state.caseIndex++;loadCase()}else showReport()}
 function reportHeadline(){if(state.infection>=25)return'도시 내 확산이 통제선을 압박하고 있습니다.';if(state.trust<50)return'시민 불신이 커져 검역소 앞 항의가 늘고 있습니다.';if(state.infection<=7&&state.trust>=75)return'정확한 검역 덕분에 도시가 안정세를 보입니다.';return'통제선은 유지되고 있지만 작은 오판이 다음 주 상황을 바꿀 수 있습니다.'}
 function showReport(){const rows=state.records.map(function(r){return'<tr><td>'+esc(r.name)+(r.purpose?'<small class="report-purpose">'+esc(r.purpose)+'</small>':'')+'</td><td>'+decisionName(r.chosen)+'</td><td>'+decisionName(r.correct)+'</td><td class="'+(r.ok?'ok':'no')+'">'+(r.ok?'정확':'오판')+'</td><td>'+esc(r.reason)+'</td></tr>'}).join('');const okCount=state.records.filter(function(r){return r.ok}).length,total=state.records.length;const efficiency=Math.max(0,state.time)*3;state.score+=efficiency;const support=[1,3,5].includes(state.weekIndex)&&okCount/Math.max(1,total)>=.88;if(support){state.infection=clamp(state.infection-2,0,99);state.trust=clamp(state.trust+1,0,100);state.score+=220;renderHeader()}const nextLabel='다음 주 지침 받기';$id('reportContent').innerHTML='<h2>'+(state.weekIndex+1)+'주차 검역 보고서</h2><p>'+esc(reportHeadline())+'</p>'+(support?'<p>지원팀 정기 방역 성공 · 감염률 −2%p · 신뢰 +1 · 점수 +220</p>':'')+'<div class="summary-cards"><div class="sum"><b>'+okCount+'/'+total+'</b><small>정확 판정</small></div><div class="sum"><b>'+state.trust+'</b><small>시민 신뢰</small></div><div class="sum"><b>'+state.infection+'%</b><small>도시 감염률</small></div><div class="sum"><b>+'+efficiency+'</b><small>효율 보너스</small></div></div><table class="report"><thead><tr><th>시민</th><th>내 판정</th><th>정답</th><th>결과</th><th>판정 근거</th></tr></thead><tbody>'+rows+'</tbody></table>'+(state.weekIndex<weeks.length-1?'<button class="primary" id="continueBtn" type="button">'+nextLabel+'</button>':finalText());$id('reportModal').classList.add('show');const b=$id('continueBtn');if(b)b.addEventListener('click',function(){clickSound();$id('reportModal').classList.remove('show');const advance=function(){state.weekIndex++;state.caseIndex=0;state.records=[];prepareWeek();showBriefing()};advance()});saveBest()}
@@ -548,10 +583,10 @@ function endingData(){const accuracy=state.totalCases?Math.round(state.totalCorr
 const Q17_BEST_KEY='kidscade_quarantine17_best_v2',Q17_BEST_LEGACY='quarantine17'+'BestV2';
 function saveBest(){try{const old=Number(localStorage.getItem(Q17_BEST_KEY)||localStorage.getItem(Q17_BEST_LEGACY)||0);if(state.score>old)localStorage.setItem(Q17_BEST_KEY,String(state.score))}catch(e){}}
 function finalText(){const end=endingData(),accuracy=state.totalCases?Math.round(state.totalCorrect/state.totalCases*100):0;if(end[0]==='철벽과 신뢰'&&state.weekIndex===weeks.length-1){try{window.KidscadeGame?.milestone?.('q17_trust',{accuracy,final:true});}catch(_){}}
-let best=state.score;try{best=Math.max(best,Number(localStorage.getItem(Q17_BEST_KEY)||localStorage.getItem(Q17_BEST_LEGACY)||0))}catch(e){}return'<div class="ending"><h3>엔딩 · '+esc(end[0])+'</h3>'+esc(end[1])+'</div><div class="brief-rules"><b>8주 작전 종료</b><br>정확도 '+accuracy+'% · 최고 연속 '+state.bestStreak+' · 최종 점수 '+state.score+'<br>시민 신뢰 '+state.trust+' · 도시 감염률 '+state.infection+'% · 개인 최고점 '+best+'</div><button class="primary" id="restartBtn" type="button">처음부터 다시</button>'}
+let best=state.score;try{best=Math.max(best,Number(localStorage.getItem(Q17_BEST_KEY)||localStorage.getItem(Q17_BEST_LEGACY)||0))}catch(e){}const archive=threadReport(threadLedger).map(t=>'<li><b>'+esc(t.label)+'</b> · '+esc(t.name)+' · '+esc(decisionName(t.action))+' ('+t.week+'주차)</li>').join('');return'<div class="ending"><h3>엔딩 · '+esc(end[0])+'</h3>'+esc(end[1])+'</div><div class="brief-rules"><b>8주 작전 종료</b><br>정확도 '+accuracy+'% · 최고 연속 '+state.bestStreak+' · 최종 점수 '+state.score+'<br>시민 신뢰 '+state.trust+' · 도시 감염률 '+state.infection+'% · 개인 최고점 '+best+'</div>'+(archive?'<div class="brief-rules"><b>연결된 시민 기록 · 마지막 접수</b><ul>'+archive+'</ul></div>':'')+'<button class="primary" id="restartBtn" type="button">처음부터 다시</button>'}
 function prepareWeek(){const w=currentWeek();let prep={};if(window.Q17Systems&&typeof window.Q17Systems.prepareWeek==='function')prep=window.Q17Systems.prepareWeek(w,state.weekIndex)||{};state.bloodKits=Math.max(0,w.bloodKits+(prep.bloodKitsDelta||0));state.time=w.time;state.emergencyUsed=false;renderRules();renderHeader();setToolAvailability();if(window.Q17Systems){const b=$id('cityBulletin');if(b)b.innerHTML=window.Q17Systems.bulletin()}}
 function showBriefing(){const w=currentWeek();let extra='';const incident=window.Q17Systems&&window.Q17Systems.weekIncident?window.Q17Systems.weekIncident():null;if(incident)extra+='<div class="brief-rules"><b>상황실 특보 · '+esc(incident.label)+'</b><br>'+esc(incident.desc)+'</div>';if(w.bloodKits||state.bloodKits)extra+='<p>이번 주 혈액 키트: <b>'+state.bloodKits+'개</b>'+(state.bloodKits<w.bloodKits?' · 배송 지연으로 기본 보급보다 적습니다.':'. 잘못 소진하면 비상 보급을 받을 수 있지만 큰 페널티가 있습니다.')+'</p>';$id('briefContent').innerHTML='<div class="briefing"><img src="'+ITEM+'generic-item-color-033.png" alt="규정집"><div><h2>'+w.week+'주차 · '+esc(w.title)+'</h2><p><b>'+esc(w.newTool)+'</b> 관련 지침이 적용됩니다. 이전 주와 달라진 규칙을 먼저 확인하세요.</p><div class="brief-rules"><ol>'+w.rules.map(function(r){return'<li>'+esc(r)+'</li>'}).join('')+'</ol></div>'+extra+'<p>이번 주 교대 여유: <b>'+w.time+'</b>. 검사를 많이 할수록 줄어들며 초과 근무는 점수를 깎습니다.</p><button class="primary" id="briefStart" type="button">검역 개시</button></div></div>';$id('briefModal').classList.add('show');$id('briefStart').addEventListener('click',function(){clickSound();$id('briefModal').classList.remove('show');loadCase()})}
-function restart(){state={weekIndex:0,caseIndex:0,trust:82,infection:9,score:0,bloodKits:0,records:[],tests:{},locked:false,started:true,time:0,streak:0,bestStreak:0,totalCorrect:0,totalCases:0,emergencyUsed:false};if(window.Q17Outbreak&&window.Q17Outbreak.reset)window.Q17Outbreak.reset();$id('reportModal').classList.remove('show');prepareWeek();showBriefing()}
+function restart(){threadLedger.clear();activeStory=null;interviewNotes.clear();state={weekIndex:0,caseIndex:0,trust:82,infection:9,score:0,bloodKits:0,records:[],tests:{},locked:false,started:true,time:0,streak:0,bestStreak:0,totalCorrect:0,totalCases:0,emergencyUsed:false};if(window.Q17Outbreak&&window.Q17Outbreak.reset)window.Q17Outbreak.reset();$id('reportModal').classList.remove('show');prepareWeek();showBriefing()}
 
 const start=$id('startBtnV2');if(start)start.addEventListener('click',function(){clickSound();$id('introModal').classList.remove('show');state.started=true;prepareWeek();showBriefing()});
 $id('interview').addEventListener('click',function(e){const b=e.target.closest('[data-interview]');if(b)askCitizen(b.dataset.interview)});
