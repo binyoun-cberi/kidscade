@@ -6,7 +6,7 @@ const path=require('node:path');
 const ROOT=path.resolve(__dirname,'..');
 const gameDir=path.join(ROOT,'games','high_quarantine_17');
 
-test('격리구역 17 v30 prioritizes 2D inspection and preserves emergency response',()=>{
+test('격리구역 17 v31 prioritizes 2D inspection and preserves emergency response',()=>{
   const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
   const outbreak=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
   const field=fs.readFileSync(path.join(gameDir,'field-topdown-v18.js'),'utf8');
@@ -21,9 +21,9 @@ test('격리구역 17 v30 prioritizes 2D inspection and preserves emergency resp
   assert.match(html,/surveillance-v11\.js\?v=13/);
   assert.match(html,/field-topdown-v18\.js\?v=13/);
   assert.doesNotMatch(html,/<script[^>]+(?:quarantine-3d-v22|facility-3d-v20|field-3d-v21|three-r160)/);
-  assert.match(html,/inspection-desk\.css\?v=1/);
+  assert.match(html,/inspection-desk\.css\?v=2/);
   assert.match(html,/id="docCompare"/);
-  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=30');
+  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=31');
 
   assert.match(field,/api\.respondCamp=function/);
   assert.match(field,/api\.respondGlobal=function/);
@@ -249,4 +249,35 @@ test('Q17 surveillance pauses during briefings, reports and hidden tabs',()=>{
  doc.hidden=false;doc.querySelector=()=>({});assert.equal(fn(),true);
  assert.match(s,/function simulationStep\(\)\{\s*if\(inspectionPaused\(\)\)return/);
  assert.match(s,/function isolationTick\(\)\{\s*if\(inspectionPaused\(\)\)return/);
+});
+
+test('Q17 detailed identity art is deterministic, distinctive and never keyed by infection',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const art=fs.readFileSync(path.join(gameDir,'checkpoint-backdrop.svg'),'utf8');
+ const css=fs.readFileSync(path.join(gameDir,'inspection-desk.css'),'utf8');
+ const start=game.indexOf('function portrait('),end=game.indexOf('function loadCase(',start);
+ const portrait=new Function(game.slice(start,end)+'return portrait;')();
+ const types=['player','female','adventurer','soldier'],samples=new Set();
+ for(let i=0;i<80;i++){
+   const person={name:'시민'+i,age:19+i%43},type=types[i%4],normal=portrait(person,type);
+   assert.equal(normal,portrait({...person,infected:true,uv:true,blood:true},type));
+   assert.notEqual(normal,portrait(person,types[(i+1)%4]));
+   assert.match(decodeURIComponent(normal),/viewBox="0 0 96 128"/);
+   samples.add(normal);
+ }
+ assert.equal(samples.size,80);
+ assert.match(art,/viewBox="0 0 640 330"/);
+ assert.match(css,/checkpoint-backdrop\.svg/);
+});
+test('Q17 analyzer shows only recorded evidence and resets between citizens',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
+ const nodes={instrumentLabel:{},instrumentValue:{},instrumentNote:{}};
+ const fn=new Function('$id',game.slice(game.indexOf('function setInstrument('),game.indexOf('function addChip('))+'return setInstrument;')(id=>nodes[id]);
+ fn('체온','38.4℃');assert.equal(nodes.instrumentValue.textContent,'38.4℃');assert.equal(nodes.instrumentLabel.textContent,'체온');
+ fn('대기 중','--','검사 장비를 선택하십시오.');assert.equal(nodes.instrumentValue.textContent,'--');
+ assert.match(game,/function resetTests\(\)\{setInstrument\('대기 중','--'/);
+ assert.match(game,/function addChip\(label,value,cls\)\{if\(\[/);
+ for(const id of Object.keys(nodes))assert.ok(html.includes('id="'+id+'"'));
+ assert.match(game,/if\(state.tests.blood\)\{setInstrument\('혈액'/);
 });
