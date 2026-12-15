@@ -6,7 +6,7 @@ const path=require('node:path');
 const ROOT=path.resolve(__dirname,'..');
 const gameDir=path.join(ROOT,'games','high_quarantine_17');
 
-test('격리구역 17 v31 prioritizes 2D inspection and preserves emergency response',()=>{
+test('격리구역 17 v32 prioritizes 2D inspection and preserves emergency response',()=>{
   const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
   const outbreak=fs.readFileSync(path.join(gameDir,'outbreak-v3.js'),'utf8');
   const field=fs.readFileSync(path.join(gameDir,'field-topdown-v18.js'),'utf8');
@@ -21,9 +21,9 @@ test('격리구역 17 v31 prioritizes 2D inspection and preserves emergency resp
   assert.match(html,/surveillance-v11\.js\?v=13/);
   assert.match(html,/field-topdown-v18\.js\?v=13/);
   assert.doesNotMatch(html,/<script[^>]+(?:quarantine-3d-v22|facility-3d-v20|field-3d-v21|three-r160)/);
-  assert.match(html,/inspection-desk\.css\?v=2/);
+  assert.match(html,/inspection-desk\.css\?v=3/);
   assert.match(html,/id="docCompare"/);
-  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=31');
+  assert.equal(entry.href,'games/high_quarantine_17/격리구역 17.html?v=32');
 
   assert.match(field,/api\.respondCamp=function/);
   assert.match(field,/api\.respondGlobal=function/);
@@ -232,8 +232,8 @@ test('Q17 blood reading is available before the decision and cannot spill into a
  const inspect=game.slice(game.indexOf('function inspectBlood()'),game.indexOf('function inspectResp()'));
  const state={locked:false,tests:{},bloodKits:2},buttons={blood:{disabled:false,classList:{add(){}}}};
  let result;
- const run=new Function('state','buttons','current','addChip','clickSound','emitMain3D','spendTime','setToolAvailability','showMsg','tone','emergencyKits',inspect+'inspectBlood();');
- run(state,buttons,()=>({blood:true}),(label,value)=>{result=[label,value]},()=>{},()=>{},()=>{},()=>{},()=>{},()=>{},()=>false);
+ const run=new Function('state','buttons','current','addChip','clickSound','emitMain3D','spendTime','setToolAvailability','showMsg','tone','emergencyKits','cancelProbe',inspect+'inspectBlood();');
+ run(state,buttons,()=>({blood:true}),(label,value)=>{result=[label,value]},()=>{},()=>{},()=>{},()=>{},()=>{},()=>{},()=>false,()=>{});
  assert.deepEqual(result,['혈액','양성 (+)']);
  assert.equal(state.bloodKits,1);
  assert.equal(state.tests.blood,true);
@@ -276,8 +276,38 @@ test('Q17 analyzer shows only recorded evidence and resets between citizens',()=
  const fn=new Function('$id',game.slice(game.indexOf('function setInstrument('),game.indexOf('function addChip('))+'return setInstrument;')(id=>nodes[id]);
  fn('체온','38.4℃');assert.equal(nodes.instrumentValue.textContent,'38.4℃');assert.equal(nodes.instrumentLabel.textContent,'체온');
  fn('대기 중','--','검사 장비를 선택하십시오.');assert.equal(nodes.instrumentValue.textContent,'--');
- assert.match(game,/function resetTests\(\)\{setInstrument\('대기 중','--'/);
+ assert.match(game,/function resetTests\(\)\{uvReadings\.clear\(\);cancelProbe\(\);setInstrument\('대기 중','--'/);
  assert.match(game,/function addChip\(label,value,cls\)\{if\(\[/);
  for(const id of Object.keys(nodes))assert.ok(html.includes('id="'+id+'"'));
  assert.match(game,/if\(state.tests.blood\)\{setInstrument\('혈액'/);
+});
+
+test('Q17 body probes reveal evidence only on the right target and UV needs all three regions',()=>{
+ const game=fs.readFileSync(path.join(gameDir,'game-v2.js'),'utf8');
+ const html=fs.readFileSync(path.join(gameDir,'격리구역 17.html'),'utf8');
+ const start=game.indexOf('const PROBE_REGIONS='),end=game.indexOf('function resetTests()',start);
+ const part=game.slice(start,end);
+ const state={started:true,locked:false,tests:{}};
+ const buttons=Object.fromEntries(['temp','uv','resp'].map(k=>[k,{disabled:false,classList:{add(){}},setAttribute(){}}]));
+ const regions=['forehead','leftCheek','rightCheek','neck','chest'].map(region=>({dataset:{probeRegion:region},classList:{toggle(){}},setAttribute(){}}));
+ const nodes={probeTargets:{dataset:{},querySelectorAll:()=>regions},probeHint:{}};
+ let pp={name:'시민 A',temp:38.5,uv:true,resp:true},cost=0,chips=[],last=null;
+ const api=new Function('state','buttons','$id','booth','current','clickSound','emitMain3D','setInstrument','spendTime','addChip',part+'return {selectProbe,scanRegion,cancelProbe,uvRegion,probeEvidence,clear:()=>uvReadings.clear()};')(state,buttons,id=>nodes[id],{classList:{toggle(){}}},()=>pp,()=>{},()=>{},(...args)=>{last=args},n=>{cost+=n},(...args)=>chips.push(args));
+ api.selectProbe('temp');assert.equal(cost,0);assert.equal(state.tests.temp,undefined);api.scanRegion('neck');assert.equal(cost,0);
+ api.scanRegion('forehead');assert.equal(state.tests.temp,true);assert.equal(cost,2);assert.equal(last[1],'38.5℃');
+ api.selectProbe('temp');api.scanRegion('forehead');assert.equal(cost,2);assert.equal(chips.length,1);
+ api.selectProbe('uv');const hit=api.uvRegion(pp),others=['leftCheek','rightCheek','neck'].filter(x=>x!==hit);
+ api.scanRegion(others[0]);assert.equal(last[1],'반응 없음');assert.equal(state.tests.uv,undefined);
+ api.scanRegion(others[0]);assert.equal(cost,2);
+ api.cancelProbe();api.scanRegion(hit);assert.equal(state.tests.uv,undefined);
+ api.selectProbe('uv');api.scanRegion(hit);assert.equal(last[1],'형광 반응 있음');assert.equal(state.tests.uv,undefined);
+ api.scanRegion(others[1]);assert.equal(state.tests.uv,true);assert.equal(cost,5);assert.deepEqual(chips[1],['UV','형광 반응 있음','warn']);
+ api.scanRegion(hit);assert.equal(cost,5);assert.equal(chips.length,2);
+ api.selectProbe('resp');api.scanRegion('forehead');assert.equal(state.tests.resp,undefined);
+ api.scanRegion('chest');assert.equal(cost,8);assert.equal(state.tests.resp,true);
+ api.clear();api.cancelProbe();state.tests={};pp={name:'시민 B',temp:36.5,uv:false,resp:false};api.selectProbe('uv');
+ for(const part of ['leftCheek','rightCheek','neck'])api.scanRegion(part);
+ assert.equal(state.tests.uv,true);assert.deepEqual(chips[3],['UV','반응 없음','']);
+ state.locked=true;api.selectProbe('resp');api.scanRegion('chest');assert.equal(state.tests.resp,undefined);
+ for(const region of regions)assert.ok(html.includes('data-probe-region="'+region.dataset.probeRegion+'"'));
 });
