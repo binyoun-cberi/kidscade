@@ -57,19 +57,20 @@ test('Commission descriptions tie the math goal to an item and a customer',()=>{
 });
 
 test('New commissions and customers unlock at their intended milestones',()=>{
-  assert.equal(O.ITEMS.length,8);
-  assert.equal(O.CUSTOMERS.length,8);
+  assert.equal(O.ITEMS.length,40);
+  assert.equal(O.CUSTOMERS.length,14);
   assert.equal(O.unlockedItems(0).length,3);
-  assert.equal(O.unlockedItems(2).length,4);
-  assert.equal(O.unlockedItems(4).length,5);
-  assert.equal(O.unlockedItems(12).length,8);
+  assert.equal(O.unlockedItems(2).length,5);
+  assert.equal(O.unlockedItems(4).length,7);
+  assert.equal(O.unlockedItems(12).length,15);
+  assert.equal(O.unlockedItems(40).length,40);
   assert.equal(O.create(2,'practice',2).item.id,'spear');
   assert.equal(O.create(4,'practice',4).item.id,'helmet');
   assert.equal(O.create(12,'practice',12).item.id,'crown');
   assert.equal(O.create(0,'master',3).item.id,'shield');
   assert.equal(O.create(1,'master',3).item.id,'spear');
   assert.ok(O.ITEMS.every(item=>O.CUSTOMERS[item.customer]?.name));
-  assert.ok(O.ITEMS.every(item=>['blade','tool','guard','royal'].includes(item.family)&&item.reaction));
+  assert.ok(O.ITEMS.every(item=>['blade','tool','guard','royal','precision'].includes(item.family)&&item.reaction));
 });
 
 test('Crafting needs four bellows pumps, three hammer strikes and a quench',()=>{
@@ -323,4 +324,61 @@ test('Workshop tier derives only from existing facility upgrades',()=>{
   }
   assert.equal(S.workshopTier(null).level,1);
   assert.equal(S.workshopTier({upgrades:{furnace:99,hammer:-1,counter:2}}).level,3);
+});
+
+
+test('Expanded collection has 40 distinct products, models and two named components',()=>{
+  const X=require(path.join(root,'games','high_fraction_smith','product-expansion.js'));
+  const V=require(path.join(root,'games','high_fraction_smith','workshop-art.js'));
+  assert.equal(new Set(O.ITEMS.map(item=>item.id)).size,40);
+  assert.equal(new Set(X.products.map(item=>item.shape)).size,32);
+  const categories={};
+  for(const item of O.ITEMS){
+    categories[item.category]=(categories[item.category]||0)+1;
+    assert.equal(V.parts(item.id).length,2);
+    assert.ok(V.parts(item.id).every(part=>part.name&&part.instruction));
+    assert.match(V.model(item.id,1),/data-built="1"/);
+    assert.match(V.model(item.id,2),/data-built="2"/);
+  }
+  assert.deepEqual(categories,{weapon:8,farm:6,armor:8,daily:8,royal:4,jewelry:6});
+  const seen=new Set();
+  for(let order=0;order<50;order++){
+    for(const item of O.choices(order,40,'sword')){
+      seen.add(item.id);
+      assert.equal(O.create(order,'practice',40,item.id).item.id,item.id);
+    }
+  }
+  assert.equal(seen.size,40);
+});
+
+test('Expanded products do not change rush and master commission selection',()=>{
+  const legacy=O.ITEMS.slice(0,8);
+  for(let crafted=0;crafted<=45;crafted++)for(let order=0;order<16;order++){
+    for(const mode of ['rush','master']){
+      const available=legacy.filter(item=>item.unlockAt<=crafted);
+      const expected=available.find(item=>item.unlockAt>0&&item.unlockAt===crafted)||
+        available[(order+(mode==='master'?2:0))%available.length];
+      assert.equal(O.create(order,mode,crafted).item.id,expected.id);
+    }
+  }
+});
+
+test('New commission quality records persist with legacy data',()=>{
+  const prior=globalThis.localStorage,memory=new Map();
+  globalThis.localStorage={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)};
+  try{
+    memory.set(S.KEY,JSON.stringify({gold:123,crafted:4,collection:{sword:4},bestQuality:{sword:93},upgrades:{hammer:1}}));
+    let data=S.load();
+    for(const item of O.ITEMS.slice(8))data=S.reward(data,item.id,1,88);
+    const saved=S.load();
+    assert.equal(saved.gold,155);
+    assert.equal(saved.crafted,36);
+    assert.equal(saved.collection.sword,4);
+    assert.equal(saved.bestQuality.sword,93);
+    assert.equal(saved.upgrades.hammer,1);
+    for(const item of O.ITEMS.slice(8)){
+      assert.equal(saved.collection[item.id],1);
+      assert.equal(saved.bestQuality[item.id],88);
+    }
+  }finally{if(prior===undefined)delete globalThis.localStorage;else globalThis.localStorage=prior}
 });
