@@ -4,8 +4,8 @@
 - 대상: 공통 홈 (게임 ID 변경 없음), 기준 main 1607c5a86ddd6ac6563a003fbb696b7e9f0fa696.
 - 1차: home-v2.js에서 추천/게임 목록 갱신 영역과 프로필 영역 분리. ui-information-architecture.js에서 기존 identity/preview/gate DOM을 이동하고 검색·전체형 홈·모바일 프로필 탭에서 복원. CSS로 2:1 반응형 및 캐릭터 크기 조정. 기존 계정/아바타 렌더링 및 교사·학급 기능을 유지하도록 설계.
 - 검토: ID·이벤트 리스너 중복 및 시간별 홍보 갱신에 따른 노드 재생성 방지. 새 전역 subtree 관찰은 추가하지 않고 기존 관찰과 body 상태 필터를 사용.
-- 검증: DOM 이동/복귀 및 이벤트 중복 방지 회귀 테스트 추가. 브라우저 및 CI 결과는 PR에서 확인 필요. 실제 로그인·태블릿 화면은 미검증.
+- 검증: 변경된 JS 3개 구문 파싱 성공. 추가된 DOM 이동/복귀 및 이벤트 중복 방지 테스트를 JavaScript 도구 내 가상 DOM과 Node 모듈 모의 구현으로 실행해 통과. 실제 Node 전체 테스트는 미실행. 최초 커밋의 node-tests 및 kkwaekkori-browser-audit CI 실행 중으로 확인. 실제 로그인·태블릿 화면은 미검증.
 - 다음: 게스트/개인/학급/교사 로그인 상태, 추천 갱신, 검색, 모바일 메뉴 및 다크 모드 실기기 확인.
 - 브랜치: ui/home-character-lobby-20261215
-- PR: https://github.com/revernus-dev/kidscade/compare/main...ui/home-character-lobby-20261215
+- PR: https://github.com/revernus-dev/kidscade/pull/831
 - 병합 및 배포하지 않음. 학생 데이터·계정 API·Cloudflare·비밀정보 변경 없음.
