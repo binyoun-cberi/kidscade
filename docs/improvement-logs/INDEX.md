@@ -168,4 +168,4 @@
 공통 UI: [업적 수집 앨범](./achievement-album.md) — 게임별 표지·달성률·분야 검색 및 세부 보상, 실기기 검증 필요.
 공통 UI: [게임 결과 화면](./game-result-ui.md) — 시즌 경쟁 지원 10게임(배구·맞춤법·다리·풋살·원주율·교실전쟁·사칙연산·분수·주기율표·딱 타임), 새 업적/아이템 해금, 개인 랭크·SP·공개 순위 병합, 결과 엠블럼·보상 연출 및 작은 화면 개선; 최신 CI 대기.
 
-공통 UI: [로비 게임별 시즌 순위 통합](./seasons.md) — [#861](https://github.com/revernus-dev/kidscade/pull/861), 10게임·전체/학급·시즌·검색, 모의 회귀 4/4, CI·운영 화면 확인 필요.
+공통 UI: [로비 게임별 시즌 순위 통합](./seasons.md) — [#861](https://github.com/revernus-dev/kidscade/pull/861), 10게임·전체/학급·시즌·검색. #861 배포 차단 Node 비동기 테스트 수정 [#862](https://github.com/revernus-dev/kidscade/pull/862), 실제 Node 축소 검증 3/3, 전체 CI·운영 배포 확인 필요.
