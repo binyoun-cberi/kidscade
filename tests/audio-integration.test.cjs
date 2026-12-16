@@ -550,3 +550,83 @@ test('Weathercaster newsroom career and producer controls preserve individual br
   assert.equal(results.length,3);
   assert.ok(!seen.has(api.state.scenario.id));
 });
+
+
+test('Weathercaster standalone Chrome broadcast smoke test', (t) => {
+  const chrome=['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(p=>fs.existsSync(p));
+  if(!chrome){t.skip('No local Chrome or Chromium');return;}
+  const os=require('node:os'),cp=require('node:child_process');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'kc-weathercaster-'));
+  const html=read('games/high_weathercaster_simulator/index.html');
+  const boot='<script>window.__weatherResults=[];window.KidscadeGame={result:function(v){window.__weatherResults.push(v)}};</script>';
+  // The actual game HTML/CSS and inline script are loaded; platform scripts are
+  // replaced by a local SDK spy. This is a standalone UI audit, not login/audio testing.
+  const hook=String.raw`
+    (function(){
+      const $=id=>document.getElementById(id);
+      const q=s=>document.querySelector(s);
+      const check=(v,msg)=>{if(!v)throw Error(msg)};
+      const click=id=>$(id).click();
+      const active=id=>$(id).classList.contains('active');
+      const shown=id=>getComputedStyle($(id)).display!=='none';
+      try{
+        click('startBtn');
+        ['radar','temperature','wind','air'].forEach(tab=>q('.tab[data-tab="'+tab+'"]').click());
+        $('obsTimeline').value=$('obsTimeline').max;
+        $('obsTimeline').dispatchEvent(new Event('input',{bubbles:true}));
+        check(!$('toForecast').disabled,'observation gate');
+        click('toForecast');check(active('forecast'),'forecast screen');
+        ['weather','trend','advice'].forEach(group=>q('.options[data-group="'+group+'"] .option').click());
+        click('toLive');check(active('live'),'studio screen');
+        check($('broadcastStage').classList.contains('camera-anchor'),'auto intro camera');
+        q('[data-camera="wide"]').click();
+        const map=q('.stage .studio-map'),caster=q('.stage .presenter'),caption=$('lowerThird');
+        const a=map.getBoundingClientRect(),b=caster.getBoundingClientRect(),c=caption.getBoundingClientRect();
+        check(a.width>100&&b.width>30&&a.right<=b.left+1,'wide camera map/caster do not overlap');
+        check(c.top>=Math.max(a.bottom,b.bottom)-1,'caption below monitor');
+        q('[data-camera="map"]').click();check(getComputedStyle(caster).display==='none','map camera');
+        q('[data-camera="auto"]').click();click('nextLine');
+        ['forecast','data','safety'].forEach((kind,line)=>{
+          q('[data-graphic="'+(kind==='forecast'?'safety':'forecast')+'"]').click();
+          check(!shown('onairGraphic'),'wrong graphic stays off air');
+          q('[data-graphic="'+kind+'"]').click();
+          check(shown('onairGraphic'),'correct graphic goes on air');
+          if(kind==='data')check($('broadcastOverlay').querySelectorAll('text').length===5,'four station values plus unit');
+          q('.region[data-region="central"]').click();
+          check($('broadcastOverlay').querySelector('circle'),'selected point marked');
+          click('nextLine');
+          if($('alertModal').classList.contains('show')){
+            for(let step=0;step<3;step++){
+              q('#alertOptions button[data-correct="true"]').click();
+              check(!$('emergencyNext').disabled,'alert feedback gate');
+              click('emergencyNext');
+            }
+            check(!$('alertModal').classList.contains('show'),'alert closed');
+          }
+        });
+        check(active('verify'),'verification screen');
+        for(let i=0;i<4;i++)click('advanceTime');
+        check(active('result'),'result screen');
+        check(window.__weatherResults.length===1,'one SDK result');
+        click('reviewBtn');check(active('observe'),'review screen');
+        click('toForecast');check(active('result'),'review returns to result');
+        check(window.__weatherResults.length===1,'review does not resubmit');
+        document.documentElement.dataset.weatherBrowserAudit='pass';
+      }catch(err){document.documentElement.dataset.weatherBrowserAudit='fail';document.documentElement.dataset.weatherBrowserError=err.message;}
+    })();
+  `;
+  const page=html.replace(/<script\b[^>]*\bsrc\s*=\s*["'][^"']+["'][^>]*>\s*<\/script>/gi,'')
+    .replace('</head>',boot+'</head>').replace('</body>','<script>'+hook+'</script></body>');
+  try{
+    const file=path.join(dir,'weathercaster.html');fs.writeFileSync(file,page);
+    for(const size of ['1280,800','520,900']){
+      const run=cp.spawnSync(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking',
+        '--no-first-run','--user-data-dir='+path.join(dir,'profile-'+size),'--window-size='+size,
+        '--dump-dom','--virtual-time-budget=1800','file://'+file],{encoding:'utf8',timeout:25000,maxBuffer:4*1024*1024});
+      assert.ifError(run.error);
+      assert.equal(run.status,0,'Chrome exit '+size);
+      const opening=run.stdout.match(/<html\b[^>]*>/i)?.[0]||'';
+      assert.match(opening,/data-weather-browser-audit="pass"/,'Chrome '+size+' '+opening);
+    }
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
