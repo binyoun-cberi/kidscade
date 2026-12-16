@@ -849,7 +849,7 @@ test('Bunsik Kitchen v33 cancels old customer celebration effects before a seat 
 });
 
 test('Bunsik Kitchen v33 prints receipts only after customers sit and place the order', () => {
-  assert.match(js, /state\.orders\.filter\(o=>o\.seated\)\.forEach/);
+  assert.match(js, /const visible=state\.orders\.filter\(o=>o\.seated\)/);
   assert.doesNotMatch(js, /spawnOrder\(forcedId=null\)[\s\S]{0,500}assignOrderToPot/);
   assert.match(js, /seatCustomer\(c\)[\s\S]*order\.seated=true/);
   assert.match(js, /makeTextSprite\('주문할게요!'\)/);

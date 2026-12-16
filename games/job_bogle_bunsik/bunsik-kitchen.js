@@ -1671,7 +1671,7 @@ function contextActionsForPot(p){
 }
 function updateActionButtons(){
  const n=kitchen?.nearestStation,p=n?.type==='pot'?state.pots[n.potIndex]:null,stored=n?.group?.userData?.storedItem;
- const signature=JSON.stringify([state.phase,state.busy,!!state.tray,state.tutorial.active,n?.type,n?.group?.uuid,n?.potIndex,state.heldItem,stored,n?.group?.userData?.reservedBy,state.dirtyPlates>0,state.washing,state.cleanPlates>0,p?nextInstruction(p):null,p?canUseAction('plate',n.potIndex):false]);
+ const signature=JSON.stringify([state.phase,state.busy,!!state.tray,state.tutorial.active,n?.type,n?.group?.uuid,n?.potIndex,state.heldItem,stored,n?.group?.userData?.reservedBy,state.dirtyPlates>0,state.washing,state.cleanPlates>0,p?nextInstruction(p):null,p?canUseAction('plate',n.potIndex):false,p&&state.heldItem?.kind==='ingredient'?canUseAction(state.heldItem.id,n.potIndex):false]);
  if(els.dock.dataset.signature===signature){renderDiscardButton();return}
  els.dock.dataset.signature=signature;els.dock.innerHTML='';
  const addSourceButton=(id,label=null)=>{
@@ -1909,9 +1909,9 @@ function renderOrders(){
  for(const node of [...els.orders.children])if(!ids.has(node.dataset.order)&&(!node.dataset.servedAt||performance.now()-Number(node.dataset.servedAt)>420))node.remove();
  visible.forEach(o=>{
   const r=recipeById(o.recipeId),d=document.createElement('button'),potIndex=potIndexForOrder(o.id);d.type='button';
-  const matching=(state.heldItem?.kind==='meal'&&((state.heldItem.orderId!=null&&state.heldItem.orderId===o.id)||(state.heldItem.orderId==null&&state.heldItem.recipeId===o.recipeId)))||(state.tray?.ready&&((state.tray.orderId!=null&&state.tray.orderId===o.id)||(state.tray.orderId==null&&state.tray.recipeId===o.recipeId)));
+  const held=state.heldItem,matching=held?.kind==='meal'&&mealDestination(held,state.orders,c=>potIndexForOrder(c.id)>=0,c=>!!mealForOrder(c.id,held))?.id===o.id;
   const wait=orderWaitState(o.patience),fresh=!seenOrderTickets.has(o.id);seenOrderTickets.add(o.id);
-  const existing=els.orders.querySelector('[data-order="'+o.id+'"]'),ready=matching||!!mealForOrder(o.id);
+  const existing=els.orders.querySelector('[data-order="'+o.id+'"]'),reserved=mealForOrder(o.id),ready=matching||!!(reserved&&(reserved!==state.tray||state.tray.ready));
   if(existing){
    for(const key of ['calm','hurry','urgent'])existing.classList.toggle(key,key===wait.key);
    existing.classList.toggle('bound',potIndex>=0);existing.classList.toggle('waiting',ready);existing.classList.toggle('target',state.tutorial.active&&state.tutorial.step===6&&o.recipeId==='egg');
