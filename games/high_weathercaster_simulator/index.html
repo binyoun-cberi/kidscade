@@ -179,6 +179,11 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
 .camera-controls{display:flex;flex-wrap:wrap;gap:5px;margin:8px 14px}.camera-controls button{flex:1;min-width:62px;min-height:38px;border:1px solid #4c6b80;border-radius:5px;background:#253645;color:#fff;font-weight:800;font-size:11px}.camera-controls button[aria-pressed="true"]{border-color:#7bdce6;background:#185264}.camera-controls button:focus-visible{outline:2px solid #f4ca55;outline-offset:2px}
 .production-checklist{display:flex;gap:5px;flex-wrap:wrap;margin:8px 14px;font-size:11px}.production-checklist span{background:#172735;color:#b4c6d1;border:1px solid #456477;border-radius:5px;padding:5px 7px}.production-checklist span.ready{background:#184b4b;color:#d8ffef;border-color:#6bd8c7}.broadcast-marker-label{font-size:14px;font-weight:900;fill:white;paint-order:stroke;stroke:#102839;stroke-width:3px;stroke-linejoin:round}
 @media(max-width:600px){.stage{padding:8px;gap:5px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.stage .map-hotspot{font-size:9px;min-height:32px;min-width:40px;padding:3px}.stage .lower-third{min-height:48px}.stage .onair-graphic{font-size:11px}.studio-monitor-head{font-size:10px}}
+/* v14 · readable broadcast rundown and sign-off */
+.studio-monitor-head .live-tag{background:#b72e3a;display:inline-flex;gap:4px;align-items:center}
+.stage .lower-third{display:grid;gap:5px}.caption-kicker{font-size:10px;font-weight:800;color:#a9cbdc;letter-spacing:.04em}.caption-copy{font-weight:800;line-height:1.55}
+.broadcast-signoff{padding:11px 13px;margin:0 0 12px;border:1px solid #43677b;border-radius:6px;background:#152b3c;color:#e6f1f6;text-align:left;font-size:13px;line-height:1.6}.broadcast-signoff b{display:block;color:#9ee4e9;margin-bottom:3px}.broadcast-signoff[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){.stage .onair-graphic:not([hidden]){animation:graphic-in .18s ease-out}@keyframes graphic-in{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}}
 </style>
 </head>
 <body>
@@ -343,7 +348,7 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
       </div>
       <div class="presenter"><img id="avatarImg" alt="내 키즈케이드 아바타" hidden><div id="avatarFallback" class="avatar-fallback">🧑‍💼</div></div>
       <div class="onair-graphic" id="onairGraphic" hidden><b id="onairType"></b><span id="onairText"></span></div>
-      <div class="lower-third" id="lowerThird">오늘의 날씨를 전해드립니다.</div>
+      <div class="lower-third"><small class="caption-kicker" id="captionKicker">기상뉴스 · 방송 준비</small><span class="caption-copy" id="lowerThird">오늘의 날씨를 전해드립니다.</span></div>
     </div>
     <aside class="panel broadcast-side">
       <div class="panel-head"><h3>프롬프터</h3><strong id="liveCount">1 / 4</strong></div>
@@ -373,7 +378,7 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
 
 <section id="verify" class="screen">
   <div class="step-title"><span class="eyebrow">FORECAST CHECK</span><h1>내 예보 뒤에 가상 날씨는?</h1><p>시뮬레이션 시간에 따라 발표한 예보와 실제로 설정된 날씨를 비교하세요.</p></div>
-  <div class="verify-wrap panel verify-card">
+  <div class="verify-wrap panel verify-card"><div class="broadcast-signoff"><b>방송 종료 · OFF AIR</b><span id="signoffText">지금까지 키즈케이드 날씨였습니다. 이제 오후 날씨를 확인합니다.</span></div>
     <div class="verify-stage">
       <div class="verify-sky" id="verifySky">🌤️</div>
       <div class="verify-map"><svg viewBox="0 0 520 470" aria-label="가상 강수 변화 지도"><svg x="108" y="18" width="305" height="420" viewBox="80 65 560 690" preserveAspectRatio="xMidYMid meet"><use href="#krProvinceMap" class="korea-land"/></svg><g id="verifyRadar"></g></svg></div>
@@ -865,20 +870,29 @@ function renderMap(){
 function choose(group,value,button){
  state.choice[group]=value;document.querySelectorAll('.options[data-group="'+group+'"] .option').forEach(function(x){x.classList.toggle("selected",x===button)});sfx("ui.select",{volume:.15,cooldownMs:70});updateSummary()
 }
+var forecastSentences={sun:"맑고 햇빛이 강하겠습니다",cloud:"구름이 많거나 흐리겠습니다",rain:"비가 내리겠습니다",snow:"눈이 내리겠습니다"};
+var safetySentences={umbrella:"우산을 챙겨 주세요",water:"물을 자주 마시고 더위에 주의해 주세요",warm:"따뜻하게 입고 외출해 주세요",mask:"대기 질에 유의하고 필요한 경우 마스크를 챙겨 주세요",wind:"강풍에 날릴 수 있는 물건을 미리 정리해 주세요",visibility:"시야가 짧은 곳에서는 안전에 주의해 주세요"};
+function trendSentence(choice){return choice==="up"?"오르겠습니다":choice==="down"?"내려가겠습니다":"비슷하겠습니다"}
+function comparisonNarration(s){
+ var selected=state.comparisonSelection,j=regionKeys.indexOf(selected);
+ if(j<0)return "오전 10시 관측 자료를 함께 살펴보겠습니다.";
+ var reading=s.comparisonKind==="wind"?"풍속은 "+windReading(s,3,j).speed.toFixed(1)+" m/s":s.comparisonKind==="precip"?"강수 강도는 "+precipLabel(precipitationReadings(s,3)[j]):"기온은 "+observationFrames(s)[3].temps[j]+"℃";
+ return "오전 10시 "+cityNames[j]+"의 "+reading+"입니다.";
+}
 function updateSummary(){
  var c=state.choice,complete=c.weather&&c.trend&&c.advice;
  $("toLive").disabled=!complete;
- $("forecastSummary").innerHTML=complete?'<b>방송 대본:</b> 오후에는 '+labels.weather[c.weather]+'이 예상되고, '+labels.trend[c.trend]+' 흐름입니다. 시청자에게는 <b>'+labels.advice[c.advice]+'</b>를 안내하겠습니다.':"세 가지 판단을 모두 선택하면 방송 대본이 완성돼요.";
+ $("forecastSummary").innerHTML=complete?'<b>방송 대본:</b> 오늘 오후 '+labels.region[state.scenario.region]+'은 '+forecastSentences[c.weather]+'. 기온은 오전보다 '+trendSentence(c.trend)+'. <b>'+safetySentences[c.advice]+'.</b>':"세 가지 판단을 모두 선택하면 방송 대본이 완성돼요.";
 }
 function loadAvatar(){var src=window.KidscadeGameAvatar?.preview()||'';if(src){$("avatarImg").src=src;$("avatarImg").hidden=false;$("avatarFallback").hidden=true}else{$("avatarImg").hidden=true;$("avatarFallback").hidden=false}}
 window.KidscadeGameAvatar?.ready.then(ok=>{if(ok)loadAvatar()});
 function lines(){
  var c=state.choice,s=state.scenario,i=regionIndex(s);
  return [
-  {tag:"인사",text:"안녕하세요. 키즈케이드 날씨입니다.",region:null},
-  {tag:"오늘의 핵심",text:"오늘 오후 "+labels.region[s.region]+"을 중심으로 "+labels.weather[c.weather]+"이 예상됩니다.",region:s.region},
-  {tag:(s.comparisonKind==="wind"?"바람 · 자료 지목":s.comparisonKind==="precip"?"강수 · 자료 지목":"기온 · 자료 지목"),text:cityNames[i]+"의 오후 기온은 오전보다 "+(c.trend==="up"?"오르겠습니다.":c.trend==="down"?"내려가겠습니다.":"비슷하겠습니다."),region:comparisonRegions(s)[0],accepted:comparisonRegions(s)},
-  {tag:"생활 정보",text:"외출하실 때에는 "+labels.advice[c.advice]+"에 신경 써 주세요.",region:s.region}
+  {tag:"인사",text:"안녕하세요. 키즈케이드 날씨입니다. 오늘은 "+labels.region[s.region]+"의 오후 날씨를 중심으로 전해 드립니다.",region:null},
+  {tag:"오늘의 핵심",text:"오늘 오후 "+labels.region[s.region]+"은 "+forecastSentences[c.weather]+". "+cityNames[i]+"의 기온은 오전보다 "+trendSentence(c.trend)+".",region:s.region},
+  {tag:(s.comparisonKind==="wind"?"바람 · 자료 지목":s.comparisonKind==="precip"?"강수 · 자료 지목":"기온 · 자료 지목"),text:comparisonNarration(s),region:comparisonRegions(s)[0],accepted:comparisonRegions(s)},
+  {tag:"생활 정보",text:safetySentences[c.advice]+". 지금까지 키즈케이드 날씨였습니다.",region:s.region}
  ]
 }
 var graphicTypes=[null,"forecast","data","safety"];
@@ -952,10 +966,13 @@ function selectGraphic(kind){
  state.graphic=kind;state.graphicLine=state.line;renderProducer();
  sfx("ui.select",{volume:.13,cooldownMs:80});return graphicReady();
 }
-function renderPrompter(){
+function renderPrompterCopy(){
  var list=lines();$("prompter").innerHTML=list.map(function(x,i){return '<div class="prompt-card '+(i<state.line?"done":i===state.line?"current":"")+'"><b>'+x.tag+'</b><p>'+x.text+'</p></div>'}).join("");
  $("liveCount").textContent=Math.min(state.line+1,list.length)+" / "+list.length;
- $("lowerThird").textContent=list[Math.min(state.line,list.length-1)].text;renderLiveData();renderProducer();renderCamera();updateVoiceUi();
+ var current=list[Math.min(state.line,list.length-1)];$("captionKicker").textContent="기상뉴스 · "+current.tag+" · "+(state.line+1)+"/"+list.length;
+ $("lowerThird").textContent=current.text;
+}
+function renderPrompter(){renderPrompterCopy();renderLiveData();renderProducer();renderCamera();updateVoiceUi();
  clearTimeout(state.ttsTimer);if(state.autoTts)state.ttsTimer=setTimeout(function(){if($("live").classList.contains("active")&&!$("alertModal").classList.contains("show")&&!document.hidden)readCurrentLine()},90)
 }
 function startLive(){if(state.completed||!state.choice.weather||!state.choice.trend||!state.choice.advice)return;cancelSpeech();show("live");phase("생방송 3/5");loadAvatar();state.line=0;state.mapResults={};state.mapSelections={};state.camera="auto";state.graphic=null;state.graphicLine=-1;sfx("ui.open",{volume:.18,cooldownMs:120});playBgm("newsroom");renderPrompter();resetRegionControls()}
@@ -964,7 +981,7 @@ function regionClick(btn){
  if(state.completed||$("alertModal").classList.contains("show"))return;
  var current=lines()[state.line],target=current&&current.region;if(!regionKeys.includes(btn.dataset.region))return;if(!target){toast("이 멘트에서는 지도를 가리키지 않아도 돼요.");return}
  if(Object.prototype.hasOwnProperty.call(state.mapResults,state.line)){toast("이 멘트의 지역 선택은 이미 기록됐어요.");return}
- var good=(current.accepted||[target]).includes(btn.dataset.region);state.mapResults[state.line]=good;state.mapSelections[state.line]=btn.dataset.region;if(state.line===2)state.comparisonSelection=btn.dataset.region;renderProducer();
+ var good=(current.accepted||[target]).includes(btn.dataset.region);state.mapResults[state.line]=good;state.mapSelections[state.line]=btn.dataset.region;if(state.line===2){state.comparisonSelection=btn.dataset.region;renderPrompterCopy()}renderProducer();
  document.querySelectorAll(".region,.map-hotspot").forEach(function(x){x.disabled=true;if(x.dataset.region===btn.dataset.region)x.classList.add(good?"hit":"miss")});
  if(state.line===2){$("liveDataInstruction").textContent=good?"정확한 비교 지점입니다.":"첫 선택이 기록됐어요. 방송평가에서 정답을 확인하세요."}
  toast(good?"정확한 지역을 가리켰어요!":"첫 선택이 기록됐어요. 방송 뒤에 다시 확인해 봐요.");sfx(good?"ui.confirm":"ui.error",{volume:good?.22:.18,cooldownMs:120})
@@ -1038,7 +1055,7 @@ function finishEmergency(){
  toast("긴급방송 완료! "+emergencyStarsText());if(state.autoTts)speakText(e.report);
  state.line++;resetRegionControls();renderPrompter();$("nextLine").focus()
 }
-function startVerify(){state.verifyStep=0;show("verify");phase("실제 날씨 확인 4/5");renderVerify()}
+function startVerify(){cancelSpeech();state.verifyStep=0;$("signoffText").textContent="지금까지 키즈케이드 날씨였습니다. "+labels.region[state.scenario.region]+" 오후 예보를 실제 가상 관측 자료와 비교합니다.";show("verify");phase("실제 날씨 확인 4/5");renderVerify()}
 function renderVerify(){
  var frame=state.scenario.timeline[state.verifyStep],nodes=document.querySelectorAll(".time-node");
  var s=state.scenario,hour=[0,3,6,9][state.verifyStep],i=regionIndex(s),rate=precipitationReadings(s,hour)[i];
