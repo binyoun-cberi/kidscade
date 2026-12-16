@@ -165,6 +165,20 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
 .onair-graphic{position:absolute;left:4%;top:11%;right:4%;max-width:92%;z-index:4;pointer-events:none;display:flex;gap:8px;align-items:center;color:#fff;background:#101b25ed;border-left:4px solid #6bd8df;padding:7px 10px;border-radius:4px;font-size:12px;line-height:1.3}.onair-graphic[hidden]{display:none}.onair-graphic b{color:#96e6f1;flex-shrink:0}.onair-graphic span{overflow-wrap:anywhere}
 .career-report{margin:12px 0;padding:13px;text-align:left;background:#142534;border:1px solid #456477;border-radius:8px}.career-report h3{margin:0 0 6px;font-size:16px}.career-report p{color:#c5d6e0;font-size:12px;line-height:1.55;margin:8px 0}.career-history{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.career-history div{background:#0e1b25;padding:8px;border-radius:6px;min-width:0}.career-history small{display:block;color:#b4c6d1;font-size:11px}.career-history strong{display:block;font-size:18px;color:#f6d16b;margin:3px 0}.career-history span{font-size:11px;color:#c5d6e0}.career-trust{height:7px;background:#0e1b25;border-radius:4px;overflow:hidden}.career-trust i{display:block;height:100%;background:#6bd8df}.career-report .career-end{color:#f6d16b;font-weight:800}
 @media(max-width:520px){.onair-graphic{font-size:10px;top:10%;padding:5px 7px}.career-strip{gap:4px}.career-strip small{font-size:10px}}
+/* v13 · broadcast monitor, camera cuts and actual map graphics */
+.stage{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-areas:"header header" "graphic graphic" "map caster" "caption caption";grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;padding:12px;min-height:0;align-content:start;background:radial-gradient(ellipse at 75% 30%,#31566f,#152e42 48%,#0c1b28 90%);border-color:#476478}
+.studio-monitor-head{grid-area:header;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#e6f1f6;font-size:12px;letter-spacing:.06em}.studio-monitor-head b{color:#8fe2ed}.studio-monitor-head .live-tag{position:static;box-shadow:none;font-size:11px;padding:5px 9px;flex-shrink:0}
+.stage .studio-map{grid-area:map;position:relative;inset:auto;width:100%;height:auto;aspect-ratio:520/470;align-self:center;overflow:hidden;background:linear-gradient(155deg,#29617b,#17394f);border-radius:6px;box-shadow:none}
+.stage .studio-map>svg{display:block;width:100%;height:100%}.stage .map-hotspot{width:auto;min-width:46px;min-height:36px;padding:4px 7px;white-space:nowrap;font-size:10px;box-shadow:none;z-index:3}
+.stage .hot-north{left:47.79%;top:21.38%}.stage .hot-central{left:53.56%;top:37.96%}.stage .hot-south{left:68.42%;top:67.04%}.stage .hot-jeju{left:49.04%;top:84.4%}
+.stage .presenter{grid-area:caster;position:relative;inset:auto;width:100%;height:auto;min-height:0;align-self:stretch;overflow:hidden;background:linear-gradient(165deg,#1c3b50,#0d1f2e);border:1px solid #36566b;border-radius:6px;display:flex;align-items:flex-end;justify-content:center}.stage .presenter img{display:block;max-width:100%;max-height:100%;object-fit:contain;object-position:center bottom}.stage .presenter img[hidden]{display:none}.stage .avatar-fallback{font-size:clamp(48px,9vw,104px);margin:auto}
+.stage .onair-graphic{grid-area:graphic;position:static;max-width:none;min-height:34px;z-index:auto;font-size:12px;align-self:start}.stage .onair-graphic[hidden]{display:none}
+.stage .lower-third{grid-area:caption;position:static;padding:10px 12px;min-height:54px;font-size:clamp(12px,1.4vw,16px);border-top:3px solid #f4ca55;box-shadow:none;align-self:end}
+.stage.camera-map{grid-template-columns:minmax(0,1fr);grid-template-areas:"header" "graphic" "map" "caption"}.stage.camera-map .presenter{display:none}.stage.camera-map .studio-map{max-width:520px;justify-self:center}
+.stage.camera-anchor{grid-template-columns:minmax(0,1fr);grid-template-areas:"header" "graphic" "caster" "caption"}.stage.camera-anchor .studio-map{display:none}.stage.camera-anchor .presenter{height:clamp(180px,35vw,370px)}
+.camera-controls{display:flex;flex-wrap:wrap;gap:5px;margin:8px 14px}.camera-controls button{flex:1;min-width:62px;min-height:38px;border:1px solid #4c6b80;border-radius:5px;background:#253645;color:#fff;font-weight:800;font-size:11px}.camera-controls button[aria-pressed="true"]{border-color:#7bdce6;background:#185264}.camera-controls button:focus-visible{outline:2px solid #f4ca55;outline-offset:2px}
+.production-checklist{display:flex;gap:5px;flex-wrap:wrap;margin:8px 14px;font-size:11px}.production-checklist span{background:#172735;color:#b4c6d1;border:1px solid #456477;border-radius:5px;padding:5px 7px}.production-checklist span.ready{background:#184b4b;color:#d8ffef;border-color:#6bd8c7}.broadcast-marker-label{font-size:14px;font-weight:900;fill:white;paint-order:stroke;stroke:#102839;stroke-width:3px;stroke-linejoin:round}
+@media(max-width:600px){.stage{padding:8px;gap:5px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.stage .map-hotspot{font-size:9px;min-height:32px;min-width:40px;padding:3px}.stage .lower-third{min-height:48px}.stage .onair-graphic{font-size:11px}.studio-monitor-head{font-size:10px}}
 </style>
 </head>
 <body>
@@ -309,7 +323,7 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
 <section id="live" class="screen">
   <div class="step-title"><span class="eyebrow">LIVE STUDIO</span><h1>이제 직접 방송해요</h1><p>현재 멘트에 맞는 지역을 가리키고 다음 멘트로 넘어가세요.</p></div>
   <div class="studio">
-    <div class="panel stage">
+    <div class="panel stage camera-wide" id="broadcastStage"><div class="studio-monitor-head"><span><b>KIDSCADE</b> · WEATHER NEWS</span><span id="cameraLabel">와이드 화면</span><div class="live-tag">● LIVE</div></div>
       <div class="studio-map">
         <svg viewBox="0 0 520 470" aria-label="대한민국 방송 지도">
           <text class="sea-label" x="54" y="235">서해</text>
@@ -320,7 +334,7 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
             <text class="city-label" x="409" y="314">청주</text>
             <text class="city-label" x="551" y="565">부산</text>
             <text class="city-label" x="366" y="715">제주</text>
-          </svg>
+          </svg><g id="broadcastOverlay" pointer-events="none"></g>
         </svg>
         <button class="map-hotspot hot-north" data-region="north">수도권</button>
         <button class="map-hotspot hot-central" data-region="central">충청</button>
@@ -328,12 +342,12 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
         <button class="map-hotspot hot-jeju" data-region="jeju">제주</button>
       </div>
       <div class="presenter"><img id="avatarImg" alt="내 키즈케이드 아바타" hidden><div id="avatarFallback" class="avatar-fallback">🧑‍💼</div></div>
-      <div class="live-tag">● LIVE</div><div class="onair-graphic" id="onairGraphic" hidden><b id="onairType"></b><span id="onairText"></span></div>
+      <div class="onair-graphic" id="onairGraphic" hidden><b id="onairType"></b><span id="onairText"></span></div>
       <div class="lower-third" id="lowerThird">오늘의 날씨를 전해드립니다.</div>
     </div>
     <aside class="panel broadcast-side">
       <div class="panel-head"><h3>프롬프터</h3><strong id="liveCount">1 / 4</strong></div>
-      <div class="prompter" id="prompter"></div><div class="live-data" id="liveData" hidden><b id="liveDataTitle">10:00 관측표 · 비교 지점 찾기</b><div class="live-data-grid" id="liveDataGrid"></div><p id="liveDataInstruction"></p></div>
+      <div class="camera-controls" aria-label="방송 카메라 선택"><button type="button" data-camera="auto" aria-pressed="true">자동</button><button type="button" data-camera="wide" aria-pressed="false">와이드</button><button type="button" data-camera="map" aria-pressed="false">지도</button><button type="button" data-camera="anchor" aria-pressed="false">캐스터</button></div><div class="production-checklist" id="productionChecklist" aria-live="polite"></div><div class="prompter" id="prompter"></div><div class="live-data" id="liveData" hidden><b id="liveDataTitle">10:00 관측표 · 비교 지점 찾기</b><div class="live-data-grid" id="liveDataGrid"></div><p id="liveDataInstruction"></p></div>
       <div class="producer-desk" id="producerDesk" hidden><div class="producer-head"><b>송출 그래픽 선택</b><span>방송 제작 · 연습</span></div><div class="producer-buttons"><button type="button" data-graphic="forecast" aria-pressed="false">날씨 예보</button><button type="button" data-graphic="data" aria-pressed="false">관측 자료</button><button type="button" data-graphic="safety" aria-pressed="false">생활 안내</button></div><p id="producerStatus" role="status"></p></div>
 <div class="live-controls">
         <small style="color:#9fc8da;font-weight:800">방송 지도에서 지역을 직접 가리켜 보세요. 아래 버튼은 작은 화면용 보조 조작이에요.</small>
@@ -528,7 +542,7 @@ function emergencyFor(s){
  return Object.assign({},base,{before:"🌤️ "+(29+offset)+"℃",after:"☀️ "+(33+offset)+"℃"});
 }
 
-var state={deck:[],assignment:0,career:[],graphic:null,graphicLine:-1,comparisonSelection:null,completed:false,seenEnd:false,emergencyAnswered:false,ttsTimer:null,scenario:null,choice:{weather:"",trend:"",advice:""},tab:"radar",viewed:{radar:true,temperature:false,wind:false,air:false},observation:{frameIndex:0,playing:false,timer:null},line:0,mapResults:{},alertDone:false,alertCorrect:false,alertStep:0,alertStars:0,alertTriggerLine:1,verifyStep:0,started:false,voiceMode:loadVoiceMode(),autoTts:false};
+var state={deck:[],assignment:0,career:[],graphic:null,graphicLine:-1,camera:"auto",mapSelections:{},comparisonSelection:null,completed:false,seenEnd:false,emergencyAnswered:false,ttsTimer:null,scenario:null,choice:{weather:"",trend:"",advice:""},tab:"radar",viewed:{radar:true,temperature:false,wind:false,air:false},observation:{frameIndex:0,playing:false,timer:null},line:0,mapResults:{},alertDone:false,alertCorrect:false,alertStep:0,alertStars:0,alertTriggerLine:1,verifyStep:0,started:false,voiceMode:loadVoiceMode(),autoTts:false};
 // Simulated afternoon temperatures at the target city; trend is relative to 07:00.
 var afternoonTemps={autumn_rain:[15,14],summer_heat:[35,34],winter_snow:[-5,-6],spring_dust:[23,22],typhoon:[27,27],morning_fog:[19,18]};
 var cityNames=["서울","청주","부산","제주"],regionKeys=["north","central","south","jeju"];
@@ -759,7 +773,7 @@ function renderCareerReport(){
 }
 function pickScenario(){
  stopObservation();state.completed=false;state.seenEnd=false;state.emergencyAnswered=false;
- state.scenario=nextAssignment();state.comparisonSelection=null;state.graphic=null;state.graphicLine=-1;
+ state.scenario=nextAssignment();state.comparisonSelection=null;state.graphic=null;state.graphicLine=-1;state.camera="auto";state.mapSelections={};
  state.choice={weather:"",trend:"",advice:""};state.tab="radar";
  state.viewed={radar:true,temperature:false,wind:false,air:false};
  state.observation.frameIndex=0;state.line=0;state.mapResults={};state.alertDone=false;state.alertCorrect=false;state.alertStep=0;state.alertStars=0;state.alertTriggerLine=Math.random()<.5?1:2;state.verifyStep=0;
@@ -882,6 +896,46 @@ function graphicContent(kind){
  return "";
 }
 function graphicReady(){return !graphicTypes[state.line]||(state.graphicLine===state.line&&state.graphic===graphicTypes[state.line])}
+var cameraNames={wide:"와이드 화면",map:"지도 화면",anchor:"캐스터 화면"};
+function effectiveCamera(){
+ return state.camera==="auto"?(state.line===2?"map":state.line===0?"anchor":"wide"):state.camera;
+}
+function renderCamera(){
+ var mode=effectiveCamera(),stage=$("broadcastStage");
+ Object.keys(cameraNames).forEach(function(k){stage.classList.toggle("camera-"+k,k===mode)});
+ $("cameraLabel").textContent=cameraNames[mode]+(state.camera==="auto"?" · 자동":"");
+ document.querySelectorAll("[data-camera]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.camera===state.camera))});
+}
+function selectCamera(mode){
+ if(state.completed||$("alertModal").classList.contains("show")||!["auto","wide","map","anchor"].includes(mode))return false;
+ state.camera=mode;renderCamera();return true;
+}
+function broadcastMapOverlay(){
+ var s=state.scenario,kind=graphicTypes[state.line],selected=state.mapSelections[state.line],idx=regionKeys.indexOf(selected),svg="";
+ if(!kind||!graphicReady())return "";
+ // Graphic layers never expose the correct answer before the player's selection.
+ if(kind==="data"){
+   var readings=s.comparisonKind==="wind"?windReadings(s,3).map(function(w){return w.speed.toFixed(1)}):s.comparisonKind==="precip"?precipitationReadings(s,3).map(function(n){return n.toFixed(1)}):observationFrames(s)[3].temps.map(function(n){return n+"℃"});
+   readings.forEach(function(value,i){var p=radarStations[i];svg+='<text class="broadcast-marker-label" text-anchor="middle" x="'+p[0]+'" y="'+(p[1]-32)+'">'+value+'</text>'});
+ }
+ if(idx>=0){
+   var p=radarStations[idx],good=state.mapResults[state.line],color=good?"#7de7cf":"#f6b36b";
+   svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="32" fill="none" stroke="'+color+'" stroke-width="3" stroke-dasharray="5 4"/>';
+   if(kind!=="data"){
+     var symbols=kind==="forecast"?{sun:"☀",cloud:"☁",rain:"☂",snow:"❄"}:{umbrella:"☂",water:"💧",warm:"🧥",mask:"😷",wind:"🌬",visibility:"⚠"};
+     var symbol=symbols[kind==="forecast"?state.choice.weather:state.choice.advice]||"•";
+     svg+='<circle cx="'+p[0]+'" cy="'+(p[1]-38)+'" r="17" fill="#102839" stroke="'+color+'" stroke-width="2"/><text x="'+p[0]+'" y="'+(p[1]-31)+'" text-anchor="middle" font-size="20" fill="white">'+symbol+'</text>';
+   }
+ }
+ return svg;
+}
+function renderProductionChecklist(){
+ var current=lines()[state.line],needed=!!graphicTypes[state.line],hasRegion=!!(current&&current.region);
+ var selected=hasRegion&&Object.prototype.hasOwnProperty.call(state.mapResults,state.line);
+ var items=[["송출 자료",!needed||graphicReady()],["지역 지목",!hasRegion||selected]];
+ $("productionChecklist").innerHTML=items.map(function(x){return '<span class="'+(x[1]?'ready':'')+'">'+(x[1]?'✓ ':'○ ')+x[0]+(x[1]?' 완료':' 대기')+'</span>'}).join("");
+ $("nextLine").textContent=state.line===3?"방송 종료 →":"다음 멘트 →";
+}
 function renderProducer(){
  var needed=graphicTypes[state.line],active=state.graphicLine===state.line?state.graphic:null;
  $("producerDesk").hidden=!needed;
@@ -890,6 +944,7 @@ function renderProducer(){
  var ready=!!active&&graphicReady();$("onairGraphic").hidden=!ready;
  $("onairType").textContent=ready?graphicNames[active]:"";
  $("onairText").textContent=ready?graphicContent(active):"";
+ $("broadcastOverlay").innerHTML=broadcastMapOverlay();renderProductionChecklist();
 }
 function selectGraphic(kind){
  if(state.completed||!graphicTypes[state.line]||!graphicNames[kind]||$("alertModal").classList.contains("show"))return false;
@@ -899,16 +954,16 @@ function selectGraphic(kind){
 function renderPrompter(){
  var list=lines();$("prompter").innerHTML=list.map(function(x,i){return '<div class="prompt-card '+(i<state.line?"done":i===state.line?"current":"")+'"><b>'+x.tag+'</b><p>'+x.text+'</p></div>'}).join("");
  $("liveCount").textContent=Math.min(state.line+1,list.length)+" / "+list.length;
- $("lowerThird").textContent=list[Math.min(state.line,list.length-1)].text;renderLiveData();renderProducer();updateVoiceUi();
+ $("lowerThird").textContent=list[Math.min(state.line,list.length-1)].text;renderLiveData();renderProducer();renderCamera();updateVoiceUi();
  clearTimeout(state.ttsTimer);if(state.autoTts)state.ttsTimer=setTimeout(function(){if($("live").classList.contains("active")&&!$("alertModal").classList.contains("show")&&!document.hidden)readCurrentLine()},90)
 }
-function startLive(){if(state.completed||!state.choice.weather||!state.choice.trend||!state.choice.advice)return;cancelSpeech();show("live");phase("생방송 3/5");loadAvatar();state.line=0;state.mapResults={};state.graphic=null;state.graphicLine=-1;sfx("ui.open",{volume:.18,cooldownMs:120});playBgm("newsroom");renderPrompter();resetRegionControls()}
+function startLive(){if(state.completed||!state.choice.weather||!state.choice.trend||!state.choice.advice)return;cancelSpeech();show("live");phase("생방송 3/5");loadAvatar();state.line=0;state.mapResults={};state.mapSelections={};state.camera="auto";state.graphic=null;state.graphicLine=-1;sfx("ui.open",{volume:.18,cooldownMs:120});playBgm("newsroom");renderPrompter();resetRegionControls()}
 function resetRegionControls(){document.querySelectorAll(".region,.map-hotspot").forEach(function(x){x.classList.remove("hit","miss");x.disabled=false})}
 function regionClick(btn){
  if(state.completed||$("alertModal").classList.contains("show"))return;
  var current=lines()[state.line],target=current&&current.region;if(!target){toast("이 멘트에서는 지도를 가리키지 않아도 돼요.");return}
  if(Object.prototype.hasOwnProperty.call(state.mapResults,state.line)){toast("이 멘트의 지역 선택은 이미 기록됐어요.");return}
- var good=(current.accepted||[target]).includes(btn.dataset.region);state.mapResults[state.line]=good;if(state.line===2){state.comparisonSelection=btn.dataset.region;renderProducer()}
+ var good=(current.accepted||[target]).includes(btn.dataset.region);state.mapResults[state.line]=good;state.mapSelections[state.line]=btn.dataset.region;if(state.line===2)state.comparisonSelection=btn.dataset.region;renderProducer();
  document.querySelectorAll(".region,.map-hotspot").forEach(function(x){x.disabled=true;if(x.dataset.region===btn.dataset.region)x.classList.add(good?"hit":"miss")});
  if(state.line===2){$("liveDataInstruction").textContent=good?"정확한 비교 지점입니다.":"첫 선택이 기록됐어요. 방송평가에서 정답을 확인하세요."}
  toast(good?"정확한 지역을 가리켰어요!":"첫 선택이 기록됐어요. 방송 뒤에 다시 확인해 봐요.");sfx(good?"ui.confirm":"ui.error",{volume:good?.22:.18,cooldownMs:120})
@@ -1027,6 +1082,7 @@ document.querySelectorAll(".region,.map-hotspot").forEach(function(b){b.addEvent
 $("toForecast").onclick=function(){if($("toForecast").disabled)return;stopObservation();cancelSpeech();if(state.completed){show("result");phase("결과 5/5");return}renderForecastEvidence();show("forecast");phase("예보 작성 2/5")};
 $("backObserve").onclick=function(){show("observe");phase("관측 1/5");renderObservation()};
 document.querySelectorAll("[data-graphic]").forEach(function(b){b.addEventListener("click",function(){selectGraphic(b.dataset.graphic)})});
+document.querySelectorAll("[data-camera]").forEach(function(b){b.addEventListener("click",function(){selectCamera(b.dataset.camera)})});
 $("emergencyNext").onclick=advanceEmergency;$("toLive").onclick=startLive;$("nextLine").onclick=nextLine;$("advanceTime").onclick=advanceVerify;
 $("reviewBtn").onclick=function(){show("observe");phase("관측 복습");state.observation.frameIndex=0;renderObservation()};
 $("againBtn").onclick=reset;
