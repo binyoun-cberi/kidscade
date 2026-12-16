@@ -28,7 +28,7 @@ test('all supported season games match worker and game detail catalog',()=>{
    const source=read(file).split(marker)[1].split('});')[0];
    assert.deepEqual(Array.from(source.matchAll(/^\s*(\w+):/gm),m=>m[1]).sort(),keys);
  }
- assert.equal(keys.length,10);
+ assert.equal(keys.length,25);
 });
 test('season rankings use same API for every game, scope and season, with outside top-50 self',async()=>{
  const {node,requests,run,board}=setup();
@@ -42,7 +42,7 @@ test('season rankings use same API for every game, scope and season, with outsid
  }
  node('#ksp-scope').value='class';node('#ksp-period').value='previous';
  await run();await run();
- assert.equal(requests.length,12);
+ assert.equal(requests.length,Object.keys(board.games).length+2);
  assert.match(requests.at(-1).url,/scope=class&period=previous/);
 });
 test('season score units, opt-in and withdrawal, hidden class, and search',async()=>{

@@ -241,6 +241,71 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
     assert.equal(timedBoard.self.score,17);assert.equal(timedBoard.self.ticks,200);
     assert.equal((await readBoard('a',gameId,'class')).self.score,17);
   }
+  // Expanded games use the existing atomic season/class best projections,
+  // without entering the six-game SP/overall-skill reward system.
+  const expanded=[
+    ['high_gugudan_stairs',12,{difficulty:'HARD',steps:12}],
+    ['tod_heaven_stairs',19,{difficulty:'HARD',steps:19}],
+    ['trash_runner',22,{lives:0,correct:22}],
+    ['snake_math',4,{mode:'challenge',lives:0,goals:4}],
+    ['high_rhythm_dash',67,{practice:false,stage:1,progress:67}],
+    ['music_neon_rift',89,{practice:false,stage:1,progress:89}],
+    ['high_seed_baseball',3,{difficulty:'normal',fieldDifficulty:'normal',training:false,inning:4,player:4,cpu:1}]
+  ];
+  for(const [gameId,value,fields] of expanded){
+    const key={gameId,metric:'performance',mode:'season_run_v1'};
+    const details={completed:true,...fields};
+    assert.equal((await call('a',key,{loginId:'b',value,details})).error,'account_changed');
+    assert.equal((await call('a',key,{loginId:'a',value,details:{...details,completed:false}})).error,'invalid_record_details');
+    assert.equal((await call('a',key,{loginId:'a',value:value+1,details})).error,'record_value_mismatch');
+    const saved=await call('a',key,{loginId:'a',value,details});
+    assert.equal(saved.best,value);assert.equal(saved.skill,null);assert.equal(saved.earnedSP,undefined);
+    assert.equal((await readBoard('a',gameId)).self.score,value);
+    assert.equal((await readBoard('a',gameId,'class')).self.score,value);
+    assert.equal((await readBoard('a',gameId)).lifetimeBest,value);
+    assert.equal((await readBoard('a',gameId,'global','previous')).personalBest,null);
+    if(fields.stage){
+      await call('a',key,{loginId:'a',value:60,details:{...details,progress:60}});
+      await call('a',key,{loginId:'a',value:50,details:{...details,stage:2,progress:50}});
+      assert.equal((await readBoard('a',gameId)).self.score,value+50);
+      assert.equal((await readBoard('a',gameId,'class')).self.score,value+50);
+      assert.equal((await readBoard('a',gameId)).lifetimeBest,value+50);
+      assert.equal((await call('a',key,{loginId:'a',value,details:{...details,practice:true}})).error,'invalid_record_details');
+      assert.equal((await call('a',key,{loginId:'a',value,details:{...details,stage:25}})).error,'invalid_record_details');
+    }
+  }
+  const moreExpanded=[
+    ['world_flag_master',14*36001+36000-200,{mode:3,continent:'world',difficulty:'standard',total:15,correct:14,ticks:200},14],
+    ['korean_vocab',18*36001+36000-300,{mode:'rank',category:'all',level:'all',timeLimit:10,total:20,correct:18,ticks:300},18],
+    ['hanja_test',21,{stage:8,total:25,correct:21},21],
+    ['kor_hand_twist_typing',75,{mode:'normal',difficulty:'medium',seconds:30,laps:2,phraseLength:30,extra:15},75],
+    ['kor_typing_tadak',240,{mode:'sentence',lesson:0,total:10,errors:0,strokes:480,ms:120000},240],
+    ['infinite_gugudan',292,{mode:'cpu',cpu:'normal',skill:'gugudan',table:'all',roundLimit:2,wins:2,opponentWins:0,correct:18,wrong:2},292],
+    ['patience_tower',35,{practice:false,easy:false,duel:false,hearts:0,height:35},35],
+    ['western_quickdraw',4,{mode:'solo',difficulty:'normal',stage:1,playerWins:5,opponentWins:1},4]
+  ];
+  for(const [gameId,value,fields,shown] of moreExpanded){
+    const key={gameId,metric:'performance',mode:'season_run_v1'},details={completed:true,...fields};
+    assert.equal((await call('a',key,{loginId:'a',value,details:{...details,completed:false}})).error,'invalid_record_details');
+    assert.equal((await call('a',key,{loginId:'a',value:value+1,details})).error,'record_value_mismatch');
+    const saved=await call('a',key,{loginId:'a',value,details});
+    assert.equal(saved.best,value);
+    assert.equal(saved.skill,null);assert.equal(saved.earnedSP,undefined);
+    const board=await readBoard('a',gameId);
+    assert.equal(board.self.score,shown);assert.equal(board.lifetimeBest,shown);
+    assert.equal((await readBoard('a',gameId,'class')).self.score,shown);
+    if(fields.ticks){
+      assert.equal(board.self.ticks,fields.ticks);
+      await call('a',key,{loginId:'a',value:value+1,details:{...details,ticks:fields.ticks-1}});
+      assert.equal((await readBoard('a',gameId)).self.ticks,fields.ticks-1);
+    }
+    if(gameId==='hanja_test'||gameId==='western_quickdraw'){
+      const stage=fields.stage===1?2:7;
+      await call('a',key,{loginId:'a',value,details:{...details,stage}});
+      assert.equal((await readBoard('a',gameId)).self.score,2*shown);
+    }
+  }
+  assert.equal((await (await summary('a')).json()).seasons[0].earned,current.earned);
   assert.equal(current.records.find(r=>r.id===bridge.gameId).best,6);
   assert.equal(profile.seasons[1].earned,0);
   assert.ok(current.earned>0);
@@ -426,7 +491,7 @@ test('ranked arithmetic and fraction clients submit only complete fixed-conditio
 
 test('periodic timed board verifies distinct questions and accuracy outranks time',async()=>{
  const src=fs.readFileSync('worker/game-records.mjs','utf8');
- const code=src.slice(src.indexOf('const TIMED_BASE='),src.indexOf('function definitionFor('));
+ const code=src.slice(src.indexOf('const TIMED_BASE='),src.indexOf('const TIMING_SERIES_MAX='));
  const ctx={};vm.runInNewContext(code+';this.details=timedDetails;this.score=timedScore;this.decode=decodeTimed;',ctx);
  const answers=Array.from({length:20},(_,i)=>[i+1,i+1]);
  const details={mode:'table',range:20,answers,ticks:500};

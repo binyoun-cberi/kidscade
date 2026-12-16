@@ -56,3 +56,32 @@
 - #861 main 4450fb5839225822d2d5f89fd9f30336044e6a2d 병합 후 배포 49707665122: quality-gate 일반 3055/3056, 다른 브라우저/시뮬레이션·저장·배포 경로·아키텍처 검사 통과, deploy skipped. 실제 Node VM realm 간 Promise 전달로 두 microtask 대기만으로 JSON responder 준비를 보장하지 못해 resolve is not a function 발생. #859·#860은 최신 main에 의해 구버전 배포 차단; #856 배포 성공(마이그레이션 검사 포함). 안전장치를 우회하지 않음.
 - tests/game-rank-tabs.test.cjs만 수정: 응답 준비 신호를 기다린 뒤 별도 release, 조기 종료 실패 처리, 실제 모의 모달 닫힘 및 순위 표시 불변 검증. 랭킹 서비스/DB/학생 기록/배포 설정 변경 없음. 새 테스트를 삭제하거나 검사 범위를 축소하지 않음.
 - 검증: 컨테이너 Node v22.16.0에서 실제 refresh/close 관련 코드를 옮긴 축소 fixture로 node --test /tmp/kc-rank-check/tests/deferred.test.cjs 3/3 통과. 기존 두 microtask 가정 실패 재현, 수정 후 게임 전환/닫기/계정 전환 통과, stale guard 제거 변형의 실패 검출. 원격 raw 파일 curl DNS 실패로 저장소 전체 Node 테스트는 미실행. 실제 브라우저 미실행. 브랜치 fix/ranking-ci-deferred-response-20261216; PR #862 작성 시점 미병합·미배포. 다음: PR CI 확인 및 main의 기존 자동 배포 확인. 수동 배포/원격 D1 변경 없음.
+
+
+## 2026-12-16 — 시즌 순위 25게임 확대 [PR #865](https://github.com/revernus-dev/kidscade/pull/865)
+- 사용자 요청: 15게임 추가. 기존 10개 및 기존 6게임 실력 랭크·SP 계산, 학생 기록, 시즌 동의·학급 공개 정책 유지. 신규 DB migration 없음.
+- 1차: SDK 계정 소유권/완료 1회 제출, 서버 세부 조건 및 로비/상세 7게임 연결. 야구 치환 위치 오류 구문 검사에서 검출 후 수정. 2차: 8게임 추가 및 세 카탈로그 25개 일치, 시간 동점/급수별·상대별 최고점 집계, SQLite API 회귀 코드 추가. 3차: 야구 수비 난이도도 보통으로 통일, SDK 소유권 회귀 추가.
+- 기준:
+  - high_rhythm_dash: 일반 모드 16스테이지별 최고 진행률(0~100) 합계
+  - high_seed_baseball: 타격·수비 보통, 연습 제외, CPU 승리 점수 차
+  - kor_typing_tadak: 짧은 문장 10개 무오류 완료, 분당 자모 타수, 붙여넣기/드롭 제외
+  - music_neon_rift: 24스테이지별 최고 진행률(0~100) 합계
+  - high_gugudan_stairs: 어려움 2~9단, 종료 시 계단 수
+  - infinite_gugudan: CPU 중급, 구구단 2~9단, 2분 라운드, 승리 차 우선 정답률; 지연 라운드 세대 검사
+  - world_flag_master: 세계 표준 국기 찾기 15문제, 복습 제외 최초 정답 수 및 동점 시간
+  - korean_vocab: 랭크 전체 분야/난이도 10초 20문제, 정답 수 및 동점 시간; 이탈 타이머 무효화
+  - hanja_test: 1~8급 25장 각 최고 정답 수 합계
+  - patience_tower: 일반 싱글, 생명 소진 전 최고 높이, 연습·쉬움·대전 제외
+  - western_quickdraw: 일반 솔로, 현상범 10명별 5승 경기 최고 점수 차 합계
+  - snake_math: 도전 모드 생명 소진 시 해결한 목표 수; 타임아웃 루프 및 이전 스테이지 콜백 보완
+  - trash_runner: 한 판 정확 분류 개수, 생명 소진 시 종료
+  - tod_heaven_stairs: 어려움 종료 시 오른 계단 수
+  - kor_hand_twist_typing: 일반 중간 난이도 30초 정확 글자 수, 붙여넣기/드롭 제외; 카운트다운 세대 검사
+- 파일: kidscade-game-sdk.js, worker/game-records.mjs, sprout-power.js, game-frame-shell.js, 15게임 구현 및 tests/game-records.test.mjs, tests/game-rank-tabs.test.cjs, tests/game-sdk.test.cjs. 실제 변경 코드의 JS/ESM 변환 구문 검사 및 V8 모의 검사 수행(서버 정상/비정상 45개·카탈로그 3개, SDK 소유권/중복/계정 A→B→A/지연/이탈 등 11개). 전체 Node/SQLite 및 실브라우저/운영 D1 검증은 미실행. 클라이언트 보고 데이터 위조 완전 방어 불가. 실제 배포·병합 미실행. 다음: 최신 PR CI와 각 게임 실플레이 기록 검증 후 병합 승인, 자동 배포 확인.
+
+
+### 2026-12-16 — #865 최신 main 동기화
+- 기준 main `00cf8bca026a45a210de0bb38e3b14687d3926f5` (검색 홈 복귀 #855 포함). 39개 경로의 원래 PR 패치를 최신 main 위에 적용하고 INDEX 기존 항목 보존. 이 기록 시점 실제 Node/SQLite 및 브라우저 CI 대기, 운영 배포 없음. 기존 SP 및 D1 스키마 유지.
+
+### 2026-12-16 — #865 실제 CI 회귀 수정
+- CI 49749309197 node-tests: 원소주기율표 시간 점수 회귀의 VM 소스 범위가 신규 export 선언을 포함하여 SyntaxError 발생. 다른 CI 그룹 통과. 기존 검증 전체 유지, 시간 점수 함수만 포함하도록 종료 경계 변경. 실제 워커의 동일 함수 V8 축소 검사 7/7 통과. 최신 main ef9ddd53d608669ba429406d024f6b214c2144d1의 #852/#835/#866 변경도 보존. 신규 실제 Node/SQLite 및 브라우저 CI 대기. 병합·운영 배포·원격 D1 미실행.

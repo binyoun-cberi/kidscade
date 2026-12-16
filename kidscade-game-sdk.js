@@ -557,6 +557,52 @@
     });
   }
 
+  // Explicit game hooks: only completed runs, never local lifetime scores.
+  let seasonRun=null,seasonRevision=0,seasonListener=false,seasonNote=null;
+  function seasonAccount(){
+    try{const a=root?.parent?.KidscadeAccount?.account;return a?.role==='student'&&a.loginId?a.loginId:null;}catch(_){return null;}
+  }
+  function invalidateSeason(){
+    seasonRevision++;seasonRun=null;
+    try{seasonNote?.remove();}catch(_){}
+    seasonNote=null;
+  }
+  function beginSeasonRun(eligible=true){
+    invalidateSeason();
+    if(!seasonListener&&root){
+      try{
+        const doc=root.parent.document;
+        let last=seasonAccount();
+        const changed=()=>{const next=seasonAccount();if(next!==last){last=next;invalidateSeason();}};
+        doc.addEventListener('kidscade:account-changed',changed);
+        root.addEventListener('pagehide',()=>{doc.removeEventListener('kidscade:account-changed',changed);invalidateSeason();seasonListener=false;},{once:true});
+        seasonListener=true;
+      }catch(_){return;}
+    }
+    const owner=seasonAccount();
+    if(eligible&&owner&&options.id)seasonRun={owner,gameId:options.id,revision:seasonRevision};
+  }
+  async function finishSeasonRun(value,details,target){
+    const run=seasonRun;seasonRun=null;
+    if(!run||run.owner!==seasonAccount()||!Number.isSafeInteger(value)||value<0)return false;
+    const valid=()=>run.revision===seasonRevision&&run.owner===seasonAccount();
+    function message(text){
+      if(!valid()||!target?.isConnected)return;
+      try{
+        if(!seasonNote){seasonNote=root.document.createElement('p');seasonNote.setAttribute('role','status');seasonNote.style.cssText='font-size:0.85rem;margin:8px 0;line-height:1.45';target.after(seasonNote);}
+        seasonNote.textContent=text;
+      }catch(_){}
+    }
+    message('시즌 기록 저장 중…');
+    try{
+      const response=await root.fetch('/api/account/game-records/submit',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-kidscade-login':run.owner},body:JSON.stringify({gameId:run.gameId,metric:'performance',mode:'season_run_v1',loginId:run.owner,value,details})});
+      const data=await response.json();
+      const ok=response.ok&&data.ok;
+      message(ok?'시즌 기록 저장 완료':'시즌 기록을 저장하지 못했어요.');
+      return !!ok;
+    }catch(_){message('시즌 기록을 저장하지 못했어요.');return false;}
+  }
+
   const api = Object.freeze({
     VERSION,
     STORAGE_PREFIX,
@@ -587,6 +633,8 @@
     achievementProgress,
     achievementIncrement,
     bestRecord,
+    beginSeasonRun,
+    finishSeasonRun,
     restart,
     exit,
     state

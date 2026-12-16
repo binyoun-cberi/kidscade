@@ -21,7 +21,22 @@
     math_quiz: {name:'사칙연산 퀴즈',rule:'30초 승급전 20문제 정답 수 · 동점은 시간'},
     fraction_quiz: {name:'약분과 통분 퀴즈',rule:'30초 승급전 20문제 정답 수 · 동점은 시간'},
     science_periodic_memory: {name:'원소주기율표 외우기',rule:'1~20번 표 채우기 · 동점은 시간'},
-    math_timing_lcd: {name:'딱! 타임 LCD',rule:'클래식 10초 5회 평균 절대 오차 · 작을수록 우수'}
+    math_timing_lcd: {name:'딱! 타임 LCD',rule:'클래식 10초 5회 평균 절대 오차 · 작을수록 우수'},
+    high_gugudan_stairs: {name:'구구단 천국의 계단',rule:'어려움 2~9단 · 한 판 오른 계단 수'},
+    tod_heaven_stairs: {name:'천국의 계단 콩콩!',rule:'어려움 모드 · 한 판 오른 계단 수'},
+    trash_runner: {name:'달려라! 분리수거 트럭',rule:'한 판 정확히 분류한 쓰레기 수'},
+    high_rhythm_dash: {name:'리듬 대시',rule:'일반 모드 16개 스테이지별 최고 진행률 합계 (최대 1600)'},
+    music_neon_rift: {name:'NEON RIFT (네온 리프트)',rule:'24개 스테이지별 최고 진행률 합계 (최대 2400)'},
+    high_seed_baseball: {name:'씨앗 베이스볼',rule:'타격·수비 보통 · 연습 제외 · CPU 승리 점수 차'},
+    snake_math: {name:'혼합 계산 스네이크',rule:'도전 모드 한 판에서 해결한 목표 수'},
+    world_flag_master: {name:"세계 국기 마스터",rule:"세계 · 표준 · 국기 찾기 15문제, 첫 정답 수 우선 · 동점은 시간"},
+    korean_vocab: {name:"초등 어휘력 퀴즈",rule:"랭크 · 전체 분야/난이도 · 10초 제한 20문제, 정답 수 우선 · 동점은 시간"},
+    hanja_test: {name:"한자 급수 테스트",rule:"1~8급 각각 25장 최고 정답 수 합계 (최대 200)"},
+    kor_hand_twist_typing: {name:"손 꼬임 타자왕",rule:"일반 · 중간 난이도 · 30초 정확히 입력한 글자 수"},
+    kor_typing_tadak: {name:"타닥타닥 한글 타자연습",rule:"짧은 문장 10개 무오류 완주 · 분당 자모 타수"},
+    infinite_gugudan: {name:"무한 연산: 무한루",rule:"CPU 보통 · 구구단 2~9단 · 2분 라운드 · 승리 차 우선, 정답률"},
+    patience_tower: {name:"인내의 탑",rule:"일반 싱글 · 연습/쉬움 제외 · 생명 소진 전 최고 높이"},
+    western_quickdraw: {name:"정오의 결투",rule:"일반 솔로 · 현상범 10명 각각 5승 경기 최고 점수 차 합계 (최대 50)"}
   });
   let boardData=null;
   let requestVersion=0;

@@ -1021,6 +1021,7 @@
         }
 
         function resetGame() {
+            window.KidscadeGame?.beginSeasonRun?.(currentDifficulty === 'HARD');
             clearUiTimers();
             score = 0;
             combo = 0;
@@ -1132,6 +1133,7 @@
 
             if (currentDifficulty === 'HARD') {
                 saveHighScore(score);
+                window.KidscadeGame?.finishSeasonRun?.(score,{completed:true,difficulty:currentDifficulty,steps:score},document.getElementById('finalScore'));
                 document.getElementById('finalHighScoreTitle').innerText = '최고 점수';
             } else {
                 document.getElementById('finalHighScoreTitle').innerText = '최고 점수 (저장 안됨)';
