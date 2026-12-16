@@ -383,3 +383,67 @@ test('Weathercaster moving precipitation field drives observation, forecast and 
     assert.equal(results.length,1);assert.equal(results[0].score,100);
   }
 });
+
+
+test('Weathercaster wind direction, speed and precipitation steering are consistent', () => {
+  const html=read('games/high_weathercaster_simulator/index.html');
+  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const cut=script.indexOf('document.querySelectorAll(".tab").forEach(function(b){b.addEventListener');
+  assert.ok(cut>0);
+  const nodes=new Map(), results=[];
+  const document={getElementById(id){
+    if(!nodes.has(id))nodes.set(id,{textContent:'',innerHTML:'',style:{},children:[],
+      classList:{add(){},remove(){},toggle(){},contains(){return false}},
+      setAttribute(){},removeAttribute(){}});
+    return nodes.get(id);
+  },querySelectorAll(){return [];}};
+  const window={scrollTo(){},KidscadeGame:{result(v){results.push(v);}}};
+  const api=new Function('document','window','localStorage','clearTimeout','setTimeout',
+    'return '+script.slice(0,cut).trimStart()+
+    'return {state,scenarios,makeAssignment,windReading,windReadings,windVector,windName,windSvg,steeringDisplacement,precipitationField,regionIndex,comparisonRegions,renderWindStations,renderLiveData,renderForecastEvidence,renderVerify,regionClick,finish};})();'
+  )(document,window,{getItem(){return null},setItem(){}},()=>{},()=>{});
+  const keys=['north','central','south','jeju'];
+  assert.equal(api.windName(270),'서풍');
+  assert.ok(api.windVector(270).x>0.99);
+  assert.ok(api.windVector(0).y>0.99);
+  assert.ok(api.windVector(180).y<-.99);
+  for(const base of api.scenarios) for(let v=0;v<3;v++){
+    const s=api.makeAssignment(base,v,'wind'),i=api.regionIndex(s);
+    assert.notEqual(api.windReading(s,0,i).speed,api.windReading(s,6,i).speed);
+    for(let hour=0;hour<=9;hour++){
+      const w=api.windReadings(s,hour);
+      assert.equal(w.length,4);
+      assert.ok(w.every(x=>Number.isFinite(x.speed)&&x.speed>=0&&x.speed<=30&&x.dir>=0&&x.dir<360));
+      assert.ok(!api.windSvg(s,hour).includes('NaN'));
+      if(s.radar==='west'||s.radar==='snow'){
+        const f=api.precipitationField(s,hour),d=api.steeringDisplacement(s,hour);
+        assert.equal(f.x,125+d.x);
+        assert.equal(f.y,(s.radar==='snow'?77:145)+d.y);
+        if(hour>0)assert.ok(f.x>api.precipitationField(s,hour-1).x);
+      }
+    }
+    const speeds=api.windReadings(s,3).map(w=>w.speed), max=Math.max(...speeds);
+    const accepted=keys.filter((_,j)=>speeds[j]===max);
+    assert.deepEqual(api.comparisonRegions(s),accepted);
+    Object.assign(api.state,{scenario:s,choice:{weather:s.weather,trend:s.trend,advice:s.advice},
+      line:2,mapResults:{},alertStars:3,completed:false,tab:'wind'});
+    api.renderWindStations(s,3);
+    assert.equal(document.getElementById('precipBoard').hidden,false);
+    assert.ok(document.getElementById('precipStations').innerHTML.includes(max.toFixed(1)+' m/s'));
+    api.renderForecastEvidence();
+    assert.ok(document.getElementById('forecastEvidenceRows').innerHTML.includes('m/s'));
+    api.renderLiveData();
+    assert.ok(document.getElementById('liveDataTitle').textContent.includes('바람'));
+    for(let step=0;step<4;step++){
+      api.state.verifyStep=step;api.renderVerify();
+      assert.ok(document.getElementById('verifyReading').innerHTML.includes(api.windReading(s,[0,3,6,9][step],i).speed.toFixed(1)+' m/s'));
+    }
+    for(const key of accepted){
+      api.state.mapResults={};api.regionClick({dataset:{region:key}});
+      assert.equal(api.state.mapResults[2],true);
+    }
+    api.state.mapResults={1:true,2:true,3:true};
+    results.length=0;api.finish();api.finish();
+    assert.equal(results.length,1);assert.equal(results[0].score,100);
+  }
+});
