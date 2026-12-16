@@ -491,7 +491,7 @@ test('ranked arithmetic and fraction clients submit only complete fixed-conditio
 
 test('periodic timed board verifies distinct questions and accuracy outranks time',async()=>{
  const src=fs.readFileSync('worker/game-records.mjs','utf8');
- const code=src.slice(src.indexOf('const TIMED_BASE='),src.indexOf('function definitionFor('));
+ const code=src.slice(src.indexOf('const TIMED_BASE='),src.indexOf('const TIMING_SERIES_MAX='));
  const ctx={};vm.runInNewContext(code+';this.details=timedDetails;this.score=timedScore;this.decode=decodeTimed;',ctx);
  const answers=Array.from({length:20},(_,i)=>[i+1,i+1]);
  const details={mode:'table',range:20,answers,ticks:500};
