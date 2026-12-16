@@ -330,7 +330,7 @@ test('personal account attaches once to an invited classroom, preserving ID and 
   const body=await me.json();
   assert.equal(body.account.personal,undefined);
   assert.equal(body.account.classCode,'AAA');
-  assert.equal(body.state.seeds,42);
+  assert.equal(body.state.seeds,undefined);
   assert.equal((await attach()).status,409);
   const {studentOwner}=await import('../worker/personal-accounts.mjs');
   assert.equal(studentOwner('P-private',row.login_id),studentOwner('AAA',row.login_id));

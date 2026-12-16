@@ -130,11 +130,14 @@ function rankPanel(view,index,data){
     season.append(node('p','sk-muted',dateKst(view.start)+' ~ '+dateKst(view.end-1)));
     season.append(node('p','sk-muted',index===0?'시즌 종료까지 '+Math.max(0,Math.ceil((view.end-Date.now())/86400000))+'일':'종료된 시즌'));
     season.append(node('span','sk-muted','시즌 누적 획득 SP'),node('strong',null,format(view.earned)+' SP'),node('p','sk-muted','사용 전 누적액 · 현재 잔액과 달라요.'));
+    if(view.attendance)season.append(node('p','sk-muted','출석 보상 '+format(view.attendance)+' SP 포함 · 하루 3 SP'));
   }else season.append(node('p','sk-muted','시즌이 바뀌어도 유지되는 게임별 최고 기록이에요.'));
-  if(index===0&&data.outfit&&(!data.outfit.expires||data.outfit.expires>Date.now())){
+  if(index===0&&(data.scene||data.outfit)){
     const host=node('div','sk-portrait');season.append(host);
     import('./season-shop.js').then(mod=>{
-      if(host.isConnected)return mod.portrait(host,data.outfit.item,data.outfit.theme);
+      const active=x=>x&&(!x.expires||x.expires>Date.now())?x:null;
+      const gear=active(data.outfit);
+      if(host.isConnected)return mod.portrait(host,gear?.item,gear?.theme,active(data.scene));
     }).catch(()=>{if(host.isConnected)host.textContent='장식 미리보기를 불러오지 못했어요.'});
   }
   hero.append(rank,season);return {hero,model};
@@ -172,11 +175,12 @@ export async function openSkills(account){
       const labels=['이번 시즌','역대 기록','지난 시즌'];if(data.shop)labels.push('SP 상점');
       const buttons=labels.map((label,index)=>{const b=button(label,()=>render(index));tabs.append(b);return b});
       function render(index){
+        dialog.style.width=index===3?'min(96vw,1160px)':'';
         const view=[data.seasons[0],data,data.seasons[1]][index];
         body.replaceChildren(tabs);
         buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
         if(index===3){
-          status.textContent='SP 상점 · 실제 잔액 및 장식';
+          status.textContent='SP 상점 · 배경과 장식을 함께 미리 볼 수 있어요';
           const host=node('div');body.append(host);
           import('./season-shop.js').then(mod=>{if(host.isConnected)return mod.openShop(host,headers,data)}).catch(()=>{if(host.isConnected)host.textContent='상점을 불러오지 못했어요.'});
           return;

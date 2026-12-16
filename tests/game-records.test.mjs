@@ -45,7 +45,7 @@ test('game record migration and game integrations are included in the Cloudflare
   assert.match(migration, /CREATE TABLE IF NOT EXISTS game_records/);
 
   const builtClassroomWar = fs.readFileSync(path.join(root, 'dist/games/high_classroom_war_3d/교실전쟁 3D.html'), 'utf8');
-  assert.match(builtClassroomWar, /classroom-war-records\.js\?v=20261214-1/);
+  assert.match(builtClassroomWar, /classroom-war-records\.js\?v=20261216-1/);
   assert.match(builtClassroomWar, /classroom-war-records-observer\.js\?v=20260916-1/);
   assert.ok(fs.existsSync(path.join(root, 'dist/classroom-war-records.js')));
   assert.ok(fs.existsSync(path.join(root, 'dist/classroom-war-records-observer.js')));
@@ -114,19 +114,22 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   }
   const DB={async batch(items){
     db.exec('BEGIN');
-    try{for(const q of items)await q.run();db.exec('COMMIT');}
+    try{const results=[];for(const q of items)results.push(await q.run());db.exec('COMMIT');return results;}
     catch(e){db.exec('ROLLBACK');throw e;}
   },prepare:sql=>({bind:(...args)=>({
     first:()=>db.prepare(sql).get(...args),all:()=>({results:db.prepare(sql).all(...args)}),
-    run:()=>({meta:db.prepare(sql).run(...args)})
+    run:()=>/^\s*(SELECT|WITH)\b/i.test(sql)?{results:db.prepare(sql).all(...args)}:{meta:db.prepare(sql).run(...args)}
   })})};
   const pilot=gameId=>({gameId,metric:'performance',mode:'pilot_v1'});
   const bridge=pilot('high_bridge_builder');
   const clear=(stage,stars)=>call('a',bridge,{loginId:'a',details:{stage,stars},value:99999});
-  assert.equal((await clear(40,2)).best,2);
-  assert.equal((await clear(40,1)).best,2);
+  const first=await clear(40,2);
+  assert.equal(first.best,2);assert.equal(first.previousBest,null);assert.equal(first.previousSkill.tier,'배치 전');assert.equal(first.seasonSP,0);assert.equal(first.earnedSP,0);assert.equal(first.seasonRank,null);
+  const repeat=await clear(40,1);
+  assert.equal(repeat.best,2);assert.equal(repeat.previousBest,2);
   assert.equal((await clear(40,3)).best,3);
-  assert.equal((await clear(1,3)).best,6);
+  const nextStage=await clear(1,3);
+  assert.equal(nextStage.best,6);assert.equal(nextStage.previousBest,3);
   assert.equal((await clear(41,3)).error,'invalid_record_details');
   assert.equal((await call('b',bridge)).best,null);
   assert.equal((await call('a',bridge)).best,6);
@@ -136,7 +139,10 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   const quiz=pilot('swipe_spelling');
   const answer=mode=>call('a',quiz,{loginId:'a',details:{mode,total:20,correct:18},value:20});
   assert.equal((await answer('review')).error,'invalid_record_details');
-  assert.equal((await answer('standard')).best,18);
+  const answered=await answer('standard');
+  assert.equal(answered.best,18);assert.equal(answered.previousBest,null);assert.equal(answered.skill.tier,'다이아몬드');
+  assert.equal(answered.seasonSP,480);assert.equal(answered.earnedSP,480);assert.equal(answered.seasonRank,null);
+  const repeated=await answer('standard');assert.equal(repeated.previousBest,18);assert.equal(repeated.seasonSP,480);assert.equal(repeated.earnedSP,0);
   const pi={gameId:'math_pi_memory',metric:'digits',mode:'challenge_v1'};
   const war={gameId:'high_classroom_war_3d',metric:'score',mode:'v4'};
   async function call(id,key,body){
@@ -149,7 +155,8 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   const run={loginId:'a',value:5,details:{digits:'14159'}};
   assert.equal((await call('b',pi,run)).error,'account_changed');
   assert.equal((await call('a',pi,{...run,value:999})).error,'record_value_mismatch');
-  assert.ok((await call('a',pi,run)).improved);
+  const piReceipt=await call('a',pi,{...run,resultReceipt:true});
+  assert.ok(piReceipt.improved);assert.equal(piReceipt.earnedSP,100);assert.equal(piReceipt.seasonRank,null);
   assert.equal((await call('a',pi,run)).improved,false);
   assert.equal((await call('a',pi,{loginId:'a',value:1,details:{digits:'1'}})).best,5);
   assert.equal((await call('a',pi)).skill.tier,'실버');
@@ -159,7 +166,8 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   const impossible={...details,survivalTenths:300};
   assert.equal((await call('a',war,{details:impossible,value:computeClassroomWarScore(impossible)})).error,'invalid_record_details');
   assert.equal((await call('b',war,{loginId:'a',details,value:computeClassroomWarScore(details)})).error,'account_changed');
-  const saved=await call('a',war,{details,value:computeClassroomWarScore(details)});
+  const saved=await call('a',war,{details,value:computeClassroomWarScore(details),resultReceipt:true});
+  assert.equal(saved.earnedSP,100);assert.equal(saved.seasonRank,null);
   const board=await call('b',war);
   assert.deepEqual(board.top[0].skill,saved.skill);
   assert.equal(board.top[0].studentId,undefined);
@@ -193,6 +201,8 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   const cross=await readBoard('a',bridge.gameId);
   assert.equal(cross.participantCount,2);
   assert.equal(cross.top[1].score,3);
+  const rankedReplay=await clear(40,3);
+  assert.equal(rankedReplay.seasonRank,1);assert.equal(rankedReplay.previousSeasonRank,1);assert.equal(rankedReplay.earnedSP,0);
   assert.equal((await readBoard('a',bridge.gameId,'class')).participantCount,1);
   db.exec("UPDATE student_accounts SET class_id='c' WHERE id='b'");
   assert.equal((await readBoard('a',bridge.gameId,'class')).participantCount,1);
@@ -202,12 +212,14 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   assert.equal((await seasonalBoard('a','math_timing_lcd')).status,200);
   const timing={gameId:'math_timing_lcd',metric:'performance',mode:'classic5_error_v1'};
   const timingDetails={mode:'classic',targetHundredths:1000,attempts:[1000,1001,999,1002,998]};
-  assert.equal((await call('a',timing,{loginId:'a',value:44989,details:timingDetails})).best,44989);
+  const timingReceipt=await call('a',timing,{loginId:'a',value:44989,details:timingDetails,resultReceipt:true});
+  assert.equal(timingReceipt.best,44989);assert.equal(timingReceipt.seasonRecord.averageError,.012);assert.equal(timingReceipt.seasonImproved,true);assert.equal(timingReceipt.seasonRank,1);assert.equal(timingReceipt.earnedSP,undefined);
   assert.equal((await readBoard('a',timing.gameId)).self.score,.012);
   assert.equal((await call('a',timing,{loginId:'a',value:44995,details:timingDetails})).error,'record_value_mismatch');
   const periodic={gameId:'science_periodic_memory',metric:'performance',mode:'table20_time_v1'};
   const periodicDetails={mode:'table',range:20,answers:Array.from({length:20},(_,i)=>[i+1,i+1]),ticks:500};
-  assert.equal((await call('a',periodic,{loginId:'a',value:20*36001+35500,details:periodicDetails})).best,20*36001+35500);
+  const periodicReceipt=await call('a',periodic,{loginId:'a',value:20*36001+35500,details:periodicDetails,resultReceipt:true});
+  assert.equal(periodicReceipt.best,20*36001+35500);assert.deepEqual(periodicReceipt.seasonRecord,{score:20,ticks:500});assert.equal(periodicReceipt.seasonImproved,true);
   assert.equal((await readBoard('a',periodic.gameId)).self.score,20);
   assert.equal((await readBoard('a',periodic.gameId)).self.ticks,500);
   for(const gameId of ['math_quiz','fraction_quiz']){
@@ -222,7 +234,8 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
     const timed={...key,mode:'rank_accuracy_time_v2'};
     const encode=(correct,ticks)=>correct*36001+36000-ticks;
     assert.equal((await call('a',timed,{loginId:'a',value:encode(17,300),details:{...details,ticks:300}})).best,encode(17,300));
-    assert.equal((await call('a',timed,{loginId:'a',value:encode(17,200),details:{...details,ticks:200}})).best,encode(17,200));
+    const timedReceipt=await call('a',timed,{loginId:'a',value:encode(17,200),details:{...details,ticks:200},resultReceipt:true});
+    assert.equal(timedReceipt.best,encode(17,200));assert.deepEqual(timedReceipt.seasonRecord,{score:17,ticks:200});assert.deepEqual(timedReceipt.previousSeasonRecord,{score:17,ticks:300});assert.equal(timedReceipt.seasonImproved,true);assert.equal(timedReceipt.skill,null);
     assert.equal((await call('a',timed,{loginId:'a',value:encode(16,1),details:{...details,correct:16,ticks:1}})).best,encode(17,200));
     const timedBoard=await readBoard('a',gameId);
     assert.equal(timedBoard.self.score,17);assert.equal(timedBoard.self.ticks,200);
@@ -247,6 +260,7 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   assert.deepEqual((await call('b',war)).top,[]);
   assert.equal((await readBoard('a',bridge.gameId)).competitionDisabled,true);
   assert.deepEqual((await readBoard('a',bridge.gameId)).top,[]);
+  const hiddenReplay=await clear(40,3);assert.equal(hiddenReplay.seasonRank,null);assert.equal(hiddenReplay.earnedSP,0);
   assert.deepEqual(await (await summary('a')).json(),profile);
   assert.equal((await set(true)).status,200);
   assert.deepEqual(await call('b',war),board);
@@ -423,4 +437,46 @@ test('periodic timed board verifies distinct questions and accuracy outranks tim
  assert.equal(ctx.details('science_periodic_memory',{...details,ticks:0}),null);
  assert.ok(ctx.score({correct:20,ticks:36000})>ctx.score({correct:19,ticks:1}));
  assert.ok(ctx.score({correct:20,ticks:100})>ctx.score({correct:20,ticks:101}));
+});
+
+test('pilot result rank renders server-confirmed changes, cumulative season SP and no repeat promotion',async()=>{
+  const account={role:'student',loginId:'A'};
+  const make=()=>({children:[],style:{},textContent:'',className:'',setAttribute(){},appendChild(n){this.children.push(n)},remove(){this.removed=true}});
+  const node=make();node.closest=()=>true;
+  let calls=0;
+  const response={ok:true,best:18,previousBest:16,previousSkill:skillFor('swipe_spelling',16),skill:skillFor('swipe_spelling',18),seasonSP:480,earnedSP:180,seasonRank:2,previousSeasonRank:5,seasonEnd:Date.now()+60000};
+  const context={document:{currentScript:{dataset:{rankGame:'swipe_spelling'}},createElement:make},
+    window:{parent:{KidscadeAccount:{account}}},fetch:async()=>{calls++;return {ok:true,json:async()=>response}}};
+  context.document.createElementNS=()=>({...make(),attributes:{},setAttribute(k,v){this.attributes[k]=v}});
+  vm.runInNewContext(fs.readFileSync('app/platform/personal-rank.js','utf8'),context);
+  const submit=context.window.KidscadeRank.submit;
+  await submit(node,{correct:18});
+  const text=()=>node.children.at(-1).children.map(n=>n.textContent).join(' ');
+  assert.match(text(),/플래티넘 → 다이아몬드/);
+  const medals=()=>node.children.at(-1).children.find(n=>n.className==='kr-rank-emblems');
+  assert.equal(medals().children.length,3);
+  assert.equal(medals().children.at(-1).attributes.class,'kr-rank-shield kr-rank-new');
+  assert.ok(medals().children.at(-1).children.length>=4);
+  assert.match(text(),/이번 시즌 이 게임 누적 480 SP/);
+  assert.match(text(),/이번 도전 \+180 SP/);
+  assert.match(text(),/시즌 전체 순위 5위 → 2위/);
+  await submit(node,{correct:17});
+  assert.equal(calls,1);
+  assert.doesNotMatch(text(),/→|갱신|이번 도전|시즌 전체 순위/);
+  assert.equal(medals().children.length,1);
+  assert.equal(medals().children[0].attributes.class,'kr-rank-shield');
+  account.loginId='B';await submit(node,{correct:20});
+  assert.equal(calls,1);
+});
+
+test('competition receipts decode game units, suppress old seasons and never fabricate SP or rank',()=>{
+  const context={window:{}};
+  vm.runInNewContext(fs.readFileSync('app/platform/game-result-season.js','utf8'),context);
+  const text=context.window.KidscadeSeasonResult.text;
+  const base={ok:true,seasonEnd:Date.now()+60000,seasonImproved:true};
+  assert.match(text({...base,seasonRecord:{score:17,ticks:200},seasonRank:2,previousSeasonRank:5}),/17\/20 정답 · 20.0초.*5위 → 2위/);
+  assert.match(text({...base,seasonRecord:{averageError:.012},seasonRank:null}),/평균 오차 ±0.012초/);
+  assert.doesNotMatch(text({...base,seasonRecord:{score:20,ticks:1}}),/SP|순위/);
+  assert.equal(text({...base,seasonEnd:0,seasonRecord:{score:20,ticks:1}}),'');
+  assert.equal(text({...base,seasonRecord:{score:720000,ticks:1}}),'');
 });

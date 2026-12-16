@@ -103,11 +103,34 @@ test('volleyball result uses actual final scores, CPU outcome and local two-play
     assert.equal(Boolean(ranks[0]),mode==='cpu');
   }
 });
-test('three pilot result panels use shared CSS without replacing actual result event sources',()=>{
-  for(const file of ['games/high_seed_volleyball/index.html','마춤뻡 뀌주.html','games/high_bridge_builder/index.html']){
+test('six result panels use shared CSS without replacing actual result event sources',()=>{
+  for(const file of ['games/high_seed_volleyball/index.html','마춤뻡 뀌주.html','games/high_bridge_builder/index.html','games/high_seed_fc_manager/index.html','games/math_pi_memory/index.html','games/high_classroom_war_3d/교실전쟁 3D.html']){
     const html=read(file);
-    assert.match(html,/app\/platform\/game-result\.css\?v=2/);
-    assert.match(html,/class="[^"]*kc-result[^"]*"/);
+    assert.match(html,/app\/platform\/game-result\.css\?v=6/);
+    assert.match(html,/app\/platform\/game-result-awards\.js/);
+    assert.match(html,/app\/platform\/personal-rank\.js/);
+    if(!file.includes('high_seed_fc_manager')&&!file.includes('high_classroom_war_3d'))assert.match(html,/class="[^"]*kc-result[^"]*"/);
   }
   assert.match(read('app/platform/game-result.css'),/prefers-reduced-motion/);
+});
+
+test('new result receipts remain attached to existing completion conditions',()=>{
+  const football=read('games/high_seed_fc_manager/game.js'),pi=read('games/math_pi_memory/index.html'),war=read('games/high_classroom_war_3d/교실전쟁 3D.html');
+  assert.match(football,/state\.round===state\.schedule\.length&&state\.pyramid\?\.division===1&&rank\(\)===1/);
+  assert.match(football,/scope:'campaign',status:'completed',resultViewToken,outcome:'win',endsSession:false/);
+  assert.match(football,/state\.rankOwner&&state\.rankOwner===window\.KidscadeRank\.seasonOwner/);
+  assert.match(pi,/personal\(digits\.slice\(0,1000\)\)/);
+  assert.match(pi,/scope:"session",status:"completed",resultViewToken/);
+  assert.match(war,/state\.bossKills>0.*milestone\?\.\('wardrobe_goal',\{completed:true,resultViewToken\}/);
+  assert.match(war,/최대 전체 병력/);
+  assert.match(war,/id="restartBtn"/);
+  assert.match(read('classroom-war-records.js'),/resultReceipt:true/);
+});
+
+test('four competition-only games share receipt UI with native result modes intact',()=>{
+  for(const file of ['games/math_quiz/사칙연산 퀴즈.html','games/fraction_quiz/약분과 통분 퀴즈.html','games/science_periodic_memory/index.html','딱! 타임 LCD.html']){
+    const html=read(file);assert.match(html,/app\/platform\/game-result\.css\?v=7/);assert.match(html,/app\/platform\/game-result-season\.js/);
+  }
+  assert.match(read('games/science_periodic_memory/game.js'),/resultReceipt:true/);
+  assert.match(read('딱! 타임 LCD.html'),/resultReceipt:true/);
 });

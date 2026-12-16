@@ -1,5 +1,5 @@
 import {isPersonalClass} from './personal-accounts.mjs';
-import {shop,wornItem} from './season-shop.mjs';
+import {background,shop,wornItem,attendancePoints} from './season-shop.mjs';
 import {seasonAt,seasonProfile} from './seasons.mjs';
 import {authorizeTeacherAccess} from './teacher-auth.mjs';
 import {overallSkills,skillFor,piDetails,pilotDefinition} from './skill-ranks.mjs';
@@ -248,7 +248,12 @@ async function submitRecord(request, env) {
   const nowDate = new Date();
   const now = nowDate.toISOString();
 
-  let counted=true;
+  // Legacy consumers retain their existing response and score validation.
+  const receipt=definition.pilot||(body.resultReceipt===true&&(
+    ['math_pi_memory',CLASSROOM_WAR_GAME_ID].includes(gameId)||
+    (['math_quiz','fraction_quiz','science_periodic_memory','math_timing_lcd'].includes(gameId)&&boardMode(gameId)?.[0]===mode)
+  ));
+  let counted=true, pilotSnapshots=null;
   if (definition.strategy === 'sum') {
     const previousUpdatedAt = existing?.updated_at ? new Date(existing.updated_at).getTime() : 0;
     if (previousUpdatedAt && Number.isFinite(previousUpdatedAt) && nowDate.getTime() - previousUpdatedAt < Number(definition.cooldownMs || 0)) {
@@ -335,13 +340,34 @@ async function submitRecord(request, env) {
         ON CONFLICT(class_id,season,game_id,student_id,mode) DO UPDATE SET value=excluded.value
         WHERE excluded.value>season_game_class_bests.value
       `).bind(season.id,gameId,mode,submittedValue,auth.row.student_id,auth.row.class_id,auth.row.class_id);
+    // D1 batch is transactional. Read both snapshots within the same batch as
+    // the existing best-record writes, not in independent network requests.
+    const save=async(projection,withRank=true)=>{
+      const statements=projection?[...writes,projection]:writes;
+      if(!receipt)return env.DB.batch(statements);
+      const snapshot=()=>pilotResultSnapshot(env.DB,auth.row.student_id,gameId,metric,definition,season.id,withRank,mode);
+      const rows=await env.DB.batch([snapshot(),...statements,snapshot()]);
+      const before=rows?.[0]?.results?.[0],after=rows?.at(-1)?.results?.[0];
+      if(before&&after)pilotSnapshots={before,after};
+      return rows;
+    };
     try{
       try{
-        await env.DB.batch(classProjection?[...writes,classProjection]:writes);
+        await save(classProjection);
       }catch(error){
-        // A staged rollout may briefly lack the new migration; retain legacy saves.
-        if(!classProjection||!/no such table: (?:main\.)?(?:season_game_class_bests|hidden_class_rankings)\b/i.test(String(error?.message)))throw error;
-        await env.DB.batch(writes);
+        // A failed D1 batch rolls back all statements. On a staged migration,
+        // retry without the unavailable public projections, not on other errors.
+        const reason=String(error?.message);
+        if(receipt&&/no such table: (?:main\.)?season_leaderboard_optins\b/i.test(reason)){
+          try{await save(classProjection,false);}
+          catch(e){
+            if(!classProjection||!/no such table: (?:main\.)?(?:season_game_class_bests|hidden_class_rankings)\b/i.test(String(e?.message)))throw e;
+            await save(null,false);
+          }
+        }else{
+          if(!/no such table: (?:main\.)?(?:season_game_class_bests|hidden_class_rankings)\b/i.test(reason)||(!classProjection&&!receipt))throw error;
+          await save(null,false);
+        }
       }
     }catch(error){
       // The pre-season classroom game must still save if code arrives before D1 migrations.
@@ -352,6 +378,28 @@ async function submitRecord(request, env) {
     }
   }
 
+  let resultReceipt={};
+  if(receipt&&pilotSnapshots){
+    const season=seasonAt(nowDate.getTime());
+    const {before,after}=pilotSnapshots;
+    const points=row=>seasonProfile(season,row.seasonBest==null?[]:[
+      {season:season.id,game_id:gameId,best:row.seasonBest}
+    ]).records.find(r=>r.id===gameId)?.sp;
+    const seasonSP=points(after),previousSP=points(before);
+    resultReceipt={previousBest:before.best,previousSkill:skillFor(gameId,before.best),
+      seasonSP,earnedSP:Number.isFinite(seasonSP)&&Number.isFinite(previousSP)?Math.max(0,seasonSP-previousSP):undefined,
+      seasonRank:after.rank??null,previousSeasonRank:before.rank??null};
+    const spec=boardMode(gameId);
+    if(spec?.[2]&&spec[0]===mode){
+      const decode=value=>spec[2]==='error'
+        ?(value==null?null:{averageError:(TIMING_SERIES_MAX-value)/500})
+        :(value==null?null:decodeTimed(value));
+      resultReceipt.seasonRecord=decode(after.seasonBest);
+      resultReceipt.previousSeasonRecord=decode(before.seasonBest);
+      resultReceipt.seasonImproved=after.seasonBest!=null&&(before.seasonBest==null||after.seasonBest>before.seasonBest);
+    }
+    if(definition.pilot)return json({ok:true,best:after.best,skill:skillFor(gameId,after.best),seasonEnd:season.end,...resultReceipt});
+  }
   if(definition.pilot){
     const best=await personalBest(env.DB,auth.row.student_id,gameId,metric,definition);
     return json({ok:true,best,skill:skillFor(gameId,best),seasonEnd:seasonAt(nowDate.getTime()).end});
@@ -362,7 +410,7 @@ async function submitRecord(request, env) {
     WHERE student_id = ? AND game_id = ? AND metric = ? AND mode = ?
   `).bind(auth.row.student_id, gameId, metric, mode).first();
 
-  const savedValue = Math.max(0, Number(saved?.value || submittedValue));
+  const savedValue = pilotSnapshots?.after.best??Math.max(0, Number(saved?.value || submittedValue));
   const improved = (definition.strategy === 'sum' && counted) || (savedValue===submittedValue && (previousBest===null || submittedValue>previousBest));
   return json({
     ok: true,
@@ -374,8 +422,36 @@ async function submitRecord(request, env) {
     best: savedValue,
     skill: skillFor(gameId,savedValue),
     details: parseDetails(saved?.details_json || JSON.stringify(details)),
-    achievedAt: saved?.achieved_at || now
+    achievedAt: saved?.achieved_at || now,
+    ...resultReceipt
   });
+}
+
+export function pilotResultSnapshot(db,student,game,metric,definition,season,withRank=true,recordMode='pilot_v1'){
+  const mode=definition.stages?'pilot_v1_[0-9]*':recordMode;
+  const rankSql=withRank?`WITH eligible AS (
+    SELECT a.id FROM student_accounts a
+    JOIN season_leaderboard_optins o ON o.student_id=a.id AND o.season=?
+    WHERE a.id=? AND a.disabled=0
+      AND NOT EXISTS(SELECT 1 FROM hidden_class_rankings h WHERE h.class_id=a.class_id)
+  ), scores AS (
+    SELECT r.student_id,SUM(r.value) AS score
+    FROM season_bests r
+    JOIN season_leaderboard_optins o ON o.student_id=r.student_id AND o.season=r.season
+    JOIN student_accounts a ON a.id=r.student_id AND a.disabled=0
+    WHERE r.season=? AND r.game_id=? AND r.mode GLOB ?
+      AND EXISTS(SELECT 1 FROM eligible)
+      AND NOT EXISTS(SELECT 1 FROM hidden_class_rankings h WHERE h.class_id=a.class_id)
+    GROUP BY r.student_id
+  ) `:'';
+  const rank=withRank?`(SELECT 1+COUNT(*) FROM scores
+    WHERE score>(SELECT score FROM scores WHERE student_id=?))`:'NULL';
+  const sql=rankSql+`SELECT
+    (SELECT SUM(value) FROM game_records WHERE student_id=? AND game_id=? AND metric=? AND mode GLOB ?) AS best,
+    (SELECT SUM(value) FROM season_bests WHERE student_id=? AND season=? AND game_id=? AND mode GLOB ?) AS seasonBest,
+    `+(withRank?`CASE WHEN EXISTS(SELECT 1 FROM scores WHERE student_id=?) THEN ${rank} ELSE NULL END`:rank)+' AS rank';
+  return db.prepare(sql).bind(...(withRank?[season,student,season,game,mode]:[]),
+    student,game,metric,mode,student,season,game,mode,...(withRank?[student,student]:[]));
 }
 
 async function personalBest(db,student,game,metric,definition){
@@ -601,7 +677,14 @@ async function summary(request,env){
     WHERE student_id=? AND season IN (?,?) GROUP BY season,game_id
   `).bind(auth.row.student_id,current.id,previous.id).all();
   const outfit=env.KIDSCADE_SEASON_SHOP==='1'?await wornItem(env.DB,auth.row.student_id):null;
-  return json({ok:true,outfit,shop:env.KIDSCADE_SEASON_SHOP==='1',...overallSkills(results),seasons:[current,previous].map(s=>seasonProfile(s,history.results))});
+  const bonus=await attendancePoints(env.DB,auth.row.student_id,current.id,previous.id);
+  const seasons=[current,previous].map(s=>{
+    const profile=seasonProfile(s,history.results);
+    const attendance=bonus.get(s.id)||0;
+    return {...profile,attendance,earned:profile.earned+attendance};
+  });
+  const scene=env.KIDSCADE_SEASON_SHOP==='1'?await background(env.DB,auth.row.student_id):null;
+  return json({ok:true,outfit,scene,shop:env.KIDSCADE_SEASON_SHOP==='1',...overallSkills(results),seasons});
 }
 
 async function hidden(db,id){

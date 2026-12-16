@@ -137,20 +137,9 @@
         }
         .age-change-btn:hover { background: #f8f9fa; color: var(--header-bg);
         }
-        .shop-btn { background: #fbbf24; border-color: #fbbf24; color: #92400e;
-        }
-        .shop-btn:hover { background: #f59e0b; color: white;
-        }
         
         .profile-container { display: flex;
         gap: 10px; align-items: stretch; }
-        .coin-display {
-            background: rgba(0,0,0,0.3);
-            padding: 10px 20px; border-radius: 15px;
-            display: flex; align-items: center; justify-content: center; font-size: 1.2em; font-weight: bold;
-            color: #fbbf24;
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
-        }
         .profile-card { background: rgba(255,255,255,0.2);
             padding: 10px 20px; border-radius: 15px; text-align: left; backdrop-filter: blur(5px); display: flex; align-items: center; gap: 10px;
         }
@@ -324,60 +313,7 @@
         }
 
         /* 상점 모달 */
-        #shop-modal { position: fixed;
-        top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(0,0,0,0.8); z-index: 9999; display: flex; align-items: center; justify-content: center;
-        }
-        .shop-content { background: var(--card-bg); width: 90%; max-width: 800px; max-height: 90vh; border-radius: 20px;
-        display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.5); border: 4px solid #fbbf24;
-        }
-        .shop-header { background: #fbbf24; padding: 15px 20px; display: flex; justify-content: space-between;
-        align-items: center; color: #92400e; font-size: 1.5em; font-weight: bold; }
-        .shop-nav { display: flex;
-        background: #fef3c7; border-bottom: 2px solid #fde68a; }
-        .shop-tab { flex: 1; padding: 15px;
-        font-weight: bold; cursor: pointer; border: none; background: none; color: #b45309; transition: background 0.2s;
-        }
-        .shop-tab:hover { background: #fde68a;
-        }
-        .shop-tab.active { background: white; border-bottom: 3px solid #f59e0b; color: #d97706;
-        }
-        body.dark-mode .shop-content { border-color: #d97706;
-        }
-        body.dark-mode .shop-nav { background: #451a03; border-bottom-color: #78350f;
-        }
-        body.dark-mode .shop-tab { color: #fcd34d;
-        }
-        body.dark-mode .shop-tab.active { background: var(--card-bg); border-bottom-color: #fbbf24;
-        }
         
-        .shop-body { padding: 20px;
-        overflow-y: auto; flex: 1; display: flex; flex-wrap: wrap; gap: 15px; justify-content: center;
-        }
-        .shop-item { background: var(--bg-color); border: 2px solid #cbd5e1; border-radius: 15px; padding: 15px;
-        width: 200px; display: flex; flex-direction: column; align-items: center; gap: 10px;
-        }
-        body.dark-mode .shop-item { border-color: #4a5568;
-        }
-        .shop-item.owned { border-color: #4ade80; background: rgba(74, 222, 128, 0.1);
-        }
-        .item-icon { font-size: 3em;
-        }
-        .item-name { font-weight: bold; font-size: 1.1em;
-        }
-        .item-desc { font-size: 0.8em; color: #718096; flex: 1;
-        }
-        .item-btn { width: 100%; padding: 8px; border: none; border-radius: 8px; font-weight: bold;
-        cursor: pointer; transition: background 0.2s; }
-        .btn-buy { background: #fbbf24; color: #92400e;
-        }
-        .btn-buy:hover { background: #f59e0b;
-        }
-        .btn-equip { background: #4ade80; color: white;
-        }
-        .btn-equip:hover { background: #22c55e;
-        }
-        .btn-equipped { background: #cbd5e1; color: #64748b; cursor: not-allowed;
-        }
 
         /* =========================================
             🐾 에듀 펫 플로팅 위젯 & 마이룸 스타일
@@ -407,10 +343,6 @@
 
         .pet-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-bottom: 10px; }
 
-        .item-stock {
-            font-size: 0.85em; font-weight: bold; color: #16a34a;
-            background: rgba(74, 222, 128, 0.14); padding: 4px 8px; border-radius: 999px;
-        }
 
 
 
@@ -481,7 +413,7 @@
                 linear-gradient(135deg, rgba(30, 41, 59, 0.98), rgba(76, 29, 149, 0.82)),
                 var(--header-bg);
         }
-        .header-btn, .profile-card, .coin-display {
+        .header-btn, .profile-card {
             box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
         }
         .header-btn {
@@ -781,8 +713,6 @@
             max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             .close-btn { font-size: 0.8em;
             padding: 6px 10px; }
-            .shop-item { width: 100%;
-            }
 
         }
         .hidden { display: none !important;
@@ -881,11 +811,6 @@ body.dark-mode .site-credits {
             z-index: 2;
             filter: drop-shadow(0 8px 8px rgba(15, 23, 42, 0.13));
         }
-        body.land-desk #sook-land-decor::after { content: " 📚"; }
-        body.land-garden #sook-land-decor::after { content: " 🌳"; }
-        body.land-lab #sook-land-decor::after { content: " 🧪"; }
-        body.land-stage #sook-land-decor::after { content: " 🎹"; }
-        body.land-camp #sook-land-decor::after { content: " ⛺"; }
         .sook-status-card {
             background: linear-gradient(180deg, rgba(34, 197, 94, 0.09), rgba(139, 92, 246, 0.08)), var(--bg-color);
             border: 2px solid rgba(139, 92, 246, 0.20);
@@ -963,27 +888,6 @@ body.dark-mode .site-credits {
             margin-top: 12px;
         }
         body.dark-mode .sook-hint-text { color: #cbd5e1; }
-        .shop-item {
-            position: relative;
-            overflow: hidden;
-        }
-        .shop-item::before {
-            content: "";
-            position: absolute;
-            top: 0; left: 0; right: 0;
-            height: 6px;
-            background: linear-gradient(90deg, #22c55e, #fbbf24, #8b5cf6);
-            opacity: 0.8;
-        }
-        body.card-skin-rainbow .game-card::before { background: linear-gradient(90deg, #fb7185, #fbbf24, #34d399, #60a5fa, #a78bfa); }
-        body.card-skin-cloud .game-card::before { background: linear-gradient(90deg, #bae6fd, #e0f2fe, #ffffff, #bae6fd); }
-        body.card-skin-note .game-card::before { background: repeating-linear-gradient(90deg, #fde68a 0 18px, #fca5a5 18px 22px, #bfdbfe 22px 40px); }
-        body.card-skin-forest .game-card::before { background: linear-gradient(90deg, #16a34a, #84cc16, #22c55e); }
-        body.card-skin-neon .game-card::before { background: linear-gradient(90deg, #06b6d4, #8b5cf6, #ec4899); }
-        body.card-skin-cloud .game-card { border: 2px solid rgba(125, 211, 252, 0.45); }
-        body.card-skin-note .game-card { border: 2px dashed rgba(251, 191, 36, 0.65); }
-        body.card-skin-forest .game-card { border: 2px solid rgba(34, 197, 94, 0.45); }
-        body.card-skin-neon .game-card { box-shadow: 0 18px 34px rgba(139, 92, 246, 0.20); }
         @media (max-width: 760px) {
             .sook-top-grid { grid-template-columns: 1fr; }
             .sook-action-grid { grid-template-columns: 1fr 1fr; }
@@ -1618,8 +1522,6 @@ body.dark-mode .site-credits {
             transition: transform .16s ease, box-shadow .16s ease;
         }
         .avatar-open-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 30px rgba(139,92,246,.30); }
-        .avatar-plaza-seeds { text-align: center; font-weight: 1000; color: #15803d; font-size: .92rem; }
-        body.dark-mode .avatar-plaza-seeds { color: #86efac; }
 
         #avatar-modal {
             position: fixed;
@@ -1989,7 +1891,7 @@ body.dark-mode .site-credits {
         }
         body.dark-mode .avatar-plaza-preview { background:linear-gradient(180deg,#172337,#27223f) !important; }
         .avatar-plaza-info { padding:13px 16px 8px; }
-        .avatar-plaza-kicker,.avatar-plaza-desc,.avatar-plaza-seeds { display:none !important; }
+        .avatar-plaza-kicker,.avatar-plaza-desc { display:none !important; }
         .avatar-plaza-title { margin:0 0 4px !important; font-size:1.02rem !important; }
         .avatar-plaza-chips { margin-top:7px !important; gap:5px !important; }
         .avatar-plaza-chip {
@@ -2011,11 +1913,6 @@ body.dark-mode .site-credits {
         .profile-text-wrap { min-width:0; }
         .profile-title { color:var(--kc-muted); font-size:.68rem !important; }
         .profile-badge { color:var(--kc-ink) !important; text-shadow:none !important; font-size:.93rem !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .coin-display {
-            padding:7px 11px !important; border-radius:999px !important; background:#edfbf3 !important; color:#17864d !important;
-            box-shadow:inset 0 1px 0 rgba(255,255,255,.8) !important; font-size:.78rem !important; white-space:nowrap;
-        }
-        body.dark-mode .coin-display { background:#103526 !important; color:#8de7b7 !important; }
 
         /* ---------- Sooksook / side buttons ---------- */
         .kc-side-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
@@ -2163,15 +2060,6 @@ body.dark-mode .site-credits {
         body.dark-mode #game-list > .game-card .game-icon { background:#243044; }
 
         /* 상점에서 고른 카드 스킨은 카테고리 색보다 우선합니다. */
-        body.card-skin-rainbow #game-list > .game-card::before { background:linear-gradient(90deg,#fb7185,#fbbf24,#34d399,#60a5fa,#a78bfa) !important; }
-        body.card-skin-cloud #game-list > .game-card::before { background:linear-gradient(90deg,#bae6fd,#e0f2fe,#ffffff,#bae6fd) !important; }
-        body.card-skin-note #game-list > .game-card::before { background:repeating-linear-gradient(90deg,#fde68a 0 18px,#fca5a5 18px 22px,#bfdbfe 22px 40px) !important; }
-        body.card-skin-forest #game-list > .game-card::before { background:linear-gradient(90deg,#16a34a,#84cc16,#22c55e) !important; }
-        body.card-skin-neon #game-list > .game-card::before { background:linear-gradient(90deg,#06b6d4,#8b5cf6,#ec4899) !important; }
-        body.card-skin-cloud #game-list > .game-card { border-color:rgba(125,211,252,.52) !important; }
-        body.card-skin-note #game-list > .game-card { border-style:dashed !important; border-color:rgba(251,191,36,.60) !important; }
-        body.card-skin-forest #game-list > .game-card { border-color:rgba(34,197,94,.46) !important; }
-        body.card-skin-neon #game-list > .game-card { box-shadow:0 14px 28px rgba(139,92,246,.18) !important; }
 
         /* Keep legacy floating pet only on compact layouts */
 

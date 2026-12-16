@@ -37,13 +37,10 @@
         sessionSec,
         sessionMin,
         durationText,
-        baseSeeds: 0,
-        rewardSeeds: 0,
         rewardPower: 0
       };
     }
 
-    const baseSeeds = sessionMin > 0 ? Math.max(5, sessionMin * 5) : 3;
     const rewardPower = sessionMin > 0 ? Math.max(2, sessionMin * 2) : 1;
 
     return {
@@ -51,8 +48,6 @@
       sessionSec,
       sessionMin,
       durationText,
-      baseSeeds,
-      rewardSeeds: baseSeeds,
       rewardPower
     };
   }
@@ -188,13 +183,12 @@
       bridge.checkpointPlayTime?.(closedAt);
 
       if (reward.eligible) {
-        bridge.addCoins?.(reward.rewardSeeds, `게임 도전 · ${reward.durationText}`);
-        bridge.addSproutPower?.(reward.rewardPower, `게임 도전 · ${session.title} · ${reward.durationText}`);
+        const earned = bridge.addSproutPower?.(reward.rewardPower, `게임 도전 · ${session.title} · ${reward.durationText}`);
         if (typeof window !== 'undefined') {
           try {
             window.KidscadeActivity?.record?.('play', {
               title: session.title + ' 플레이 완료',
-              summary: reward.durationText + ' 플레이 · 씨앗 +' + reward.rewardSeeds,
+              summary: reward.durationText + ' 플레이' + (earned?.ok ? ' · 새싹력 +' + earned.delta : ''),
               place: session.title, gameId: session.id
             });
           } catch (activityError) {
@@ -213,7 +207,7 @@
           }
         }
       } else if (sessionSec > 0) {
-        bridge.showToast?.(`학습시간 ${sessionSec}초는 저장했어요. 씨앗과 미션은 ${Math.max(0, Math.floor(finiteNumber(bridge.minRewardPlaySec, DEFAULT_MIN_REWARD_SECONDS)))}초 이상 플레이하면 인정돼요.`);
+        bridge.showToast?.(`학습시간 ${sessionSec}초는 저장했어요. 새싹력과 미션은 ${Math.max(0, Math.floor(finiteNumber(bridge.minRewardPlaySec, DEFAULT_MIN_REWARD_SECONDS)))}초 이상 플레이하면 인정돼요.`);
       }
 
       return { handled: true, sessionSec, reward };
@@ -231,9 +225,9 @@
   // Read back the existing persisted state around dispatch; never award here.
   function captureResultAwards(detail, activeGameId, dispatch, achievements, rewards) {
     const gameId = detail?.gameId, token = detail?.resultViewToken;
-    const pilot = ['high_seed_volleyball','swipe_spelling','high_bridge_builder'].includes(gameId);
+    const pilot = ['high_seed_volleyball','swipe_spelling','high_bridge_builder','high_seed_fc_manager','math_pi_memory','high_classroom_war_3d','science_periodic_memory','math_timing_lcd'].includes(gameId);
     const result = detail?.event === 'result' && detail.status === 'completed';
-    const milestone = gameId === 'high_bridge_builder' && detail?.event === 'milestone' && detail.name === 'bridge_crossing';
+    const milestone = detail?.event === 'milestone' && ((gameId === 'high_bridge_builder' && detail.name === 'bridge_crossing') || (['high_classroom_war_3d','math_timing_lcd'].includes(gameId) && detail.name === 'wardrobe_goal'));
     const eligible = pilot && gameId === activeGameId && (result || milestone) &&
       typeof token === 'string' && /^[a-zA-Z0-9-]{1,80}$/.test(token);
     let before;

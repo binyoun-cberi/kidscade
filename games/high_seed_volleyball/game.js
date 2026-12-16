@@ -161,14 +161,14 @@ const bg=document.createElement('canvas');bg.width=W;bg.height=H;const b=bg.getC
 
 function setPhase(next,time){phase=next;phaseTimer=time}
 function resetEntities(server){
- hitStop=0;p=[player(0),player(1)];serveSide=server;cpuState.think=0;cpuState.targetX=710;cpuState.jumpTimer=0;cpuState.attackTimer=0;cpuState.aim=0;cpuState.predX=710;cpuState.predT=1;cpuState.shotCooldown=0;
+ hitStop=0;p=[player(0),player(1)];serveSide=server;resetCpuPoint();
  const sx=server===0?305:655;ball.x=sx;ball.y=220;ball.vx=0;ball.vy=0;ball.lastTouch=-1;ball.hitLock=0;ball.trail.forEach(t=>{t.x=sx;t.y=220;t.a=0});ball.trailHead=0;
  rally=0;rallyEl.textContent='랠리 0';serveArmed=false;serveCharging=false;serveCharge=0;ball.speedCap=520;cpuServeTarget=-1;updateServeGauge(0,false);setPhase('serve',.42);renderDirty=true;
  const cpuServing=(mode==='cpu'||mode==='practice')&&server===1;const serveKey=matchMedia('(pointer: coarse)').matches?'공격':server===0?'S':'↓';serveText.textContent=cpuServing?'파랑 팀 서브 충전':(server===0?'초록 팀':'파랑 팀')+' · '+serveKey+' 꾹 누르고 떼서 서브';serveText.classList.add('show');
 }
 function startGame(){
  mode=document.querySelector('.mode.active[data-mode]')?.dataset.mode||'cpu';difficulty=document.getElementById('difficulty').value;target=Number(document.getElementById('target').value)||7;practice=mode==='practice';practiceStage=0;
- score=[0,0];matchBest=0;playing=true;paused=false;simTime=0;last=performance.now();acc=0;if(mode==='cpu'||mode==='practice')rotateCpuAvatarPreset();refreshTeams();menu.classList.add('hidden');result.classList.add('hidden');pauseLayer.classList.add('hidden');pad2.classList.toggle('hidden',mode!=='2p');app.classList.toggle('solo',mode!=='2p');document.getElementById('pauseBtn').textContent='⏸';
+ score=[0,0];matchBest=0;cpuState.shotMean=720;cpuState.shotCount=0;playing=true;paused=false;simTime=0;last=performance.now();acc=0;if(mode==='cpu'||mode==='practice')rotateCpuAvatarPreset();refreshTeams();menu.classList.add('hidden');result.classList.add('hidden');pauseLayer.classList.add('hidden');pad2.classList.toggle('hidden',mode!=='2p');app.classList.toggle('solo',mode!=='2p');document.getElementById('pauseBtn').textContent='⏸';
  document.getElementById('matchInfo').textContent=practice?'연습 모드 · 최고 '+bestRally:target+'점 · 2점 차 승리';updateScore();resetEntities(0);showTip(practice?'먼저 좌우로 움직여 공 아래에 자리 잡아 보세요.':'공을 쫓지 말고 먼저 타점으로 이동하세요.',2600);app.focus();
  try{window.KidscadeGame?.start?.({mode,difficulty,target})}catch(_){}
 }
@@ -250,28 +250,33 @@ function predictBallLanding(){
  return {x:g.x,t:6};
 }
 
-const cpuState={think:0,targetX:710,jumpTimer:0,attackTimer:0,aim:0,predX:710,predT:1,shotCooldown:0};
+const cpuState={think:0,targetX:710,jumpTimer:0,attackTimer:0,aim:0,predX:710,predT:1,shotCooldown:0,
+ observedTouch:null,reaction:0,shotError:0,attackCheck:0,recordShot:false,shotMean:720,shotCount:0};
+function resetCpuPoint(){
+ Object.assign(cpuState,{think:0,targetX:710,jumpTimer:0,attackTimer:0,aim:0,predX:710,predT:1,shotCooldown:0,
+  observedTouch:null,reaction:0,shotError:0,attackCheck:0,recordShot:false});
+}
 
 const CPU_LEVELS={
  easy:{
-   think:.115,err:72,dead:16,behind:18,airTrack:.46,jumpLead:.42,
-   slideMargin:125,slideBuffer:.00,shotCooldown:.20,oppPrediction:0,
+   think:.135,err:112,dead:22,behind:18,airTrack:.32,jumpLead:.38,reaction:.28,attackCheck:.13,
+   slideMargin:115,slideBuffer:-.06,shotCooldown:.24,oppPrediction:0,
    serveMax:.52,serveStyle:'safe',attackStyle:'safe'
  },
  normal:{
-   think:.060,err:30,dead:9,behind:23,airTrack:.68,jumpLead:.50,
+   think:.080,err:54,dead:12,behind:23,airTrack:.62,jumpLead:.48,reaction:.15,attackCheck:.085,
    slideMargin:175,slideBuffer:.035,shotCooldown:.17,oppPrediction:.20,
    serveMax:.78,serveStyle:'mixed',attackStyle:'mixed'
  },
  hard:{
-   think:.030,err:10,dead:5,behind:25,airTrack:.86,jumpLead:.58,
+   think:.045,err:18,dead:7,behind:25,airTrack:.82,jumpLead:.54,reaction:.075,attackCheck:.045,
    slideMargin:225,slideBuffer:.065,shotCooldown:.14,oppPrediction:.55,
    serveMax:1,serveStyle:'best',attackStyle:'best'
  },
  boss:{
    // Boss wins by reading the play, not by twitching every physics frame.
    // Self-play showed that hyper-reactive movement jumped/slid too early and became weaker than Hard.
-   think:.025,err:0,dead:5,behind:27,airTrack:.88,jumpLead:.55,
+   think:.035,err:4,dead:5,behind:27,airTrack:.88,jumpLead:.52,reaction:.035,attackCheck:.035,
    slideMargin:215,slideBuffer:.02,shotCooldown:.105,oppPrediction:1,
    serveMax:1,serveStyle:'predict',attackStyle:'predict'
  }
@@ -324,7 +329,7 @@ function simulateCpuSmashLanding(me,aim){
  return {x:g.x,t,valid:false,contacted:true};
 }
 function chooseCpuAttackAim(me){
- const cfg=cpuConfig(),opp=p[1-me.side],candidates=[-2,-1,0,1,2].map(aim=>({aim,...simulateCpuSmashLanding(me,aim)}));
+ const cfg=cpuConfig(),opp=p[1-me.side],aims=cfg.attackStyle==='safe'?[0,-1,1]:cfg.attackStyle==='mixed'?[-1,0,1]:[-2,-1,0,1,2],candidates=aims.map(aim=>({aim,...simulateCpuSmashLanding(me,aim)}));
  const valid=candidates.filter(q=>q.valid&&q.contacted);
  if(!valid.length)return null;
 
@@ -339,13 +344,15 @@ function chooseCpuAttackAim(me){
    const lo=opp.side===0?42:NETX+42,hi=opp.side===0?NETX-42:W-42;
    const futureOpp=clamp(opp.x+opp.vx*q.t*cfg.oppPrediction,lo,hi);
    const separation=Math.abs(q.x-futureOpp);
+   // A nearby fast shot can be harder to return than a distant slow lob.
+   const recoveryPressure=separation/Math.max(.18,q.t-.12);
    const safeCourt=me.side===0
      ?(q.x>NETX+42&&q.x<W-48?24:0)
      :(q.x>48&&q.x<NETX-42?24:0);
    const mirroredOpp=me.side===0?W-futureOpp:futureOpp,mirroredX=me.side===0?W-q.x:q.x;
    const behindBonus=(mirroredOpp>285&&mirroredX<220)||(mirroredOpp<210&&mirroredX>300)?26:0;
    const wrongFoot=(opp.vx>45&&q.x<futureOpp)||(opp.vx<-45&&q.x>futureOpp)?18*cfg.oppPrediction:0;
-   q.score=separation+safeCourt+wrongFoot+behindBonus;
+   q.score=separation+safeCourt+wrongFoot+behindBonus+(cfg.attackStyle==='mixed'?.03:.12)*recoveryPressure;
  });
  valid.sort((a,b)=>b.score-a.score);
  if(cfg.attackStyle==='mixed'&&valid.length>1&&Math.random()<.28)return valid[1].aim;
@@ -375,13 +382,42 @@ function cpuInput(dt){
  cpuState.attackTimer=Math.max(0,cpuState.attackTimer-dt);
  cpuState.shotCooldown=Math.max(0,cpuState.shotCooldown-dt);
  cpuState.think-=dt;
+ cpuState.attackCheck=Math.max(0,cpuState.attackCheck-dt);
+
+ // Do not plan against a stationary held ball, or move after choosing serve power.
+ if(phase!=='play'){
+   cpuState.observedTouch=null;
+   out.l=out.r=out.j=out.s=false;out.aim=0;return out;
+ }
+ // React once to a new opponent strike (including a serve), rather than
+ // sampling a fresh error every think tick and accidentally averaging it out.
+ if(cpuState.observedTouch!==ball.lastTouch){
+   cpuState.observedTouch=ball.lastTouch;
+   cpuState.reaction=ball.lastTouch===1?0:cfg.reaction;
+   cpuState.shotError=(Math.random()-.5)*cfg.err;
+   cpuState.recordShot=ball.lastTouch!==1;
+   cpuState.jumpTimer=cpuState.attackTimer=0;
+   cpuState.think=0;
+   cpuState.targetX=me.x;
+ }
+ cpuState.reaction=Math.max(0,cpuState.reaction-dt);
+ if(cpuState.reaction>0){
+   out.l=out.r=out.j=out.s=false;out.aim=0;return out;
+ }
 
  if(cpuState.think<=0){
    cpuState.think=cfg.think;
    const pred=predictBallLanding();
    cpuState.predX=pred.x;cpuState.predT=pred.t;
    const onMySide=pred.x>NETX;
-   const error=(Math.random()-.5)*cfg.err;
+   const error=cpuState.shotError;
+   if(cpuState.recordShot){
+     if(onMySide&&ball.lastTouch===0){
+       cpuState.shotMean=lerp(cpuState.shotMean,pred.x,cpuState.shotCount===0?1:.35);
+       cpuState.shotCount=Math.min(20,cpuState.shotCount+1);
+     }
+     cpuState.recordShot=false;
+   }
 
    if(onMySide){
      // All levels use the same correct "slightly behind the landing point" idea.
@@ -390,7 +426,8 @@ function cpuInput(dt){
      cpuState.targetX=clamp(pred.x+cfg.behind+speedBias+error,NETX+58,W-44);
    }else{
      const oppThreat=clamp((p[0].x-250)*(.12+.10*cfg.oppPrediction),-38,38);
-     cpuState.targetX=clamp(720+oppThreat+error*.12,646,794);
+     const learned=cfg.attackStyle==='predict'&&cpuState.shotCount>=2?clamp((cpuState.shotMean-720)*.40,-55,55):0;
+     cpuState.targetX=clamp(720+oppThreat+learned+error*.12,630,810);
    }
 
    // Once airborne, better levels refresh direct-ball tracking more often and more precisely.
@@ -423,7 +460,8 @@ function cpuInput(dt){
 
  const close=Math.abs(ball.x-me.x),vertical=Math.abs(ball.y-(me.y-18));
  const attackWindow=phase==='play'&&!me.onGround&&me.recover<=0&&me.state!=='SLIDE'&&ball.x>NETX-28&&close<92&&vertical<88;
- if(attackWindow&&cpuState.shotCooldown<=0&&!me.smashLatch){
+ if(attackWindow&&cpuState.shotCooldown<=0&&cpuState.attackCheck<=0&&!me.smashLatch){
+   cpuState.attackCheck=cfg.attackCheck;
    const plannedAim=chooseCpuAttackAim(me);
    if(plannedAim!==null){
      cpuState.aim=plannedAim;
@@ -565,7 +603,7 @@ function scorePoint(winner){
  if(phase!=='play')return;if(practice){sound('cheer',1.04);resetEntities(winner===0?1:0);showTip('괜찮아요. 다시 타점을 잡아 이어 가요!',900);return}
  p[winner].cheer=true;score[winner]++;updateScore();sound('cheer',winner===0?1.07:.98);serveSide=1-winner;setPhase('point',.75);serveText.textContent=(winner===0?'초록 팀':'파랑 팀')+' 득점!';serveText.classList.add('show');const a=score[0],bb=score[1],done=Math.max(a,bb)>=target&&Math.abs(a-bb)>=2;if(done){phase='finish';phaseTimer=.72;serveSide=a>bb?0:1}
 }
-function finish(winner){if(!playing)return;playing=false;renderDirty=true;serveText.classList.remove('show');document.getElementById('resultTitle').textContent=mode==='cpu'?(winner===0?'승리!':'아쉽지만 패배했어요'):(winner===0?'초록 팀':'파랑 팀')+' 승리!';document.getElementById('resultOutcome').textContent=mode==='cpu'?(winner===0?'WIN':'LOSS'):'MATCH';document.getElementById('resultTeamA').textContent=mode==='cpu'?'나 · 초록 팀':'초록 팀';document.getElementById('resultTeamB').textContent=mode==='cpu'?'CPU · 파랑 팀':'파랑 팀';document.getElementById('resultScoreA').textContent=String(score[0]);document.getElementById('resultScoreB').textContent=String(score[1]);document.getElementById('resultText').textContent='최고 랠리 '+matchBest+'회 · '+target+'점제';result.classList.remove('hidden');sound('win',1);
+function finish(winner){if(!playing)return;playing=false;renderDirty=true;serveText.classList.remove('show');document.getElementById('resultTitle').textContent=mode==='cpu'?(winner===0?'승리!':'아쉽지만 패배했어요'):(winner===0?'초록 팀':'파랑 팀')+' 승리!';document.getElementById('resultOutcome').textContent=mode==='cpu'?(winner===0?'WIN':'LOSS'):'MATCH';document.getElementById('resultOutcome').setAttribute?.('data-outcome',mode==='cpu'?(winner===0?'win':'loss'):'match');document.getElementById('resultTeamA').textContent=mode==='cpu'?'나 · 초록 팀':'초록 팀';document.getElementById('resultTeamB').textContent=mode==='cpu'?'CPU · 파랑 팀':'파랑 팀';document.getElementById('resultScoreA').textContent=String(score[0]);document.getElementById('resultScoreB').textContent=String(score[1]);document.getElementById('resultText').textContent='최고 랠리 '+matchBest+'회 · '+target+'점제';result.classList.remove('hidden');sound('win',1);
  const resultViewToken=window.KidscadeResultAwards?.begin(document.getElementById('resultText'));
  window.KidscadeRank?.submit(document.getElementById('resultText'),mode==='cpu'&&target>=7?
    {mode,difficulty,target,player:score[0],cpu:score[1]}:null);

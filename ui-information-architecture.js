@@ -3,7 +3,7 @@
 
   const STYLE_ID = 'kidscade-information-architecture-style';
   const PROFILE_IDENTITY_ID = 'kc-profile-identity';
-  const MOBILE_SIGNATURE = 'profile-search-v2';
+  const MOBILE_SIGNATURE = 'profile-search-v3';
   let bodyObserver = null;
   let profileModeObserver = null;
   let syncQueued = false;
@@ -439,7 +439,7 @@
       nav.dataset.iaSignature = MOBILE_SIGNATURE;
       nav.setAttribute('aria-label', 'Kidscade 주요 메뉴');
       nav.innerHTML = `
-        <button class="kc-mobile-nav-btn active" type="button" data-mobile-nav="games"><span class="kc-mobile-nav-icon">🎮</span>게임</button>
+        <button class="kc-mobile-nav-btn active" type="button" data-mobile-nav="games"><span class="kc-mobile-nav-icon">🎮</span>홈</button>
         <button class="kc-mobile-nav-btn" type="button" data-mobile-nav="profile"><span class="kc-mobile-nav-icon">👤</span>내 프로필</button>
         <button class="kc-mobile-nav-btn" type="button" data-mobile-nav="search"><span class="kc-mobile-nav-icon">🔎</span>찾기</button>
       `;
@@ -455,7 +455,9 @@
         setMobileActive(target);
         if (target === 'games') {
           document.body.dataset.kcMobileSection = 'games';
-          document.querySelector('.kc-arcade')?.scrollIntoView({ behavior:'smooth', block:'start' });
+          if (document.body.dataset.kcProfileAccess === 'guest') document.body.dataset.kcGuestMobileSection = 'games';
+          if (window.KidscadeHomeV2?.showHome) window.KidscadeHomeV2.showHome();
+          else document.querySelector('.kc-arcade')?.scrollIntoView({ behavior:'smooth', block:'start' });
         } else if (target === 'profile') {
           document.body.dataset.kcMobileSection = 'profile';
           window.scrollTo({ top:0, behavior:'smooth' });

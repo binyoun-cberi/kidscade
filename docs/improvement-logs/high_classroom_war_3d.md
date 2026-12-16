@@ -30,3 +30,8 @@
 ### 2026-12-15 · [통합 PR #822](https://github.com/binyoun-cberi/kidscade/pull/822)
 
 시즌 관련 테이블 누락에 한해 기존 개인 최고 기록을 보존하고 순위 정책 조회 불가 시 목록을 숨긴다. 0017까지의 SQLite와 Worker 라우터로 확인. 운영 마이그레이션과 실기기는 미검증·미배포.
+
+
+### 2026-12-16 · 결과 화면 6게임 확대 (#853 추가)
+- main b0697fd18aa0f81132bfaf42e156748f4694f43f; #853 head 5b1f754b63dba67594d49389cae7b066d117fc23, 실제 다리 Chrome 49667511682 성공, 전체 CI 당시 진행 중. 풋살 high_seed_fc_manager: 경기 승패/점수판과 최종 정규 시즌 결산, 기존 1부 우승 이벤트 및 계정 소유 조건 유지. math_pi_memory: 자리수·나선 유지, 실제 계정 저장(1000자리 한도)과 성취 영수증. high_classroom_war_3d: 실제 방어 종료·보스 업적 기존 이벤트, 기존 DOM 관찰 저장 및 반 순위 유지. 두 레거시 기록 요청에 명시적인 resultReceipt 플래그로 원자적 SP/순위 스냅샷을 연결; 기존 score 검증/기록/구버전 응답 보존. 이미 플레이 도중 획득한 원주율 milestone은 소급 표시하지 않음. DB 스키마/원격 데이터 변경 없음.
+- 검증: JS/인라인/Worker 구문 검사 성공, 기존 SQLite 통합 테스트에 원주율/교실전쟁 receipt 확인 추가. 실제 최신 CI·브라우저·실계정 및 6게임 통합 플레이 미검증. 브랜치 ui/result-presentation-polish-20261216, [PR #853](https://github.com/revernus-dev/kidscade/pull/853) 갱신, 미병합·미배포. 다음: 실제 최신 CI 및 6게임 결과 검수, 추가 게임 후보 확대.
