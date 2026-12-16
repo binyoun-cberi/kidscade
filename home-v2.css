@@ -681,3 +681,19 @@ body[data-kc-profile-access="guest"] #kc-home-profile-card .kc-home-profile-tool
   #kc-home-profile-card .kc-home-profile-tools { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #kc-home-profile-card #kc-sprout-power-entry button { flex-wrap:wrap; }
 }
+
+/* Recommended lobby search uses the same full-width game surface.
+   The mobile profile and explicitly selected classic layout remain intact. */
+body.kc-home-v2-ready[data-kc-home-layout="recommend"][data-kc-home-mode="search"] .kc-lobby,
+body.kc-home-v2-ready[data-kc-home-layout="recommend"][data-kc-home-mode="library"] .kc-lobby {grid-template-columns:minmax(0,1fr)!important}
+@media(min-width:941px){
+  body.kc-home-v2-ready[data-kc-home-layout="recommend"]:is([data-kc-home-mode="search"],[data-kc-home-mode="library"]) .kc-myspace {display:none!important}
+  body.kc-home-v2-ready[data-kc-home-layout="recommend"]:is([data-kc-home-mode="search"],[data-kc-home-mode="library"]) .kc-arcade {grid-column:1/-1;width:100%;min-width:0}
+}
+@media(max-width:940px){
+  body.kc-home-v2-ready[data-kc-home-layout="recommend"]:is([data-kc-home-mode="search"],[data-kc-home-mode="library"]):not([data-kc-mobile-section="profile"]):not([data-kc-guest-mobile-section="profile"]) .kc-myspace {display:none!important}
+  body.kc-home-v2-ready[data-kc-home-layout="recommend"]:is([data-kc-home-mode="search"],[data-kc-home-mode="library"]) .kc-arcade {grid-column:1/-1;width:100%;min-width:0}
+}
+body[data-kc-profile-access="guest"] #kc-home-profile-card .kc-home-profile-tools {display:grid}
+body[data-kc-profile-access="guest"] #kc-home-profile-card .kc-home-profile-tools > :not(#kc-sprout-power-entry) {display:none!important}
+body[data-kc-profile-access="guest"] #kc-home-profile-card #kc-sprout-power-entry {grid-column:1/-1}
