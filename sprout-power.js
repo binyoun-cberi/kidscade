@@ -21,7 +21,14 @@
     math_quiz: {name:'사칙연산 퀴즈',rule:'30초 승급전 20문제 정답 수 · 동점은 시간'},
     fraction_quiz: {name:'약분과 통분 퀴즈',rule:'30초 승급전 20문제 정답 수 · 동점은 시간'},
     science_periodic_memory: {name:'원소주기율표 외우기',rule:'1~20번 표 채우기 · 동점은 시간'},
-    math_timing_lcd: {name:'딱! 타임 LCD',rule:'클래식 10초 5회 평균 절대 오차 · 작을수록 우수'}
+    math_timing_lcd: {name:'딱! 타임 LCD',rule:'클래식 10초 5회 평균 절대 오차 · 작을수록 우수'},
+    high_gugudan_stairs: {name:'구구단 천국의 계단',rule:'어려움 2~9단 · 한 판 오른 계단 수'},
+    tod_heaven_stairs: {name:'천국의 계단 콩콩!',rule:'어려움 모드 · 한 판 오른 계단 수'},
+    trash_runner: {name:'달려라! 분리수거 트럭',rule:'한 판 정확히 분류한 쓰레기 수'},
+    high_rhythm_dash: {name:'리듬 대시',rule:'일반 모드 16개 스테이지별 최고 진행률 합계 (최대 1600)'},
+    music_neon_rift: {name:'NEON RIFT (네온 리프트)',rule:'24개 스테이지별 최고 진행률 합계 (최대 2400)'},
+    high_seed_baseball: {name:'씨앗 베이스볼',rule:'일반 난이도 · 연습 제외 · CPU 승리 점수 차'},
+    snake_math: {name:'혼합 계산 스네이크',rule:'도전 모드 한 판에서 해결한 목표 수'}
   });
   let boardData=null;
   let requestVersion=0;
