@@ -263,7 +263,7 @@ test('Weathercaster assignment variations preserve forecast and result contracts
   const window = { scrollTo(){}, KidscadeGame: { result(data){ results.push(data); } } };
   const storage = new Map();
   const api = new Function('document','window','localStorage','clearTimeout','setTimeout',
-    'return ' + script.slice(0,cut) +
+    'return ' + script.slice(0,cut).trimStart() +
     'return {state,scenarios,makeAssignment,nextAssignment,observationFrames,verifyTemp,regionIndex,comparisonRegions,lines,regionClick,emergencyFor,finish};})();'
   )(document,window,{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},()=>{},()=>{});
   const keys = ['north','central','south','jeju'];
