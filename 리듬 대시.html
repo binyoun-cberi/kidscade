@@ -620,6 +620,7 @@ function parseLevel(levelData) {
     }
 }
 function initGame(levelId) {
+    window.KidscadeGame?.beginSeasonRun?.(!practiceMode);
     audio.resume();
     if (!currentLevel || currentLevel.id !== levelId) attemptCount = 0;
     currentLevel = LEVELS.find(l => l.id === levelId);
@@ -819,7 +820,9 @@ function draw() {
 
 function loop() { if (state === 'PLAYING') { update(); draw(); reqId = requestAnimationFrame(loop); } }
 function gameOver(isClear) {
+    if(state!=='PLAYING')return;
     state = 'GAMEOVER'; cancelAnimationFrame(reqId); if (isClear) progress = 100;
+    if(!practiceMode){const pct=isClear?100:Math.min(99,Math.max(0,progress));window.KidscadeGame?.finishSeasonRun?.(pct,{completed:true,practice:false,stage:currentLevel.id,progress:pct},resultScore);}
     if (!practiceMode) updateHighScore(currentLevel.id, progress);
     resultScore.innerText = `${progress}%`;
     if (isClear) { audio.playClear(); resultTitle.innerText = '목표 도착!'; resultTitle.className = 'font-display text-6xl mb-4 text-emerald-400 neon-text-green'; resultMsg.innerText = practiceMode ? '연습모드 클리어! 이제 일반모드로 도전하면 다음 스테이지가 열립니다.' : '장단을 정확히 탔어요! 멋진 연주였습니다!'; if (!practiceMode) unlockNextLevel(currentLevel.id);if(!practiceMode){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}} document.getElementById('btnRetry').innerText = '다시 하기'; }
