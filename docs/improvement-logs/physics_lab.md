@@ -19,3 +19,7 @@
 
 ### 2026-12-16 — 미병합 PR #835 최신 main 동기화
 - 기준 main 3085ac60. 사용자 요청에 따라 기존 PR 브랜치만 갱신. 공통 변경은 INDEX.md 한 개로 기존 계정·로비·시즌 기록을 보존하고 세 게임의 V4 검수 행을 반영. 게임 코드와 테스트 blob 변경 없음. 기존 품질 감사·독립 smoke 성공, architecture CI 취소 확인. 새 CI 및 실기기 검증 대기. [PR #835](https://github.com/revernus-dev/kidscade/pull/835) 미병합·미배포.
+
+
+### 2026-12-16 — PR #835 최신 main 동기화
+- 기준 main `00cf8bca026a45a210de0bb38e3b14687d3926f5`; 기존 카탈로그·로그·V4 연동 및 게임 변경 보존. 이전 head architecture/품질 감사/독립 smoke 성공 확인. 이번 첫 구문 검사는 ES module을 Function으로 검사하여 실패, 이후 모듈 import/export 선언을 제외한 V8 본문 구문 및 카탈로그 JSON 검사. 신규 실제 Node/브라우저 CI 대기. 미병합·미배포.

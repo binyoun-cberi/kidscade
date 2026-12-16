@@ -7,8 +7,10 @@
 새 게임별 로그를 작성할 때 아래 표에 추가합니다.
 | 게임 ID | 게임명 | 이력 파일 | 다음 시작점 |
 | --- | --- | --- | --- |
+| `PLATFORM_SEED_RETIREMENT` | 로비 씨앗 퇴역 | [개선 이력](PLATFORM_SEED_RETIREMENT.md) | 0026·0027 승인 후 출석·기록 정리 확인 |
+| `high_fraction_smith` | 프랙션 스미스 | [개선 이력](./high_fraction_smith.md) | PR #864 초기화 핫픽스 CI 및 운영 플레이 확인 |
 | `click_to_best` | Click to Best | [개선 이력](./click_to_best.md) | 터치 및 저장 복원 확인 |
-| `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | v34 시민 진술 및 8주 실검수 |
+| `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | v41 시설 관리·업적 CI·실기기 검수 |
 | `high_byeokrando_voyage` | 벽란도 상행기 | [개선 이력](./high_byeokrando_voyage.md) | 7차 보상 실플레이 |
 | `high_outbreak_korea` | OUTBREAK KOREA | [개선 이력](./high_outbreak_korea.md) | 7차 보상 실플레이 |
 | `physics_lab` | 와르르! 물리 연구소 | [개선 이력](./physics_lab.md) | V4 조작·보상 실기기 확인 |
@@ -141,15 +143,15 @@
 [PR 검사 선택 및 수동 실행](./ci-scope.md) · [#793](https://github.com/binyoun-cberi/kidscade/pull/793)
 
 - [V4 검사 범위와 재현성 #795](./ci-scope.md) · [Word Siege](./language_word_siege.md) · [꾀꼬리](./tod_mot_chatgetda_kkwaekkori.md) · [V4](./PLATFORM_AVATAR_V4.md)
-- [씨앗 배구](./high_seed_volleyball.md) · #800 V4.5 실기기 타점 검수
+- [씨앗 배구](./high_seed_volleyball.md) · #800 V4.5 실기기 타점 검수 · [#860](https://github.com/revernus-dev/kidscade/pull/860) CPU 난이도 균형 부분 검증, 전체 경기 승률 검수 필요
 
 ### [학생 V4 통합 #802](./PLATFORM_AVATAR_V4.md)
 
-[기상캐스터 시뮬레이터](./high_weathercaster_simulator.md) · [숫자 타워](./low_math_number_tower.md) · [씨앗 베이스볼](./high_seed_baseball.md) · [보글보글 분식집](./job_bogle_bunsik.md) · [무한 연산: 무한루](./infinite_gugudan.md) · [과일 농장 주스 메이커](./low_juice_maker.md) · [한자 수호전: 8급](./hanja_survivors_8.md) · [K-트래블 마블](./korea_marble.md) · [프랙션 스미스](./high_fraction_smith.md) · [큐브 아키텍트](./cube3d.md) · [수식의 첨탑](./school_tower.md) · [우리나라 전통놀이 마당](./toddler_traditional_play_yard.md) · [꼴뚜기 게임](./squid_memory_bridge.md) · [생활월드 2D](./world-v2.md) · [생활월드 3D · 퇴역 작업](./world-v3.md)
+[기상캐스터 시뮬레이터](./high_weathercaster_simulator.md) (v14 방송 대본·마무리 [#856](https://github.com/revernus-dev/kidscade/pull/856), 63개 편성 조합·v10 CI 성공·v14 V8 회귀 2,871개 assertion 통과·최신 Chrome/CI 미확인) · [숫자 타워](./low_math_number_tower.md) · [씨앗 베이스볼](./high_seed_baseball.md) · [보글보글 분식집](./job_bogle_bunsik.md) · [무한 연산: 무한루](./infinite_gugudan.md) · [과일 농장 주스 메이커](./low_juice_maker.md) · [한자 수호전: 8급](./hanja_survivors_8.md) · [K-트래블 마블](./korea_marble.md) · [프랙션 스미스](./high_fraction_smith.md) · [큐브 아키텍트](./cube3d.md) · [수식의 첨탑](./school_tower.md) · [우리나라 전통놀이 마당](./toddler_traditional_play_yard.md) · [꼴뚜기 게임](./squid_memory_bridge.md) · [생활월드 2D](./world-v2.md) · [생활월드 3D · 퇴역 작업](./world-v3.md)
 | 공통 | Google 학생·개인 계정 | [통합 기록](platform-integration.md) · [#824](https://github.com/revernus-dev/kidscade/pull/824) · [#825](https://github.com/revernus-dev/kidscade/pull/825) · [#826](https://github.com/revernus-dev/kidscade/pull/826) | G-KEY 수정 CI 및 실제 Google 가입·로그인 검증 |
 
 
-공통 UI: [캐릭터 로비](./home-character-lobby.md) — #841 배포 차단 테스트 수정, CI·배포 및 실계정 화면 검증 대기.
+공통 UI: [캐릭터 로비](./home-character-lobby.md) — #855 검색/전체 목록 홈 복귀 및 새싹력 게스트 진입, 실제 브라우저·학급 순위 확인 대기.
 
 공통 UI: [V4 캐릭터 꾸미기](./avatar-wardrobe-ui.md) — 모바일 및 시즌 상점 실기기 검증.
 
@@ -162,3 +164,12 @@
 - [딱! 타임 LCD](./math_timing_lcd.md) — 클래식 5회 평균 오차 시즌 순위, 실기기 미검증.
 
 | `high_code_quest` | 버그월드: 코드 원정대 | [개선 이력](./high_code_quest.md) | V4 4방향·전투 실기기 확인 |
+
+공통 UI: [게임 상세 및 시작 화면](./game-detail-ui.md) — 기존 게임 표지·시즌 순위·업적 보상 연결, 실브라우저 검증 대기.
+공통 UI: [실력 랭크·시즌 프로필](./overall-skills.md) — 등급 엠블럼, 승급 진행률, 분야별 점수 및 기존 SP 상점 연결.
+공통 UI: [업적 수집 앨범](./achievement-album.md) — 게임별 표지·달성률·분야 검색 및 세부 보상, 실기기 검증 필요.
+공통 UI: [게임 결과 화면](./game-result-ui.md) — 시즌 경쟁 지원 10게임(배구·맞춤법·다리·풋살·원주율·교실전쟁·사칙연산·분수·주기율표·딱 타임), 새 업적/아이템 해금, 개인 랭크·SP·공개 순위 병합, 결과 엠블럼·보상 연출 및 작은 화면 개선; 최신 CI 대기.
+
+공통 UI: [로비 게임별 시즌 순위 통합](./seasons.md) — [#861](https://github.com/revernus-dev/kidscade/pull/861), 10게임·전체/학급·시즌·검색. #861 배포 차단 Node 비동기 테스트 수정 [#862](https://github.com/revernus-dev/kidscade/pull/862), 실제 Node 축소 검증 3/3, 전체 CI·운영 배포 확인 필요.
+
+| `toddler_traditional_play_yard` | 우리나라 전통놀이 마당 | [개선 이력](./toddler_traditional_play_yard.md) | 시청각 효과·대회 결과 및 실제 브라우저 검수 |

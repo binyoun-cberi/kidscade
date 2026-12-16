@@ -67,12 +67,9 @@ export function blankStudentState() {
   return {
     version: 1,
     profile: { version: 1, nickname: '새싹 게이머', createdAt: '', updatedAt: '' },
-    seeds: 0,
     sproutPower: 0,
     avatarV4: null,
     playHistory: { version: 1, games: {}, recent: [] },
-    inventory: {},
-    equipped: {}
   };
 }
 
@@ -97,7 +94,6 @@ export function summarizeStudentState(value) {
     if (gamePlays > 0 || gameSeconds > 0) gameCount += 1;
   });
   return {
-    seeds: Math.max(0, Math.floor(Number(state.seeds || 0))),
     sproutPower: Math.max(0, Math.floor(Number(state.sproutPower || 0))),
     plays,
     seconds,

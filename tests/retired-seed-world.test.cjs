@@ -23,5 +23,5 @@ test('world release excludes gameplay but restores bookmark return pages', () =>
     assert.ok(build.includes("'" + file + "'"));
   }
   assert.match(build, /http-equiv="refresh" content="0;url=\/"/);
-  for (const file of ['avatar-integration.js', 'daily-ui.js', 'achievement-state.js', 'seed-wallet.js', 'games/click-to-best/index.html']) assert.equal(publish(file), true);
+  for (const file of ['avatar-integration.js', 'daily-ui.js', 'achievement-state.js', 'games/click-to-best/index.html']) assert.equal(publish(file), true);
 });

@@ -69,12 +69,6 @@
         padding:8px 13px 12px !important;
         border-top:1px solid rgba(148,163,184,.13);
       }
-      .kc-profile-row .coin-display {
-        min-height:34px;
-        padding:0 10px !important;
-        border-radius:11px !important;
-        font-size:.75rem !important;
-      }
 
       /* 플레이 기록: 숫자가 먼저 읽히는 조밀한 카드 */
       #${RECORD_CARD_ID} {
@@ -283,7 +277,6 @@
         .kc-profile-row .profile-emoji { font-size:1.25rem !important; }
         .kc-profile-row .profile-title { font-size:.56rem !important; }
         .kc-profile-row .profile-badge { font-size:.72rem !important; }
-        .kc-profile-row .coin-display { min-height:30px; font-size:.65rem !important; }
 
         #${RECORD_CARD_ID} .kph-stats { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
         #${TOGGLE_ID} { display:block; }

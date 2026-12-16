@@ -57,7 +57,7 @@
   @media(max-width:980px){.layout{grid-template-columns:160px 1fr}.rules-panel{grid-column:1/-1}.rulebook{display:grid;grid-template-columns:1fr 260px}.paper{min-height:0}.booth{min-height:650px}.decision{margin-top:0}.topbar{grid-template-columns:1fr auto}.meters{grid-column:1/-1;justify-content:flex-start}}
   @media(max-width:680px){#game{padding:8px}.layout{display:block}.queue-panel{display:none}.booth{min-height:630px;margin-bottom:8px}.rules-panel{margin-top:8px}.rulebook{display:block}.tools{grid-template-columns:repeat(2,1fr)}.desk{height:220px}.citizen-wrap{top:85px}.speech{top:40px}.topbar{display:flex;flex-wrap:wrap}.meters{width:100%}.summary-cards{grid-template-columns:1fr}.briefing{grid-template-columns:1fr}.briefing img{display:none}}
 </style>
-<link rel="stylesheet" href="./inspection-desk.css?v=5">
+<link rel="stylesheet" href="./inspection-desk.css?v=10">
 </head>
 <body>
 <div id="game">
@@ -71,6 +71,7 @@
     </div>
   </header>
 
+  <section class="mission-bar" aria-label="작전 목표"><div class="mission-heading"><span>작전 Q17 · 안전구역 인계</span><b id="missionWeek">1 / 8주차</b><progress id="campaignProgress" max="62" value="0" aria-label="전체 검역 진행률"></progress><small id="campaignCount">0 / 62명 판정</small></div><div id="missionStatus" class="mission-stats"></div><small class="mission-caption">목표: 8주 검역선을 유지하고 아래 세 조건을 달성하여 최상의 결말을 맞이하세요.</small></section>
   <main class="layout">
     <aside class="panel queue-panel">
       <div class="panel-title"><span>대기열</span><small id="caseCounter">1 / 6</small></div>
@@ -99,17 +100,8 @@
       <div class="stamp" id="stamp">통과</div>
 
       <div class="desk">
-        <section id="interview" class="interview" hidden aria-label="시민 진술">
-          <div class="interview-head"><b>창구 접수 기록</b><span id="interviewRole"></span></div>
-          <div id="interviewLog" class="interview-log" aria-live="polite"></div>
-          <div class="interview-actions">
-            <button type="button" data-interview="purpose" aria-pressed="false">통행 목적</button>
-            <button type="button" data-interview="health" aria-pressed="false">몸 상태</button>
-            <button type="button" data-interview="route" aria-pressed="false">신고 거주지</button>
-            <button type="button" data-interview="pressure" aria-pressed="false">개인 사정</button>
-          </div>
-          <small>진술은 참고용이며 검사 결과·규정과 별개입니다.</small>
-        </section>
+        <div id="practiceHint" class="practice-hint" hidden role="status"></div>
+        <nav class="desk-shortcuts" aria-label="검사대 바로가기"><a href="#paper">규정집 보기</a><a href="#decisionPanel">판정 도장</a></nav>
         <div class="instrument" aria-label="검사 장비 화면"><div class="instrument-case"><span class="instrument-led"></span><small>Q17 · ANALYZER</small><b id="instrumentLabel">대기 중</b></div><div class="instrument-screen"><strong id="instrumentValue">--</strong><span id="instrumentNote">검사 장비를 선택하십시오.</span></div><div class="instrument-grille" aria-hidden="true"></div></div>
         <div class="probe-guide"><span id="probeHint" role="status" hidden></span><button id="probeCancel" type="button">장비 내려놓기</button></div>
         <div class="tools">
@@ -137,6 +129,17 @@
   </div>
  </section>
 </div>
+        <section id="interview" class="interview" hidden aria-label="시민 진술">
+          <div class="interview-head"><b>창구 접수 기록</b><span id="interviewRole"></span></div>
+          <div id="interviewLog" class="interview-log" aria-live="polite"></div>
+          <div class="interview-actions">
+            <button type="button" data-interview="purpose" aria-pressed="false">통행 목적</button>
+            <button type="button" data-interview="health" aria-pressed="false">몸 상태</button>
+            <button type="button" data-interview="route" aria-pressed="false">신고 거주지</button>
+            <button type="button" data-interview="pressure" aria-pressed="false">개인 사정</button>
+          </div>
+          <small>진술은 참고용이며 검사 결과·규정과 별개입니다.</small>
+        </section>
       </div>
     </section>
 
@@ -144,10 +147,10 @@
       <div class="panel-title"><span>금주의 검역 지침</span><small><span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span></small></div>
       <div class="rulebook">
         <div class="paper" id="paper" data-rev="01"><h2 id="ruleTitle">초기 감염 기준</h2><ol class="rules" id="rules"></ol><div class="memo" id="memo"></div></div>
-        <div class="decision"><h3>최종 판정</h3><div class="decision-grid">
-          <button type="button" class="decide pass" data-action="pass">1 · 통과</button>
-          <button type="button" class="decide retest" data-action="retest">2 · 추가검사 · 관찰</button>
-          <button type="button" class="decide quarantine" data-action="quarantine">3 · 격리 · 소각</button>
+        <section id="caseChecklist" class="case-checklist" hidden aria-label="의무 검사 진행 상황"></section><div class="decision" id="decisionPanel"><a class="back-to-desk" href="#booth">검사대로 돌아가기</a><h3>판정 도장 <small>검사 완료 후 하나를 선택</small></h3><div class="decision-grid">
+          <button type="button" class="decide pass" data-action="pass"><span class="stamp-face">통 과</span><small>1 · 안전구역 입장</small></button>
+          <button type="button" class="decide retest" data-action="retest"><span class="stamp-face">추가검사</span><small>2 · A 관찰실</small></button>
+          <button type="button" class="decide quarantine" data-action="quarantine"><span class="stamp-face">격리·소각</span><small>3 · 최종 처분</small></button>
         </div></div>
       </div>
     </aside>
@@ -156,26 +159,30 @@
 </div>
 
 <div class="modal show" id="introModal">
-  <div class="modal-card">
-    <div class="briefing"><img src="../../assets/game/2d/items/kenney-generic-items/colored/generic-item-color-102.png" alt="의료 가방"><div>
-      <h1>격리구역 17 : 검역 판정소</h1>
-      <p>도시 외곽 제17검역소에 배치되었습니다. 시민의 증상을 확인하고, 매주 바뀌는 규정을 적용해 <b>통과 / 추가검사·관찰 / 격리·소각</b> 중 하나를 판정하세요.</p>
-      <p>초기에는 단순하지만 2주차부터 새로운 검사법이 추가됩니다. <b>추가검사</b>는 A 관찰실에서 정밀검사를 거쳐 음성/양성을 가리는 보류 판정이며, <b>격리</b>는 즉시 소각되는 최종 판정입니다. 감염자를 통과시키면 생존자 캠프까지 감염이 번질 수 있습니다.</p>
-      <div class="brief-rules"><b>조작</b><br>도구 클릭 또는 <b>I/T/U/B</b> · <b>1 통과 / 2 추가검사·관찰 / 3 격리·소각</b><br>신분증과 검사 결과를 지침서와 대조하세요.</div>
-      <button class="primary" id="startBtn" type="button">근무 시작</button>
-    </div></div>
+ <div class="modal-card opening-card">
+  <div class="opening-art"><span>제17검역소 · 상황실 전송</span><b>Q–17</b><small>통제선 유지 명령 / 8주</small></div>
+  <div class="opening-copy">
+   <div class="opening-kicker">QUARANTINE ZONE 17 / 작전 지령</div>
+   <h1>격리구역 17</h1>
+   <p class="opening-lead">도시는 봉쇄되었다.</p>
+   <p>정체불명의 감염이 확산되고 있다. 당신은 마지막 안전구역으로 들어가는 시민을 검사하는 제17검역소의 검역관이다.</p>
+   <p>8주 동안 검역선을 유지하고 시민을 보호하라. 마지막 주에는 안전구역을 다음 운영팀에 인계한다.</p>
+   <div class="opening-targets"><b>작전 목표</b><span>감염률 8% 이하</span><span>시민 신뢰 72 이상</span><span>정확도 88% 이상</span></div>
+   <p class="opening-note">가상의 감염 재난 게임입니다. 검사 방법은 주차별로 안내되며, 잘못된 판단은 도시와 시민에게 영향을 줍니다. 강제 격리·소각 및 좀비 전투 묘사가 포함됩니다.</p>
+   <button class="primary" id="startBtnV2" type="button">작전 개시 · 1주차</button>
   </div>
+ </div>
 </div>
 
 <div class="modal" id="briefModal"><div class="modal-card" id="briefContent"></div></div>
 <div class="modal" id="reportModal"><div class="modal-card" id="reportContent"></div></div>
 
-<script src="./systems-v9.js?v=3"></script>
+<script src="./systems-v9.js?v=4"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="high_quarantine_17" data-title="격리구역 17" data-shell="false"></script>
-<script src="./game-v2.js?v=24"></script>
-<script src="./outbreak-v3.js?v=19"></script>
+<script src="./game-v2.js?v=30"></script>
+<script src="./outbreak-v3.js?v=22"></script>
 <script src="./rework-v9.js?v=5"></script>
-<script src="./surveillance-v11.js?v=13"></script>
+<script src="./surveillance-v11.js?v=15"></script>
 <script src="./field-topdown-v18.js?v=13"></script>
 </body>
 </html>
