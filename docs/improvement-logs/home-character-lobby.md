@@ -30,3 +30,13 @@
 - 수정: tests/world-v3-hud.test.cjs의 기존 문구 assertion을 현재 짧은 문구와 중복 DOM 변경 방지 조건에 맞추고 aria-label 검사 추가. 기존 위치·z-index·퇴역 월드 검사는 유지. 런타임/배포 설정/학생 데이터 변경 없음.
 - 검증: 수정된 대상 테스트 본문을 GitHub에서 읽은 실제 avatar-integration.js와 index_base.html에 대해 JS isolate에서 실행, assertion 7/7 통과. 로컬 git ls-remote는 DNS 실패, 전체 Node suite 미실행. 안전 검사 비활성화하지 않음.
 - 브랜치: fix/home-deploy-avatar-label-20261216. PR: https://github.com/revernus-dev/kidscade/pull/841. 병합/배포 미실행. 다음: PR CI 확인 후 승인된 병합, 최신 SHA 배포 성공 및 실계정 캐릭터·좌측 영역 확인.
+
+
+## 5차 — 검색 화면 및 새싹력 (2026-12-16)
+- 요청: 운영 새싹력 랭킹 적용 확인, 검색 시 구형 화면과 홈 복귀 불편 해결. 기준 main `686155554ca398defea20f309e421614d9c6f60d`.
+- 원인: 검색/목록 상태에서 추천 홈 사이드바 원복; 검색 지우기는 필터만 갱신하고 input 미발행; 모바일 게임 탭은 검색 모드를 해제하지 않음. 비로그인 홈의 랭킹 바로가기가 숨겨짐. 새싹력 API의 비동기 오류가 try/catch를 우회.
+- 변경: home-v2.js/css, index_base.html, ui-information-architecture.js, account-profile-gate.js, worker/sprout-power.mjs, tests/home-v2.test.cjs, tests/sprout-power.test.mjs. 추천 홈에서 검색/목록도 전체 폭, 상단 홈 복귀 및 모바일 홈, 검색어 초기화, 게스트 랭킹 바로가기, API 오류 응답. 기존 전체형 모드, 모바일 프로필, 순위/권한/저장 규칙 보존.
+- 검증: V8 구문 파싱 6개 JS/테스트 파일(ESM import/export 제거), 새 검색/정적 UI 검사 3건, Worker 누락 테이블 503 모의 검사 1건 통과. 첫 Worker 하니스 URL 전역 미지원으로 실패, URL 대역 후 성공. 새 Node 테스트 파일에 동일 503 회귀 추가(구문 검사만, 실제 Node 미실행). 최신 Chromium/실계정/D1 미검증.
+- 운영: 브라우저 연결 오류 및 공개 주소 열기 실패. main 배포 run 49672896653 quality-gate 성공, deploy 진행 중 확인. 새싹력 서버 주간/누적 학급 TOP10+본인 순위 연결 확인; 실제 학생 랭킹 값, DB 마이그레이션, 로그인 접근은 미확인. 게임별 시즌 랭킹 및 SP와 별도.
+- 브랜치 `fix/search-home-sprout-entry-20261216`, PR https://github.com/revernus-dev/kidscade/pull/855. 병합/배포/원격 D1/학생 데이터·비밀정보 접근 없음.
+- 다음: PR CI 및 실제 운영 배포 확인, 게스트/개인/학급/교사 로그인 상태와 검색→홈 복귀, 다크모드 및 390/800/1280px 검증; 학급 순위와 실제 주간 적립, 누적·동점·공개 설정 검수.

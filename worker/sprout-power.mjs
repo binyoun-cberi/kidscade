@@ -101,8 +101,8 @@ export async function handleSproutPowerRequest(request,env) {
   const path=new URL(request.url).pathname;
   if(path!=='/api/account/sprout-power-earned'&&path!=='/api/account/sprout-power-ranking')return null;
   try{
-    if(path==='/api/account/sprout-power-earned')return request.method==='POST'?recordEarned(request,env):methodNotAllowed('POST');
-    return request.method==='GET'?getRanking(request,env):methodNotAllowed('GET');
+    if(path==='/api/account/sprout-power-earned')return request.method==='POST'?await recordEarned(request,env):methodNotAllowed('POST');
+    return request.method==='GET'?await getRanking(request,env):methodNotAllowed('GET');
   }catch(error){
     const message=String(error?.message||'');
     if(/no such table: student_sprout_weekly|SQLITE_ERROR.*student_sprout_weekly/i.test(message)){

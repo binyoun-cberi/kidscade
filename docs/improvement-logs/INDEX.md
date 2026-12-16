@@ -8,7 +8,7 @@
 | 게임 ID | 게임명 | 이력 파일 | 다음 시작점 |
 | --- | --- | --- | --- |
 | `PLATFORM_SEED_RETIREMENT` | 로비 씨앗 퇴역 | [개선 이력](PLATFORM_SEED_RETIREMENT.md) | 0026·0027 승인 후 출석·기록 정리 확인 |
-| `high_fraction_smith` | 프랙션 스미스 | [개선 이력](./high_fraction_smith.md) | PR #843 5차 40종 제작품 CI·도감/납품 실기기 검증 후 특수 의뢰 |
+| `high_fraction_smith` | 프랙션 스미스 | [개선 이력](./high_fraction_smith.md) | PR #864 초기화 핫픽스 CI 및 운영 플레이 확인 |
 | `click_to_best` | Click to Best | [개선 이력](./click_to_best.md) | 터치 및 저장 복원 확인 |
 | `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | v41 시설 관리·업적 CI·실기기 검수 |
 | `high_byeokrando_voyage` | 벽란도 상행기 | [개선 이력](./high_byeokrando_voyage.md) | 7차 보상 실플레이 |
@@ -151,7 +151,7 @@
 | 공통 | Google 학생·개인 계정 | [통합 기록](platform-integration.md) · [#824](https://github.com/revernus-dev/kidscade/pull/824) · [#825](https://github.com/revernus-dev/kidscade/pull/825) · [#826](https://github.com/revernus-dev/kidscade/pull/826) | G-KEY 수정 CI 및 실제 Google 가입·로그인 검증 |
 
 
-공통 UI: [캐릭터 로비](./home-character-lobby.md) — #841 배포 차단 테스트 수정, CI·배포 및 실계정 화면 검증 대기.
+공통 UI: [캐릭터 로비](./home-character-lobby.md) — #855 검색/전체 목록 홈 복귀 및 새싹력 게스트 진입, 실제 브라우저·학급 순위 확인 대기.
 
 공통 UI: [V4 캐릭터 꾸미기](./avatar-wardrobe-ui.md) — 모바일 및 시즌 상점 실기기 검증.
 
@@ -171,3 +171,5 @@
 공통 UI: [로비 게임별 시즌 순위 통합](./seasons.md) — [#861](https://github.com/revernus-dev/kidscade/pull/861), 10게임·전체/학급·시즌·검색. #861 배포 차단 Node 비동기 테스트 수정 [#862](https://github.com/revernus-dev/kidscade/pull/862), 실제 Node 축소 검증 3/3, 전체 CI·운영 배포 확인 필요.
 
 - [시즌 순위 25게임 확대](./seasons.md) — [#865](https://github.com/revernus-dev/kidscade/pull/865), 15게임 추가·기존 SP 유지·CI 및 실기기 검증 필요. 게임별: [high_rhythm_dash](./high_rhythm_dash.md) · [high_seed_baseball](./high_seed_baseball.md) · [kor_typing_tadak](./kor_typing_tadak.md) · [music_neon_rift](./music_neon_rift.md) · [high_gugudan_stairs](./high_gugudan_stairs.md) · [infinite_gugudan](./infinite_gugudan.md) · [world_flag_master](./world_flag_master.md) · [korean_vocab](./korean_vocab.md) · [hanja_test](./hanja_test.md) · [patience_tower](./patience_tower.md) · [western_quickdraw](./western_quickdraw.md) · [snake_math](./snake_math.md) · [trash_runner](./trash_runner.md) · [tod_heaven_stairs](./tod_heaven_stairs.md) · [kor_hand_twist_typing](./kor_hand_twist_typing.md)
+
+| `toddler_traditional_play_yard` | 우리나라 전통놀이 마당 | [개선 이력](./toddler_traditional_play_yard.md) | 시청각 효과·대회 결과 및 실제 브라우저 검수 |

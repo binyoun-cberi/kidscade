@@ -888,11 +888,17 @@
     const button = root?.document?.getElementById(LAYOUT_BUTTON_ID);
     if (!button) return;
     const classic = layout === HOME_LAYOUTS.classic;
+    const away = !classic && ['search','library'].includes(root.document.body.dataset.kcHomeMode);
     const icon = button.querySelector('.kc-home-layout-icon');
     const label = button.querySelector('.kc-home-layout-label');
-    if (icon) icon.textContent = classic ? '▦' : '✨';
-    if (label) label.textContent = classic ? '전체 홈' : '추천 홈';
+    if (icon) icon.textContent = away ? '←' : classic ? '▦' : '✨';
+    if (label) label.textContent = away ? '홈으로' : classic ? '전체 홈' : '추천 홈';
     button.dataset.layout = layout;
+    if (away) {
+      button.setAttribute('aria-label', '추천 홈으로 돌아가기');
+      button.setAttribute('title', '추천 홈으로 돌아가기');
+      return;
+    }
     button.setAttribute('aria-label', classic
       ? '현재 전체형 홈. 추천형 홈으로 바꾸기'
       : '현재 추천형 홈. 전체형 홈으로 바꾸기');
@@ -947,7 +953,8 @@
     button.dataset.kcHomeLayoutBound = '1';
     button.addEventListener('click', event => {
       event.preventDefault();
-      toggleLayout();
+      if (currentLayout() === HOME_LAYOUTS.recommend && ['search','library'].includes(root.document.body.dataset.kcHomeMode)) showHome();
+      else toggleLayout();
     });
     updateLayoutButton();
   }
@@ -1175,6 +1182,11 @@
 
   function showHome() {
     if (!root?.document) return;
+    const body = root.document.body;
+    if (root.innerWidth <= 940) {
+      body.dataset.kcMobileSection = 'games';
+      if (body.dataset.kcProfileAccess === 'guest') body.dataset.kcGuestMobileSection = 'games';
+    }
     const search = root.document.getElementById('game-search-input');
     if (search?.value) {
       search.value = '';
@@ -1187,10 +1199,12 @@
       root.document.body.dataset.kcHomeMode = 'home';
       root.document.getElementById(HOME_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+    delete body.dataset.kcHomeSearchReturn;
     updateBackbar();
   }
 
   function updateBackbar() {
+    updateLayoutButton();
     const bar = root?.document?.getElementById(BACKBAR_ID);
     if (!bar) return;
     const mode = root.document.body.dataset.kcHomeMode || 'home';
@@ -1212,6 +1226,10 @@
       const layout = currentLayout();
       const currentMode = body.dataset.kcHomeMode || (layout === HOME_LAYOUTS.classic ? 'library' : 'home');
       if (value) {
+        if (root.innerWidth <= 940) {
+          body.dataset.kcMobileSection = 'games';
+          if (body.dataset.kcProfileAccess === 'guest') body.dataset.kcGuestMobileSection = 'games';
+        }
         if (currentMode !== 'search') {
           body.dataset.kcHomeSearchReturn = layout === HOME_LAYOUTS.classic
             ? 'library'

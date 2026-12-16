@@ -78,3 +78,7 @@
   - tod_heaven_stairs: 어려움 종료 시 오른 계단 수
   - kor_hand_twist_typing: 일반 중간 난이도 30초 정확 글자 수, 붙여넣기/드롭 제외; 카운트다운 세대 검사
 - 파일: kidscade-game-sdk.js, worker/game-records.mjs, sprout-power.js, game-frame-shell.js, 15게임 구현 및 tests/game-records.test.mjs, tests/game-rank-tabs.test.cjs, tests/game-sdk.test.cjs. 실제 변경 코드의 JS/ESM 변환 구문 검사 및 V8 모의 검사 수행(서버 정상/비정상 45개·카탈로그 3개, SDK 소유권/중복/계정 A→B→A/지연/이탈 등 11개). 전체 Node/SQLite 및 실브라우저/운영 D1 검증은 미실행. 클라이언트 보고 데이터 위조 완전 방어 불가. 실제 배포·병합 미실행. 다음: 최신 PR CI와 각 게임 실플레이 기록 검증 후 병합 승인, 자동 배포 확인.
+
+
+### 2026-12-16 — #865 최신 main 동기화
+- 기준 main `00cf8bca026a45a210de0bb38e3b14687d3926f5` (검색 홈 복귀 #855 포함). 39개 경로의 원래 PR 패치를 최신 main 위에 적용하고 INDEX 기존 항목 보존. 이 기록 시점 실제 Node/SQLite 및 브라우저 CI 대기, 운영 배포 없음. 기존 SP 및 D1 스키마 유지.

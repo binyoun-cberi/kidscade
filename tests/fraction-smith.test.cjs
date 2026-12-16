@@ -382,3 +382,53 @@ test('New commission quality records persist with legacy data',()=>{
     }
   }finally{if(prior===undefined)delete globalThis.localStorage;else globalThis.localStorage=prior}
 });
+
+test('Browser-style script bootstrap initializes every tool and starts each game mode',()=>{
+  const vm=require('node:vm');
+  const dir=path.join(root,'games','high_fraction_smith');
+  const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+  const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!s.startsWith('../')).map(s=>s.split('?')[0]);
+  for(const mode of ['practice','rush','master']){
+    const nodes=new Map(),groups={};
+    class Element {
+      constructor(tag='div'){
+        this.tagName=tag.toUpperCase();this.dataset={};this.style={setProperty(){}};
+        this.listeners={};this.children=[];this.value='';this.textContent='';this._html='';
+        this.classList={add(){},remove(){},toggle(){},contains(){return false}};
+      }
+      set innerHTML(v){this._html=v;this.children=[]}
+      get innerHTML(){return this._html}
+      addEventListener(n,fn){(this.listeners[n]??=[]).push(fn)}
+      appendChild(n){this.children.push(n);return n}
+      append(...n){n.forEach(x=>this.appendChild(x))}
+      replaceChildren(...n){this.children=n}
+      querySelector(s){if(s==='.tool-art')return this.art??=new Element();return null}
+      closest(){return null}
+      click(){for(const f of this.listeners.click||[])f({})}
+    }
+    for(const m of html.matchAll(/<([a-z][\w-]*)\b[^>]*\bid="([^"]+)"[^>]*>/gi))nodes.set('#'+m[2],new Element(m[1]));
+    nodes.get('#collectionFilter').value='all';
+    for(const [selector,key,regex] of [
+      ['.tool','op',/<button[^>]+class="tool [^"]+"[^>]+data-op="([^"]+)"/g],
+      ['.slot','slot',/<button[^>]+class="slot"[^>]+data-slot="([^"]+)"/g],
+      ['[data-cut]','cut',/<button[^>]+data-cut="([^"]+)"/g],
+      ['[data-mode]','mode',/<button[^>]+data-mode="([^"]+)"/g],
+      ['[data-station]','station',/<button[^>]+data-station="([^"]+)"/g]
+    ])groups[selector]=[...html.matchAll(regex)].map(m=>{const n=new Element('button');n.dataset[key]=m[1];return n});
+    const document={body:new Element('body'),querySelector:s=>nodes.get(s)||groups[s]?.[0]||null,querySelectorAll:s=>groups[s]||[],createElement:t=>new Element(t)};
+    const env={document,localStorage:{getItem(){return null},setItem(){}},location:{origin:'https://example.test'},performance:{now:()=>1000},requestAnimationFrame:()=>1,cancelAnimationFrame(){},setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},addEventListener(){}};
+    env.window=env;env.parent=env;
+    vm.createContext(env);
+    for(const script of scripts)vm.runInContext(fs.readFileSync(path.join(dir,script),'utf8'),env,{filename:script});
+    assert.equal(groups['.tool'].length,4);
+    for(const tool of groups['.tool']){
+      assert.match(tool.art.innerHTML,/smith-tool-svg/);
+      assert.ok(tool.listeners.click.length);
+    }
+    groups['[data-mode]'].find(n=>n.dataset.mode===mode).click();
+    assert.equal(document.body.dataset.phase,'math');
+    assert.equal(document.body.dataset.mode,mode);
+    assert.ok(nodes.get('#materialTray').children.length>=4);
+    assert.ok(nodes.get('#targetValue').textContent);
+  }
+});

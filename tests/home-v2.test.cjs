@@ -530,3 +530,29 @@ test('home portrait layout: real CSS keeps preview and edit button wide when sid
     }
   } finally {fs.rmSync(dir,{recursive:true,force:true,maxRetries:3})}
 });
+
+test('search clear dispatches input, recommended search stays full-width and home is explicit', () => {
+  const fs=require('node:fs'),path=require('node:path');
+  const read=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
+  const html=read('index_base.html'),css=read('home-v2.css'),js=read('home-v2.js'),ia=read('ui-information-architecture.js');
+  assert.match(html,/gameSearchInput\.value = '';\s*gameSearchInput\.dispatchEvent\(new Event\('input', \{ bubbles:true \}\)\)/);
+  assert.match(css,/data-kc-home-layout="recommend"[^\n]*data-kc-home-mode="search"[^\n]*\.kc-myspace \{display:none!important\}/);
+  assert.match(js,/away \? '홈으로'/);
+  assert.match(ia,/KidscadeHomeV2\.showHome\(\)/);
+});
+test('recommended search returns to its previous mode and home clears stale search', () => {
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+  const source=fs.readFileSync(path.resolve(__dirname,'..','home-v2.js'),'utf8');
+  const start=source.indexOf('  function showHome()'),end=source.indexOf('  function bindGlobalEvents()',start);
+  assert.ok(start>=0&&end>start);
+  const body={dataset:{kcHomeMode:'home',kcHomeLayout:'recommend',kcProfileAccess:'guest',kcGuestMobileSection:'profile',kcMobileSection:'profile'}};
+  const handlers={};let inputEvents=0;
+  const input={value:'',addEventListener:(type,fn)=>handlers[type]=fn,dispatchEvent(event){inputEvents++;handlers[event.type]?.()}};
+  const root={innerWidth:390,document:{body,getElementById:id=>id==='game-search-input'?input:null,querySelector:()=>null}};
+  const context={root,HOME_ID:'kc-home-v2',BACKBAR_ID:'kc-home-backbar',HOME_LAYOUTS:{classic:'classic',recommend:'recommend'},currentLayout:()=>body.dataset.kcHomeLayout,updateLayoutButton(){},searchBound:false,Event:class{constructor(type){this.type=type}}};
+  vm.runInNewContext(source.slice(start,end)+'\nbindSearch(); root.testHome=showHome;',context);
+  input.value='계단';handlers.input();assert.equal(body.dataset.kcHomeMode,'search');assert.equal(body.dataset.kcGuestMobileSection,'games');
+  input.value='';handlers.input();assert.equal(body.dataset.kcHomeMode,'home');
+  body.dataset.kcHomeMode='library';input.value='계단';handlers.input();input.value='';handlers.input();assert.equal(body.dataset.kcHomeMode,'library');
+  input.value='계단';handlers.input();root.testHome();assert.equal(input.value,'');assert.equal(inputEvents,1);assert.equal(body.dataset.kcHomeMode,'home');assert.equal(body.dataset.kcHomeSearchReturn,undefined);
+});
