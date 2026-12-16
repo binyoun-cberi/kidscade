@@ -318,3 +318,68 @@ test('Weathercaster assignment variations preserve forecast and result contracts
     assert.equal(seen.size,api.scenarios.length);
   }
 });
+
+
+test('Weathercaster moving precipitation field drives observation, forecast and verification', () => {
+  const html=read('games/high_weathercaster_simulator/index.html');
+  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const cut=script.indexOf('document.querySelectorAll(".tab").forEach(function(b){b.addEventListener');
+  assert.ok(cut>0);
+  const nodes=new Map(), results=[];
+  const document={
+    getElementById(id) {
+      if(!nodes.has(id)) nodes.set(id,{textContent:'',innerHTML:'',style:{},children:[],
+        classList:{add(){},remove(){},toggle(){},contains(){return false}},
+        setAttribute(){},removeAttribute(){}});
+      return nodes.get(id);
+    },querySelectorAll(){return [];}
+  };
+  const window={scrollTo(){},KidscadeGame:{result(value){results.push(value);}}};
+  const api=new Function('document','window','localStorage','clearTimeout','setTimeout',
+    'return '+script.slice(0,cut).trimStart()+
+    'return {state,scenarios,makeAssignment,precipitationField,precipitationAt,precipitationReadings,precipitationSvg,regionIndex,comparisonRegions,renderForecastEvidence,renderPrecipitation,renderVerify,renderLiveData,regionClick,finish};})();'
+  )(document,window,{getItem(){return null},setItem(){}},()=>{},()=>{});
+  const keys=['north','central','south','jeju'];
+  for(const base of api.scenarios) for(let variant=0;variant<3;variant++){
+    const wet=base.radar!=='clear',s=api.makeAssignment(base,variant,wet?'precip':'warm');
+    const i=api.regionIndex(s),morning=api.precipitationReadings(s,3);
+    for(let hour=0;hour<=9;hour++){
+      const values=api.precipitationReadings(s,hour),f=api.precipitationField(s,hour);
+      assert.equal(values.length,4);
+      assert.ok(values.every(x=>Number.isFinite(x)&&x>=0&&x<=36));
+      assert.ok(wet?!!f:values.every(x=>x===0));
+      assert.ok(!api.precipitationSvg(s,hour,true).includes('NaN'));
+      if(f){
+        assert.equal(api.precipitationAt(f,f.x,f.y),f.peak);
+        assert.equal(api.precipitationAt(f,f.x+f.rx,f.y),0);
+      }
+    }
+    if(wet){
+      assert.ok(api.precipitationReadings(s,6)[i]>0);
+      assert.ok(api.precipitationReadings(s,9)[i]>0);
+      assert.ok(Math.max(...morning)>0);
+      assert.deepEqual(api.comparisonRegions(s),keys.filter((_,j)=>morning[j]===Math.max(...morning)));
+      assert.notEqual(api.precipitationField(s,0).x+api.precipitationField(s,0).y,api.precipitationField(s,9).x+api.precipitationField(s,9).y);
+    }
+    Object.assign(api.state,{scenario:s,choice:{weather:s.weather,trend:s.trend,advice:s.advice},
+      line:2,mapResults:{},alertStars:3,completed:false,tab:'radar'});
+    api.renderForecastEvidence();
+    const evidence=document.getElementById('forecastEvidenceRows').innerHTML;
+    assert.ok(evidence.includes('10:00')&&!evidence.includes('13:00')&&!evidence.includes('16:00'));
+    api.renderPrecipitation(s,3);
+    assert.ok(document.getElementById('precipStations').innerHTML.includes(morning[i].toFixed(1)));
+    api.renderLiveData();
+    assert.ok(document.getElementById('liveDataTitle').textContent.includes(wet?'강수':'기온'));
+    for(let step=0;step<4;step++){
+      api.state.verifyStep=step;api.renderVerify();
+      assert.ok(document.getElementById('verifyReading').innerHTML.includes(api.precipitationReadings(s,[0,3,6,9][step])[i].toFixed(1)));
+    }
+    for(const key of api.comparisonRegions(s)){
+      api.state.mapResults={};api.regionClick({dataset:{region:key}});
+      assert.equal(api.state.mapResults[2],true);
+    }
+    api.state.mapResults={1:true,2:true,3:true};
+    results.length=0;api.finish();api.finish();
+    assert.equal(results.length,1);assert.equal(results[0].score,100);
+  }
+});
