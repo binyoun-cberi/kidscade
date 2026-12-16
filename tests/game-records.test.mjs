@@ -241,6 +241,40 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
     assert.equal(timedBoard.self.score,17);assert.equal(timedBoard.self.ticks,200);
     assert.equal((await readBoard('a',gameId,'class')).self.score,17);
   }
+  // Expanded games use the existing atomic season/class best projections,
+  // without entering the six-game SP/overall-skill reward system.
+  const expanded=[
+    ['high_gugudan_stairs',12,{difficulty:'HARD',steps:12}],
+    ['tod_heaven_stairs',19,{difficulty:'HARD',steps:19}],
+    ['trash_runner',22,{lives:0,correct:22}],
+    ['snake_math',4,{mode:'challenge',lives:0,goals:4}],
+    ['high_rhythm_dash',67,{practice:false,stage:1,progress:67}],
+    ['music_neon_rift',89,{practice:false,stage:1,progress:89}],
+    ['high_seed_baseball',3,{difficulty:'normal',training:false,inning:4,player:4,cpu:1}]
+  ];
+  for(const [gameId,value,fields] of expanded){
+    const key={gameId,metric:'performance',mode:'season_run_v1'};
+    const details={completed:true,...fields};
+    assert.equal((await call('a',key,{loginId:'b',value,details})).error,'account_changed');
+    assert.equal((await call('a',key,{loginId:'a',value,details:{...details,completed:false}})).error,'invalid_record_details');
+    assert.equal((await call('a',key,{loginId:'a',value:value+1,details})).error,'record_value_mismatch');
+    const saved=await call('a',key,{loginId:'a',value,details});
+    assert.equal(saved.best,value);assert.equal(saved.skill,null);assert.equal(saved.earnedSP,undefined);
+    assert.equal((await readBoard('a',gameId)).self.score,value);
+    assert.equal((await readBoard('a',gameId,'class')).self.score,value);
+    assert.equal((await readBoard('a',gameId)).lifetimeBest,value);
+    assert.equal((await readBoard('a',gameId,'global','previous')).personalBest,null);
+    if(fields.stage){
+      await call('a',key,{loginId:'a',value:60,details:{...details,progress:60}});
+      await call('a',key,{loginId:'a',value:50,details:{...details,stage:2,progress:50}});
+      assert.equal((await readBoard('a',gameId)).self.score,value+50);
+      assert.equal((await readBoard('a',gameId,'class')).self.score,value+50);
+      assert.equal((await readBoard('a',gameId)).lifetimeBest,value+50);
+      assert.equal((await call('a',key,{loginId:'a',value,details:{...details,practice:true}})).error,'invalid_record_details');
+      assert.equal((await call('a',key,{loginId:'a',value,details:{...details,stage:25}})).error,'invalid_record_details');
+    }
+  }
+  assert.equal((await (await summary('a')).json()).seasons[0].earned,current.earned);
   assert.equal(current.records.find(r=>r.id===bridge.gameId).best,6);
   assert.equal(profile.seasons[1].earned,0);
   assert.ok(current.earned>0);
