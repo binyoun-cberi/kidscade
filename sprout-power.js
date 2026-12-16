@@ -124,7 +124,7 @@
         </select>
         <div class="list" id="ksp-list"><div class="empty">랭킹을 불러오는 중...</div></div>
         <button class="refresh" id="ksp-refresh" type="button">새로고침</button>
-        <div class="note">새싹력은 게임 도전·성취로 쌓이는 성장 기록이에요. 씨앗처럼 소비되지 않아요.</div>
+        <div class="note">새싹력은 게임 도전·성취로 쌓이는 성장 기록이에요. 아이템을 구매해도 줄어들지 않아요.</div>
       </section>`;
     document.body.appendChild(modal);
     modal.querySelector('.close')?.addEventListener('click', close);
@@ -316,6 +316,32 @@
     return { ok:true, power, delta };
   }
 
+  let checkedDay='', checking=false, retryAfter=0;
+  async function checkSeasonAttendance(){
+    const owner=loginId;
+    if(!owner||isTeacher()||checking||document.hidden||Date.now()<retryAfter)return;
+    const day=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+    if(checkedDay===day)return;
+    checking=true;
+    retryAfter=Date.now()+300000;
+    try {
+      const response=await fetch('/api/account/game-records/shop',{
+        method:'POST',credentials:'same-origin',cache:'no-store',
+        headers:{'Content-Type':'application/json','x-kidscade-login':owner},
+        body:JSON.stringify({action:'attendance'})
+      });
+      if(!response.ok)return;
+      const result=await response.json();
+      if(!result.ok||owner!==account()?.loginId||owner!==loginId)return;
+      checkedDay=day;
+      if(result.delta>0)window.KidscadeActivity?.record?.('attendance',{
+        title:'출석 보상',summary:'+'+result.delta+' SP',place:'시즌 상점',
+        dedupeKey:'attendance-'+result.day, confirmedSP:true
+      });
+    } catch { /* Retry on a later visit or after reconnecting. */ }
+    finally { checking=false; }
+  }
+
   function poll() {
     const nextLogin = String(account()?.loginId || '');
     if (nextLogin !== loginId) {
@@ -324,6 +350,9 @@
       mode='weekly';
       if(loginId)close();
       loginId = nextLogin;
+      checkedDay='';
+      retryAfter=0;
+      checkSeasonAttendance();
       ranking = null;
       pending = loginId && !isTeacher() ? loadPending(loginId) : 0;
       if (!loginId) close();
@@ -337,8 +366,9 @@
   function start() {
     poll();
     setInterval(poll, 700);
-    window.addEventListener('online', scheduleFlush);
+    window.addEventListener('online', () => { scheduleFlush(); checkSeasonAttendance(); });
     document.addEventListener('visibilitychange', () => {
+      checkSeasonAttendance();
       if (document.visibilityState === 'visible' && pending > 0) scheduleFlush();
     });
   }

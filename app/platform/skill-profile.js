@@ -130,6 +130,7 @@ function rankPanel(view,index,data){
     season.append(node('p','sk-muted',dateKst(view.start)+' ~ '+dateKst(view.end-1)));
     season.append(node('p','sk-muted',index===0?'시즌 종료까지 '+Math.max(0,Math.ceil((view.end-Date.now())/86400000))+'일':'종료된 시즌'));
     season.append(node('span','sk-muted','시즌 누적 획득 SP'),node('strong',null,format(view.earned)+' SP'),node('p','sk-muted','사용 전 누적액 · 현재 잔액과 달라요.'));
+    if(view.attendance)season.append(node('p','sk-muted','출석 보상 '+format(view.attendance)+' SP 포함 · 하루 3 SP'));
   }else season.append(node('p','sk-muted','시즌이 바뀌어도 유지되는 게임별 최고 기록이에요.'));
   if(index===0&&data.outfit&&(!data.outfit.expires||data.outfit.expires>Date.now())){
     const host=node('div','sk-portrait');season.append(host);

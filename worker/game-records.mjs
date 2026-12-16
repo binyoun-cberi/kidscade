@@ -1,5 +1,5 @@
 import {isPersonalClass} from './personal-accounts.mjs';
-import {shop,wornItem} from './season-shop.mjs';
+import {shop,wornItem,attendancePoints} from './season-shop.mjs';
 import {seasonAt,seasonProfile} from './seasons.mjs';
 import {authorizeTeacherAccess} from './teacher-auth.mjs';
 import {overallSkills,skillFor,piDetails,pilotDefinition} from './skill-ranks.mjs';
@@ -677,7 +677,13 @@ async function summary(request,env){
     WHERE student_id=? AND season IN (?,?) GROUP BY season,game_id
   `).bind(auth.row.student_id,current.id,previous.id).all();
   const outfit=env.KIDSCADE_SEASON_SHOP==='1'?await wornItem(env.DB,auth.row.student_id):null;
-  return json({ok:true,outfit,shop:env.KIDSCADE_SEASON_SHOP==='1',...overallSkills(results),seasons:[current,previous].map(s=>seasonProfile(s,history.results))});
+  const bonus=await attendancePoints(env.DB,auth.row.student_id,current.id,previous.id);
+  const seasons=[current,previous].map(s=>{
+    const profile=seasonProfile(s,history.results);
+    const attendance=bonus.get(s.id)||0;
+    return {...profile,attendance,earned:profile.earned+attendance};
+  });
+  return json({ok:true,outfit,shop:env.KIDSCADE_SEASON_SHOP==='1',...overallSkills(results),seasons});
 }
 
 async function hidden(db,id){
