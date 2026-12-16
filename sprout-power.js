@@ -27,7 +27,7 @@
     trash_runner: {name:'달려라! 분리수거 트럭',rule:'한 판 정확히 분류한 쓰레기 수'},
     high_rhythm_dash: {name:'리듬 대시',rule:'일반 모드 16개 스테이지별 최고 진행률 합계 (최대 1600)'},
     music_neon_rift: {name:'NEON RIFT (네온 리프트)',rule:'24개 스테이지별 최고 진행률 합계 (최대 2400)'},
-    high_seed_baseball: {name:'씨앗 베이스볼',rule:'일반 난이도 · 연습 제외 · CPU 승리 점수 차'},
+    high_seed_baseball: {name:'씨앗 베이스볼',rule:'타격·수비 보통 · 연습 제외 · CPU 승리 점수 차'},
     snake_math: {name:'혼합 계산 스네이크',rule:'도전 모드 한 판에서 해결한 목표 수'},
     world_flag_master: {name:"세계 국기 마스터",rule:"세계 · 표준 · 국기 찾기 15문제, 첫 정답 수 우선 · 동점은 시간"},
     korean_vocab: {name:"초등 어휘력 퀴즈",rule:"랭크 · 전체 분야/난이도 · 10초 제한 20문제, 정답 수 우선 · 동점은 시간"},
