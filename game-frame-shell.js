@@ -33,7 +33,15 @@
     high_rhythm_dash:'일반 모드 16개 스테이지별 최고 진행률 합계 (최대 1600)',
     music_neon_rift:'24개 스테이지별 최고 진행률 합계 (최대 2400)',
     high_seed_baseball:'일반 난이도 · 연습 제외 · CPU 승리 점수 차',
-    snake_math:'도전 모드 한 판에서 해결한 목표 수'
+    snake_math:'도전 모드 한 판에서 해결한 목표 수',
+    world_flag_master:"세계 · 표준 · 국기 찾기 15문제, 첫 정답 수 우선 · 동점은 시간",
+    korean_vocab:"랭크 · 전체 분야/난이도 · 10초 제한 20문제, 정답 수 우선 · 동점은 시간",
+    hanja_test:"1~8급 각각 25장 최고 정답 수 합계 (최대 200)",
+    kor_hand_twist_typing:"일반 · 중간 난이도 · 30초 정확히 입력한 글자 수",
+    kor_typing_tadak:"짧은 문장 10개 무오류 완주 · 분당 자모 타수",
+    infinite_gugudan:"CPU 보통 · 구구단 2~9단 · 2분 라운드 · 승리 차 우선, 정답률",
+    patience_tower:"일반 싱글 · 연습/쉬움 제외 · 생명 소진 전 최고 높이",
+    western_quickdraw:"일반 솔로 · 현상범 10명 각각 5승 경기 최고 점수 차 합계 (최대 50)"
   });
 
   function cleanText(value) {
