@@ -175,11 +175,12 @@ export async function openSkills(account){
       const labels=['이번 시즌','역대 기록','지난 시즌'];if(data.shop)labels.push('SP 상점');
       const buttons=labels.map((label,index)=>{const b=button(label,()=>render(index));tabs.append(b);return b});
       function render(index){
+        dialog.style.width=index===3?'min(96vw,1160px)':'';
         const view=[data.seasons[0],data,data.seasons[1]][index];
         body.replaceChildren(tabs);
         buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
         if(index===3){
-          status.textContent='SP 상점 · 실제 잔액 및 장식';
+          status.textContent='SP 상점 · 배경과 장식을 함께 미리 볼 수 있어요';
           const host=node('div');body.append(host);
           import('./season-shop.js').then(mod=>{if(host.isConnected)return mod.openShop(host,headers,data)}).catch(()=>{if(host.isConnected)host.textContent='상점을 불러오지 못했어요.'});
           return;

@@ -87,8 +87,8 @@
   if(button)button.onclick=async()=>{
     if(!valid()||dialog?.open)return;
     dialog=document.createElement('dialog');
-    dialog.style.cssText='box-sizing:border-box;width:min(690px,94vw);max-height:90dvh;overflow:auto;border:1px solid #b8a9d8;border-radius:14px;background:#faf9ff;color:#29263d;padding:14px;box-shadow:0 16px 55px #102d2840';
-    dialog.innerHTML='<header style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><h2 style="font-size:19px;margin:0">시즌 상점</h2><button type="button" aria-label="시즌 상점 닫기" style="min-width:44px;min-height:44px;font-size:22px">×</button></header><section></section>';
+    dialog.style.cssText='box-sizing:border-box;width:min(1160px,96vw);max-height:94dvh;overflow:auto;border:1px solid #b8a9d8;border-radius:14px;background:#fff9ec;color:#202e50;padding:0;box-shadow:0 16px 55px #102d2840';
+    dialog.innerHTML='<header style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 16px;background:#202e50;color:white;border-bottom:1px solid #ffffff30"><h2 style="font-size:19px;margin:0;color:white">시즌 상점</h2><button type="button" aria-label="시즌 상점 닫기" style="min-width:44px;min-height:44px;font-size:22px;background:#36476c;color:white;border:0;border-radius:10px">×</button></header><section></section>';
     const panel=dialog;
     panel.querySelector('button').onclick=()=>panel.close();
     panel.onclose=()=>{panel.remove();if(valid())refresh();};
