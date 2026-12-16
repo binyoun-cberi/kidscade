@@ -15,13 +15,37 @@
     window.KidscadeSeasonGear=value;
     document.dispatchEvent(new CustomEvent('kidscade:season-gear'));
   }
+  let sceneTimer,sceneVersion=0;
+  function showScene(scene){
+    const stamp=++sceneVersion;
+    clearTimeout(sceneTimer);
+    const doll=document.querySelector?.('.doll');
+    if(!doll)return;
+    if(!scene){doll.style.background='';delete doll.dataset.landscape;return}
+    import('../../platform/season-shop.js').then(mod=>{
+      if(stamp!==sceneVersion||!valid())return;
+      mod.paintScene(doll,scene);
+      host.document.dispatchEvent(new host.CustomEvent('kidscade:scene-change',{detail:scene}));
+    }).catch(()=>{});
+  }
   function update(data){
     if(!valid())return reset();
-    const item=data.items.find(i=>i.worn);
+    const item=data.items.find(i=>i.worn&&i.tile==null);
+    const scene=data.items.find(i=>i.worn&&i.tile!=null);
+    showScene(scene);
+    if(scene?.expires){
+      const end=Date.now()+scene.expires-data.now;
+      const checkScene=()=>{
+        const left=end-Date.now();
+        if(left>0)sceneTimer=setTimeout(checkScene,Math.min(left,2147483647));
+        else{showScene(null);dialog?.close();refresh()}
+      };
+      checkScene();
+    }
     const button=document.getElementById('seasonGear');
     if(button){
       button.hidden=false;
-      button.textContent='시즌 상점';
+      button.textContent=scene?'배경 · 시즌 상점':'시즌 상점';
       button.title=item?item.name+' · '+(item.expires?Math.max(1,Math.ceil((item.expires-data.now)/86400000))+'일 남음':'영구'):'시즌 장식 구매 및 착용';
     }
     const balance=document.getElementById('spBalance');
@@ -43,6 +67,7 @@
   }
   function reset(){
     ++version;
+    showScene(null);
     apply(null);
     dialog?.close();
     const button=document.getElementById('seasonGear');

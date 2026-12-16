@@ -132,10 +132,12 @@ function rankPanel(view,index,data){
     season.append(node('span','sk-muted','시즌 누적 획득 SP'),node('strong',null,format(view.earned)+' SP'),node('p','sk-muted','사용 전 누적액 · 현재 잔액과 달라요.'));
     if(view.attendance)season.append(node('p','sk-muted','출석 보상 '+format(view.attendance)+' SP 포함 · 하루 3 SP'));
   }else season.append(node('p','sk-muted','시즌이 바뀌어도 유지되는 게임별 최고 기록이에요.'));
-  if(index===0&&data.outfit&&(!data.outfit.expires||data.outfit.expires>Date.now())){
+  if(index===0&&(data.scene||data.outfit)){
     const host=node('div','sk-portrait');season.append(host);
     import('./season-shop.js').then(mod=>{
-      if(host.isConnected)return mod.portrait(host,data.outfit.item,data.outfit.theme);
+      const active=x=>x&&(!x.expires||x.expires>Date.now())?x:null;
+      const gear=active(data.outfit);
+      if(host.isConnected)return mod.portrait(host,gear?.item,gear?.theme,active(data.scene));
     }).catch(()=>{if(host.isConnected)host.textContent='장식 미리보기를 불러오지 못했어요.'});
   }
   hero.append(rank,season);return {hero,model};

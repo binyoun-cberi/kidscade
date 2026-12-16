@@ -5,6 +5,26 @@ const catalog=[
   {id:'orbit',name:'시즌 별자리',price:300,term:'이번 시즌 종료까지'},
   {id:'crown',name:'챔피언 왕관',price:0,term:'시즌 누적 1,000 SP 달성 · 영구'}
 ];
+const scenes=[
+  ['햇살 교실',0],['초록 들판',0],['방과 후 운동장',100],['벚꽃 산책길',100],
+  ['노을 옥상',250],['비 오는 도시',250],['별빛 캠핑장',500],['해저 아쿠아리움',500],
+  ['오로라 설원',1000],['하늘 위 공중도시',1000],['크리스마스 마을',700],['눈 내리는 겨울밤',700],
+  ['꿈의 경기장',0,'trivia_zoolympic.mastery','동물 올림픽 숙련'],
+  ['산호 궁전',0,'job_scuba_diver.hadal_mission','잠수부 심해 미션'],
+  ['보랏빛 은하',0,'science_cosmic_growth.black_hole','우주 성장 블랙홀'],
+  ['단풍 다리',0,'high_bridge_builder.distinct_crossings_20','다리야 버텨줘! 서로 다른 20단계 성공']
+].map(([name,price,goal,label],tile)=>({name,price,goal,tile,id:'scene-'+tile,
+  term:price?'이번 시즌 종료까지':label?label+' · 영구':'기본 제공'}));
+
+export async function background(db,student,now=Date.now()){
+  try{
+    const row=await db.prepare('SELECT item,expires FROM season_background WHERE student_id=? AND (expires IS NULL OR expires>?)').bind(student,now).first();
+    return {...(scenes.find(s=>s.id===row?.item)||scenes[0]),expires:row?.expires??null,worn:true,owned:true};
+  }catch(error){
+    if(/no such table: (?:main\.)?season_background\b/i.test(String(error?.message)))return null;
+    throw error;
+  }
+}
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store'}});
 
 // Attendance is server-dated and separate from competitive scores.
@@ -23,10 +43,11 @@ export async function attendancePoints(db,student,current,previous=current){
 export async function shop(request,db,student,now=Date.now()){
   const season=seasonAt(now);
   const {id}=season;
+  let scene=await background(db,student,now);
   if(request.method==='GET'&&request.headers.get('x-kidscade-outfit')==='1'){
     const worn=await wornItem(db,student);
     const product=catalog.find(p=>p.id===worn?.item);
-    return reply({ok:true,now,items:product?[{...product,theme:worn.theme,expires:worn.expires,worn:true}]:[]});
+    return reply({ok:true,now,items:[...(product?[{...product,theme:worn.theme,expires:worn.expires,worn:true}]:[]),...(scene?[scene]:[])]});
   }
   let input,item;
   if(request.method==='POST'){
@@ -40,7 +61,7 @@ export async function shop(request,db,student,now=Date.now()){
         .bind(student,id,day).first();
       return reply({ok:true,day,delta:grant?.points||0});
     }
-    item=catalog.find(x=>x.id===input?.item);
+    item=catalog.find(x=>x.id===input?.item)||(scene&&scenes.find(x=>x.id===input?.item));
     if(!item||input.season!==id||!['buy','wear','remove'].includes(input.action))return reply({ok:false},400);
   }else if(request.method!=='GET')return reply({ok:false},405);
 
@@ -48,9 +69,28 @@ export async function shop(request,db,student,now=Date.now()){
     WHERE student_id=? AND season=? GROUP BY game_id`).bind(student,id).all();
   const bonus=await attendancePoints(db,student,id);
   const earned=seasonProfile(season,rows.results).earned+(bonus.get(id)||0);
-  if(input?.action==='buy'){
+  let goals=[];
+  if(scene){
+    const state=await db.prepare("SELECT state_json FROM student_accounts WHERE id=?").bind(student).first();
+    try{goals=JSON.parse(state?.state_json)?.wardrobeGoals}catch{}
+    if(!Array.isArray(goals))goals=[];
+  }
+  const unlocked=p=>!p.price&&p.tile!=null&&(!p.goal||goals.includes(p.goal));
+  if(item?.tile!=null&&input.action!=='buy'){
+    if(input.action==='remove'){
+      await db.prepare('DELETE FROM season_background WHERE student_id=? AND item=?').bind(student,item.id).run();
+    }else{
+      const order=item.price?await db.prepare('SELECT bought,expires FROM season_orders WHERE student_id=? AND season=? AND item=? AND expires>?')
+        .bind(student,id,item.id,now).first():null;
+      if(!order&&!unlocked(item))return reply({ok:false},403);
+      await db.prepare('INSERT OR REPLACE INTO season_background(student_id,item,bought,expires) VALUES(?,?,?,?)')
+        .bind(student,item.id,order?.bought??now,order?.expires??null).run();
+    }
+    scene=await background(db,student,now);
+  }else if(input?.action==='buy'){
+    if(item.tile!=null&&!item.price)return reply({ok:false},403);
     if(item.id==='crown'&&earned<1000)return reply({ok:false},403);
-    const expires=item.id==='cape'?now+30*86400000:item.id==='orbit'?season.end:null;
+    const expires=item.id==='cape'?now+30*86400000:item.id==='orbit'||item.tile!=null?season.end:null;
     // One statement serializes competing purchases. Earnings only increase within the season.
     await db.prepare(`INSERT OR IGNORE INTO season_orders(student_id,season,item,price,bought,expires)
       SELECT ?,?,?,?,?,? WHERE
@@ -69,11 +109,14 @@ export async function shop(request,db,student,now=Date.now()){
   }
 
   const {results}=await db.prepare(`SELECT o.item,o.season,o.price,o.expires,s.item AS worn
-    FROM season_orders o LEFT JOIN season_outfit s ON s.student_id=o.student_id AND s.bought=o.bought
+    FROM season_orders o LEFT JOIN season_outfit s ON s.student_id=o.student_id AND s.bought=o.bought AND s.item=o.item
     WHERE o.student_id=? AND (o.season=? OR o.expires IS NULL OR o.expires>?)`)
     .bind(student,id,now).all();
   const spent=results.reduce((sum,r)=>sum+(r.season===id?r.price:0),0);
-  const items=catalog.map(product=>{
+  const items=(scene?[...catalog,...scenes]:catalog).map(product=>{
+    if(product.tile!=null)return {...product,owned:unlocked(product)||results.some(r=>r.item===product.id&&r.expires>now),
+      worn:scene.id===product.id,available:!!product.price&&earned-spent>=product.price&&!results.some(r=>r.item===product.id),
+      expires:results.find(r=>r.item===product.id)?.expires??null};
     const owned=results.find(r=>r.item===product.id&&(r.expires===null||r.expires>now));
     const used=results.some(r=>r.item===product.id&&r.season===id);
     const theme=Number((owned?.season||id).split('-')[1]);

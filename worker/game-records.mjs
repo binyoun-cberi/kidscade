@@ -1,5 +1,5 @@
 import {isPersonalClass} from './personal-accounts.mjs';
-import {shop,wornItem,attendancePoints} from './season-shop.mjs';
+import {background,shop,wornItem,attendancePoints} from './season-shop.mjs';
 import {seasonAt,seasonProfile} from './seasons.mjs';
 import {authorizeTeacherAccess} from './teacher-auth.mjs';
 import {overallSkills,skillFor,piDetails,pilotDefinition} from './skill-ranks.mjs';
@@ -683,7 +683,8 @@ async function summary(request,env){
     const attendance=bonus.get(s.id)||0;
     return {...profile,attendance,earned:profile.earned+attendance};
   });
-  return json({ok:true,outfit,shop:env.KIDSCADE_SEASON_SHOP==='1',...overallSkills(results),seasons});
+  const scene=env.KIDSCADE_SEASON_SHOP==='1'?await background(env.DB,auth.row.student_id):null;
+  return json({ok:true,outfit,scene,shop:env.KIDSCADE_SEASON_SHOP==='1',...overallSkills(results),seasons});
 }
 
 async function hidden(db,id){
