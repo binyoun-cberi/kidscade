@@ -172,4 +172,4 @@
 
 공통 UI: [로비 게임별 시즌 순위 통합](./seasons.md) — [#861](https://github.com/revernus-dev/kidscade/pull/861), 10게임·전체/학급·시즌·검색. #861 배포 차단 Node 비동기 테스트 수정 [#862](https://github.com/revernus-dev/kidscade/pull/862), 실제 Node 축소 검증 3/3, 전체 CI·운영 배포 확인 필요.
 
-| `toddler_traditional_play_yard` | 우리나라 전통놀이 마당 | [개선 이력](./toddler_traditional_play_yard.md) | 시청각 효과·대회 결과 및 실제 브라우저 검수 |
+| `toddler_traditional_play_yard` | 우리나라 전통놀이 마당 | [개선 이력](./toddler_traditional_play_yard.md) | V4 프로필 주인공 확대·윷놀이 연동 및 실기기 검수 |
