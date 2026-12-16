@@ -205,6 +205,12 @@ async function main(){
  assert.equal(await evaluate('document.title'),'다리야 버텨줘!');
  await reportScene('desktop-initial');
  await screenshot('desktop-initial');
+ assert.equal(await evaluate('document.getElementById("stageSelect").options.length'),40);
+ await evaluate('(function(){var s=document.getElementById("stageSelect");s.value="39";s.dispatchEvent(new Event("change"));})()');
+ assert.equal((await evaluate('window.__bridgeAudit.state()')).level,40);
+ await screenshot('desktop-direct-stage-40');
+ await evaluate('(function(){var s=document.getElementById("stageSelect");s.value="0";s.dispatchEvent(new Event("change"));})()');
+ assert.equal((await evaluate('window.__bridgeAudit.state()')).level,1);
  const b=await evaluate('window.__bridgeAudit.bank()');
  const startPoint=[b.leftX+12,b.leftY],finishPoint=[b.rightX-55,b.rightY];
  await stroke(Array.from({length:21},(_,i)=>{
@@ -225,6 +231,7 @@ async function main(){
  await until('window.__bridgeAudit.state().mode==="run"','collision car started',30);
  await until('window.__bridgeAudit.state().mode==="build" && document.getElementById("toast").textContent.includes("장애물")','rock collision',130);
  assert.ok((await evaluate('document.getElementById("toast").textContent')).includes('장애물'),'failed crossing must explain collision');
+ assert.match(await evaluate('document.getElementById("hint").textContent'),/표시된 위치/);
  await screenshot('desktop-stage-2-collision');
  await clickMouse('resetBtn');
  assert.equal((await evaluate('window.__bridgeAudit.state()')).mode,'build');

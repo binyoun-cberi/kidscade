@@ -83,12 +83,12 @@ test('only redraw control lives inside the visible play area',()=>{
   assert.match(css,/position:absolute/);
 });
 
-test('tablet canvas fits without stretching and loads the updated v17 runtime',()=>{
+test('tablet canvas fits without stretching and loads the updated runtime',()=>{
   assert.match(runtime,/var wide=r.width\/Math.max\(1,r.height\)>1.95/);
   assert.doesNotMatch(css,/width:100%!important/);
   assert.doesNotMatch(css,/max-height:100%/);
-  assert.match(html,/bridge-builder\.js\?v=19/);
-  assert.match(html,/bridge-builder\.css\?v=15/);
+  assert.match(html,/bridge-builder\.js\?v=20/);
+  assert.match(html,/bridge-builder\.css\?v=17/);
 });
 
 test('40 stages, point mode, and safe tablet cancellation exist',()=>{
@@ -102,4 +102,20 @@ test('40 stages, point mode, and safe tablet cancellation exist',()=>{
   assert.match(html,/id="goBtn"/);
   assert.match(html,/40단계/);
   assert.match(css,/min-height:44px/);
+});
+
+test('scenery and failure marker are part of the runtime',()=>{
+  assert.match(runtime,/var SCENES=\[/);
+  assert.match(runtime,/function sceneTheme/);
+  assert.match(runtime,/function drawFailure/);
+  assert.match(runtime,/S\.failure=\{x:S\.vehicle\.x/);
+  assert.match(html,/id="hint" class="hint"/);
+});
+
+test('the native stage picker lists the original 40 levels by region',()=>{
+  assert.match(html,/id="stageSelect"/);
+  const entries=[...html.matchAll(/<option value="(\d+)">/g)].map(m=>Number(m[1]));
+  assert.equal(entries.length,40);
+  assert.equal(entries.every((n,i)=>n===i),true);
+  assert.equal([...html.matchAll(/<optgroup /g)].length,7);
 });
