@@ -231,7 +231,9 @@ test('Weathercaster has newsroom BGM, chime feedback and dual Korean TTS', () =>
   assert.match(html, /music\.weather_newsroom/);
   assert.match(html, /music\.weather_breaking/);
   assert.match(html, /ui\.confirm/);
-  assert.match(html, /AI 기상 데스크/);
+  assert.match(html, /id="aiDesk"/);
+  assert.match(html, /관측 해설/);
+  assert.match(html, /id="readDesk"/);
   assert.match(html, /data-voice-mode="female"/);
   assert.match(html, /data-voice-mode="male"/);
   assert.match(html, /speechSynthesis/);
