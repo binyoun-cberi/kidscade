@@ -159,6 +159,12 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
 .forecast-evidence{margin:0 0 12px;padding:12px;background:#172735;border:1px solid #344958;border-radius:8px}.forecast-evidence b{font-size:13px}.forecast-evidence p{margin:6px 0 0;color:#b4c6d1;font-size:12px}.forecast-evidence ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 0;padding:0;list-style:none}.forecast-evidence li{background:#101b25;border-radius:5px;padding:8px;font-size:11px;color:#b4c6d1}.forecast-evidence strong{display:block;color:white;font-size:14px;margin-top:3px}
 @media(max-width:520px){.precip-stations{grid-template-columns:repeat(2,minmax(0,1fr))}.verify-reading{font-size:11px}.forecast-evidence li{padding:5px}}
 .wind-station{font-size:12px;color:#b4c6d1}.wind-arrow{display:inline-block;transform-origin:center;font-size:17px;color:#8fd7f2;margin-right:4px}.forecast-evidence li small{display:block;color:#c1d4de;line-height:1.5}.wind-note{font-size:11px;color:#b4c6d1;margin:6px 0 0}
+/* v12 · producer controls and three-shift newsroom campaign */
+.career-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.career-strip small{color:#bacbd5;font-size:11px}.career-strip strong{color:#f6d16b}
+.producer-desk{padding:10px;margin:0 14px 12px;background:#101b25;border:1px solid #456477;border-radius:8px}.producer-desk[hidden]{display:none}.producer-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#b4c6d1}.producer-head b{color:#fff}.producer-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.producer-buttons button{min-height:44px;background:#253645;color:#e6f4ff;border:1px solid #4e6c80;border-radius:6px;font:inherit;font-size:12px;font-weight:800;padding:5px}.producer-buttons button[aria-pressed="true"]{background:#164d5b;border-color:#6bd8df;color:#fff}.producer-desk p{font-size:12px;color:#c1d4de;margin:8px 0 0;line-height:1.45}
+.onair-graphic{position:absolute;left:4%;top:11%;right:4%;max-width:92%;z-index:4;pointer-events:none;display:flex;gap:8px;align-items:center;color:#fff;background:#101b25ed;border-left:4px solid #6bd8df;padding:7px 10px;border-radius:4px;font-size:12px;line-height:1.3}.onair-graphic[hidden]{display:none}.onair-graphic b{color:#96e6f1;flex-shrink:0}.onair-graphic span{overflow-wrap:anywhere}
+.career-report{margin:12px 0;padding:13px;text-align:left;background:#142534;border:1px solid #456477;border-radius:8px}.career-report h3{margin:0 0 6px;font-size:16px}.career-report p{color:#c5d6e0;font-size:12px;line-height:1.55;margin:8px 0}.career-history{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.career-history div{background:#0e1b25;padding:8px;border-radius:6px;min-width:0}.career-history small{display:block;color:#b4c6d1;font-size:11px}.career-history strong{display:block;font-size:18px;color:#f6d16b;margin:3px 0}.career-history span{font-size:11px;color:#c5d6e0}.career-trust{height:7px;background:#0e1b25;border-radius:4px;overflow:hidden}.career-trust i{display:block;height:100%;background:#6bd8df}.career-report .career-end{color:#f6d16b;font-weight:800}
+@media(max-width:520px){.onair-graphic{font-size:10px;top:10%;padding:5px 7px}.career-strip{gap:4px}.career-strip small{font-size:10px}}
 </style>
 </head>
 <body>
@@ -194,7 +200,7 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
   <div class="day" id="dayLabel">오늘의 예보</div>
   <div class="hud"><span class="pill" id="phasePill">관측 1/5</span><span class="pill" id="bestPill">최고 0</span></div>
 </header>
-<div class="assignment"><span id="assignmentLabel">방송 편성 준비</span><strong id="assignmentTarget"></strong></div><div class="news-strip" aria-live="polite"><span class="news-strip-label">가상 기상 자료</span><span class="news-strip-text" id="tickerText">기상 관측 자료를 불러오는 중입니다.</span></div>
+<div class="assignment"><div class="career-strip"><span id="assignmentLabel">방송 편성 준비</span><small id="careerLabel">신입 캐스터 · 3회 근무 과정</small></div><strong id="assignmentTarget"></strong></div><div class="news-strip" aria-live="polite"><span class="news-strip-label">가상 기상 자료</span><span class="news-strip-text" id="tickerText">기상 관측 자료를 불러오는 중입니다.</span></div>
 <main>
 <ol class="shift-rail" id="shiftRail" aria-label="방송 진행 단계"><li>01 관측</li><li>02 예보</li><li>03 생방송</li><li>04 검증</li><li>05 방송평가</li></ol>
 <section id="observe" class="screen active">
@@ -322,13 +328,14 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
         <button class="map-hotspot hot-jeju" data-region="jeju">제주</button>
       </div>
       <div class="presenter"><img id="avatarImg" alt="내 키즈케이드 아바타" hidden><div id="avatarFallback" class="avatar-fallback">🧑‍💼</div></div>
-      <div class="live-tag">● LIVE</div>
+      <div class="live-tag">● LIVE</div><div class="onair-graphic" id="onairGraphic" hidden><b id="onairType"></b><span id="onairText"></span></div>
       <div class="lower-third" id="lowerThird">오늘의 날씨를 전해드립니다.</div>
     </div>
     <aside class="panel broadcast-side">
       <div class="panel-head"><h3>프롬프터</h3><strong id="liveCount">1 / 4</strong></div>
       <div class="prompter" id="prompter"></div><div class="live-data" id="liveData" hidden><b id="liveDataTitle">10:00 관측표 · 비교 지점 찾기</b><div class="live-data-grid" id="liveDataGrid"></div><p id="liveDataInstruction"></p></div>
-      <div class="live-controls">
+      <div class="producer-desk" id="producerDesk" hidden><div class="producer-head"><b>송출 그래픽 선택</b><span>방송 제작 · 연습</span></div><div class="producer-buttons"><button type="button" data-graphic="forecast" aria-pressed="false">날씨 예보</button><button type="button" data-graphic="data" aria-pressed="false">관측 자료</button><button type="button" data-graphic="safety" aria-pressed="false">생활 안내</button></div><p id="producerStatus" role="status"></p></div>
+<div class="live-controls">
         <small style="color:#9fc8da;font-weight:800">방송 지도에서 지역을 직접 가리켜 보세요. 아래 버튼은 작은 화면용 보조 조작이에요.</small>
         <div class="live-voice">
           <b>🎧 시범 낭독 · <span id="liveVoiceNow">여성 음성</span></b>
@@ -374,7 +381,8 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
       <div class="meter"><b>지도 설명</b><div class="track"><div class="fill" id="mapMeter"></div></div><strong id="mapScore">0</strong></div>
       <div class="meter"><b>긴급방송</b><div class="track"><div class="fill" id="alertMeter"></div></div><strong id="alertScore">0</strong></div>
     </div>
-    <div class="debrief-grid" id="debriefGrid" aria-label="내 예보와 가상 실제 날씨 비교"></div><div class="feedback" id="feedbackText"></div>
+    <div class="career-report" id="careerReport"><h3 id="careerTitle">방송국 근무 평가</h3><p id="careerSummary"></p><div class="career-trust" aria-hidden="true"><i id="careerTrustFill"></i></div><div class="career-history" id="careerHistory"></div><p id="careerGoal"></p></div>
+<div class="debrief-grid" id="debriefGrid" aria-label="내 예보와 가상 실제 날씨 비교"></div><div class="feedback" id="feedbackText"></div>
     <div class="result-actions"><button class="secondary" id="reviewBtn">관측자료 다시 보기</button><button class="primary" id="againBtn">새로운 날씨 도전</button></div>
   </div>
 </section>
@@ -401,7 +409,7 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
   <div class="tut"><span>🧠</span><b>2. 판단</b><small>오후 날씨와 준비물을 예보해요.</small></div>
   <div class="tut"><span>🎙️</span><b>3. 방송</b><small>지도에서 지역을 가리키며 설명해요.</small></div>
   <div class="tut"><span>🚨</span><b>4. 긴급방송</b><small>달라진 날씨를 보고 안전한 행동을 골라요.</small></div>
-</div><p style="color:#bdd8e5;line-height:1.6">어려운 날씨 말을 외울 필요 없어요. <b style="color:white">그림이 어떻게 달라지는지 보고 안전하게 알려 주면</b> 됩니다.</p><button class="primary wide" id="startBtn">기상센터 출근하기</button></div></div>
+</div><p style="color:#bdd8e5;line-height:1.6">한 과정은 서로 다른 날씨 3회 방송입니다. 한 번씩 평가받고 마지막에 방송국 직급을 확인해요. 어려운 날씨 말을 외울 필요 없어요. <b style="color:white">그림이 어떻게 달라지는지 보고 안전하게 알려 주면</b> 됩니다.</p><button class="primary wide" id="startBtn">기상센터 출근하기</button></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -520,7 +528,7 @@ function emergencyFor(s){
  return Object.assign({},base,{before:"🌤️ "+(29+offset)+"℃",after:"☀️ "+(33+offset)+"℃"});
 }
 
-var state={deck:[],assignment:0,comparisonSelection:null,completed:false,seenEnd:false,emergencyAnswered:false,ttsTimer:null,scenario:null,choice:{weather:"",trend:"",advice:""},tab:"radar",viewed:{radar:true,temperature:false,wind:false,air:false},observation:{frameIndex:0,playing:false,timer:null},line:0,mapResults:{},alertDone:false,alertCorrect:false,alertStep:0,alertStars:0,alertTriggerLine:1,verifyStep:0,started:false,voiceMode:loadVoiceMode(),autoTts:false};
+var state={deck:[],assignment:0,career:[],graphic:null,graphicLine:-1,comparisonSelection:null,completed:false,seenEnd:false,emergencyAnswered:false,ttsTimer:null,scenario:null,choice:{weather:"",trend:"",advice:""},tab:"radar",viewed:{radar:true,temperature:false,wind:false,air:false},observation:{frameIndex:0,playing:false,timer:null},line:0,mapResults:{},alertDone:false,alertCorrect:false,alertStep:0,alertStars:0,alertTriggerLine:1,verifyStep:0,started:false,voiceMode:loadVoiceMode(),autoTts:false};
 // Simulated afternoon temperatures at the target city; trend is relative to 07:00.
 var afternoonTemps={autumn_rain:[15,14],summer_heat:[35,34],winter_snow:[-5,-6],spring_dust:[23,22],typhoon:[27,27],morning_fog:[19,18]};
 var cityNames=["서울","청주","부산","제주"],regionKeys=["north","central","south","jeju"];
@@ -724,9 +732,34 @@ function best(){try{return Number(localStorage.getItem("kidscade_weathercaster_b
 function setBest(v){try{localStorage.setItem("kidscade_weathercaster_best_v1",String(v))}catch(e){}}
 function show(id){document.querySelectorAll(".screen").forEach(function(x){x.classList.remove("active")});$(id).classList.add("active");var step=["observe","forecast","live","verify","result"].indexOf(id);Array.from($("shiftRail").children).forEach(function(el,i){el.classList.toggle("done",i<step);if(i===step)el.setAttribute("aria-current","step");else el.removeAttribute("aria-current")});window.scrollTo(0,0)}
 function phase(text){$("phasePill").textContent=text}
+function careerEvaluation(history){
+ var count=history.length,trust=count?Math.round(history.reduce(function(sum,row){return sum+row.score},0)/count):null;
+ var allClear=count===3&&history.every(function(row){return row.score>=70});
+ var rank=count<3?"신입 캐스터":allClear&&trust>=85?"메인 기상캐스터":trust>=70?"지역 방송 캐스터":"신입 캐스터";
+ return {count:count,trust:trust,rank:rank,done:count===3};
+}
+function recordCareer(score){
+ if(state.assignment<1||state.assignment>3||state.career.length!==state.assignment-1)return false;
+ state.career.push({id:state.scenario.id,title:state.scenario.title,score:score});return true;
+}
+function renderCareerHeader(){
+ var e=careerEvaluation(state.career);
+ $("careerLabel").textContent=e.rank+" · 신뢰도 "+(e.trust===null?"미평가":e.trust+"/100")+" (이번 과정)";
+}
+function renderCareerReport(){
+ var e=careerEvaluation(state.career);
+ $("careerTitle").textContent=e.done?"3회 근무 평가 · "+e.rank:"방송국 근무 평가 · "+e.count+"/3";
+ $("careerSummary").textContent="가상 시청자 신뢰도: "+(e.trust===null?"미평가":e.trust+"/100")+" · 완료한 방송 점수의 평균";
+ $("careerTrustFill").style.width=(e.trust||0)+"%";
+ $("careerHistory").innerHTML=[0,1,2].map(function(i){var row=state.career[i];return '<div><small>'+(i+1)+'회 방송</small><strong>'+(row?row.score+'점':'—')+'</strong><span>'+(row?row.title:'편성 대기')+'</span></div>'}).join("");
+ $("careerGoal").textContent=e.done?(e.rank==="메인 기상캐스터"?"승진 성공! 세 방송 모두 70점 이상, 평균 85점 이상을 달성했어요.":e.rank==="지역 방송 캐스터"?"지역 방송 캐스터 달성! 다음 과정에서 모든 방송 70점 이상, 평균 85점 이상에 도전하세요.":"다음 과정에서 평균 70점 이상을 목표로 다시 도전해요."):"목표: 3회 평균 70점 이상이면 지역 방송 캐스터, 모든 방송 70점 이상이고 평균 85점 이상이면 메인 기상캐스터.";
+ $("careerGoal").classList.toggle("career-end",e.done);
+ $("againBtn").textContent=e.done?"새로운 3회 근무 과정 →":"다음 방송 출근 →";
+ renderCareerHeader();
+}
 function pickScenario(){
  stopObservation();state.completed=false;state.seenEnd=false;state.emergencyAnswered=false;
- state.scenario=nextAssignment();state.comparisonSelection=null;
+ state.scenario=nextAssignment();state.comparisonSelection=null;state.graphic=null;state.graphicLine=-1;
  state.choice={weather:"",trend:"",advice:""};state.tab="radar";
  state.viewed={radar:true,temperature:false,wind:false,air:false};
  state.observation.frameIndex=0;state.line=0;state.mapResults={};state.alertDone=false;state.alertCorrect=false;state.alertStep=0;state.alertStars=0;state.alertTriggerLine=Math.random()<.5?1:2;state.verifyStep=0;
@@ -735,7 +768,7 @@ function pickScenario(){
 }
 function renderObservation(){
  var s=state.scenario;
- $("assignmentLabel").textContent="방송 편성 · "+(state.assignment||1)+"번째 근무";$("assignmentTarget").textContent="주요 예보: "+labels.region[s.region];
+ $("assignmentLabel").textContent="방송 편성 · "+(state.assignment||1)+"/3 근무";renderCareerHeader();$("assignmentTarget").textContent="주요 예보: "+labels.region[s.region];
  $("scenarioTitle").textContent=s.title;$("scenarioIntro").textContent=s.intro;$("skyData").textContent=s.sky;$("windData").textContent=s.wind;$("hintData").textContent=s.hint;$("coachText").textContent="💡 "+s.coach;
  $("tickerText").textContent=s.title+"  |  "+s.hint;
  setObservationFrame(state.observation.frameIndex,true);
@@ -834,18 +867,47 @@ function lines(){
   {tag:"생활 정보",text:"외출하실 때에는 "+labels.advice[c.advice]+"에 신경 써 주세요.",region:s.region}
  ]
 }
+var graphicTypes=[null,"forecast","data","safety"];
+var graphicNames={forecast:"날씨 예보",data:"관측 자료",safety:"생활 안내"};
+function graphicContent(kind){
+ var s=state.scenario,c=state.choice,i=regionIndex(s);
+ if(kind==="forecast")return labels.region[s.region]+" 오후 · "+labels.weather[c.weather]+" · "+labels.trend[c.trend];
+ if(kind==="safety")return labels.region[s.region]+" · "+labels.advice[c.advice];
+ if(kind==="data"){
+   var k=state.comparisonSelection,j=regionKeys.indexOf(k);
+   if(j<0)return "10:00 관측 · "+cityNames[i]+" "+observationFrames(s)[3].temps[i]+"℃";
+   var value=s.comparisonKind==="wind"?windLabel(windReading(s,3,j)):s.comparisonKind==="precip"?precipLabel(precipitationReadings(s,3)[j]):observationFrames(s)[3].temps[j]+"℃";
+   return "10:00 관측 · "+cityNames[j]+" "+value;
+ }
+ return "";
+}
+function graphicReady(){return !graphicTypes[state.line]||(state.graphicLine===state.line&&state.graphic===graphicTypes[state.line])}
+function renderProducer(){
+ var needed=graphicTypes[state.line],active=state.graphicLine===state.line?state.graphic:null;
+ $("producerDesk").hidden=!needed;
+ document.querySelectorAll("[data-graphic]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.graphic===active))});
+ $("producerStatus").textContent=!needed?"":graphicReady()?"송출 준비 완료 · 지도 지목 후 다음 멘트로 이동하세요.":active?"현재 멘트와 다른 자료입니다. 다시 선택하세요.":"현재 멘트에 맞는 송출 자료를 선택하세요.";
+ $("onairGraphic").hidden=!active;
+ $("onairType").textContent=active?graphicNames[active]:"";
+ $("onairText").textContent=active?graphicContent(active):"";
+}
+function selectGraphic(kind){
+ if(state.completed||!graphicTypes[state.line]||!graphicNames[kind]||$("alertModal").classList.contains("show"))return false;
+ state.graphic=kind;state.graphicLine=state.line;renderProducer();
+ sfx("ui.select",{volume:.13,cooldownMs:80});return graphicReady();
+}
 function renderPrompter(){
  var list=lines();$("prompter").innerHTML=list.map(function(x,i){return '<div class="prompt-card '+(i<state.line?"done":i===state.line?"current":"")+'"><b>'+x.tag+'</b><p>'+x.text+'</p></div>'}).join("");
  $("liveCount").textContent=Math.min(state.line+1,list.length)+" / "+list.length;
- $("lowerThird").textContent=list[Math.min(state.line,list.length-1)].text;renderLiveData();updateVoiceUi();
+ $("lowerThird").textContent=list[Math.min(state.line,list.length-1)].text;renderLiveData();renderProducer();updateVoiceUi();
  clearTimeout(state.ttsTimer);if(state.autoTts)state.ttsTimer=setTimeout(function(){if($("live").classList.contains("active")&&!$("alertModal").classList.contains("show")&&!document.hidden)readCurrentLine()},90)
 }
-function startLive(){if(state.completed||!state.choice.weather||!state.choice.trend||!state.choice.advice)return;cancelSpeech();show("live");phase("생방송 3/5");loadAvatar();state.line=0;state.mapResults={};sfx("ui.open",{volume:.18,cooldownMs:120});playBgm("newsroom");renderPrompter();resetRegionControls()}
+function startLive(){if(state.completed||!state.choice.weather||!state.choice.trend||!state.choice.advice)return;cancelSpeech();show("live");phase("생방송 3/5");loadAvatar();state.line=0;state.mapResults={};state.graphic=null;state.graphicLine=-1;sfx("ui.open",{volume:.18,cooldownMs:120});playBgm("newsroom");renderPrompter();resetRegionControls()}
 function resetRegionControls(){document.querySelectorAll(".region,.map-hotspot").forEach(function(x){x.classList.remove("hit","miss");x.disabled=false})}
 function regionClick(btn){
  var current=lines()[state.line],target=current&&current.region;if(!target){toast("이 멘트에서는 지도를 가리키지 않아도 돼요.");return}
  if(Object.prototype.hasOwnProperty.call(state.mapResults,state.line)){toast("이 멘트의 지역 선택은 이미 기록됐어요.");return}
- var good=(current.accepted||[target]).includes(btn.dataset.region);state.mapResults[state.line]=good;if(state.line===2)state.comparisonSelection=btn.dataset.region;
+ var good=(current.accepted||[target]).includes(btn.dataset.region);state.mapResults[state.line]=good;if(state.line===2){state.comparisonSelection=btn.dataset.region;renderProducer()}
  document.querySelectorAll(".region,.map-hotspot").forEach(function(x){x.disabled=true;if(x.dataset.region===btn.dataset.region)x.classList.add(good?"hit":"miss")});
  if(state.line===2){$("liveDataInstruction").textContent=good?"정확한 비교 지점입니다.":"첫 선택이 기록됐어요. 방송평가에서 정답을 확인하세요."}
  toast(good?"정확한 지역을 가리켰어요!":"첫 선택이 기록됐어요. 방송 뒤에 다시 확인해 봐요.");sfx(good?"ui.confirm":"ui.error",{volume:good?.22:.18,cooldownMs:120})
@@ -853,6 +915,7 @@ function regionClick(btn){
 function nextLine(){
  if(state.completed||$("alertModal").classList.contains("show")||!$("live").classList.contains("active"))return;
  var list=lines(),current=list[state.line];
+ if(!graphicReady()){toast("현재 멘트에 맞는 송출 그래픽을 선택해 주세요.");return}
  if(current&&current.region&&!Object.prototype.hasOwnProperty.call(state.mapResults,state.line)){toast("먼저 방송 지도에서 지역을 한 번 가리켜 주세요.");return}
  if(state.line===state.alertTriggerLine&&!state.alertDone){openAlert();return}
  if(state.line<list.length-1){state.line++;resetRegionControls();renderPrompter();return}
@@ -943,6 +1006,7 @@ function finish(){
  $("debriefGrid").innerHTML=[["weather","핵심 날씨"],["trend","기온 변화"],["advice","생활 정보"]].map(function(pair){var k=pair[0],good=c[k]===s[k];return '<div class="debrief-row'+(good?' good':'')+'"><b>'+(good?'일치 · ':'차이 · ')+pair[1]+'</b><strong><small>내 예보</small>'+labels[k][c[k]]+'</strong><strong><small>실제 설정</small>'+labels[k][s[k]]+'</strong></div>'}).join("");
  $("feedbackText").innerHTML+="<br><b>"+cityNames[regionIndex(s)]+" 오후 강수 강도:</b> 13시 "+precipLabel(precipitationReadings(s,6)[regionIndex(s)])+" · 16시 "+precipLabel(precipitationReadings(s,9)[regionIndex(s)]);
  $("feedbackText").innerHTML+="<br><b>"+cityNames[regionIndex(s)]+" 오후 바람:</b> 13시 "+windLabel(windReading(s,6,regionIndex(s)))+" · 16시 "+windLabel(windReading(s,9,regionIndex(s)));
+ recordCareer(total);renderCareerReport();
  show("result");phase("결과 5/5");cancelSpeech();sfx(total>=90?"success.victory_fanfare":"ui.confirm",{volume:total>=90?.22:.18,cooldownMs:350});sdk("score",total);
  sdk("achievement","high_weathercaster_simulator.first_broadcast");
  if(correct===3)sdk("achievement","high_weathercaster_simulator.forecast_perfect");
@@ -951,7 +1015,7 @@ function finish(){
  if(total===100)sdk("achievement","high_weathercaster_simulator.perfect_100");
  sdk("result",{scope:"mission",status:"completed",outcome:total>=70?"clear":"fail",score:total,forecastCorrect:correct,mapCorrect:mapCorrect,mapExpected:mapExpected,alertStars:state.alertStars,perfect:total===100})
 }
-function reset(){cancelSpeech();$("alertModal").classList.remove("show");document.querySelector(".news-strip").classList.remove("emergency");state.assignment++;if(state.assignment>1)pickScenario();else renderObservation();document.querySelectorAll(".option").forEach(function(x){x.classList.remove("selected")});$("toLive").disabled=true;$("forecastSummary").textContent="아직 방송 대본을 작성하는 중이에요.";show("observe");phase("관측 1/5");if(!state.started){state.started=true;sdk("start")}preloadWeatherAudio();playBgm("newsroom");updateVoiceUi();updateAiDesk()}
+function reset(){if(state.started&&!state.completed)return;cancelSpeech();$("alertModal").classList.remove("show");document.querySelector(".news-strip").classList.remove("emergency");var first=!state.started;if(state.assignment>=3){state.assignment=0;state.career=[]}state.assignment++;if(!first)pickScenario();else renderObservation();document.querySelectorAll(".option").forEach(function(x){x.classList.remove("selected")});$("toLive").disabled=true;$("forecastSummary").textContent="아직 방송 대본을 작성하는 중이에요.";show("observe");phase("관측 1/5");if(!state.started){state.started=true;sdk("start")}preloadWeatherAudio();playBgm("newsroom");updateVoiceUi();updateAiDesk()}
 document.querySelectorAll(".tab").forEach(function(b){b.addEventListener("click",function(){state.tab=b.dataset.tab;state.viewed[state.tab]=true;document.querySelectorAll(".tab").forEach(function(x){x.classList.toggle("active",x===b)});sfx("ui.click",{volume:.12,cooldownMs:60});renderMap();updateAiDesk();updateObservationGate()})});
 $("obsPrev").addEventListener("click",function(){stepObservation(-1)});
 $("obsNext").addEventListener("click",function(){stepObservation(1)});
@@ -961,6 +1025,7 @@ document.querySelectorAll(".option").forEach(function(b){b.addEventListener("cli
 document.querySelectorAll(".region,.map-hotspot").forEach(function(b){b.addEventListener("click",function(){regionClick(b)})});
 $("toForecast").onclick=function(){if($("toForecast").disabled)return;stopObservation();cancelSpeech();if(state.completed){show("result");phase("결과 5/5");return}renderForecastEvidence();show("forecast");phase("예보 작성 2/5")};
 $("backObserve").onclick=function(){show("observe");phase("관측 1/5");renderObservation()};
+document.querySelectorAll("[data-graphic]").forEach(function(b){b.addEventListener("click",function(){selectGraphic(b.dataset.graphic)})});
 $("emergencyNext").onclick=advanceEmergency;$("toLive").onclick=startLive;$("nextLine").onclick=nextLine;$("advanceTime").onclick=advanceVerify;
 $("reviewBtn").onclick=function(){show("observe");phase("관측 복습");state.observation.frameIndex=0;renderObservation()};
 $("againBtn").onclick=reset;
