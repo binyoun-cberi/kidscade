@@ -50,3 +50,9 @@
 ## 2026-12-16 — 로비 게임별 순위 통합 [PR #861](https://github.com/revernus-dev/kidscade/pull/861)
 - 요청: 새싹력의 게임별 탭에 두 게임만 보이는 문제 해결 및 병합. 기존 로비는 교실전쟁 최고 점수와 LCD 누적 성공 횟수의 구 학급 API만 조회; 신규 시즌 API/상세 화면은 10게임 지원. 로비를 기존 시즌 API에 통합하고 검색, 전체/우리 반, 이번/지난 시즌, 상위 50+본인, 시간·오차 및 개인/역대 최고, 공개 참가·철회 연동. 주간/누적 새싹력과 교사 접근 정책은 유지. 계정 변경 즉시 늦은 응답 무효화. 조회는 선택/수동 갱신 때만, 기존 30초 캐시는 개인정보 철회 이후 오래된 별명이 표시되는 문제를 피하기 위해 제거. 실측 조회량은 미확인. 신규 DB/점수 산정/배포 설정 변경 없음.
 - 파일: sprout-power.js, tests/game-rank-tabs.test.cjs, 본 로그, INDEX. 실제 변경 코드 및 테스트의 V8 구문 파싱 성공. V8 Node vm/assert 대역 및 모의 DOM/fetch 회귀 4/4: 서버/상세 카탈로그 일치, 10게임 요청 및 범위/시즌, 순위 60위 표시, 시간/오차/이스케이프, 참가/철회/숨김/검색, 지연 응답 무효화. 실제 Node CI·실브라우저·운영 D1 미검증. 다음: PR CI와 운영 계정에서 10개 게임 및 공개 동의/철회 확인. 브랜치 fix/unify-lobby-season-ranking-20261216; 작성 시점 PR 열림, 병합 승인 사용자 제공, 배포/원격 DB 변경 미실행.
+
+
+## 2026-12-16 — 배포 차단 회귀 테스트 수정 [PR #862](https://github.com/revernus-dev/kidscade/pull/862)
+- #861 main 4450fb5839225822d2d5f89fd9f30336044e6a2d 병합 후 배포 49707665122: quality-gate 일반 3055/3056, 다른 브라우저/시뮬레이션·저장·배포 경로·아키텍처 검사 통과, deploy skipped. 실제 Node VM realm 간 Promise 전달로 두 microtask 대기만으로 JSON responder 준비를 보장하지 못해 resolve is not a function 발생. #859·#860은 최신 main에 의해 구버전 배포 차단; #856 배포 성공(마이그레이션 검사 포함). 안전장치를 우회하지 않음.
+- tests/game-rank-tabs.test.cjs만 수정: 응답 준비 신호를 기다린 뒤 별도 release, 조기 종료 실패 처리, 실제 모의 모달 닫힘 및 순위 표시 불변 검증. 랭킹 서비스/DB/학생 기록/배포 설정 변경 없음. 새 테스트를 삭제하거나 검사 범위를 축소하지 않음.
+- 검증: 컨테이너 Node v22.16.0에서 실제 refresh/close 관련 코드를 옮긴 축소 fixture로 node --test /tmp/kc-rank-check/tests/deferred.test.cjs 3/3 통과. 기존 두 microtask 가정 실패 재현, 수정 후 게임 전환/닫기/계정 전환 통과, stale guard 제거 변형의 실패 검출. 원격 raw 파일 curl DNS 실패로 저장소 전체 Node 테스트는 미실행. 실제 브라우저 미실행. 브랜치 fix/ranking-ci-deferred-response-20261216; PR #862 작성 시점 미병합·미배포. 다음: PR CI 확인 및 main의 기존 자동 배포 확인. 수동 배포/원격 D1 변경 없음.
