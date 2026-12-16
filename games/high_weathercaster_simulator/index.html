@@ -158,6 +158,7 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
 .verify-map{width:min(65%,480px);opacity:1}.verify-reading{max-width:53%;line-height:1.45;text-align:right}.verify-reading small{display:block;color:#b4c6d1;font-size:11px}
 .forecast-evidence{margin:0 0 12px;padding:12px;background:#172735;border:1px solid #344958;border-radius:8px}.forecast-evidence b{font-size:13px}.forecast-evidence p{margin:6px 0 0;color:#b4c6d1;font-size:12px}.forecast-evidence ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 0;padding:0;list-style:none}.forecast-evidence li{background:#101b25;border-radius:5px;padding:8px;font-size:11px;color:#b4c6d1}.forecast-evidence strong{display:block;color:white;font-size:14px;margin-top:3px}
 @media(max-width:520px){.precip-stations{grid-template-columns:repeat(2,minmax(0,1fr))}.verify-reading{font-size:11px}.forecast-evidence li{padding:5px}}
+.wind-station{font-size:12px;color:#b4c6d1}.wind-arrow{display:inline-block;transform-origin:center;font-size:17px;color:#8fd7f2;margin-right:4px}.forecast-evidence li small{display:block;color:#c1d4de;line-height:1.5}.wind-note{font-size:11px;color:#b4c6d1;margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -227,7 +228,7 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
         <div class="weather-badge b-busan"><small>부산</small><span id="tempBusan">21℃</span></div>
         <div class="weather-badge b-jeju"><small>제주</small><span id="tempJeju">22℃</span></div>
       </div>
-      <div class="precip-board" id="precipBoard"><div class="precip-head"><b id="precipTitle">관측소 강수 강도</b><span>가상 자료 · mm/h (눈은 녹인 물 기준)</span></div><div class="precip-stations" id="precipStations"></div></div>
+      <div class="precip-board" id="precipBoard"><div class="precip-head"><b id="precipTitle">관측소 강수 강도</b><span id="stationUnit">가상 자료 · mm/h (눈은 녹인 물 기준)</span></div><div class="precip-stations" id="precipStations"></div><p id="stationNote" class="wind-note" hidden></p></div>
 <div class="obs-console" aria-label="관측 시간 재생">
         <div class="obs-controls">
           <button class="obs-control" id="obsPrev" aria-label="이전 관측">◀</button>
@@ -537,10 +538,51 @@ function makeAssignment(base,variant,kind){
 // Compact moving precipitation field; not a numerical weather forecast.
 // Coordinates use the existing map's 520×470 viewBox and city projection.
 var radarStations=[[248.5,100.5],[278.5,178.4],[355.8,315.1],[255,396.7]];
+// Direction is where the wind comes FROM (meteorological convention).
+// Ten hourly samples are interpolated from 07/10/13/16 anchor values.
+var windProfiles={
+ autumn_rain:{speed:[4,6,6,4],dir:[270,270,275,280]},
+ summer_heat:{speed:[2,3,4,3],dir:[225,225,235,240]},
+ winter_snow:{speed:[6,8,8,6],dir:[300,300,300,310]},
+ spring_dust:{speed:[6,9,10,7],dir:[270,270,275,280]},
+ typhoon:{speed:[12,17,23,19],dir:[135,120,100,80]},
+ morning_fog:{speed:[1,2,4,3],dir:[180,180,195,210]}
+};
+function interpolateWind(values,hour){
+ var t=Math.max(0,Math.min(9,Number(hour)||0)),a=Math.min(2,Math.floor(t/3)),f=(t-a*3)/3;
+ return values[a]+(values[a+1]-values[a])*f;
+}
+function windReading(s,hour,index){
+ var p=windProfiles[s.id],v=s.variant||0,offsets=[[0,1,2,3],[2,1,0,3],[1,2,3,0]][v];
+ var base=interpolateWind(p.speed,hour),dir=interpolateWind(p.dir,hour),target=regionIndex(s);
+ // Storm winds strongest near Jeju; other cases use small regional differences.
+ var speed=s.id==="typhoon"?base-[7,5,2,0][index]+(v-1):base+(offsets[index]-offsets[target])*.5+(v-1)*.5;
+ return {speed:Math.max(0,Math.round(speed*10)/10),dir:(Math.round(dir+(index-target)*4)%360+360)%360};
+}
+function windReadings(s,hour){return radarStations.map(function(_,i){return windReading(s,hour,i)})}
+function windName(dir){return ["북풍","북동풍","동풍","남동풍","남풍","남서풍","서풍","북서풍"][Math.round(dir/45)%8]}
+function windLabel(w){return windName(w.dir)+" "+w.speed.toFixed(1)+" m/s"}
+function windVector(dir){var a=dir*Math.PI/180;return {x:-Math.sin(a),y:Math.cos(a)}}
+function steeringDisplacement(s,hour){
+ // Rain/snow follow the modeled prevailing wind; cyclone track is separate from local circulation.
+ var t=Math.max(0,Math.min(9,Number(hour)||0)),v=s.variant||0,dx=0,dy=0,scale=s.radar==="snow"?[24,22,26][v]/7:[24,22,26][v]/5;
+ for(var k=0;k<t;k++){var dt=Math.min(1,t-k),w=windReading(s,k+dt/2,regionIndex(s)),vec=windVector(w.dir);dx+=vec.x*w.speed*scale*dt;dy+=vec.y*w.speed*scale*dt}
+ return {x:dx,y:dy};
+}
+function windSvg(s,hour){
+ var svg="";
+ windReadings(s,hour).forEach(function(w,i){var p=radarStations[i],vec=windVector(w.dir),length=16+Math.min(30,w.speed*1.3),x=p[0]+vec.x*length,y=p[1]+vec.y*length;
+ var ax=x-vec.x*9,ay=y-vec.y*9;
+ svg+='<path d="M'+p[0]+' '+p[1]+' L'+x.toFixed(1)+' '+y.toFixed(1)+' M'+(ax-vec.y*5).toFixed(1)+' '+(ay+vec.x*5).toFixed(1)+' L'+x.toFixed(1)+' '+y.toFixed(1)+' L'+(ax+vec.y*5).toFixed(1)+' '+(ay-vec.x*5).toFixed(1)+'" fill="none" stroke="#8fd7f2" stroke-width="3" stroke-linecap="round"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#fff"/><text class="radar-station" x="'+(p[0]+10)+'" y="'+(p[1]+17)+'">'+cityNames[i]+' '+w.speed.toFixed(1)+'</text>';
+ });
+ return svg;
+}
 function precipitationField(s,hour){
- var t=Math.max(0,Math.min(9,Number(hour)||0)),v=s.variant||0,speed=[24,22,26][v];
- if(s.radar==="west")return {x:125+t*speed,y:145,rx:135,ry:112,peak:[12,16,20][v],snow:false};
- if(s.radar==="snow")return {x:125+t*speed,y:131,rx:130,ry:105,peak:[5,7,9][v],snow:true};
+ var t=Math.max(0,Math.min(9,Number(hour)||0)),v=s.variant||0;
+ if(s.radar==="west"||s.radar==="snow"){
+   var d=steeringDisplacement(s,t),snow=s.radar==="snow";
+   return {x:125+d.x,y:(snow?77:145)+d.y,rx:snow?150:145,ry:snow?135:112,peak:snow?[5,7,9][v]:[12,16,20][v],snow:snow};
+ }
  if(s.radar==="typhoon")return {x:255+t*[1,2,3][v],y:510-t*[16,15,17][v],rx:115,ry:130,peak:[24,30,36][v],snow:false};
  return null;
 }
@@ -566,14 +608,20 @@ function precipitationSvg(s,hour,withLabels){
 }
 function renderPrecipitation(s,hour){
  var readings=precipitationReadings(s,hour);
- $("precipBoard").hidden=state.tab!=="radar";
+ $("precipBoard").hidden=state.tab!=="radar";$("stationUnit").textContent="가상 자료 · mm/h (눈은 녹인 물 기준)";$("stationNote").hidden=true;
  $("precipTitle").textContent=(7+hour)+":00 · "+(s.radar==="snow"?"눈의 물 환산 강도":"관측소 강수 강도");
  $("precipStations").innerHTML=readings.map(function(n,i){return '<div class="precip-station'+(i===regionIndex(s)?' target':'')+'">'+cityNames[i]+'<strong>'+n.toFixed(1)+'</strong><div class="precip-track"><i style="width:'+Math.min(100,n/36*100)+'%"></i></div></div>'}).join("");
+}
+function renderWindStations(s,hour){
+ var values=windReadings(s,hour);
+ $("precipBoard").hidden=false;$("precipTitle").textContent=(7+hour)+":00 · 관측소 풍향·풍속";$("stationUnit").textContent="가상 자료 · m/s";
+ $("stationNote").hidden=false;$("stationNote").textContent="풍향은 바람이 불어오는 방향, 화살표는 이동하는 방향입니다."+(s.radar==="typhoon"?" 태풍의 중심 이동은 지상 바람과 다를 수 있습니다.":"");
+ $("precipStations").innerHTML=values.map(function(w,i){return '<div class="precip-station'+(i===regionIndex(s)?' target':'')+'">'+cityNames[i]+'<strong>'+w.speed.toFixed(1)+' m/s</strong><div class="wind-station">'+windName(w.dir)+'</div><div class="precip-track"><i style="width:'+Math.min(100,w.speed/30*100)+'%"></i></div></div>'}).join("");
 }
 function renderForecastEvidence(){
  var s=state.scenario,i=regionIndex(s),frames=observationFrames(s);
  $("forecastEvidenceTitle").textContent=cityNames[i]+" · 주요 예보 지역 관측 기록";
- $("forecastEvidenceRows").innerHTML=frames.map(function(f,j){return '<li>'+f.time+'<strong>'+f.temps[i]+'℃</strong>'+precipLabel(precipitationReadings(s,j)[i])+'</li>'}).join("");
+ $("forecastEvidenceRows").innerHTML=frames.map(function(f,j){return '<li>'+f.time+'<strong>'+f.temps[i]+'℃</strong>'+precipLabel(precipitationReadings(s,j)[i])+'<small>'+windLabel(windReading(s,j,i))+'</small></li>'}).join("");
 }
 function nextAssignment(){
  if(!state.deck.length){
@@ -581,21 +629,22 @@ function nextAssignment(){
    if(state.scenario&&state.deck[0].id===state.scenario.id){var swap=state.deck[1];state.deck[1]=state.deck[0];state.deck[0]=swap}
  }
  var base=state.deck.shift();
- var variant=Math.floor(Math.random()*temperaturePatterns.length),kinds=base.radar==="clear"?["warm","cold"]:["warm","cold","precip"];
+ var variant=Math.floor(Math.random()*temperaturePatterns.length),kinds=base.radar==="clear"?["warm","cold","wind"]:["warm","cold","precip","wind"];
  return makeAssignment(base,variant,kinds[Math.floor(Math.random()*kinds.length)]);
 }
 function comparisonRegions(s){
+ if(s.comparisonKind==="wind"){var speeds=windReadings(s,3).map(function(w){return w.speed}),max=Math.max.apply(null,speeds);return regionKeys.filter(function(k,j){return speeds[j]===max})}
  if(s.comparisonKind==="precip"){var rates=precipitationReadings(s,3),max=Math.max.apply(null,rates);return regionKeys.filter(function(k,j){return rates[j]===max})}
  var i=regionIndex(s),temps=observationFrames(s).slice(-1)[0].temps,eligible=temps.filter(function(t,j){return j!==i}),value=s.comparisonKind==="cold"?Math.min.apply(null,eligible):Math.max.apply(null,eligible);
  return regionKeys.filter(function(k,j){return j!==i&&temps[j]===value});
 }
 function comparisonRegion(s){return regionKeys.indexOf(comparisonRegions(s)[0])}
-function comparisonInstruction(s){if(s.comparisonKind==="precip")return "10시 관측소 중 강수 강도가 가장 높은 도시의 권역을 지목하세요. 공동 순위는 모두 정답입니다.";return "주요 예보 지역("+cityNames[regionIndex(s)]+")을 제외하고 10시 기온이 가장 "+(s.comparisonKind==="cold"?"낮은":"높은")+" 도시의 권역을 지목하세요. 공동 순위는 모두 정답입니다."}
+function comparisonInstruction(s){if(s.comparisonKind==="wind")return "10시 풍속이 가장 빠른 도시의 권역을 지목하세요. 공동 순위는 모두 정답입니다.";if(s.comparisonKind==="precip")return "10시 관측소 중 강수 강도가 가장 높은 도시의 권역을 지목하세요. 공동 순위는 모두 정답입니다.";return "주요 예보 지역("+cityNames[regionIndex(s)]+")을 제외하고 10시 기온이 가장 "+(s.comparisonKind==="cold"?"낮은":"높은")+" 도시의 권역을 지목하세요. 공동 순위는 모두 정답입니다."}
 function renderLiveData(){
  var s=state.scenario,frame=observationFrames(s).slice(-1)[0];
- var precip=s.comparisonKind==="precip",values=precip?precipitationReadings(s,3):frame.temps;
- $("liveDataTitle").textContent=precip?"10:00 강수 관측표 · 최대 강도":"10:00 기온 관측표 · 비교 지점";
- $("liveData").hidden=state.line!==2;$("liveDataGrid").innerHTML=cityNames.map(function(city,i){var excluded=!precip&&i===regionIndex(s);return '<span'+(excluded?' class="excluded"':'')+'>'+city+' <strong>'+(precip?precipLabel(values[i]):values[i]+'℃')+'</strong>'+(excluded?' · 제외':'')+'</span>'}).join("");
+ var precip=s.comparisonKind==="precip",wind=s.comparisonKind==="wind",values=wind?windReadings(s,3).map(function(w){return w.speed}):precip?precipitationReadings(s,3):frame.temps;
+ $("liveDataTitle").textContent=wind?"10:00 바람 관측표 · 최대 풍속":precip?"10:00 강수 관측표 · 최대 강도":"10:00 기온 관측표 · 비교 지점";
+ $("liveData").hidden=state.line!==2;$("liveDataGrid").innerHTML=cityNames.map(function(city,i){var excluded=!precip&&!wind&&i===regionIndex(s);return '<span'+(excluded?' class="excluded"':'')+'>'+city+' <strong>'+(wind?values[i].toFixed(1)+' m/s':precip?precipLabel(values[i]):values[i]+'℃')+'</strong>'+(excluded?' · 제외':'')+'</span>'}).join("");
  $("liveDataInstruction").textContent=comparisonInstruction(s);
 }
 var labels={
@@ -653,7 +702,7 @@ function aiDeskSummary(){
   if(s.radar==="clear"){kind="normal";status="NORMAL";text="현재 뚜렷한 강수 신호가 없습니다. "+frame.note}
   else {var rates=precipitationReadings(s,frame.step),max=Math.max.apply(null,rates);text=max>0?"현재 네 관측소의 최대 강수 강도는 "+precipLabel(max)+"입니다. 시간에 따라 강수 영역이 어디로 움직이는지 비교하세요.":"현재 네 관측소에는 강수가 기록되지 않았습니다. 지도에서 접근하는 강수 영역을 확인하세요.";}
  }else if(state.tab==="temperature")text=frame.time+" 지역별 기온을 비교해 보세요. "+frame.note;
- else if(state.tab==="wind")text=s.wind+"이 관측됩니다. 바람의 방향과 세기를 오후 변화와 연결해 보세요.";
+ else if(state.tab==="wind")text=cityNames[regionIndex(s)]+"에서 "+windLabel(windReading(s,frame.step,regionIndex(s)))+"가 관측됩니다. 풍향은 불어오는 쪽입니다. 시간에 따른 풍속 변화를 비교하세요.";
  else if(state.tab==="air"){
   if(s.air==="normal"){kind="normal";status="NORMAL";text="대기와 시야에 큰 특이사항이 없습니다. 다른 관측 자료와 함께 확인하세요."}
   else if(s.air==="dust")text="서쪽에서 뿌연 대기가 이동하고 있습니다. 강수 자료와 따로 살펴보세요.";
@@ -712,6 +761,7 @@ function setObservationFrame(index,quiet){
  var frames=observationFrames(state.scenario),max=frames.length-1;
  state.observation.frameIndex=Math.max(0,Math.min(Number(index)||0,max));
  var frame=frames[state.observation.frameIndex];
+ $("windData").textContent=windLabel(windReading(state.scenario,frame.step,regionIndex(state.scenario)));
  $("clockLabel").textContent=frame.time;$("feedTime").textContent=frame.time;
  $("obsTimeline").max=String(max);$("obsTimeline").value=String(state.observation.frameIndex);
  $("obsCaption").textContent=frame.note;
@@ -751,9 +801,7 @@ function renderMap(){
    Array.from(legend.querySelectorAll(".legend-ramp i")).forEach(function(el,i){el.style.background=colors[i]});
  }else if(state.tab==="wind"){
    legend.style.display="none";
-   var fast=/([7-9]|1[0-9]) m\/s/.test(s.wind),vectors={W:[1,0],E:[-1,0],N:[0,1],S:[0,-1],NW:[1,1],NE:[-1,1],SW:[1,-1],SE:[-1,-1]},v=vectors[s.windDir]||[1,0],parts="",dur=fast?.75:1.55;
-   for(var i=0;i<12;i++){var x=95+(i%4)*100,y=95+Math.floor(i/4)*120,ddx=v[0]*70,ddy=v[1]*70;parts+='<circle cx="'+x+'" cy="'+y+'" r="'+(fast?5:4)+'" fill="#fff" opacity=".88"><animate attributeName="cx" values="'+x+';'+(x+ddx)+'" dur="'+dur+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+y+';'+(y+ddy)+'" dur="'+dur+'s" repeatCount="indefinite"/><animate attributeName="opacity" values=".15;1;.15" dur="'+dur+'s" repeatCount="indefinite"/></circle>'}
-   parts+='<text x="28" y="42" fill="#fff" font-size="18" font-weight="900">'+s.wind+' · '+frame.time+'</text>';wind.innerHTML=parts;
+   wind.innerHTML=windSvg(s,step);renderWindStations(s,step);
  }else if(state.tab==="air"){
    legend.style.display="none";
    if(s.air==="dust"){
@@ -782,7 +830,7 @@ function lines(){
  return [
   {tag:"인사",text:"안녕하세요. 키즈케이드 날씨입니다.",region:null},
   {tag:"오늘의 핵심",text:"오늘 오후 "+labels.region[s.region]+"을 중심으로 "+labels.weather[c.weather]+"이 예상됩니다.",region:s.region},
-  {tag:(s.comparisonKind==="precip"?"강수 · 자료 지목":"기온 · 자료 지목"),text:cityNames[i]+"의 오후 기온은 오전보다 "+(c.trend==="up"?"오르겠습니다.":c.trend==="down"?"내려가겠습니다.":"비슷하겠습니다."),region:comparisonRegions(s)[0],accepted:comparisonRegions(s)},
+  {tag:(s.comparisonKind==="wind"?"바람 · 자료 지목":s.comparisonKind==="precip"?"강수 · 자료 지목":"기온 · 자료 지목"),text:cityNames[i]+"의 오후 기온은 오전보다 "+(c.trend==="up"?"오르겠습니다.":c.trend==="down"?"내려가겠습니다.":"비슷하겠습니다."),region:comparisonRegions(s)[0],accepted:comparisonRegions(s)},
   {tag:"생활 정보",text:"외출하실 때에는 "+labels.advice[c.advice]+"에 신경 써 주세요.",region:s.region}
  ]
 }
@@ -874,7 +922,7 @@ function startVerify(){state.verifyStep=0;show("verify");phase("실제 날씨 �
 function renderVerify(){
  var frame=state.scenario.timeline[state.verifyStep],nodes=document.querySelectorAll(".time-node");
  var s=state.scenario,hour=[0,3,6,9][state.verifyStep],i=regionIndex(s),rate=precipitationReadings(s,hour)[i];
- $("verifyTime").textContent=frame[0];$("verifySky").textContent=frame[1];$("verifyCaption").textContent=frame[2];$("verifyReading").innerHTML=cityNames[i]+" "+verifyTemp(s,state.verifyStep)+"℃<small>"+(s.radar==="snow"?"눈 물 환산 ":"강수 ")+precipLabel(rate)+"</small>";$("verifyRadar").innerHTML=precipitationSvg(s,hour,true);
+ $("verifyTime").textContent=frame[0];$("verifySky").textContent=frame[1];$("verifyCaption").textContent=frame[2];$("verifyReading").innerHTML=cityNames[i]+" "+verifyTemp(s,state.verifyStep)+"℃<small>"+(s.radar==="snow"?"눈 물 환산 ":"강수 ")+precipLabel(rate)+"</small><small>"+windLabel(windReading(s,hour,i))+"</small>";$("verifyRadar").innerHTML=precipitationSvg(s,hour,true);
  nodes.forEach(function(n,i){n.classList.toggle("active",i===state.verifyStep);n.classList.toggle("done",i<state.verifyStep)});
  $("advanceTime").textContent=state.verifyStep>=state.scenario.timeline.length-1?"결과 확인 →":"시간 보내기 ▶"
 }
@@ -891,9 +939,10 @@ function finish(){
  $("gradeText").textContent=correct===3&&total>=90?"자료를 읽고 정확히 예보했어요!":correct>=2&&total>=70?"근거 있는 예보였어요!":correct>=1?"관측 자료를 한 번 더 비교해 봐요.":"결과를 보고 관측 자료를 다시 읽어봐요.";
  var fb=[];fb.push("<b>가상 실제 오후:</b> "+labels.weather[s.weather]+" · "+labels.trend[s.trend]+" · "+labels.advice[s.advice]);if(miss.length)fb.push("<br><b>예보와 달랐던 부분:</b> "+miss.join(", "));else fb.push("<br><b>세 가지 예보 판단이 모두 실제 변화와 맞았습니다.</b>");fb.push("<br><b>지도:</b> "+mapCorrect+" / "+mapExpected+"개 멘트에서 첫 지목이 정확했습니다.");fb.push("<br><b>긴급방송:</b> "+emergencyStarsText()+" · "+(state.alertStars===3?"날씨 변화, 지역, 안전 행동을 모두 잘 찾았어요!":state.alertStars===2?"두 가지를 잘 찾았어요. 그림을 한 번 더 비교하면 더 정확해져요.":"다음에는 바뀐 그림과 안전 행동을 천천히 연결해 봐요."));$("feedbackText").innerHTML=fb.join("")+"<br><b>속보 안내:</b> "+emergencyFor(s).report;
  var cmp=comparisonRegions(s).map(function(k){return cityNames[regionKeys.indexOf(k)]}).join(" / ");
- $("feedbackText").innerHTML+="<br><b>"+(s.comparisonKind==="precip"?"강수":"기온")+" 자료 지목:</b> "+(state.comparisonSelection?cityNames[regionKeys.indexOf(state.comparisonSelection)]:"미선택")+" · 올바른 비교 지점: "+cmp;
+ $("feedbackText").innerHTML+="<br><b>"+(s.comparisonKind==="wind"?"바람":s.comparisonKind==="precip"?"강수":"기온")+" 자료 지목:</b> "+(state.comparisonSelection?cityNames[regionKeys.indexOf(state.comparisonSelection)]:"미선택")+" · 올바른 비교 지점: "+cmp;
  $("debriefGrid").innerHTML=[["weather","핵심 날씨"],["trend","기온 변화"],["advice","생활 정보"]].map(function(pair){var k=pair[0],good=c[k]===s[k];return '<div class="debrief-row'+(good?' good':'')+'"><b>'+(good?'일치 · ':'차이 · ')+pair[1]+'</b><strong><small>내 예보</small>'+labels[k][c[k]]+'</strong><strong><small>실제 설정</small>'+labels[k][s[k]]+'</strong></div>'}).join("");
  $("feedbackText").innerHTML+="<br><b>"+cityNames[regionIndex(s)]+" 오후 강수 강도:</b> 13시 "+precipLabel(precipitationReadings(s,6)[regionIndex(s)])+" · 16시 "+precipLabel(precipitationReadings(s,9)[regionIndex(s)]);
+ $("feedbackText").innerHTML+="<br><b>"+cityNames[regionIndex(s)]+" 오후 바람:</b> 13시 "+windLabel(windReading(s,6,regionIndex(s)))+" · 16시 "+windLabel(windReading(s,9,regionIndex(s)));
  show("result");phase("결과 5/5");cancelSpeech();sfx(total>=90?"success.victory_fanfare":"ui.confirm",{volume:total>=90?.22:.18,cooldownMs:350});sdk("score",total);
  sdk("achievement","high_weathercaster_simulator.first_broadcast");
  if(correct===3)sdk("achievement","high_weathercaster_simulator.forecast_perfect");
