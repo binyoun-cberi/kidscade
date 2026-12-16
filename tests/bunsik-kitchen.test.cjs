@@ -15,7 +15,7 @@ const game = catalog.games.find(g => g.id === 'job_bogle_bunsik');
 
 test('Bunsik Kitchen v33 keeps the 3D kitchen visually dominant', () => {
   assert.match(html, /bunsik-kitchen\.css\?v=33/);
-  assert.match(html, /bunsik-kitchen\.js\?v=34/);
+  assert.match(html, /bunsik-kitchen\.js\?v=35/);
   assert.match(html, /class="customer-orders"/);
   assert.match(html, /class="pot-world-labels"/);
   assert.match(html, /class="context-panel"/);
@@ -169,16 +169,16 @@ test('Bunsik Kitchen reuses existing food, restaurant, customer and tray assets'
 
 test('catalog and compatibility entry publish v33', () => {
   assert.ok(game);
-  assert.equal(game.href, 'games/job_bogle_bunsik/보글보글 분식집.html?v=34');
+  assert.equal(game.href, 'games/job_bogle_bunsik/보글보글 분식집.html?v=35');
   assert.equal(game.difficulty, 'easy');
   assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.css\?v=33/);
-  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=34/);
+  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=35/);
   assert.match(rootEntry, /"three":"assets\/vendor\/three-r160\/three\.module\.js"/);
 });
 
-test('Bunsik Kitchen build script publishes v34', () => {
+test('Bunsik Kitchen build script publishes v35', () => {
   const build=fs.readFileSync(path.join(root,'scripts','bunsik-kitchen-build.cjs'),'utf8');
-  assert.match(build,/\?v=34/);
+  assert.match(build,/\?v=35/);
   const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
   assert.match(pkg.scripts.build,/bunsik-kitchen-build\.cjs/);
 });
@@ -556,7 +556,7 @@ test('Bunsik Kitchen v33 compatibility entry is synchronized with the live game'
   assert.match(rootEntry, /id="equipmentShop"/);
   assert.match(rootEntry, /id="smartFilterBtn"/);
   assert.match(rootEntry, /kidscade-storage\.js/);
-  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=34/);
+  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=35/);
 });
 
 test('Bunsik Kitchen v33 fills visible kitchen and hall gaps with shared 3D props', () => {
@@ -904,4 +904,32 @@ test('Bunsik Kitchen v33 makes impatient customers complain and walk out instead
   assert.match(js, /this\.beginCustomerExit\(c\)/);
   assert.match(js, /'eating','reviewing','complaining','returningDish','leaving'/);
   assert.match(js, /kitchen\.dismissCustomerOrder\(o\.id,'😠 너무 오래 기다렸어요!'\)/);
+});
+
+
+test('v35 routes finished meals to compatible live orders and reserves ready food',()=>{
+  const source=(name,next)=>js.slice(js.indexOf('function '+name+'('),js.indexOf('function '+next+'('));
+  const choose=new Function(source('mealDestination','mealForOrder')+';return mealDestination')();
+  const orders=[{id:1,recipeId:'egg',seated:true},{id:2,recipeId:'green',seated:true},{id:3,recipeId:'egg',seated:true},{id:4,recipeId:'egg',seated:false},{id:5,recipeId:'egg',seated:true,paused:true}];
+  assert.equal(choose({recipeId:'egg',orderId:3},orders).id,3);
+  assert.equal(choose({recipeId:'egg',orderId:2},orders).id,1);
+  assert.equal(choose({recipeId:'egg',orderId:9},orders,o=>o.id===1).id,3);
+  assert.equal(choose({recipeId:'egg',orderId:9},orders,()=>false,o=>o.id===1).id,3);
+  assert.equal(choose({recipeId:'egg',orderId:9},orders,()=>false,()=>true),null);
+  assert.equal(choose({recipeId:'cheese',orderId:9},orders),null);
+  const held={kind:'meal',orderId:3},stored={kind:'meal',orderId:1},tray={orderId:2};
+  const reserve=new Function('state','kitchen',source('mealForOrder','activePotCount')+';return mealForOrder')({heldItem:held,tray},{layoutStations:[{group:{visible:true,userData:{storedItem:stored}}},{group:{visible:false,userData:{storedItem:{kind:'meal',orderId:4}}}}]});
+  assert.equal(reserve(3),held);assert.equal(reserve(2),tray);assert.equal(reserve(1),stored);assert.equal(reserve(4),null);assert.equal(reserve(3,held),null);
+  assert.match(js,/resetPot\(index,false\)/);
+  assert.match(js,/!mealForOrder\(o.id\)/);
+});
+
+test('v35 preserves ticket and action targets between ticks',()=>{
+  assert.match(js,/els\.dock\.dataset\.signature===signature/);
+  assert.match(js,/const existing=els\.orders\.querySelector/);
+  assert.match(js,/if\(existing\)\{/);
+  assert.match(js,/existing\.querySelector\('\.patience i'\)/);
+  assert.match(js,/ticket\.dataset\.servedAt/);
+  assert.match(js,/canUseAction\('plate',n\.potIndex\)/);
+  assert.match(js,/lostpointercapture/);
 });

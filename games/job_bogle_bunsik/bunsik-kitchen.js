@@ -103,7 +103,7 @@ function newPot(i){
 }
 let restaurant=null;
 const state={
- running:false,phase:'idle',sound:true,nextOrder:1,spawnClock:0,last:0,raf:0,uiClock:0,selectedPot:null,tray:null,busy:false,closing:false,closingGrace:0,closing:false,
+ running:false,phase:'idle',sound:true,nextOrder:1,spawnClock:0,last:0,raf:0,uiClock:0,selectedPot:null,tray:null,busy:false,closing:false,closingGrace:0,
  cleanPlates:3,dirtyPlates:0,washing:false,heldItem:null,helperUnlocked:false,helperEnabled:false,combo:0,maxCombo:0,
  tutorial:{active:true,step:0},discardArmedUntil:0,discardArmedPot:null,trayDiscardArmedUntil:0,heldDiscardArmedUntil:0,
  pots:Array.from({length:POT_COUNT},(_,i)=>newPot(i)),
@@ -1462,26 +1462,36 @@ function pickIngredient(id){
 function insertHeldIntoPot(index){
  const held=state.heldItem;if(!held||held.kind!=='ingredient')return false;
  const action=held.id,p=state.pots[index];
- if(!canUseAction(action)){toast(nextInstruction(p),1500);return false}
+ if(!canUseAction(action,index)){toast(nextInstruction(p),1500);return false}
  const changed=addToPot(index,action,held.amount||1);
  if(!changed)return false;
  setHeldItem(null);advanceTutorialAfterAction(action,p);renderPotStrip();renderSelectedHelp();updateActionButtons();return true
 }
 function serveHeldMeal(){
+ if(!state.running||state.phase!=='service'||state.busy||state.tray)return;
  const held=state.heldItem;
  if(!held||held.kind!=='meal'){toast('완성된 라면을 들고 배식대로 와 주세요');return}
- const order=(held.orderId!=null&&state.orders.find(o=>o.id===held.orderId&&o.seated))||state.orders.find(o=>o.seated&&o.recipeId===held.recipeId);
+ const order=mealDestination(held,state.orders,o=>potIndexForOrder(o.id)>=0,o=>!!mealForOrder(o.id,held));
  if(!order){toast('이 라면을 기다리는 손님이 없어요');return}
  state.tray={orderId:order.id,recipeId:held.recipeId,name:held.name,quality:held.quality,label:held.label,burnt:held.burnt,cookMeta:held.cookMeta,ready:true};
  setHeldItem(null);serveOrder(order.id)
 }
 
+// Ready food reserves its original live order, including when parked on a counter.
+function mealDestination(meal,orders,isCooking=()=>false,isReserved=()=>false){
+ const matches=orders.filter(o=>o.seated&&!o.paused&&o.recipeId===meal.recipeId);
+ return matches.find(o=>o.id===meal.orderId)||matches.find(o=>!isReserved(o)&&!isCooking(o))||matches.find(o=>!isReserved(o))||null
+}
+function mealForOrder(orderId,except=null){
+ const items=[state.heldItem,state.tray,...kitchen.layoutStations.filter(s=>s.group.visible).map(s=>s.group.userData.storedItem)];
+ return items.find(item=>item&&item!==except&&(item.kind==='meal'||item===state.tray)&&item.orderId===orderId)||null
+}
 function activePotCount(){return state.tutorial.active?2:state.served>=6?4:state.served>=3?3:2}
 function potIndexForOrder(orderId){return state.pots.findIndex(p=>p.orderId===orderId)}
 function orderForPot(p){return p?.orderId==null?null:(state.orders.find(o=>o.id===p.orderId)||null)}
 function releaseOrderBinding(orderId){state.pots.forEach(p=>{if(p.orderId===orderId)p.orderId=null})}
 function assignOrderToPot(index,orderId,announce=true){
- const p=state.pots[index],order=state.orders.find(o=>o.id===orderId);if(!p||!order||!order.seated||index>=activePotCount())return false;
+ const p=state.pots[index],order=state.orders.find(o=>o.id===orderId);if(!p||!order||!order.seated||index>=activePotCount()||mealForOrder(orderId))return false;
  const other=potIndexForOrder(orderId);if(other>=0&&other!==index){if(announce)toast('이 주문은 이미 냄비 '+(other+1)+'에서 만들고 있어요');return false}
  const recipe=recipeById(order.recipeId);
  if(p.orderId!==orderId&&!potEmpty(p)){if(announce)toast('냄비 '+(index+1)+'은 이미 조리 중이에요');return false}
@@ -1491,11 +1501,12 @@ function assignOrderToPot(index,orderId,announce=true){
 }
 function ensurePotOrder(index){
  const p=state.pots[index];if(!p||orderForPot(p))return orderForPot(p);
- const candidate=state.orders.find(o=>o.seated&&potIndexForOrder(o.id)<0&&p.ingredients.every(id=>recipeById(o.recipeId)?.need.includes(id)));
+ const candidate=state.orders.find(o=>o.seated&&potIndexForOrder(o.id)<0&&!mealForOrder(o.id)&&p.ingredients.every(id=>recipeById(o.recipeId)?.need.includes(id)));
  if(candidate){assignOrderToPot(index,candidate.id,false);return candidate}
  return null
 }
 function focusOrder(orderId){
+ if(mealForOrder(orderId)){toast('이 주문은 이미 완성됐어요 · 배식대에서 서빙하세요',1400);return}
  const bound=potIndexForOrder(orderId);
  if(bound>=0){kitchen.setSelectedPot(bound);toast('🧾 이 주문은 냄비 '+(bound+1)+'에서 조리 중이에요',1100);return}
  let index=state.selectedPot;
@@ -1545,8 +1556,9 @@ function taskPlan(){
   const doneCount=state.tutorial.step<=1?0:Math.min(5,state.tutorial.step-1);
   return labels.map((label,i)=>({label,done:i<doneCount,current:i===Math.min(doneCount,5)}))
  }
+ if(state.heldItem?.kind==='meal')return[{label:state.heldItem.name+' 완성 · 배식대로 이동해 서빙하기',done:false,current:true}];
  const selectedIndex=state.selectedPot!=null?state.selectedPot:state.pots.findIndex(p=>orderForPot(p));
- const p=selectedIndex>=0?state.pots[selectedIndex]:state.pots[0],boundOrder=orderForPot(p),compatible=boundOrder||compatibleOrderForPot(p),order=compatible||(!p||potEmpty(p)?state.orders.find(o=>o.seated&&potIndexForOrder(o.id)<0)||state.orders.find(o=>o.seated)||null:null),r=order&&recipeById(order.recipeId);
+ const p=selectedIndex>=0?state.pots[selectedIndex]:state.pots[0],boundOrder=orderForPot(p),compatible=boundOrder||compatibleOrderForPot(p),order=compatible||(!p||potEmpty(p)?state.orders.find(o=>o.seated&&potIndexForOrder(o.id)<0&&!mealForOrder(o.id))||state.orders.find(o=>o.seated&&!mealForOrder(o.id))||null:null),r=order&&recipeById(order.recipeId);
  if(!order&&p&&!potEmpty(p))return[{label:'이 냄비의 손님이 떠났어요 · 냄비 비우기',done:false,current:true,urgent:true},{label:'새 주문을 냄비에 다시 배정하기',done:false,current:false}];
  if(!order){
   const dining=kitchen.customerStates.filter(c=>['eating','reviewing','returningDish','leaving'].includes(c.phase)).length;
@@ -1591,7 +1603,7 @@ function compatibleOrderForPot(p){
  const bound=orderForPot(p);
  if(bound){const r=recipeById(bound.recipeId);return r&&p.ingredients.every(id=>r.need.includes(id))?bound:null}
  return state.orders.find(o=>{
-  if(!o.seated||potIndexForOrder(o.id)>=0)return false;
+  if(!o.seated||potIndexForOrder(o.id)>=0||mealForOrder(o.id))return false;
   const r=recipeById(o.recipeId);if(!r)return false;
   return p.ingredients.every(id=>r.need.includes(id))
  })||null
@@ -1612,13 +1624,13 @@ function recommendedActionsForPot(p){
  if(r)return r.need.filter(id=>id!=='noodle'&&id!=='soup'&&!hasIngredient(p,id));
  return[]
 }
-function canUseAction(action){
+function canUseAction(action,index=state.selectedPot){
  if(state.phase!=='service'||state.busy||state.tray)return false;
- if(state.selectedPot==null)return false;
- const p=state.pots[state.selectedPot];
+ if(index==null||index>=activePotCount())return false;
+ const p=state.pots[index];
  if(!p)return false;
  if(state.tutorial.active){
-  if(state.selectedPot!==0)return false;
+  if(index!==0)return false;
   const expected=tutorialExpectedAction();
   if(action!==expected)return false;
   if(action==='water')return p.water<2;
@@ -1642,7 +1654,7 @@ function renderDiscardButton(){
  }
 }
 function contextActionsForPot(p){
- if(!state.running||state.phase!=='service'||state.busy||state.tray||!p)return[];
+ if(!state.running||state.phase!=='service'||state.busy||state.tray||!p||p.burnt||p.plating)return[];
  if(state.tutorial.active)return[tutorialExpectedAction()].filter(Boolean);
  if(potEmpty(p)||p.water<1.5&&!p.ingredients.length)return['water'];
  const basics=[];if(!hasIngredient(p,'noodle'))basics.push('noodle');if(!hasIngredient(p,'soup'))basics.push('soup');if(basics.length)return basics;
@@ -1658,8 +1670,10 @@ function contextActionsForPot(p){
  return['egg','green','cheese']
 }
 function updateActionButtons(){
- els.dock.innerHTML='';
- const n=kitchen?.nearestStation;
+ const n=kitchen?.nearestStation,p=n?.type==='pot'?state.pots[n.potIndex]:null,stored=n?.group?.userData?.storedItem;
+ const signature=JSON.stringify([state.phase,state.busy,!!state.tray,state.tutorial.active,n?.type,n?.group?.uuid,n?.potIndex,state.heldItem,stored,n?.group?.userData?.reservedBy,state.dirtyPlates>0,state.washing,state.cleanPlates>0,p?nextInstruction(p):null,p?canUseAction('plate',n.potIndex):false]);
+ if(els.dock.dataset.signature===signature){renderDiscardButton();return}
+ els.dock.dataset.signature=signature;els.dock.innerHTML='';
  const addSourceButton=(id,label=null)=>{
   const info=INGREDIENTS[id];if(!info)return;
   const btn=document.createElement('button');btn.type='button';btn.dataset.pick=id;btn.disabled=!!state.heldItem;
@@ -1678,7 +1692,9 @@ function updateActionButtons(){
   else{btn.disabled=true;btn.innerHTML='<span>□</span><b>빈 '+label+'</b>'}
   els.dock.appendChild(btn)
  }else if(state.heldItem){
-  const wait=document.createElement('span');wait.className='action-wait';wait.textContent=heldItemLabel()+'을 들고 있어요 · '+(state.heldItem.kind==='meal'?'배식대 또는 빈 조리대로 이동':'냄비 또는 빈 조리대로 이동');els.dock.appendChild(wait)
+  const held=state.heldItem,canInteract=held.kind==='meal'?n?.type==='service':n?.type==='pot'?canUseAction(held.id,n.potIndex):({noodleSource:['noodle'],soupSource:['soup'],fridge:['egg','green','cheese'],sink:['water']}[n?.type]||[]).includes(held.id);
+  if(canInteract){const button=document.createElement('button');button.type='button';button.className='ready-now';button.disabled=state.busy;button.textContent=held.kind==='meal'?'라면 서빙':n.type==='pot'?itemLabel(held)+' 넣기':itemLabel(held)+' 돌려놓기';button.addEventListener('click',()=>kitchen.interactNearest());els.dock.appendChild(button)}
+  else{const wait=document.createElement('span');wait.className='action-wait';wait.textContent=heldItemLabel()+'을 들고 있어요 · '+(held.kind==='meal'?'배식대 또는 빈 조리대로 이동':'냄비 또는 빈 조리대로 이동');els.dock.appendChild(wait)}
  }else if(n?.type==='noodleSource'){
   addSourceButton('noodle','면 들기');
  }else if(n?.type==='soupSource'){
@@ -1689,8 +1705,8 @@ function updateActionButtons(){
   addSourceButton('water','주전자에 물 2컵 받기');
   if(state.dirtyPlates>0){const wash=document.createElement('button');wash.type='button';wash.innerHTML='<span>🧼</span><b>설거지</b>';wash.addEventListener('click',washOnePlate);els.dock.appendChild(wash)}
  }else if(n?.type==='pot'){
-  const p=state.pots[n.potIndex],ready=canUseAction('plate');
-  if(ready){const plate=document.createElement('button');plate.type='button';plate.className='ready-now';plate.innerHTML='<span>🥣</span><b>라면 담기</b>';plate.addEventListener('click',()=>platePot(n.potIndex));els.dock.appendChild(plate)}
+  const p=state.pots[n.potIndex],ready=canUseAction('plate',n.potIndex);
+  if(ready){const plate=document.createElement('button');plate.type='button';plate.className='ready-now';plate.innerHTML='<span>🥣</span><b>라면 담기</b>';plate.addEventListener('click',()=>kitchen.interactNearest());els.dock.appendChild(plate)}
   else{const wait=document.createElement('span');wait.className='action-wait';wait.textContent=nextInstruction(p);els.dock.appendChild(wait)}
  }else if(n?.type==='service'){
   const wait=document.createElement('span');wait.className='action-wait';wait.textContent='완성 라면을 들고 와서 E로 서빙';els.dock.appendChild(wait)
@@ -1772,6 +1788,7 @@ function qualityLabel(q,burnt=false){
 }
 function platePot(index){
  if(state.heldItem){toast('손이 차 있어요 · '+heldItemLabel()+'을 먼저 사용해 주세요');return false}
+ if(!canUseAction('plate',index))return false;
  if(state.tray||state.busy){toast('배식 중이에요');return false}
  if(state.cleanPlates<=0){toast('깨끗한 그릇이 없어요 · 싱크에서 더러운 그릇을 씻어 주세요',1900);return false}
  const p=state.pots[index];if(!hasIngredient(p,'noodle')){toast('면이 들어간 라면만 담을 수 있어요');return false}
@@ -1783,7 +1800,7 @@ function platePot(index){
  p.plating=true;state.busy=true;state.tray={orderId,recipeId:recipe.id,name:recipe.name,quality,label:qualityLabel(quality,p.burnt),burnt:p.burnt,cookMeta,ready:false};
  renderTray();renderOrders();renderSelectedHelp();updateActionButtons();toast('냄비를 기울여 그릇에 담는 중…',1200);
  kitchen.animatePlate(index,()=>{
-  resetPot(index);state.busy=false;if(!state.tray)return;state.tray.ready=true;kitchen.setTrayMeal(false);
+  resetPot(index,false);state.busy=false;if(!state.tray)return;state.tray.ready=true;kitchen.setTrayMeal(false);
   const meal={kind:'meal',orderId:state.tray.orderId,recipeId:state.tray.recipeId,name:state.tray.name,quality:state.tray.quality,label:state.tray.label,burnt:state.tray.burnt,cookMeta:state.tray.cookMeta};state.tray=null;setHeldItem(meal);
   if(tutorialPlate)state.tutorial.step=6;
   renderTray();renderOrders();renderTutorial();renderSelectedHelp();updateActionButtons();sfx(quality>=75?'success.cheer_yay':'failure.fail_sting',{volume:.18,cooldownMs:250});
@@ -1793,7 +1810,7 @@ function platePot(index){
 }
 function applyAction(index,action){
  if(!state.running||index==null)return false;
- if(!canUseAction(action)){
+ if(!canUseAction(action,index)){
   if(state.tutorial.active)toast(tutorialMessage(),1500);
   else toast(nextInstruction(state.pots[index]),1500);
   return false
@@ -1888,18 +1905,26 @@ function orderTicketRows(r){
  return rows.map(([icon,name,count])=>'<div class="ticket-row"><span class="ticket-item"><i>'+icon+'</i>'+name+'</span><b>'+count+'</b></div>').join('')
 }
 function renderOrders(){
- els.orders.innerHTML='';
- state.orders.filter(o=>o.seated).forEach(o=>{
+ const visible=state.orders.filter(o=>o.seated),ids=new Set(visible.map(o=>String(o.id)));
+ for(const node of [...els.orders.children])if(!ids.has(node.dataset.order)&&(!node.dataset.servedAt||performance.now()-Number(node.dataset.servedAt)>420))node.remove();
+ visible.forEach(o=>{
   const r=recipeById(o.recipeId),d=document.createElement('button'),potIndex=potIndexForOrder(o.id);d.type='button';
   const matching=(state.heldItem?.kind==='meal'&&((state.heldItem.orderId!=null&&state.heldItem.orderId===o.id)||(state.heldItem.orderId==null&&state.heldItem.recipeId===o.recipeId)))||(state.tray?.ready&&((state.tray.orderId!=null&&state.tray.orderId===o.id)||(state.tray.orderId==null&&state.tray.recipeId===o.recipeId)));
   const wait=orderWaitState(o.patience),fresh=!seenOrderTickets.has(o.id);seenOrderTickets.add(o.id);
-  d.className='order-ticket '+wait.key+(potIndex>=0?' bound':'')+(matching?' waiting':'')+(fresh?' printing':'')+(state.tutorial.active&&state.tutorial.step===6&&o.recipeId==='egg'?' target':'');
+  const existing=els.orders.querySelector('[data-order="'+o.id+'"]'),ready=matching||!!mealForOrder(o.id);
+  if(existing){
+   for(const key of ['calm','hurry','urgent'])existing.classList.toggle(key,key===wait.key);
+   existing.classList.toggle('bound',potIndex>=0);existing.classList.toggle('waiting',ready);existing.classList.toggle('target',state.tutorial.active&&state.tutorial.step===6&&o.recipeId==='egg');
+   const assignment=existing.querySelector('.ticket-assignment');assignment.classList.toggle('assigned',potIndex>=0||ready);assignment.textContent=ready?'완성 · 서빙 대기':potIndex>=0?'🍳 냄비 '+(potIndex+1):'＋ 냄비에 배정';
+   existing.querySelector('.ticket-wait span').textContent=wait.icon+' '+wait.label;existing.querySelector('.ticket-wait em').textContent=Math.max(0,Math.round(o.patience))+'%';existing.querySelector('.patience i').style.transform='scaleX('+Math.max(0,o.patience)/100+')';return
+  }
+  d.className='order-ticket '+wait.key+(potIndex>=0?' bound':'')+(ready?' waiting':'')+(fresh?' printing':'')+(state.tutorial.active&&state.tutorial.step===6&&o.recipeId==='egg'?' target':'');
   d.dataset.order=String(o.id);d.dataset.slot=String(o.slot);
   d.innerHTML=
    '<span class="ticket-tear ticket-tear-top" aria-hidden="true"></span>'+
    '<div class="ticket-head"><span class="ticket-brand">BOGLE ORDER</span><span class="ticket-no">#'+String(o.id).padStart(3,'0')+'</span></div>'+
    '<div class="ticket-customer"><span class="customer-face">'+o.customer+'</span><span><small>'+(o.tableNo?o.tableNo+'번 테이블':(Number(o.slot)+1)+'번 손님')+(o.arriving?' · 입장 중':'')+'</small><strong>'+r.name+'</strong></span></div>'+
-   '<div class="ticket-assignment '+(potIndex>=0?'assigned':'')+'">'+(potIndex>=0?'🍳 냄비 '+(potIndex+1):'＋ 냄비에 배정')+'</div>'+
+   '<div class="ticket-assignment '+(potIndex>=0||ready?'assigned':'')+'">'+(ready?'완성 · 서빙 대기':potIndex>=0?'🍳 냄비 '+(potIndex+1):'＋ 냄비에 배정')+'</div>'+
    '<div class="ticket-rule"></div>'+
    '<div class="ticket-items">'+orderTicketRows(r)+'</div>'+
    '<div class="ticket-rule dotted"></div>'+
@@ -1930,8 +1955,8 @@ function serveOrder(orderId){
  kitchen.animateServe(slot,()=>{
   const ticket=els.orders.querySelector('[data-order="'+order.id+'"]');
   const sale=restaurant.serve(orderId,r.id,{quality:q});
-  if(!sale.ok){order.paused=false;state.busy=false;renderOrders();updateActionButtons();toast('주문 상태가 바뀌었어요 · 다시 확인해 주세요',1700);return}
-  if(ticket){ticket.classList.add('served');ticket.setAttribute('aria-label',r.name+' 주문 완료')}
+  if(!sale.ok){order.paused=false;state.busy=false;const meal=state.tray;state.tray=null;if(meal&&!state.heldItem)setHeldItem({...meal,kind:'meal'});renderOrders();updateActionButtons();toast('주문 상태가 바뀌었어요 · 다시 확인해 주세요',1700);return}
+  if(ticket){ticket.classList.add('served');ticket.dataset.servedAt=String(performance.now());ticket.disabled=true;ticket.setAttribute('aria-label',r.name+' 주문 완료')}
   const mealMeta={quality:q,label:state.tray?.label,burnt:!!state.tray?.burnt,...(state.tray?.cookMeta||{})};
   const streak=applyServeCombo(q),repGain=addServeReputation(q),totalEarned=earned+streak.bonus;releaseOrderBinding(order.id);pulseComboHud();
   kitchen.beginDining(order.id,{...mealMeta,combo:streak.combo,earned:totalEarned});
@@ -2120,7 +2145,7 @@ function loop(ts){
 }
 function resetGameState(){
  restaurant.reset({keepLayout:true});
- state.phase='prep';state.time=SHIFT_SECONDS;state.revenue=0;state.served=0;state.perfect=0;state.missed=0;state.orders=[];state.nextOrder=1;state.spawnClock=0;state.uiClock=0;state.tray=null;state.busy=false;state.closing=false;state.closingGrace=0;seenOrderTickets.clear();
+ state.phase='prep';state.time=SHIFT_SECONDS;state.revenue=0;state.served=0;state.perfect=0;state.missed=0;state.orders=[];state.nextOrder=1;state.spawnClock=0;state.uiClock=0;state.tray=null;state.busy=false;state.closing=false;state.closingGrace=0;seenOrderTickets.clear();els.orders.replaceChildren();delete els.dock.dataset.signature;
  state.cleanPlates=hasUpgrade('dishRack')?5:3;state.dirtyPlates=0;state.washing=false;state.heldItem=null;state.combo=0;state.maxCombo=0;state.helperUnlocked=progress.tutorialDone;state.helperEnabled=progress.tutorialDone;kitchen.clearPrepCounters();kitchen.resetHelper();kitchen.syncEquipmentVisibility();kitchen.applySavedEquipmentState();
  state.selectedPot=null;state.tutorial={active:!progress.tutorialDone,step:progress.tutorialDone?7:0};state.discardArmedUntil=0;state.discardArmedPot=null;state.trayDiscardArmedUntil=0;state.heldDiscardArmedUntil=0;
  state.pots=Array.from({length:POT_COUNT},(_,i)=>newPot(i));kitchen.syncProgressUpgrades();kitchen.resetCustomerHall();
@@ -2172,6 +2197,7 @@ els.helper?.addEventListener('click',()=>{
 
 addEventListener('keydown',e=>{
  if(!state.running)return;
+ if(e.repeat&&['KeyE','Space','KeyR','Digit8'].includes(e.code))return;
  if(e.code==='KeyR'&&state.phase==='prep'){e.preventDefault();kitchen.rotateSelectedAutomation();return}
  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.code)){kitchen.setMoveKey(e.code,true);e.preventDefault();return}
  if((e.code==='KeyE'||e.code==='Space')&&state.phase==='service'){e.preventDefault();kitchen.interactNearest();return}
@@ -2179,11 +2205,12 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.code))kitchen.setMoveKey(e.code,false)});
 
+addEventListener('blur',()=>kitchen.moveKeys.clear());
 els.moveControls?.querySelectorAll('[data-move]').forEach(btn=>{
  const code=btn.dataset.move;
- const down=e=>{e.preventDefault();kitchen.setMoveKey(code,true)};
+ const down=e=>{e.preventDefault();btn.setPointerCapture?.(e.pointerId);kitchen.setMoveKey(code,true)};
  const up=e=>{e.preventDefault();kitchen.setMoveKey(code,false)};
- btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('pointerleave',up)
+ btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('lostpointercapture',up);btn.addEventListener('pointerleave',up)
 });
 els.moveControls?.querySelector('[data-interact]')?.addEventListener('click',()=>kitchen.interactNearest());
 
