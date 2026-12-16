@@ -34,3 +34,10 @@
 - 3회차 검증: Node v24 `node --test tests/bunsik-kitchen.test.cjs` 최종 98/98 성공(초기 90/92, 이전 quote 직접 호출/준비 안내 검사 2개 불일치 해결). 새 동작 6개: 30일×2개 메뉴 해금 풀/시간대, 좌석/러시아워·만석·마감 보호, 실패한 입장 복구, 실제 엔진 인기 보너스/중복 지급 방지, 두 진입의 UI 상태, 150초 전체 영업 및 마감/금고 적립/2일차 초기화. 모의 이동·조리(18초 간격·품질 90) 시나리오 결과 9그릇·11,100원·점심 주문 2건·인기 보너스 600원·마감 포함 177초: 실제 플레이 성적이 아님. 대상 dist 복사 후 `node scripts/bunsik-kitchen-build.cjs` 성공, v37 href 확인, 양쪽 HTML 55개 ID 중복 없음. Chromium/Playwright 실행 파일 부재 확인으로 실제 모바일 및 전체 3D 플레이, 전체 저장소 빌드/CI는 후속 검증.
 - 차기 메뉴 자산 조사: main `assets/game/3d/interiors/modular-sushi-restaurant-kit/gyoza.glb`, `assets/game/food/corn-dog.glb`, `assets/game/3d/food/ultimate-food-pack/frying-pan.glb`, `fries.glb` 등 파일 목록 확인. 모델 외형 직접 확인 없음. 떡볶이·김밥 등 한국식 메뉴 전용 모델은 이번 조회에서 확인되지 않아 이름만 바꾼 라면으로 추가하지 않음. 다음은 군만두 또는 핫도그 별도 조리대와 실제 주문·담기·서빙의 다중 메뉴 구조, 기존 물/면 중심 조리와 구분하고 실플레이 검증.
 - 변경: 게임 JS/CSS, 두 HTML, 카탈로그, 전용 빌드/검사, 개선 로그 및 INDEX. 브랜치 `chat/bunsik-service-flow-v35`, [PR #867](https://github.com/revernus-dev/kidscade/pull/867). 미병합·미배포. 학생 데이터/DB/Secrets/결제/배포 설정 미변경.
+
+### 2026-12-17 — v38 군만두·핫도그 연구 및 조리 (부분 검증)
+- 요청: v37 이어서 신규 메뉴. main v34, PR #867 head `f65f35b8` 확인. 기존 PR의 후속 변경으로 유지.
+- 1회차: 별도 메뉴 연구(1800원/2400원, 평판 1/2별), 주문별 기존 화구를 팬/튀김기로 전환. 군만두 양면 조리/뒤집기, 핫도그 별도 익힘 시간, 물·라면 재료 혼입 차단, 태움/다시 시작, 기존 엔진 정산 및 인기 메뉴 순환 연결. 기존 GLB 3개 재사용, 모형 외관 실측 없음.
+- 2회차: 주문서·작업 단계·키보드 E·터치 조작, 들고 있는 음식 아이콘과 손님 음식 모델을 메뉴별로 표시. V4·저장 키·기존 성장/자동화·5,200원 목표 유지. 양쪽 진입 및 카탈로그/빌드 v38.
+- 검증: V8 parsed JS and test file; 5 actual extracted timing/quality checks passed. Node 전용 테스트 4개 추가(해금, 양면 팬 조리 및 판매, 튀김/태움/복구 및 판매, 에셋 파일). 이번 환경은 로컬 GitHub DNS 불가로 전체 Node/브라우저 테스트 및 CI 완료 미확인. 기존 v37 CI 조회 당시 audit/smoke 성공, architecture 진행 중. 실제 모바일·3D 검수 필요.
+- 브랜치 `chat/bunsik-service-flow-v35`, [PR #867](https://github.com/revernus-dev/kidscade/pull/867). 미병합·미배포. 운영 DB/학생 데이터/Secrets/결제 설정 변경 없음. 다음: CI 확인 및 실제 모델 크기, 팬/튀김 터치·라면 공존, 150초 목표 밸런스 플레이 검증.

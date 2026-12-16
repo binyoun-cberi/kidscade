@@ -14,8 +14,8 @@ const catalog = JSON.parse(fs.readFileSync(path.join(root, 'data', 'games.json')
 const game = catalog.games.find(g => g.id === 'job_bogle_bunsik');
 
 test('Bunsik Kitchen v33 keeps the 3D kitchen visually dominant', () => {
-  assert.match(html, /bunsik-kitchen\.css\?v=37/);
-  assert.match(html, /bunsik-kitchen\.js\?v=37/);
+  assert.match(html, /bunsik-kitchen\.css\?v=38/);
+  assert.match(html, /bunsik-kitchen\.js\?v=38/);
   assert.match(html, /class="customer-orders"/);
   assert.match(html, /class="pot-world-labels"/);
   assert.match(html, /class="context-panel"/);
@@ -169,16 +169,16 @@ test('Bunsik Kitchen reuses existing food, restaurant, customer and tray assets'
 
 test('catalog and compatibility entry publish v33', () => {
   assert.ok(game);
-  assert.equal(game.href, 'games/job_bogle_bunsik/보글보글 분식집.html?v=37');
+  assert.equal(game.href, 'games/job_bogle_bunsik/보글보글 분식집.html?v=38');
   assert.equal(game.difficulty, 'easy');
-  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.css\?v=37/);
-  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=37/);
+  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.css\?v=38/);
+  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=38/);
   assert.match(rootEntry, /"three":"assets\/vendor\/three-r160\/three\.module\.js"/);
 });
 
-test('Bunsik Kitchen build script publishes v37', () => {
+test('Bunsik Kitchen build script publishes v38', () => {
   const build=fs.readFileSync(path.join(root,'scripts','bunsik-kitchen-build.cjs'),'utf8');
-  assert.match(build,/\?v=37/);
+  assert.match(build,/\?v=38/);
   const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
   assert.match(pkg.scripts.build,/bunsik-kitchen-build\.cjs/);
 });
@@ -556,7 +556,7 @@ test('Bunsik Kitchen v33 compatibility entry is synchronized with the live game'
   assert.match(rootEntry, /id="equipmentShop"/);
   assert.match(rootEntry, /id="smartFilterBtn"/);
   assert.match(rootEntry, /kidscade-storage\.js/);
-  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=37/);
+  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=38/);
 });
 
 test('Bunsik Kitchen v33 fills visible kitchen and hall gaps with shared 3D props', () => {
@@ -862,7 +862,7 @@ test('Bunsik Kitchen v33 keeps eating customers occupying their table until they
   assert.match(js, /beginDining\(orderId,meta=\{\}\)/);
   assert.match(js, /c\.phase='eating'/);
   assert.match(js, /eatRemaining=6\.4\+\(orderId%4\)\*1\.05/);
-  assert.match(js, /setSeatDish\(c\.seat,'meal'\)/);
+  assert.match(js, /setSeatDish\(c\.seat,'meal',meta\.recipeId\)/);
   assert.match(js, /setSeatDish\(c\.seat,'dirty'\)/);
   assert.match(js, /c\.phase='leaving'/);
   assert.match(js, /resetCustomerForOrder\(id\)/);
@@ -966,7 +966,7 @@ async function v36KitchenHarness(){
     state.running=true;state.phase='service';restaurant.startShift({duration:150,targetRevenue:5200});
     const order=restaurant.spawnOrder('egg',{seated:true,slot:0});
     globalThis.game={state,restaurant,order,els,kitchen,canUseAction,insertHeldIntoPot,pickIngredient,updatePots,requestDiscard,
-      renderDiscardButton,tutorialMessage,taskPlan,usePrepCounter,platePot,serveHeldMeal,updateGame,qualityFor,progress,makeShiftPlan,getShiftPlan,shiftPeriod,demandInterval,pickShiftRecipe,featuredBonus,makeOrder,spawnOrder,updateDemand,renderShiftPlan,endShift,resetGameState};
+      renderDiscardButton,tutorialMessage,taskPlan,usePrepCounter,platePot,applyAction,availableRecipeIds,assignOrderToPot,sidePrompt,sideRecipe,serveHeldMeal,updateGame,qualityFor,progress,makeShiftPlan,getShiftPlan,shiftPeriod,demandInterval,pickShiftRecipe,featuredBonus,makeOrder,spawnOrder,updateDemand,renderShiftPlan,endShift,resetGameState};
   `,Object.assign(context,{plateCallback:cb=>{plateDone=cb},serveCallback:cb=>{serveDone=cb}}));
   return {...context.game,tick:ms=>{now+=ms},finishPlate:()=>plateDone(),finishServe:()=>serveDone()};
 }
@@ -1192,4 +1192,50 @@ test('v37 complete shift banks real sale totals, summarizes demand and advances 
   assert.equal(s.phase,'prep');assert.equal(s.shiftPlan.day,2);assert.equal(s.shiftPlan.featuredId,'green');assert.equal(s.shiftPlan.rushStart,50);
   assert.equal(s.shiftStats.featured,0);assert.equal(s.shiftStats.featuredBonus,0);assert.equal(s.shiftStats.rushServed,0);
   assert.equal(s.time,150);assert.equal(s.revenue,0);assert.equal(s.orderHistory.length,0);
+});
+
+
+test('v38 researched sides unlock independently and do not alter the first-day menu',async()=>{
+ const g=await v36KitchenHarness();
+ assert.equal(g.availableRecipeIds().includes('dumpling'),false);
+ assert.equal(g.availableRecipeIds().includes('hotdog'),false);
+ g.progress.owned.dumplingMenu=1;
+ assert.equal(g.availableRecipeIds().includes('dumpling'),true);
+ assert.equal(g.availableRecipeIds().includes('hotdog'),false);
+ g.progress.owned.hotdogMenu=1;
+ assert.equal(g.availableRecipeIds().includes('hotdog'),true);
+ assert.equal(g.getShiftPlan().featuredId,'egg');
+});
+test('v38 pan requires two sides, rejects water and serves through the shared engine',async()=>{
+ const g=await v36KitchenHarness(),s=g.state;s.tutorial.active=false;s.orders=[];
+ g.progress.owned.dumplingMenu=1;
+ const o=g.restaurant.spawnOrder('dumpling',{seated:true,slot:0});
+ assert.equal(g.assignOrderToPot(0,o.id,false),true);s.selectedPot=0;
+ assert.equal(g.canUseAction('water',0),false);
+ assert.equal(g.canUseAction('plate',0),false);
+ g.pickIngredient('dumpling');assert.equal(g.insertHeldIntoPot(0),true);
+ g.updatePots(4);assert.equal(g.canUseAction('plate',0),false);
+ assert.equal(g.applyAction(0,'flip'),true);assert.equal(g.applyAction(0,'flip'),false);
+ g.updatePots(4);assert.equal(g.qualityFor(s.pots[0],g.restaurant.recipes.get('dumpling')),100);
+ assert.equal(g.platePot(0),true);g.finishPlate();
+ assert.equal(s.heldItem.recipeId,'dumpling');g.serveHeldMeal();g.finishServe();
+ assert.equal(s.served,1);assert.ok(s.revenue>0);assert.equal(s.heldItem,null);
+});
+test('v38 fryer has its own time window and cannot flip; burnt food is recoverable',async()=>{
+ const g=await v36KitchenHarness(),s=g.state;s.tutorial.active=false;s.orders=[];
+ g.progress.owned.hotdogMenu=1;
+ const o=g.restaurant.spawnOrder('hotdog',{seated:true,slot:0});
+ assert.equal(g.assignOrderToPot(0,o.id,false),true);s.selectedPot=0;
+ g.pickIngredient('hotdog');assert.equal(g.insertHeldIntoPot(0),true);
+ assert.equal(g.canUseAction('flip',0),false);g.updatePots(3);
+ assert.equal(g.canUseAction('plate',0),false);g.updatePots(3);
+ assert.equal(g.qualityFor(s.pots[0],g.restaurant.recipes.get('hotdog')),100);
+ g.updatePots(7);assert.equal(s.pots[0].burnt,true);assert.equal(g.canUseAction('plate',0),false);
+ g.requestDiscard();g.requestDiscard();assert.equal(s.pots[0].burnt,false);
+ assert.equal(s.pots[0].orderId,o.id);g.pickIngredient('hotdog');assert.equal(g.insertHeldIntoPot(0),true);
+ g.updatePots(6);assert.equal(g.platePot(0),true);g.finishPlate();g.serveHeldMeal();g.finishServe();
+ assert.equal(s.served,1);assert.ok(s.revenue>0);
+});
+test('v38 side cooking assets are available',()=>{
+ for(const f of ['assets/game/3d/interiors/modular-sushi-restaurant-kit/gyoza.glb','assets/game/food/corn-dog.glb','assets/game/3d/food/ultimate-food-pack/frying-pan.glb'])assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname,'..',f)),f);
 });

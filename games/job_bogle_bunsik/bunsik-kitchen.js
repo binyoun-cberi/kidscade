@@ -33,6 +33,8 @@ const UPGRADES={
  dishCart:{name:'퇴식 카트',price:4200,min:0,max:1,minStars:3,requires:'hallStaff',category:'hall',icon:'🛒',desc:'식사 끝난 테이블의 그릇을 싱크대로 자동 회수'},
  helperSkill1:{name:'주방 알바 숙련 1',price:2500,min:0,max:1,minStars:2,category:'staff',icon:'👨‍🍳',desc:'주방 알바 이동·판단 속도 증가'},
  helperSkill2:{name:'주방 알바 숙련 2',price:5000,min:0,max:1,minStars:3,requires:'helperSkill1',category:'staff',icon:'⚡',desc:'주방 알바가 더 빠르게 다음 일을 찾음'},
+ dumplingMenu:{name:'군만두 조리 연구',price:1800,min:0,max:1,minStars:1,category:'menu',icon:'🥟',desc:'군만두 주문 · 팬에 굽고 뒤집기'},
+ hotdogMenu:{name:'핫도그 조리 연구',price:2400,min:0,max:1,minStars:2,category:'menu',icon:'🌭',desc:'핫도그 주문 · 튀김기 조리'},
  menuPlus:{name:'토핑 메뉴 연구',price:3500,min:0,max:1,minStars:3,category:'menu',icon:'📖',desc:'계란 파 라면·치즈 파 라면 주문 해금'},
  hallExpansion:{name:'홀 확장 공사',price:8000,min:0,max:1,minStars:4,requires:'table4',category:'expansion',icon:'🏗️',desc:'공사 가림벽 철거 · 확장 구역과 5번 테이블 개방'},
  famousSign:{name:'동네 명물 간판',price:18000,min:0,max:1,minStars:5,requires:'hallExpansion',category:'expansion',icon:'🌟',desc:'가게 외관 변화 · 모든 메뉴 매출 +10%'}
@@ -49,14 +51,18 @@ const INGREDIENTS={
  soup:{name:'스프',icon:'🟥'},
  egg:{name:'계란',icon:'🥚',model:'egg.glb',root:ULTIMATE_FOOD},
  green:{name:'대파',icon:'🌿',model:'leek.glb',root:FOOD},
- cheese:{name:'치즈',icon:'🧀',model:'cheese-cut.glb',root:FOOD}
+ cheese:{name:'치즈',icon:'🧀',model:'cheese-cut.glb',root:FOOD},
+ dumpling:{name:'생만두',icon:'🥟',model:'gyoza.glb',root:SUSHI},
+ hotdog:{name:'튀김용 핫도그',icon:'🌭',model:'corn-dog.glb',root:FOOD}
 };
 const RECIPES=[
  {id:'egg',name:'계란 라면',need:['noodle','soup','egg'],price:900},
  {id:'green',name:'파 라면',need:['noodle','soup','green'],price:900},
  {id:'cheeseEgg',name:'치즈 계란 라면',need:['noodle','soup','egg','cheese'],price:1200},
  {id:'eggGreen',name:'계란 파 라면',need:['noodle','soup','egg','green'],price:1150,unlock:'menuPlus'},
- {id:'cheeseGreen',name:'치즈 파 라면',need:['noodle','soup','green','cheese'],price:1250,unlock:'menuPlus'}
+ {id:'cheeseGreen',name:'치즈 파 라면',need:['noodle','soup','green','cheese'],price:1250,unlock:'menuPlus'},
+ {id:'dumpling',name:'군만두',need:['dumpling'],price:1000,unlock:'dumplingMenu',method:'pan',icon:'🥟'},
+ {id:'hotdog',name:'핫도그',need:['hotdog'],price:1100,unlock:'hotdogMenu',method:'fryer',icon:'🌭'}
 ];
 const ACTION_NAMES={water:'물 붓기',noodle:'면 넣기',soup:'스프 넣기',egg:'계란 넣기',green:'대파 넣기',cheese:'치즈 넣기',plate:'그릇에 담기',discard:'냄비 비우기'};
 const CUSTOMER_ICONS=['👧','👦','👩','🧑','👵','👨'];
@@ -101,7 +107,7 @@ function saveProgress(){
 const progress=loadProgress();
 
 function newPot(i){
- return{index:i,orderId:null,water:0,ingredients:[],sequence:[],heat:0,noodleTime:0,mistakes:0,burnt:false,plating:false};
+ return{index:i,orderId:null,water:0,ingredients:[],sequence:[],heat:0,noodleTime:0,sideTime:0,flipTime:null,mistakes:0,burnt:false,plating:false};
 }
 let restaurant=null;
 const state={
@@ -177,6 +183,13 @@ function addServeReputation(quality){
 function toast(t,ms=1300){els.toast.textContent=t;els.toast.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>els.toast.classList.remove('show'),ms)}
 function recipeById(id){return restaurant.recipes.get(id)}
 function ingredientLabel(id){return INGREDIENTS[id]?.name||id}
+function mealIcon(id){return recipeById(id)?.icon||'🍜'}
+function sideRecipe(p){const r=p&&((p.ingredients.length===1&&recipeById(p.ingredients[0]))||recipeById(orderForPot(p)?.recipeId));return r?.method?r:null}
+function sourceItems(){return state.tutorial.active?['egg']:['egg','green','cheese',...availableRecipeIds().filter(id=>recipeById(id)?.method)]}
+function potMatchesRecipe(p,r){return !!r&&(!r.method||p.water<=.05)&&p.ingredients.every(id=>r.need.includes(id))}
+function sideReady(p,r){return !!r&&hasIngredient(p,r.id)&&(r.method==='pan'?p.flipTime!==null&&p.sideTime>=2:p.sideTime>=4)}
+function sideIdeal(p,r){return sideReady(p,r)&&!p.burnt&&(r.method==='pan'?p.flipTime>=3&&p.flipTime<=5&&p.sideTime>=3&&p.sideTime<=5:p.sideTime>=5&&p.sideTime<=8)}
+function sidePrompt(p,r){if(p.burnt)return '탔어요 · 비우기';if(!hasIngredient(p,r.id))return ingredientLabel(r.id)+' 가져오기';if(r.method==='pan'&&p.flipTime===null)return p.sideTime<2?'첫 면 굽는 중':p.sideTime<3?'조금 더 굽기':p.sideTime<=5?'지금 뒤집기!':'빨리 뒤집기!';if(!sideReady(p,r))return r.method==='pan'?'반대쪽 굽는 중':'튀기는 중';return sideIdeal(p,r)?'딱 좋아요! 지금 담기':p.sideTime>(r.method==='pan'?5:8)?'빨리 담기!':'조금 더 익히기'}
 
 class RamenKitchen3D{
  constructor(canvas){
@@ -347,9 +360,16 @@ class RamenKitchen3D{
    const selectRing=new THREE.Mesh(new THREE.RingGeometry(.67,.78,36),new THREE.MeshBasicMaterial({color:0xffe27b,transparent:true,opacity:.9,depthWrite:false}));selectRing.rotation.x=-Math.PI/2;selectRing.position.y=.88;root.add(selectRing);selectRing.visible=i===0;
 
    const pick=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,1.05,16),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));pick.position.y=1.18;pick.userData.potIndex=i;root.add(pick);this.pickables.push(pick);
+   const pan=new THREE.Group(),fryer=new THREE.Group();potGroup.add(pan,fryer);pan.visible=fryer.visible=false;
+   const panBase=new THREE.Mesh(new THREE.CylinderGeometry(.55,.52,.10,28),this.material(0x34383a,{metalness:.65,roughness:.42}));panBase.position.y=.06;pan.add(panBase);
+   const panHandle=new THREE.Mesh(new THREE.BoxGeometry(.6,.09,.13),this.material(0x333333));panHandle.position.set(.78,.09,0);pan.add(panHandle);
+   const fryerBase=new THREE.Mesh(new THREE.BoxGeometry(1.04,.34,.96),this.material(0x889397,{metalness:.75,roughness:.35}));fryerBase.position.y=.18;fryer.add(fryerBase);
+   const oil=new THREE.Mesh(new THREE.BoxGeometry(.86,.045,.78),this.material(0xd7a239,{roughness:.28}));oil.position.y=.37;fryer.add(oil);
+   const basketHandle=new THREE.Mesh(new THREE.BoxGeometry(.48,.075,.12),this.material(0x363a3b));basketHandle.position.set(.68,.39,0);fryer.add(basketHandle);
+   this.loadModel(ULTIMATE_FOOD,'frying-pan.glb',1.22).then(o=>{if(o){panBase.visible=false;panHandle.visible=false;pan.add(o)}});
    const actionTile=this.makeFloorActionTile('냄비 '+(i+1));actionTile.position.set(0,.027,1.28);root.add(actionTile);
 
-   this.potVisuals.push({root,burner,flame,potGroup,liquid,foodGroup,noodleGroup,steam,selectRing,actionTile});
+   this.potVisuals.push({root,burner,flame,potGroup,liquid,foodGroup,noodleGroup,steam,selectRing,actionTile,pan,fryer,potBody,rim,handle});
    this.placeModel(KITCHEN,'stove.glb',1.12,x,.02,z+.04,0);
   });
  } makeTextSprite(text){
@@ -473,12 +493,13 @@ class RamenKitchen3D{
   this.dishCartModel=this.placeModel(MARKET,'shopping-cart.glb',1.15,this.dishCartHome.x,this.dishCartHome.y,this.dishCartHome.z,Math.PI/2);this.dishCartModel.visible=hasUpgrade('dishCart');
   const cartLabel=this.makeRoleFloorLabel('퇴식 카트','#9ed6c4');cartLabel.position.set(0,.03,.72);cartLabel.scale.set(.78,.78,.78);this.dishCartModel.add(cartLabel)
  }
- setSeatDish(seat,mode='none'){
+ setSeatDish(seat,mode='none',recipeId=null){
   if(!seat?.dishAnchor)return;seat.dishMode=mode;seat.dishToken=(seat.dishToken||0)+1;const token=seat.dishToken;
   while(seat.dishAnchor.children.length)seat.dishAnchor.remove(seat.dishAnchor.children[0]);
   if(mode==='none')return;
-  const file=mode==='meal'?'ramen.glb':'plate.glb',scale=mode==='meal'?.66:.62;
-  this.loadModel(SUSHI,file,scale).then(o=>{if(!o||seat.dishToken!==token||seat.dishMode!==mode)return;o.position.y=.02;seat.dishAnchor.add(o)})
+  const dish=mode==='meal'&&recipeById(recipeId)?.method?INGREDIENTS[recipeId]:null;
+  const file=dish?.model||(mode==='meal'?'ramen.glb':'plate.glb'),scale=mode==='meal'?.66:.62;
+  this.loadModel(dish?.root||SUSHI,file,scale).then(o=>{if(!o||seat.dishToken!==token||seat.dishMode!==mode)return;o.position.y=.02;seat.dishAnchor.add(o)})
  }
  setCustomerDishCarry(c,show){
   if(!c?.holder)return;
@@ -520,7 +541,7 @@ class RamenKitchen3D{
   return holder
  }
  makeItemSprite(item){
-  const icon=item?.kind==='meal'?'🍜':item?.kind==='dirty'?'🍽️':(INGREDIENTS[item?.id]?.icon||'📦');
+  const icon=item?.kind==='meal'?mealIcon(item.recipeId):item?.kind==='dirty'?'🍽️':(INGREDIENTS[item?.id]?.icon||'📦');
   const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;const g=canvas.getContext('2d');
   g.fillStyle='rgba(255,249,232,.96)';g.beginPath();g.arc(64,64,48,0,Math.PI*2);g.fill();g.strokeStyle='rgba(73,52,36,.32)';g.lineWidth=5;g.stroke();
   g.font='68px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(icon,64,67);
@@ -701,7 +722,7 @@ class RamenKitchen3D{
   if(!this.carryAnchor)return;
   while(this.carryAnchor.children.length){const n=this.carryAnchor.children.pop();n.material?.map?.dispose?.();n.material?.dispose?.()}
   this.carrySprite=null;if(!item)return;
-  const icon=item.kind==='meal'?'🍜':(INGREDIENTS[item.id]?.icon||'📦');
+  const icon=item.kind==='meal'?mealIcon(item.recipeId):(INGREDIENTS[item.id]?.icon||'📦');
   const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;const g=canvas.getContext('2d');
   g.fillStyle='rgba(255,248,230,.94)';g.beginPath();g.arc(64,64,48,0,Math.PI*2);g.fill();g.strokeStyle='rgba(70,48,34,.35)';g.lineWidth=5;g.stroke();
   g.font='68px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(icon,64,67);
@@ -725,7 +746,7 @@ class RamenKitchen3D{
  setHallWorkerCarry(show){
   if(!this.hallWorkerCarry)return;
   while(this.hallWorkerCarry.children.length){const n=this.hallWorkerCarry.children[0];this.hallWorkerCarry.remove(n);n.material?.map?.dispose?.();n.material?.dispose?.()}
-  if(show)this.hallWorkerCarry.add(this.makeItemSprite({kind:'meal'}))
+  if(show)this.hallWorkerCarry.add(this.makeItemSprite({kind:'meal',recipeId:state.tray?.recipeId}))
  }
  hallWorkerServePath(slot){
   const seat=this.hallSeats[slot],guest=this.customerHolders[slot];if(!seat||!guest)return[];
@@ -1048,7 +1069,7 @@ class RamenKitchen3D{
    pickIngredient('soup');return
   }
   if(n.type==='fridge'){
-   if(returnHeldAtSource(['egg','green','cheese']))return;
+   if(returnHeldAtSource(sourceItems()))return;
    pickIngredient(recommendedToppingIngredient());return
   }
   if(n.type==='sink'){
@@ -1065,7 +1086,8 @@ class RamenKitchen3D{
    if(state.tutorial.active&&n.potIndex!==0){toast('첫 그릇은 1번 냄비로 함께 만들어요');return}
    this.setSelectedPot(n.potIndex);
    if(state.heldItem?.kind==='ingredient'){insertHeldIntoPot(n.potIndex);return}
-   if(!state.heldItem&&canUseAction('plate')){platePot(n.potIndex);return}
+   if(!state.heldItem&&canUseAction('flip')){applyAction(n.potIndex,'flip');return}
+    if(!state.heldItem&&canUseAction('plate')){platePot(n.potIndex);return}
    toast(nextInstruction(state.pots[n.potIndex]),1500);return
   }
   if(n.type==='service'){serveHeldMeal();return}
@@ -1148,11 +1170,12 @@ class RamenKitchen3D{
   const c=this.customerStateForOrder(orderId);if(!c?.seat)return false;
   c.phase='eating';c.mealMeta={...meta};c.eatRemaining=6.4+(orderId%4)*1.05;c.reviewRemaining=0;
   c.holder.position.copy(c.seat.position);c.holder.position.y=-.22;c.holder.rotation.set(0,c.seat.rotation,0);c.holder.scale.set(1,.93,1);c.holder.userData.seatedScaleY=.93;
-  this.setSeatDish(c.seat,'meal');return true
+  this.setSeatDish(c.seat,'meal',meta.recipeId);return true
  }
  customerFeedback(meta={}){
   const q=Number(meta.quality)||0,t=Number(meta.noodleTime)||0;
   if(meta.burnt)return'😠 탄 냄새 나요!';
+  if(meta.method&&q<76)return q<58?'😕 익힘 상태가 아쉬워요.':'🙂 괜찮네요.';
   if(q<38&&t>11.5)return'😠 면이 다 퍼졌잖아요!';
   if(q<38&&t>0&&t<8.2)return'😣 면이 너무 딱딱해요!';
   if(q<38)return'😠 이건 너무 아쉬워요!';
@@ -1260,11 +1283,14 @@ class RamenKitchen3D{
   this.attachModel(base,SUSHI,'bowl.glb',.34,[.68,.13,.18],.2);
   this.attachModel(base,ULTIMATE_FOOD,'chopsticks.glb',.34,[-.7,.14,.18],-.45);
   const meal=this.serviceMeal=new THREE.Group();meal.position.y=.12;meal.visible=false;delivery.add(meal);
-  this.loadModel(SUSHI,'ramen.glb',.9).then(o=>{if(o){o.position.y=.02;meal.add(o)}});
+  // Meal model is selected when the tray begins delivery.
   const actionTile=this.makeFloorActionTile('배식대');actionTile.position.set(0,.027,-1.18);base.add(actionTile);base.userData.actionTile=actionTile;
  }
  setTrayMeal(show){
-  if(this.serviceMeal)this.serviceMeal.visible=!!show;
+  if(!this.serviceMeal)return;const meal=this.serviceMeal;meal.visible=!!show;const token=(this.serviceMealToken||0)+1;this.serviceMealToken=token;
+  while(meal.children.length)meal.remove(meal.children[0]);if(!show)return;
+  const id=state.tray?.recipeId,dish=recipeById(id)?.method?INGREDIENTS[id]:null;
+  this.loadModel(dish?.root||SUSHI,dish?.model||'ramen.glb',.9).then(o=>{if(o&&this.serviceMealToken===token&&meal.visible){o.position.y=.02;meal.add(o)}});
  }
  animatePlate(index,onDone){
   const v=this.potVisuals[index];if(!v){onDone?.();return}
@@ -1385,7 +1411,8 @@ class RamenKitchen3D{
   this.updateCamera(dt);
   state.pots.forEach((p,i)=>{
    const v=this.potVisuals[i];if(!v)return;
-   const boiling=p.water>.05&&p.heat>=3.5&&!p.burnt;
+   const dish=sideRecipe(p),boiling=(!dish&&p.water>.05&&p.heat>=3.5||!!dish&&hasIngredient(p,dish.id))&&!p.burnt;
+    if(v.pan){v.pan.visible=dish?.method==='pan';v.fryer.visible=dish?.method==='fryer';v.potBody.visible=v.rim.visible=v.handle.visible=!dish;v.foodGroup.position.y=dish?.method==='pan'?.13:dish?.method==='fryer'?.39:.46;v.foodGroup.rotation.y=dish?.method==='pan'&&p.flipTime!==null?Math.PI:0}
    v.liquid.visible=p.water>.05;
    if(p.water>.05){
     const soup=p.ingredients.includes('soup');
@@ -1403,7 +1430,7 @@ class RamenKitchen3D{
    if(v.actionTile){v.actionTile.visible=!locked;v.actionTile.material.opacity=selected?.98:.7;v.actionTile.scale.setScalar(selected?1.08:1)}
    if(locked){v.selectRing.visible=false;v.flame.intensity=0;v.burner.material.emissiveIntensity=.02;return}
    const tutorialTarget=state.tutorial.active&&state.tutorial.step===0&&i===0;
-   const ideal=hasIngredient(p,'noodle')&&p.noodleTime>=8.2&&p.noodleTime<=11.5&&!p.burnt;
+   const side=sideRecipe(p),ideal=side?sideIdeal(p,side):hasIngredient(p,'noodle')&&p.noodleTime>=8.2&&p.noodleTime<=11.5&&!p.burnt;
    const danger=p.burnt||p.noodleTime>14.2;
    v.selectRing.visible=selected||tutorialTarget;
    v.selectRing.material.color.setHex(danger?0xff594f:ideal?0x68df7a:0xffe27b);
@@ -1452,20 +1479,20 @@ function renderHeldStatus(){
  if(!els.heldStatus)return;
  const h=state.heldItem;
  els.heldStatus.classList.toggle('empty',!h);
- els.heldStatus.innerHTML=h?'<small>손에 든 것</small><b>'+(h.kind==='meal'?'🍜 '+h.name:(INGREDIENTS[h.id]?.icon||'📦')+' '+itemLabel(h))+'</b>':'<small>손에 든 것</small><b>빈손</b>'
+ els.heldStatus.innerHTML=h?'<small>손에 든 것</small><b>'+(h.kind==='meal'?mealIcon(h.recipeId)+' '+h.name:(INGREDIENTS[h.id]?.icon||'📦')+' '+itemLabel(h))+'</b>':'<small>손에 든 것</small><b>빈손</b>'
 }
 function tutorialCarryExpected(){
  if(!state.tutorial.active)return null;
  return({0:'water',1:'water',2:'noodle',3:'soup',4:'egg'})[state.tutorial.step]||null
 }
 function recommendedToppingIngredient(){
- const expected=tutorialCarryExpected();if(['egg','green','cheese'].includes(expected))return expected;
+ const expected=tutorialCarryExpected();if(sourceItems().includes(expected))return expected;
  const p=state.selectedPot==null?null:state.pots[state.selectedPot];
- const wanted=p?contextActionsForPot(p).filter(id=>['egg','green','cheese'].includes(id)):[];
+ const wanted=p?contextActionsForPot(p).filter(id=>sourceItems().includes(id)):[];
  if(wanted.length)return wanted[0];
  for(const o of state.orders){
   if(!o.seated)continue;const r=recipeById(o.recipeId);if(!r)continue;
-  const topping=r.need.find(id=>['egg','green','cheese'].includes(id));
+  const topping=r.need.find(id=>sourceItems().includes(id));
   if(topping)return topping
  }
  return'egg'
@@ -1500,9 +1527,9 @@ function insertHeldIntoPot(index){
 function serveHeldMeal(){
  if(!state.running||state.phase!=='service'||state.busy||state.tray)return;
  const held=state.heldItem;
- if(!held||held.kind!=='meal'){toast('완성된 라면을 들고 배식대로 와 주세요');return}
+ if(!held||held.kind!=='meal'){toast('완성된 메뉴를 들고 배식대로 와 주세요');return}
  const order=mealDestination(held,state.orders,o=>potIndexForOrder(o.id)>=0,o=>!!mealForOrder(o.id,held));
- if(!order){toast('이 라면을 기다리는 손님이 없어요');return}
+ if(!order){toast('이 메뉴를 기다리는 손님이 없어요');return}
  state.tray={orderId:order.id,recipeId:held.recipeId,name:held.name,quality:held.quality,label:held.label,burnt:held.burnt,cookMeta:held.cookMeta,ready:true};
  setHeldItem(null);serveOrder(order.id)
 }
@@ -1525,13 +1552,13 @@ function assignOrderToPot(index,orderId,announce=true){
  const other=potIndexForOrder(orderId);if(other>=0&&other!==index){if(announce)toast('이 주문은 이미 냄비 '+(other+1)+'에서 만들고 있어요');return false}
  const recipe=recipeById(order.recipeId);
  if(p.orderId!==orderId&&!potEmpty(p)){if(announce)toast('냄비 '+(index+1)+'은 이미 조리 중이에요');return false}
- if(p.ingredients.some(id=>!recipe.need.includes(id))){if(announce)toast('이 냄비 재료와 '+recipe.name+' 주문이 맞지 않아요');return false}
+ if(!potMatchesRecipe(p,recipe)){if(announce)toast('이 냄비 재료와 '+recipe.name+' 주문이 맞지 않아요');return false}
  p.orderId=orderId;if(announce)toast('🧾 주문 #'+String(order.id).padStart(3,'0')+' → 냄비 '+(index+1),1300);
  renderOrders();renderTaskPanel();return true
 }
 function ensurePotOrder(index){
  const p=state.pots[index];if(!p||orderForPot(p))return orderForPot(p);
- const candidate=state.orders.find(o=>o.seated&&potIndexForOrder(o.id)<0&&!mealForOrder(o.id)&&p.ingredients.every(id=>recipeById(o.recipeId)?.need.includes(id)));
+ const candidate=state.orders.find(o=>o.seated&&potIndexForOrder(o.id)<0&&!mealForOrder(o.id)&&potMatchesRecipe(p,recipeById(o.recipeId)));
  if(candidate){assignOrderToPot(index,candidate.id,false);return candidate}
  return null
 }
@@ -1599,6 +1626,7 @@ function taskPlan(){
  if(p?.burnt)return[{label:'탄 냄비 비우기',done:false,current:true,urgent:true},{label:'새 냄비로 주문 다시 시작하기',done:false,current:false}];
  if(state.cleanPlates<=0&&state.dirtyPlates>0)return[{label:'싱크대에서 더러운 그릇 설거지하기',done:false,current:true,urgent:true},{label:r.name+' 조리 계속하기',done:false,current:false}];
  const mealReady=(state.heldItem?.kind==='meal'&&((state.heldItem.orderId!=null&&state.heldItem.orderId===order.id)||(state.heldItem.orderId==null&&state.heldItem.recipeId===order.recipeId)))||(state.tray?.ready&&((state.tray.orderId!=null&&state.tray.orderId===order.id)||(state.tray.orderId==null&&state.tray.recipeId===order.recipeId)));
+ if(r.method){const steps=[{label:'냉장고에서 '+ingredientLabel(r.id)+' 가져와 화구에 넣기',done:mealReady||hasIngredient(p,r.id)},...(r.method==='pan'?[{label:'첫 면이 노릇해지면 E로 뒤집기',done:mealReady||p.flipTime!==null}]:[]),{label:'“딱 좋아요”일 때 접시에 담기',done:mealReady},{label:r.name+'을 배식대에서 서빙하기',done:false}];const next=steps.findIndex(x=>!x.done);return steps.map((x,i)=>({...x,current:i===next}))}
  const waterDone=mealReady||p.water>=2||p.ingredients.length>0;
  const noodleDone=mealReady||hasIngredient(p,'noodle');
  const soupDone=mealReady||hasIngredient(p,'soup');
@@ -1633,15 +1661,16 @@ function renderTutorial(){
 }
 function compatibleOrderForPot(p){
  const bound=orderForPot(p);
- if(bound){const r=recipeById(bound.recipeId);return r&&p.ingredients.every(id=>r.need.includes(id))?bound:null}
+ if(bound){const r=recipeById(bound.recipeId);return potMatchesRecipe(p,r)?bound:null}
  return state.orders.find(o=>{
   if(!o.seated||potIndexForOrder(o.id)>=0||mealForOrder(o.id))return false;
   const r=recipeById(o.recipeId);if(!r)return false;
-  return p.ingredients.every(id=>r.need.includes(id))
+  return potMatchesRecipe(p,r)
  })||null
 }
 function recommendedActionsForPot(p){
  if(!p||p.burnt||state.tray)return[];
+ const side=sideRecipe(p);if(side)return !hasIngredient(p,side.id)?[side.id]:side.method==='pan'&&p.flipTime===null?(p.sideTime>=3?['flip']:[]):sideIdeal(p,side)?['plate']:[];
  if(potEmpty(p)||p.water<1.5&&!p.ingredients.length)return['water'];
  const out=[];
  if(!hasIngredient(p,'noodle'))out.push('noodle');
@@ -1668,7 +1697,9 @@ function canUseAction(action,index=state.selectedPot){
   if(action==='water')return p.water<2;
   if(action==='plate')return hasIngredient(p,'noodle')&&hasIngredient(p,'soup')&&!!identifyRecipe(p)&&p.noodleTime>=8.2&&!state.tray;
  }
- if(p.burnt)return false;
+ if(p.burnt||p.plating)return false;
+ const side=sideRecipe(p);
+ if(side){if(state.tutorial.active)return false;if(action===side.id)return !hasIngredient(p,side.id)&&potEmpty(p);if(action==='flip')return side.method==='pan'&&hasIngredient(p,side.id)&&p.flipTime===null&&p.sideTime>=2&&!state.heldItem;if(action==='plate')return sideReady(p,side);return false}
  if(action==='water')return p.water<3&&!p.ingredients.length;
  if(action==='noodle'||action==='soup')return p.water>=1.5&&!hasIngredient(p,action);
  if(action==='egg'||action==='green'||action==='cheese')return p.water>=1.5&&hasIngredient(p,'noodle')&&hasIngredient(p,'soup')&&!hasIngredient(p,action);
@@ -1689,6 +1720,7 @@ function renderDiscardButton(){
 function contextActionsForPot(p){
  if(!state.running||state.phase!=='service'||state.busy||state.tray||!p||p.burnt||p.plating)return[];
  if(state.tutorial.active)return[tutorialExpectedAction()].filter(Boolean);
+ const side=sideRecipe(p);if(side)return !hasIngredient(p,side.id)?[side.id]:side.method==='pan'&&p.flipTime===null?(p.sideTime>=2?['flip']:[]):sideReady(p,side)?['plate']:[];
  if(potEmpty(p)||p.water<1.5&&!p.ingredients.length)return['water'];
  const basics=[];if(!hasIngredient(p,'noodle'))basics.push('noodle');if(!hasIngredient(p,'soup'))basics.push('soup');if(basics.length)return basics;
  const bound=orderForPot(p),target=bound&&recipeById(bound.recipeId);
@@ -1704,7 +1736,7 @@ function contextActionsForPot(p){
 }
 function updateActionButtons(){
  const n=kitchen?.nearestStation,p=n?.type==='pot'?state.pots[n.potIndex]:null,stored=n?.group?.userData?.storedItem;
- const signature=JSON.stringify([state.phase,state.busy,!!state.tray,state.tutorial.active,state.tutorial.step,n?.type,n?.group?.uuid,n?.potIndex,state.heldItem,stored,n?.group?.userData?.reservedBy,state.dirtyPlates>0,state.washing,state.cleanPlates>0,p?nextInstruction(p):null,p?canUseAction('plate',n.potIndex):false,p&&state.heldItem?.kind==='ingredient'?canUseAction(state.heldItem.id,n.potIndex):false]);
+ const signature=JSON.stringify([state.phase,state.busy,!!state.tray,state.tutorial.active,state.tutorial.step,n?.type,n?.group?.uuid,n?.potIndex,state.heldItem,stored,n?.group?.userData?.reservedBy,state.dirtyPlates>0,state.washing,state.cleanPlates>0,p?nextInstruction(p):null,p?canUseAction('plate',n.potIndex):false,p?canUseAction('flip',n.potIndex):false,p&&state.heldItem?.kind==='ingredient'?canUseAction(state.heldItem.id,n.potIndex):false]);
  if(els.dock.dataset.signature===signature){renderDiscardButton();return}
  els.dock.dataset.signature=signature;els.dock.innerHTML='';
  const addSourceButton=(id,label=null)=>{
@@ -1727,24 +1759,25 @@ function updateActionButtons(){
   else{btn.disabled=true;btn.innerHTML='<span>□</span><b>빈 '+label+'</b>'}
   els.dock.appendChild(btn)
  }else if(state.heldItem){
-  const held=state.heldItem,canInteract=held.kind==='meal'?n?.type==='service':n?.type==='pot'?canUseAction(held.id,n.potIndex):({noodleSource:['noodle'],soupSource:['soup'],fridge:['egg','green','cheese'],sink:['water']}[n?.type]||[]).includes(held.id);
-  if(canInteract){const button=document.createElement('button');button.type='button';button.className='ready-now';button.disabled=state.busy;button.textContent=held.kind==='meal'?'라면 서빙':n.type==='pot'?itemLabel(held)+' 넣기':itemLabel(held)+' 돌려놓기';button.addEventListener('click',()=>kitchen.interactNearest());els.dock.appendChild(button)}
+  const held=state.heldItem,canInteract=held.kind==='meal'?n?.type==='service':n?.type==='pot'?canUseAction(held.id,n.potIndex):({noodleSource:['noodle'],soupSource:['soup'],fridge:sourceItems(),sink:['water']}[n?.type]||[]).includes(held.id);
+  if(canInteract){const button=document.createElement('button');button.type='button';button.className='ready-now';button.disabled=state.busy;button.textContent=held.kind==='meal'?held.name+' 서빙':n.type==='pot'?itemLabel(held)+' 넣기':itemLabel(held)+' 돌려놓기';button.addEventListener('click',()=>kitchen.interactNearest());els.dock.appendChild(button)}
   else{const wait=document.createElement('span');wait.className='action-wait';wait.textContent=heldItemLabel()+'을 들고 있어요 · '+(held.kind==='meal'?'배식대 또는 빈 조리대로 이동':'냄비 또는 빈 조리대로 이동');els.dock.appendChild(wait)}
  }else if(n?.type==='noodleSource'){
   addSourceButton('noodle','면 들기');
  }else if(n?.type==='soupSource'){
   addSourceButton('soup','스프 들기');
  }else if(n?.type==='fridge'){
-  const toppings=state.tutorial.active?['egg']:['egg','green','cheese'];toppings.forEach(id=>addSourceButton(id));
+  const toppings=sourceItems();toppings.forEach(id=>addSourceButton(id));
  }else if(n?.type==='sink'){
   addSourceButton('water','주전자에 물 2컵 받기');
   if(state.dirtyPlates>0){const wash=document.createElement('button');wash.type='button';wash.innerHTML='<span>🧼</span><b>설거지</b>';wash.addEventListener('click',washOnePlate);els.dock.appendChild(wash)}
  }else if(n?.type==='pot'){
-  const p=state.pots[n.potIndex],ready=canUseAction('plate',n.potIndex);
-  if(ready){const plate=document.createElement('button');plate.type='button';plate.className='ready-now';plate.innerHTML='<span>🥣</span><b>라면 담기</b>';plate.addEventListener('click',()=>kitchen.interactNearest());els.dock.appendChild(plate)}
+  const p=state.pots[n.potIndex],ready=canUseAction('plate',n.potIndex),flip=canUseAction('flip',n.potIndex);
+  if(flip){const btn=document.createElement('button');btn.type='button';btn.className='ready-now';btn.textContent='🥟 만두 뒤집기';btn.addEventListener('click',()=>kitchen.interactNearest());els.dock.appendChild(btn)}
+  else if(ready){const plate=document.createElement('button');plate.type='button';plate.className='ready-now';plate.innerHTML='<span>🥣</span><b>'+(sideRecipe(p)?.name||'라면')+' 담기</b>';plate.addEventListener('click',()=>kitchen.interactNearest());els.dock.appendChild(plate)}
   else{const wait=document.createElement('span');wait.className='action-wait';wait.textContent=nextInstruction(p);els.dock.appendChild(wait)}
  }else if(n?.type==='service'){
-  const wait=document.createElement('span');wait.className='action-wait';wait.textContent='완성 라면을 들고 와서 E로 서빙';els.dock.appendChild(wait)
+  const wait=document.createElement('span');wait.className='action-wait';wait.textContent='완성 메뉴를 들고 와서 E로 서빙';els.dock.appendChild(wait)
  }else{
   const wait=document.createElement('span');wait.className='action-wait';wait.textContent='설비 가까이 이동하면 할 수 있는 행동이 나타나요';els.dock.appendChild(wait)
  }
@@ -1753,9 +1786,10 @@ function updateActionButtons(){
 function nextInstruction(p){
  if(state.heldItem?.kind==='meal')return state.heldItem.name+'을 들고 배식대로 이동해 E로 서빙하세요';
  if(state.heldItem?.kind==='ingredient')return heldItemLabel()+'을 들고 있어요 · 사용할 냄비 가까이에서 E';
- if(state.tray)return'라면을 서빙하는 중이에요';
+ if(state.tray)return'메뉴를 서빙하는 중이에요';
  if(!p)return'싱크·면 바구니·스프 바구니·토핑 냉장고에서 재료를 하나씩 가져오세요';
  if(p.burnt)return'탔어요 · 왼쪽 아래 “냄비 비우기”로 새로 시작하세요';
+ const side=sideRecipe(p);if(side)return side.name+' · '+sidePrompt(p,side)+(potEmpty(p)?' · 냉장고에서 가져오세요':'');
  if(potEmpty(p))return'싱크에서 물을 받아 이 냄비로 가져오세요';
  if(p.water<1.5&&!p.ingredients.length)return'싱크대에서 주전자에 물 2컵을 받아 오세요';
  if(!hasIngredient(p,'noodle')&&!hasIngredient(p,'soup'))return'면 바구니와 스프 바구니를 차례로 다녀오세요';
@@ -1781,6 +1815,9 @@ function nextInstruction(p){
 }
 function addToPot(index,id,amount=1){
  const p=state.pots[index];
+ const side=sideRecipe(p);
+ if(id==='flip'){if(!canUseAction('flip',index))return false;p.flipTime=p.sideTime;p.sideTime=0;sfx('collect.coin_pickup',{volume:.12});toast('만두 뒤집기! 반대쪽도 노릇하게 구워요');return true}
+ if(side&&id!==side.id||!side&&recipeById(id)?.method)return false;
  if(id==='water'){
   if(p.water>=3){toast('물은 3컵까지 넣을 수 있어요');return false}
   const cups=Math.max(1,Number(amount)||1);p.water=Math.min(3,p.water+cups);p.sequence.push('water:'+cups);p.heat=0;sfx('collect.coin_drop',{volume:.12,rate:.8,cooldownMs:80});toast('냄비 '+(index+1)+' · 물 '+Math.round(p.water)+'컵');return true
@@ -1798,6 +1835,7 @@ function advanceTutorialAfterAction(action,p){
  renderTutorial();updateActionButtons();renderSelectedHelp();renderPotStrip()
 }
 function potCondition(p){
+ const side=sideRecipe(p);if(side)return sidePrompt(p,side);
  if(p.burnt)return'탔어요!';
  if(potEmpty(p))return'빈 냄비';
  if(!hasIngredient(p,'noodle'))return p.heat>=3.5?'물이 끓어요':'물 데우는 중';
@@ -1812,6 +1850,7 @@ function identifyRecipe(p){
  return restaurant.recipes.findExact(p.ingredients)
 }
 function qualityFor(p,recipe){
+ if(recipe?.method){const penalty=(t,lo,hi)=>Math.max(0,lo-t,t-hi)*14;const q=100-penalty(p.sideTime,recipe.method==='pan'?3:5,recipe.method==='pan'?5:8)-(recipe.method==='pan'?(p.flipTime===null?60:penalty(p.flipTime,3,5)):0);return p.burnt?12:Math.max(5,Math.min(100,Math.round(q)))}
  let q=100;if(!recipe)q-=58;
  const waterTarget=2;q-=Math.abs(p.water-waterTarget)*18;
  const t=p.noodleTime;if(t<8.2)q-=(8.2-t)*8.5;else if(t>11.5)q-=(t-11.5)*8;
@@ -1826,14 +1865,14 @@ function platePot(index){
  if(!canUseAction('plate',index))return false;
  if(state.tray||state.busy){toast('배식 중이에요');return false}
  if(state.cleanPlates<=0){toast('깨끗한 그릇이 없어요 · 싱크에서 더러운 그릇을 씻어 주세요',1900);return false}
- const p=state.pots[index];if(!hasIngredient(p,'noodle')){toast('면이 들어간 라면만 담을 수 있어요');return false}
+ const p=state.pots[index];if(!sideRecipe(p)&&!hasIngredient(p,'noodle')){toast('면이 들어간 라면만 담을 수 있어요');return false}
  const recipe=identifyRecipe(p);if(!recipe){toast('주문에 맞는 토핑을 확인해 주세요');return false}
  const boundOrder=orderForPot(p)||compatibleOrderForPot(p);if(boundOrder&&!p.orderId)p.orderId=boundOrder.id;
  if(boundOrder&&boundOrder.recipeId!==recipe.id){toast('냄비 '+(index+1)+'은 '+recipeById(boundOrder.recipeId).name+' 주문이에요',1600);return false}
- const quality=qualityFor(p,recipe),tutorialPlate=state.tutorial.active&&state.tutorial.step===5&&index===0,orderId=p.orderId,cookMeta={noodleTime:p.noodleTime,water:p.water,mistakes:p.mistakes,burnt:p.burnt};
+ const quality=qualityFor(p,recipe),tutorialPlate=state.tutorial.active&&state.tutorial.step===5&&index===0,orderId=p.orderId,cookMeta={recipeId:recipe.id,method:recipe.method,noodleTime:p.noodleTime,water:p.water,mistakes:p.mistakes,burnt:p.burnt};
  state.cleanPlates=Math.max(0,state.cleanPlates-1);updateDishHud();
  p.plating=true;state.busy=true;state.tray={orderId,recipeId:recipe.id,name:recipe.name,quality,label:qualityLabel(quality,p.burnt),burnt:p.burnt,cookMeta,ready:false};
- renderTray();renderOrders();renderSelectedHelp();updateActionButtons();toast('냄비를 기울여 그릇에 담는 중…',1200);
+ renderTray();renderOrders();renderSelectedHelp();updateActionButtons();toast(recipe.method?'접시에 '+recipe.name+' 담는 중…':'냄비를 기울여 그릇에 담는 중…',1200);
  kitchen.animatePlate(index,()=>{
   resetPot(index,false);state.busy=false;if(!state.tray)return;state.tray.ready=true;kitchen.setTrayMeal(false);
   const meal={kind:'meal',orderId:state.tray.orderId,recipeId:state.tray.recipeId,name:state.tray.name,quality:state.tray.quality,label:state.tray.label,burnt:state.tray.burnt,cookMeta:state.tray.cookMeta};state.tray=null;setHeldItem(meal);
@@ -1886,6 +1925,7 @@ function requestDiscard(){
 function updatePots(dt){
  state.pots.forEach(p=>{
   if(p.plating)return;
+  const side=sideRecipe(p);if(side){if(!p.burnt&&hasIngredient(p,side.id)){p.sideTime+=dt;if(p.sideTime>(side.method==='pan'?7:12))p.burnt=true}return}
   if(state.tutorial.active&&p.index===0&&state.tutorial.step<5){
    if(p.water>.05)p.heat=Math.min(3.5,p.heat+dt);
    return
@@ -1896,6 +1936,7 @@ function updatePots(dt){
  })
 }
 function potPrompt(p){
+ const side=sideRecipe(p);if(side)return side.icon+' '+sidePrompt(p,side);
  if(p.burnt)return'🟥 탔어요 · 비우기';
  if(potEmpty(p))return'① 물을 부어 주세요';
  if(p.water<1.5&&!p.ingredients.length)return'💧 물을 한 번 더';
@@ -1910,7 +1951,7 @@ function renderPotStrip(){
  els.pots.innerHTML='';
  state.pots.forEach((p,i)=>{
   const d=document.createElement('button');d.type='button';const locked=i>=activePotCount();
-  const ideal=hasIngredient(p,'noodle')&&p.noodleTime>=8.2&&p.noodleTime<=11.5&&!p.burnt,danger=p.burnt||p.noodleTime>14.2;
+  const side=sideRecipe(p),ideal=side?sideIdeal(p,side):hasIngredient(p,'noodle')&&p.noodleTime>=8.2&&p.noodleTime<=11.5&&!p.burnt,danger=p.burnt||p.noodleTime>14.2;
   d.className='pot-tag'+(i===state.selectedPot?' active':'')+(ideal?' ready':'')+(danger?' danger':'')+(locked?' locked':'');
   d.textContent=locked?'🔒 화구 '+(i+1):(i+1)+' · '+potPrompt(p);d.disabled=locked;d.addEventListener('click',()=>kitchen.setSelectedPot(i));els.pots.appendChild(d)
  })
@@ -1958,7 +1999,7 @@ function orderWaitState(patience){
  return{key:'calm',label:'대기 중',icon:'•'}
 }
 function orderTicketRows(r){
- const rows=[['💧','물','2컵']];
+ const rows=r.method?[]:[['💧','물','2컵']];
  r.need.forEach(id=>rows.push([INGREDIENTS[id]?.icon||'·',ingredientLabel(id),'1']));
  return rows.map(([icon,name,count])=>'<div class="ticket-row"><span class="ticket-item"><i>'+icon+'</i>'+name+'</span><b>'+count+'</b></div>').join('')
 }
@@ -1988,7 +2029,7 @@ function renderOrders(){
    '<div class="ticket-rule"></div>'+
    '<div class="ticket-items">'+orderTicketRows(r)+'</div>'+
    '<div class="ticket-rule dotted"></div>'+
-   '<div class="ticket-route"><small>조리 힌트</small><b>물 → '+r.need.map(id=>ingredientLabel(id)).join(' → ')+'</b></div>'+
+   '<div class="ticket-route"><small>조리 힌트</small><b>'+(r.method==='pan'?'팬 → 굽기 → 뒤집기 → 담기':r.method==='fryer'?'튀김기 → 노릇하게 튀기기 → 담기':'물 → '+r.need.map(id=>ingredientLabel(id)).join(' → '))+'</b></div>'+
    '<div class="ticket-wait"><span>'+wait.icon+' '+wait.label+'</span><em>'+Math.max(0,Math.round(o.patience))+'%</em></div>'+
    '<div class="patience"><i style="transform:scaleX('+(Math.max(0,o.patience)/100)+')"></i></div>'+
    '<span class="ticket-stamp" aria-hidden="true">완료</span>'+
@@ -2017,7 +2058,7 @@ function serveOrder(orderId){
   const sale=restaurant.serve(orderId,r.id,{quality:q});
   if(!sale.ok){order.paused=false;state.busy=false;const meal=state.tray;state.tray=null;if(meal&&!state.heldItem)setHeldItem({...meal,kind:'meal'});renderOrders();updateActionButtons();toast('주문 상태가 바뀌었어요 · 다시 확인해 주세요',1700);return}
   if(ticket){ticket.classList.add('served');ticket.dataset.servedAt=String(performance.now());ticket.disabled=true;ticket.setAttribute('aria-label',r.name+' 주문 완료')}
-  const mealMeta={quality:q,label:state.tray?.label,burnt:!!state.tray?.burnt,...(state.tray?.cookMeta||{})};
+  const mealMeta={recipeId:r.id,method:r.method,quality:q,label:state.tray?.label,burnt:!!state.tray?.burnt,...(state.tray?.cookMeta||{})};
   const specialEarned=featuredBonus(order,q);
   if(order.featured)state.shiftStats.featured++;
   state.shiftStats.featuredBonus+=specialEarned;
@@ -2097,7 +2138,7 @@ function purchaseEquipment(key){
  }
  kitchen.syncProgressUpgrades();kitchen.snapshotEquipmentLayout();saveProgress();shopRenderSignature='';renderEconomyProgress();
  sfx('shop.purchase',{volume:.24,cooldownMs:150});
- const effect=key==='table3'||key==='table4'?'홀에 새 테이블이 생겼어요!':key==='hallExpansion'?'홀 확장 완료 · 5번 테이블 OPEN!':key==='hallStaff'?'홀 알바가 출근했어요!':key==='menuPlus'?'새 라면 2종이 주문에 등장해요!':key==='famousSign'?'간판 교체 완료 · 매출 10% 보너스!':info.name+' 적용!';
+ const effect=key==='table3'||key==='table4'?'홀에 새 테이블이 생겼어요!':key==='hallExpansion'?'홀 확장 완료 · 5번 테이블 OPEN!':key==='hallStaff'?'홀 알바가 출근했어요!':key==='dumplingMenu'?'군만두 주문 해금! 빈 화구가 팬으로 바뀌어요.':key==='hotdogMenu'?'핫도그 주문 해금! 빈 화구가 튀김기로 바뀌어요.':key==='menuPlus'?'새 라면 2종이 주문에 등장해요!':key==='famousSign'?'간판 교체 완료 · 매출 10% 보너스!':info.name+' 적용!';
  toast('🎉 '+effect,2100);return true
 }
 
