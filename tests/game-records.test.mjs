@@ -250,7 +250,7 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
     ['snake_math',4,{mode:'challenge',lives:0,goals:4}],
     ['high_rhythm_dash',67,{practice:false,stage:1,progress:67}],
     ['music_neon_rift',89,{practice:false,stage:1,progress:89}],
-    ['high_seed_baseball',3,{difficulty:'normal',training:false,inning:4,player:4,cpu:1}]
+    ['high_seed_baseball',3,{difficulty:'normal',fieldDifficulty:'normal',training:false,inning:4,player:4,cpu:1}]
   ];
   for(const [gameId,value,fields] of expanded){
     const key={gameId,metric:'performance',mode:'season_run_v1'};
