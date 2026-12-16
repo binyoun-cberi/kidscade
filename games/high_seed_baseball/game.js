@@ -253,7 +253,7 @@ function updateDelayed(dt){for(let i=delayed.length-1;i>=0;i--){delayed[i].t-=dt
 function startGame(){
  delayed=[];score=[0,0];inning=1;half='top';outs=0;bases=[false,false,false];clearCounts();resetStats();playing=true;state='between';swing=null;cpuPitchHistory=[];
  lessonActive=lessonReplay||!isLessonDone();lessonReplay=false;lessonPitchCount=0;lessonBatAdjusted=false;lessonPitchSelected=false;lessonAimSelected=false;lessonThrown=false;lessonFieldTouched=false;
- window.KidscadeGame?.beginSeasonRun?.(difficulty==='normal'&&!lessonActive);
+ window.KidscadeGame?.beginSeasonRun?.(difficulty==='normal'&&fieldDifficulty==='normal'&&!lessonActive);
  batAngle=Math.atan2(328-BAT.py,BAT.px-480);
  menu.classList.add('hidden');result.classList.add('hidden');
  message(lessonActive?'연습 경기! 1회초 타격, 1회말 투구를 배워요.':'PLAY BALL!',lessonActive?2.6:1.2);
@@ -595,7 +595,7 @@ function endGame(){
  try{window.KidscadeGame?.result?.({scope:'match',status:'completed',outcome:tie?'draw':win?'win':'loss',score:score[0],runsAllowed:score[1],inning,hits:gameStats.hits,homeRuns:gameStats.hr,pitchKs:gameStats.pitchKs,bestDistance:gameStats.bestDistance})}catch(_){}
  $('#resultTitle').textContent=tie?'무승부':win?'승리!':'경기 종료';
  $('#resultText').innerHTML='최종 스코어 <b>'+score[0]+' : '+score[1]+'</b><br><br>이번 경기 안타 <b>'+gameStats.hits+'</b> · 홈런 <b>'+gameStats.hr+'</b> · 타자 삼진 <b>'+gameStats.ks+'</b><br>투수 탈삼진 <b>'+gameStats.pitchKs+'</b> · 최장 타구 <b>'+Math.round(gameStats.bestDistance)+'m</b>';
- if(win)window.KidscadeGame?.finishSeasonRun?.(score[0]-score[1],{completed:true,difficulty,training:false,inning,player:score[0],cpu:score[1]},$('#resultText'));
+ if(win)window.KidscadeGame?.finishSeasonRun?.(score[0]-score[1],{completed:true,difficulty,fieldDifficulty,training:false,inning,player:score[0],cpu:score[1]},$('#resultText'));
  result.classList.remove('hidden');
 }
 
