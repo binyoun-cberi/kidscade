@@ -125,7 +125,7 @@ export async function shop(request,db,student,now=Date.now()){
   });
   const changed=items.find(r=>r.id===item?.id);
   const ok=!input||(input.action==='buy'?changed.owned:input.action==='wear'?changed.worn:!changed.worn);
-  return reply({ok,season:id,title:season.title,now,earned,spent,balance:earned-spent,items},ok?200:409);
+  return reply({ok,season:id,title:season.title,seasonEnd:season.end,now,earned,spent,balance:earned-spent,items},ok?200:409);
 }
 
 export async function wornItem(db,student){

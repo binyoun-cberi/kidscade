@@ -138,7 +138,9 @@ test('RPG season shop filters, previews and sends only confirmed orders; recover
     click(){if(!this.disabled)this.onclick?.()}
   }
   const host=new El('host'),profile={};
+  let withScenes=false;
   const items=()=>[
+    ...(withScenes?[{id:'scene-0',tile:0,name:'교실',owned:true,worn:true,price:0},{id:'scene-3',tile:3,name:'벚꽃',available:true,price:100,term:'이번 시즌 종료까지'}]:[]),
     {id:'cape',name:'별빛 망토',price:200,term:'구매 후 30일',theme:2,owned,worn,used:owned,available:!owned,expires:owned?1000+86400000*30:null},
     {id:'crown',name:'챔피언 왕관',price:0,term:'영구',theme:2,owned:false,worn:false,used:false,available:false,expires:null},
     {id:'orbit',name:'시즌 별자리',price:300,term:'이번 시즌 종료까지',theme:2,owned:false,worn:false,used:true,available:false,expires:null}
@@ -167,18 +169,33 @@ test('RPG season shop filters, previews and sends only confirmed orders; recover
   assert.ok(host.textContent.includes('500 SP')&&host.textContent.includes('기간 만료'));
   find('button','내 장식').click();assert.equal(cards().length,0);
   find('button','획득 가능').click();assert.equal(cards().length,1);
-  find('button','미리보기').click();await flush();
+  cards()[0].click();await flush();
   assert.equal(renders.at(-1).pose.seasonGear.id,'cape');assert.equal(requests.length,1);
   find('button','200 SP 구매').click();assert.equal(requests.length,1);
   accepts=true;holdPost=true;const buy=find('button','200 SP 구매');buy.click();buy.click();
   assert.equal(requests.length,2);assert.equal(requests[1].order.action,'buy');
-  holdPost=false;release();await flush();assert.equal(profile.outfit,null);assert.equal(cards().length,0);
+  holdPost=false;release();await flush();assert.equal(profile.outfit,null);assert.equal(cards().length,3);
   find('button','내 장식').click();assert.equal(cards().length,1);assert.ok(host.textContent.includes('30일 남음'));
   find('button','착용').click();await flush();assert.equal(profile.outfit.item,'cape');assert.equal(cards()[0].dataset.worn,'true');
   failPost=true;find('button','벗기').click();await flush();assert.ok(find('button','상점 다시 확인'));assert.equal(requests.at(-1).method,'POST');
   failPost=false;find('button','상점 다시 확인').click();await flush();assert.equal(requests.at(-1).method,'GET');assert.equal(profile.outfit.item,'cape');
   find('button','벗기').click();await flush();assert.equal(profile.outfit,null);assert.equal(renders.at(-1).pose.seasonGear,undefined);
   assert.equal(changes.length,5);
+  withScenes=true;
+  await context.openShop(host,{},profile);await flush();
+  const before=requests.length;
+  find('button','배경').click();assert.equal(cards().length,2);
+  cards()[1].click();assert.ok(find('button','100 SP 구매'));
+  find('button','장식').click();assert.equal(find('button','100 SP 구매'),undefined);
+  cards()[0].click();await flush();
+  const stage=()=>all(host,e=>e.className==='ss-stage')[0].children[0];
+  assert.match(stage().style.background,/99\.36/);
+  assert.equal(renders.at(-1).pose.seasonGear.id,'cape');
+  find('button','현재 착용 보기').click();await flush();
+  assert.doesNotMatch(stage().style.background,/99\.36/);
+  assert.equal(renders.at(-1).pose.seasonGear,undefined);
+  find('button','보유함').click();assert.equal(cards().length,2);
+  assert.equal(requests.length,before);
 });
 
 
