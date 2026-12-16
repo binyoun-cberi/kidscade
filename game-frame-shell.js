@@ -26,7 +26,14 @@
     math_quiz:'30초 · 문제 보고 답 · 승급전 20문제 정답 수, 동점은 풀이 시간',
     fraction_quiz:'30초 · 문제 보고 답 · 승급전 20문제 정답 수, 동점은 풀이 시간',
     science_periodic_memory:'1~20번 주기율표 채우기 · 정답 수, 동점은 풀이 시간',
-    math_timing_lcd:'클래식 10초 연속 5회 평균 절대 오차 (작을수록 우수)'
+    math_timing_lcd:'클래식 10초 연속 5회 평균 절대 오차 (작을수록 우수)',
+    high_gugudan_stairs:'어려움 2~9단 · 한 판 오른 계단 수',
+    tod_heaven_stairs:'어려움 모드 · 한 판 오른 계단 수',
+    trash_runner:'한 판 정확히 분류한 쓰레기 수',
+    high_rhythm_dash:'일반 모드 16개 스테이지별 최고 진행률 합계 (최대 1600)',
+    music_neon_rift:'24개 스테이지별 최고 진행률 합계 (최대 2400)',
+    high_seed_baseball:'일반 난이도 · 연습 제외 · CPU 승리 점수 차',
+    snake_math:'도전 모드 한 판에서 해결한 목표 수'
   });
 
   function cleanText(value) {
@@ -335,7 +342,7 @@
       const join=board.querySelector('[data-board-join]');
       join.hidden=data.competitionDisabled||data.participating;
       join.onclick=()=>{
-        if(!root.confirm('이번 시즌 대상 게임(현재 10개)의 기록을 무작위 닉네임으로 공개 순위에 표시할까요? 실명과 학교는 공개되지 않아요.'))return;
+        if(!root.confirm('이번 시즌 대상 게임의 기록을 무작위 닉네임으로 공개 순위에 표시할까요? 실명과 학교는 공개되지 않아요.'))return;
         loadSeasonBoard(board,true);
       };
       const withdraw=board.querySelector('[data-board-withdraw]');
