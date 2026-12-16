@@ -14,8 +14,8 @@ const catalog = JSON.parse(fs.readFileSync(path.join(root, 'data', 'games.json')
 const game = catalog.games.find(g => g.id === 'job_bogle_bunsik');
 
 test('Bunsik Kitchen v33 keeps the 3D kitchen visually dominant', () => {
-  assert.match(html, /bunsik-kitchen\.css\?v=36/);
-  assert.match(html, /bunsik-kitchen\.js\?v=36/);
+  assert.match(html, /bunsik-kitchen\.css\?v=37/);
+  assert.match(html, /bunsik-kitchen\.js\?v=37/);
   assert.match(html, /class="customer-orders"/);
   assert.match(html, /class="pot-world-labels"/);
   assert.match(html, /class="context-panel"/);
@@ -169,16 +169,16 @@ test('Bunsik Kitchen reuses existing food, restaurant, customer and tray assets'
 
 test('catalog and compatibility entry publish v33', () => {
   assert.ok(game);
-  assert.equal(game.href, 'games/job_bogle_bunsik/보글보글 분식집.html?v=36');
+  assert.equal(game.href, 'games/job_bogle_bunsik/보글보글 분식집.html?v=37');
   assert.equal(game.difficulty, 'easy');
-  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.css\?v=36/);
-  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=36/);
+  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.css\?v=37/);
+  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=37/);
   assert.match(rootEntry, /"three":"assets\/vendor\/three-r160\/three\.module\.js"/);
 });
 
-test('Bunsik Kitchen build script publishes v36', () => {
+test('Bunsik Kitchen build script publishes v37', () => {
   const build=fs.readFileSync(path.join(root,'scripts','bunsik-kitchen-build.cjs'),'utf8');
-  assert.match(build,/\?v=36/);
+  assert.match(build,/\?v=37/);
   const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
   assert.match(pkg.scripts.build,/bunsik-kitchen-build\.cjs/);
 });
@@ -265,7 +265,7 @@ test('Bunsik Kitchen delegates restaurant state to the shared engine', () => {
   assert.match(js, /restaurant\.recipes\.findExact\(p\.ingredients\)/);
   assert.match(js, /restaurant\.spawnOrder\(/);
   assert.match(js, /restaurant\.orders\.adjustPatience\(/);
-  assert.match(js, /restaurant\.quote\(/);
+  assert.match(js, /totalEarned=sale\.earned\+streak\.bonus/);
   assert.match(js, /restaurant\.serve\(/);
   assert.match(js, /restaurant\.tick\(dt,\{/);
   assert.match(js, /restaurant\.startShift\(/);
@@ -556,7 +556,7 @@ test('Bunsik Kitchen v33 compatibility entry is synchronized with the live game'
   assert.match(rootEntry, /id="equipmentShop"/);
   assert.match(rootEntry, /id="smartFilterBtn"/);
   assert.match(rootEntry, /kidscade-storage\.js/);
-  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=36/);
+  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=37/);
 });
 
 test('Bunsik Kitchen v33 fills visible kitchen and hall gaps with shared 3D props', () => {
@@ -845,7 +845,7 @@ test('Bunsik Kitchen v33 cancels old customer celebration effects before a seat 
   assert.match(js, /reactionToken/);
   assert.match(js, /customerFx/);
   assert.match(js, /h\.userData\.reactionToken!==token/);
-  assert.match(js, /setTimeout\(\(\)=>\{if\(state\.running&&!state\.closing\)\{spawnOrder\(\)/);
+  assert.match(js, /setTimeout\(\(\)=>\{if\(state\.running&&!state\.closing\)\{if\(spawnOrder\(\)\)/);
 });
 
 test('Bunsik Kitchen v33 prints receipts only after customers sit and place the order', () => {
@@ -942,14 +942,15 @@ async function v36KitchenHarness(){
   const elements=new Map();
   function el(){
     const classes=new Set(),child={textContent:''};
-    return {disabled:false,dataset:{},textContent:'',innerHTML:'',classList:{
+    return {disabled:false,dataset:{},textContent:'',innerHTML:'',replaceChildren(){},classList:{
       add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k),toggle:(k,on)=>on?classes.add(k):classes.delete(k)
     },querySelector:s=>s==='b'?child:null};
   }
-  let now=10000,plateDone,serveDone;
+  let now=10000,plateDone,serveDone,seed=4521;
+  const deterministicMath=Object.create(Math);deterministicMath.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const context={
-    RestaurantEngine,URL,window:{},document:{querySelector:s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)}},
-    performance:{now:()=>now},setTimeout:()=>1,clearTimeout:()=>{},console
+    RestaurantEngine,URL,Math:deterministicMath,window:{},document:{querySelector:s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)}},
+    performance:{now:()=>now},setTimeout:()=>1,clearTimeout:()=>{},cancelAnimationFrame:()=>{},console
   };
   const source=js.slice(0,js.indexOf("els.dock.addEventListener('click',e=>{"))
     .replace(/^import .*;\r?\n/gm,'')
@@ -957,15 +958,15 @@ async function v36KitchenHarness(){
     .replace('const kitchen=new RamenKitchen3D(els.canvas);', 'const kitchen=Object.create(RamenKitchen3D.prototype);');
   vm.runInNewContext(source+`
     renderPotStrip=renderSelectedHelp=renderOrders=renderTutorial=updateActionButtons=renderTaskPanel=
-      renderTray=renderHeldStatus=updateDishHud=renderHelperButton=updateHud=pulseComboHud=()=>{};
+      renderTray=renderHeldStatus=updateDishHud=renderHelperButton=updateHud=pulseComboHud=renderEconomyProgress=renderSmartFilterButton=()=>{};
     Object.assign(kitchen,{layoutStations:[],potVisuals:state.pots.map(()=>({selectRing:{visible:false}})),customerStates:[],
       clearPotVisual(){},addIngredientVisual(){},setCarryVisual(){},syncCounterVisual(){},setTrayMeal(){},
-      setHelperEnabled(){},beginDining(){},animatePlate(i,cb){plateCallback(cb)},animateServe(i,cb){serveCallback(cb)},
+      setHelperEnabled(){},beginDining(){},snapshotEquipmentLayout(){},clearPrepCounters(){},resetHelper(){},syncEquipmentVisibility(){},applySavedEquipmentState(){},syncProgressUpgrades(){},resetCustomerHall(){},animatePlate(i,cb){plateCallback(cb)},animateServe(i,cb){serveCallback(cb)},
       hasActiveDiningCustomers(){return true}});
     state.running=true;state.phase='service';restaurant.startShift({duration:150,targetRevenue:5200});
     const order=restaurant.spawnOrder('egg',{seated:true,slot:0});
     globalThis.game={state,restaurant,order,els,kitchen,canUseAction,insertHeldIntoPot,pickIngredient,updatePots,requestDiscard,
-      renderDiscardButton,tutorialMessage,taskPlan,usePrepCounter,platePot,serveHeldMeal,updateGame,qualityFor};
+      renderDiscardButton,tutorialMessage,taskPlan,usePrepCounter,platePot,serveHeldMeal,updateGame,qualityFor,progress,makeShiftPlan,getShiftPlan,shiftPeriod,demandInterval,pickShiftRecipe,featuredBonus,makeOrder,spawnOrder,updateDemand,renderShiftPlan,endShift,resetGameState};
   `,Object.assign(context,{plateCallback:cb=>{plateDone=cb},serveCallback:cb=>{serveDone=cb}}));
   return {...context.game,tick:ms=>{now+=ms},finishPlate:()=>plateDone(),finishServe:()=>serveDone()};
 }
@@ -1046,4 +1047,149 @@ test('v36 serving moves a visible meal, not the physical service station',()=>{
   frames.shift()(1700);
   assert.equal(completed,1);assert.equal(delivery.visible,false);assert.equal(meal.visible,false);
   assert.equal(delivery.position.z,home.z);assert.equal(group.position.z,home.z);
+});
+
+test('v37 forecasts repeatable days, rotates all unlocked recipes and never names a locked item',async()=>{
+  const g=await v36KitchenHarness(),ids=['egg','green','cheeseEgg'],all=[...ids,'eggGreen','cheeseGreen'];
+  for(const recipes of [ids,all]){
+    const featured=new Set(),hours=new Set();
+    for(let day=1;day<=30;day++){
+      const p=g.makeShiftPlan(day,recipes);
+      assert.equal(p.day,day);assert.ok(recipes.includes(p.featuredId));featured.add(p.featuredId);hours.add(p.rushStart);
+      assert.equal(p.rushEnd-p.rushStart,45);
+      assert.equal(g.shiftPeriod(p,p.rushStart-.01),'opening');
+      assert.equal(g.shiftPeriod(p,p.rushStart),'rush');
+      assert.equal(g.shiftPeriod(p,p.rushEnd-.01),'rush');
+      assert.equal(g.shiftPeriod(p,p.rushEnd),'afternoon');
+      assert.ok(p.rushEnd<150);
+    }
+    assert.equal(featured.size,recipes.length);
+    assert.equal(hours.size,3);
+  }
+  const first=g.getShiftPlan();assert.equal(first.featuredId,'egg');
+  assert.equal(g.pickShiftRecipe(first,ids,[],()=>0),'egg');
+  assert.equal(g.pickShiftRecipe(first,ids,[],()=>.99),'cheeseEgg');
+  assert.notEqual(g.pickShiftRecipe(first,ids,['egg','egg'],()=>0),'egg');
+  assert.equal(g.pickShiftRecipe(first,['egg'],['egg','egg'],()=>0),'egg');
+});
+
+test('v37 rush demand produces earlier arrivals while vacancy/capacity remain authoritative',async()=>{
+  const g=await v36KitchenHarness(),s=g.state;
+  s.tutorial.active=false;s.orders=[];s.shiftPlan=g.makeShiftPlan(1,['egg','green','cheeseEgg']);
+  const seats=Array.from({length:5},(_,slot)=>({slot,enabled:slot<2,occupiedBy:null,dirtyPending:false}));
+  g.kitchen.hallSeats=seats;
+  g.kitchen.beginCustomerArrival=o=>{seats[o.slot].occupiedBy=o.id;o.arriving=true;o.paused=true;return true};
+  s.time=145;g.updateDemand(6);assert.equal(s.orders.length,0);
+  g.updateDemand(5);assert.equal(s.orders.length,1);assert.equal(s.orders[0].shiftPeriod,'opening');
+  s.time=100;g.updateDemand(5.5);
+  assert.equal(s.servicePeriod,'rush');assert.equal(s.orders.length,2);assert.equal(s.orders[1].shiftPeriod,'rush');
+  assert.equal(s.spawnClock,0);
+  // Both occupied. Repeated demand can't add an order or consume the pending arrival.
+  for(let i=0;i<20;i++)g.updateDemand(1);
+  assert.equal(s.orders.length,2);assert.equal(s.spawnClock,5.5);
+  // The first served order is gone but its diner still occupies the chair.
+  s.orders=s.orders.slice(1);g.updateDemand(.05);assert.equal(s.orders.length,1);
+  seats[0].occupiedBy=null;g.updateDemand(.05);
+  assert.equal(s.orders.length,2);assert.equal(s.spawnClock,0);assert.equal(s.orders[1].slot,0);
+  assert.notEqual(s.orders[0].slot,s.orders[1].slot);
+  // Disabled seats and dirty tables cannot be used even in the rush.
+  s.orders=[];seats[0].dirtyPending=true;seats[1].dirtyPending=true;seats[0].occupiedBy=null;seats[1].occupiedBy=null;
+  g.updateDemand(10);assert.equal(s.orders.length,0);
+  // No attempts at closing or during the opening lesson.
+  seats[0].dirtyPending=false;s.closing=true;g.updateDemand(10);assert.equal(s.orders.length,0);
+  s.closing=false;s.tutorial.active=true;g.updateDemand(10);assert.equal(s.orders.length,0);
+  s.tutorial.active=false;s.time=0;g.updateDemand(10);assert.equal(s.orders.length,0);assert.equal(g.spawnOrder(),false);
+  assert.ok(g.demandInterval('rush',false)<g.demandInterval('opening',false));
+  assert.ok(g.demandInterval('rush',true)<g.demandInterval('rush',false));
+});
+
+test('v37 failed customer arrival rolls back the order without losing demand or consuming menu history',async()=>{
+  const g=await v36KitchenHarness(),s=g.state;
+  s.tutorial.active=false;s.orders=[];s.time=100;
+  g.kitchen.hallSeats=[{slot:0,enabled:true,occupiedBy:null,dirtyPending:false}];
+  g.kitchen.beginCustomerArrival=()=>false;
+  g.updateDemand(6);
+  assert.equal(s.orders.length,0);assert.equal(s.orderHistory.length,0);assert.equal(s.spawnClock,5.5);
+  g.kitchen.beginCustomerArrival=o=>{g.kitchen.hallSeats[0].occupiedBy=o.id;return true};
+  g.updateDemand(.05);
+  assert.equal(s.orders.length,1);assert.equal(s.orderHistory.length,1);assert.equal(s.spawnClock,0);
+});
+
+test('v37 featured payout is paid once by RestaurantEngine and counted in rush summary',async()=>{
+  const g=await v36KitchenHarness(),s=g.state;
+  s.tutorial.active=false;s.orders=[];
+  const standard=g.restaurant.spawnOrder('egg',{seated:true,slot:0,featured:false});
+  const special=g.restaurant.spawnOrder('egg',{seated:true,slot:1,featured:true,shiftPeriod:'rush'});
+  for(const quality of [0,50,75,76,90,100]){
+    const normal=g.restaurant.quote(standard.id,'egg',{quality}).earned;
+    const featured=g.restaurant.quote(special.id,'egg',{quality}).earned;
+    assert.equal(featured-normal,quality>=76?100:0);
+  }
+  const quote=g.restaurant.quote(special.id,'egg',{quality:90});
+  s.heldItem={kind:'meal',name:'계란 라면',recipeId:'egg',orderId:special.id,quality:90};
+  g.serveHeldMeal();assert.equal(s.revenue,0);g.finishServe();
+  assert.equal(s.revenue,quote.earned);assert.equal(s.shiftStats.featured,1);assert.equal(s.shiftStats.featuredBonus,100);assert.equal(s.shiftStats.rushServed,1);
+  assert.equal(s.served,1);assert.equal(s.orders.length,1);
+  assert.equal(g.restaurant.serve(special.id,'egg',{quality:90}).ok,false);
+  assert.equal(s.revenue,quote.earned);
+});
+
+test('v37 forecast and summary UI are present on both supported entry paths',async()=>{
+  const g=await v36KitchenHarness(),s=g.state;
+  for(const entry of [html,rootEntry])for(const id of ['shiftPlan','shiftDay','shiftPeriod','shiftFeatured','shiftSeats','prepDay','prepForecast','endShiftSummary'])assert.ok(entry.includes('id="'+id+'"'),id);
+  assert.match(css,/\.shift-plan\[data-period="rush"\]/);
+  s.phase='prep';g.renderShiftPlan();assert.match(g.els.prepDay.textContent,/1일차.*계란 라면/);assert.match(g.els.prepForecast.textContent,/40초/);
+  s.phase='service';s.tutorial.active=true;g.renderShiftPlan();assert.equal(g.els.shiftPlan.classList.contains('hidden'),true);
+  s.tutorial.active=false;s.time=100;g.kitchen.hallSeats=[{enabled:true,occupiedBy:1},{enabled:true,dirtyPending:true},{enabled:false}];
+  g.renderShiftPlan();assert.equal(g.els.shiftPlan.classList.contains('hidden'),false);assert.equal(g.els.shiftPlan.dataset.period,'rush');
+  assert.match(g.els.shiftPeriod.textContent,/러시아워/);assert.match(g.els.shiftSeats.textContent,/2\/2.*만석/);
+  s.closing=true;g.renderShiftPlan();assert.equal(g.els.shiftPlan.dataset.period,'closing');assert.equal(g.els.shiftPeriod.textContent,'마감 정리');
+});
+
+// A complete deterministic engine session with simulated customer/cook travel.
+// This is not a browser playthrough; the actual JS order scheduler, engine,
+// handoff, closing, bank and day-reset code execute without physics or rendering.
+test('v37 complete shift banks real sale totals, summarizes demand and advances day',async t=>{
+  const g=await v36KitchenHarness(),s=g.state;
+  s.tutorial.active=false;s.orders=[];g.progress.tutorialDone=true;
+  s.shiftPlan=g.makeShiftPlan(1,['egg','green','cheeseEgg']);
+  const seats=Array.from({length:2},(_,slot)=>({slot,enabled:true,occupiedBy:null,dirtyPending:false,exitAt:Infinity}));
+  g.kitchen.hallSeats=seats;
+  let elapsed=0,nextCook=18,peakCount=0,served=0,peakConcurrency=0;
+  g.kitchen.beginCustomerArrival=o=>{
+    const chair=seats[o.slot];assert.equal(chair.occupiedBy,null);
+    chair.occupiedBy=o.id;chair.exitAt=Infinity;
+    o.paused=true;o.arriving=true;o.seated=false;o.seatAt=elapsed+5;
+    if(o.shiftPeriod==='rush')peakCount++;
+    return true
+  };
+  g.kitchen.beginDining=id=>{seats.find(c=>c.occupiedBy===id).exitAt=elapsed+14};
+  g.kitchen.dismissCustomerOrder=id=>{const seat=seats.find(c=>c.occupiedBy===id);if(seat)seat.exitAt=elapsed+5};
+  g.kitchen.hasActiveDiningCustomers=()=>seats.some(c=>c.occupiedBy!=null);
+  g.spawnOrder();g.spawnOrder();
+  for(elapsed=1;elapsed<=210&&s.running;elapsed++){
+    g.tick(1000);
+    for(const chair of seats)if(chair.exitAt<=elapsed){chair.occupiedBy=null;chair.exitAt=Infinity}
+    for(const o of s.orders)if(o.arriving&&o.seatAt<=elapsed){o.arriving=false;o.paused=false;o.seated=true}
+    if(elapsed>=nextCook){
+      const order=s.orders.find(o=>o.seated&&!o.paused);
+      if(order){const recipe=g.restaurant.recipes.get(order.recipeId);
+        s.heldItem={kind:'meal',recipeId:recipe.id,orderId:order.id,name:recipe.name,quality:90};
+        g.serveHeldMeal();g.finishServe();served++;nextCook=elapsed+18
+      }
+    }
+    g.updateGame(1);
+    peakConcurrency=Math.max(peakConcurrency,s.orders.length)
+  }
+  assert.equal(s.running,false);assert.equal(s.phase,'ended');assert.equal(g.progress.shifts,1);
+  assert.equal(g.progress.cash,s.revenue);assert.equal(s.served,served);assert.ok(served>=5);
+  assert.equal(peakConcurrency,2);assert.ok(peakCount>=1);assert.ok(s.shiftStats.rushServed>=1);
+  assert.equal(s.orders.length,0);assert.ok(elapsed<=210);
+  assert.match(g.els.endShiftSummary.textContent,/1일차/);
+  assert.match(g.els.endShiftSummary.textContent,/점심 주문 [1-9]/);
+  t.diagnostic('simulated 150s shift: '+served+' served, '+s.revenue+' won, '+s.shiftStats.rushServed+' rush orders, '+s.shiftStats.featuredBonus+' featured bonus, '+elapsed+'s incl. closing');
+  g.resetGameState();
+  assert.equal(s.phase,'prep');assert.equal(s.shiftPlan.day,2);assert.equal(s.shiftPlan.featuredId,'green');assert.equal(s.shiftPlan.rushStart,50);
+  assert.equal(s.shiftStats.featured,0);assert.equal(s.shiftStats.featuredBonus,0);assert.equal(s.shiftStats.rushServed,0);
+  assert.equal(s.time,150);assert.equal(s.revenue,0);assert.equal(s.orderHistory.length,0);
 });

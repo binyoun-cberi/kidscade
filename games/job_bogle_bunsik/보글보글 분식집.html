@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>보글보글 분식집</title>
-<link rel="stylesheet" href="bunsik-kitchen.css?v=36">
+<link rel="stylesheet" href="bunsik-kitchen.css?v=37">
 <script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
 <script src="../../app/features/avatar/game-avatar-bridge.js?v=4"></script>
 <script type="importmap">{"imports":{"three":"../../assets/vendor/three-r160/three.module.js","three/addons/":"../../assets/vendor/three-r160/addons/"}}</script>
@@ -33,12 +33,16 @@
 
     <aside class="order-corner-panel" aria-label="주문서 모음">
       <div class="corner-panel-title"><span>🧾 주문서</span><small>먼저 들어온 주문부터</small></div>
+      <div id="shiftPlan" class="shift-plan hidden">
+        <div class="shift-plan-top"><b id="shiftDay">1일차</b><strong id="shiftPeriod"></strong></div>
+        <div class="shift-plan-featured"><span id="shiftFeatured"></span><small id="shiftSeats"></small></div>
+      </div>
       <section id="orderStrip" class="customer-orders" aria-label="손님 주문"></section>
     </aside>
     <div id="potStrip" class="pot-world-labels" aria-label="냄비 상태"></div>
 
     <div id="prepBar" class="prep-bar hidden">
-      <span><b>영업 전 주방 배치</b><small>조리대와 자동화 장비를 옮기고, 컨베이어/Grabber 방향을 맞춰 보세요.</small></span>
+      <span><b id="prepDay">영업 전 주방 배치</b><small id="prepForecast"></small><small class="prep-layout-note">조리대와 자동화 장비를 옮기고, 컨베이어/Grabber 방향을 맞춰 보세요.</small></span>
       <button id="rotateStationBtn" class="rotate-btn" type="button">↻ 선택 회전</button>
       <button id="smartFilterBtn" class="filter-btn hidden" type="button">🎯 필터: 면</button>
       <button id="openShopBtn" type="button">영업 시작</button>
@@ -107,6 +111,7 @@
       <div><small>최고 품질</small><b id="endPerfect">0</b></div>
       <div><small>가게 평판</small><b id="endRep">★☆☆☆☆</b></div>
     </div>
+    <p id="endShiftSummary" class="shift-summary"></p>
     <div class="shop-head growth-head">
       <span><b>가게 성장</b><small id="shopRep">★☆☆☆☆ · 다음 별까지 8</small></span>
       <strong id="shopCash">0원</strong>
@@ -126,6 +131,6 @@
 </div>
 
 <script src="../../kidscade-game-sdk.js" data-game-id="job_bogle_bunsik" data-title="보글보글 분식집" data-shell="false"></script>
-<script type="module" src="bunsik-kitchen.js?v=36"></script>
+<script type="module" src="bunsik-kitchen.js?v=37"></script>
 </body>
 </html>

@@ -14,6 +14,7 @@ const MARKET=new URL('../../assets/game/shops/market/',import.meta.url).href;
 
 const SHIFT_SECONDS=150;
 const TARGET_REVENUE=5200;
+const FEATURED_BONUS=100;
 const MAX_ORDERS=5;
 const POT_COUNT=4;
 const SAVE_KEY='bunsikTycoonProgressV1';
@@ -72,7 +73,8 @@ const els={
  tutorialBanner:$('#tutorialBanner'),tutorialText:$('#tutorialText'),discard:$('#discardBtn'),
  toast:$('#toast'),start:$('#startOverlay'),end:$('#endOverlay'),endTitle:$('#endTitle'),endText:$('#endText'),
  endRevenue:$('#endRevenue'),endServed:$('#endServed'),endPerfect:$('#endPerfect'),endRep:$('#endRep'),sound:$('#soundBtn'),bankCash:$('#bankCash'),shopCash:$('#shopCash'),shopRep:$('#shopRep'),shopTabs:$('#shopTabs'),equipmentShop:$('#equipmentShop'),repHud:$('#repHud'),repStars:$('#repStars'),
- prepBar:$('#prepBar'),openShop:$('#openShopBtn'),rotate:$('#rotateStationBtn'),smartFilter:$('#smartFilterBtn'),stationHint:$('#stationHint'),dishStatus:$('#dishStatus'),moveControls:$('#moveControls'),heldStatus:$('#heldStatus'),helper:$('#helperBtn'),taskPanel:$('#taskPanel'),taskList:$('#taskList'),taskProgress:$('#taskProgress')
+ prepBar:$('#prepBar'),openShop:$('#openShopBtn'),rotate:$('#rotateStationBtn'),smartFilter:$('#smartFilterBtn'),stationHint:$('#stationHint'),dishStatus:$('#dishStatus'),moveControls:$('#moveControls'),heldStatus:$('#heldStatus'),helper:$('#helperBtn'),taskPanel:$('#taskPanel'),taskList:$('#taskList'),taskProgress:$('#taskProgress'),
+ shiftPlan:$('#shiftPlan'),shiftDay:$('#shiftDay'),shiftPeriod:$('#shiftPeriod'),shiftFeatured:$('#shiftFeatured'),shiftSeats:$('#shiftSeats'),prepDay:$('#prepDay'),prepForecast:$('#prepForecast'),endShiftSummary:$('#endShiftSummary')
 };
 
 
@@ -104,6 +106,7 @@ function newPot(i){
 let restaurant=null;
 const state={
  running:false,phase:'idle',sound:true,nextOrder:1,spawnClock:0,last:0,raf:0,uiClock:0,selectedPot:null,tray:null,busy:false,closing:false,closingGrace:0,
+ shiftPlan:null,servicePeriod:'opening',orderHistory:[],shiftStats:{featured:0,featuredBonus:0,rushServed:0},
  cleanPlates:3,dirtyPlates:0,washing:false,heldItem:null,helperUnlocked:false,helperEnabled:false,combo:0,maxCombo:0,
  tutorial:{active:true,step:0},discardArmedUntil:0,discardArmedPot:null,trayDiscardArmedUntil:0,heldDiscardArmedUntil:0,
  pots:Array.from({length:POT_COUNT},(_,i)=>newPot(i)),
@@ -131,7 +134,7 @@ restaurant=new RestaurantEngine({
  },
  economy:{perfectQuality:90},
  shift:{duration:SHIFT_SECONDS,targetRevenue:TARGET_REVENUE},
- pricing:({recipe,quality,order})=>Math.max(200,Math.round((((recipe?.price||0)*(.48+.52*quality/100)+(order?.patience||0))*(hasUpgrade('famousSign')?1.10:1))*.01)*100)
+ pricing:({recipe,quality,order})=>Math.max(200,Math.round((((recipe?.price||0)*(.48+.52*quality/100)+(order?.patience||0))*(hasUpgrade('famousSign')?1.10:1))*.01)*100)+featuredBonus(order,quality)
 });
 
 window.__bunsikKitchenOwnAudio=true;
@@ -145,6 +148,29 @@ function reputationLabel(){return'★'.repeat(reputationStars())+'☆'.repeat(5-
 function availableRecipeIds(){
  return RECIPES.filter(r=>!r.unlock||hasUpgrade(r.unlock)).map(r=>r.id)
 }
+// The daily forecast is derived from existing completed shifts, not a new save schema.
+function makeShiftPlan(day,recipeIds){
+ const n=Math.max(1,Math.floor(Number(day)||1)),ids=recipeIds.length?recipeIds:['egg'];
+ const rushStart=[40,50,35][(n-1)%3];
+ return{day:n,featuredId:ids[(n-1)%ids.length],rushStart,rushEnd:rushStart+45}
+}
+function getShiftPlan(){return state.shiftPlan||(state.shiftPlan=makeShiftPlan(progress.shifts+1,availableRecipeIds()))}
+function shiftPeriod(plan,elapsed){
+ return elapsed<plan.rushStart?'opening':elapsed<plan.rushEnd?'rush':'afternoon'
+}
+function demandInterval(period,expanded=false){
+ return period==='rush'?(expanded?4.6:5.5):(expanded?9.2:11)
+}
+function pickShiftRecipe(plan,ids,history,random=Math.random){
+ if(!ids.length)return'egg';
+ const last=history.slice(-2),eligible=last.length===2&&last[0]===last[1]&&ids.length>1?ids.filter(id=>id!==last[0]):ids;
+ if(eligible.length===1)return eligible[0];
+ if(eligible.includes(plan.featuredId)&&random()<.6)return plan.featuredId;
+ const other=eligible.filter(id=>id!==plan.featuredId);
+ const pool=other.length?other:eligible;
+ return pool[Math.min(pool.length-1,Math.max(0,Math.floor(random()*pool.length)))]
+}
+function featuredBonus(order,quality){return order?.featured&&quality>=76?FEATURED_BONUS:0}
 function addServeReputation(quality){
  const gain=quality>=90?2:quality>=76?1:0;if(quality>=58)progress.satisfied+=1;if(gain)progress.reputation+=gain;return gain
 }
@@ -1899,13 +1925,28 @@ function unlockedSeatSlots(){
 function makeOrder(forcedId=null){
  const used=new Set(state.orders.map(o=>o.slot)),slots=unlockedSeatSlots(),slot=slots.find(n=>!used.has(n));
  if(slot==null)return null;
- const ids=availableRecipeIds(),recipeId=forcedId||ids[Math.floor(Math.random()*ids.length)]||'egg';
- return restaurant.spawnOrder(recipeId,{slot,customer:CUSTOMER_ICONS[slot%CUSTOMER_ICONS.length]})
+ const ids=availableRecipeIds(),plan=getShiftPlan(),recipeId=forcedId||pickShiftRecipe(plan,ids,state.orderHistory);
+ const training=state.tutorial.active,period=training?'training':shiftPeriod(plan,SHIFT_SECONDS-state.time);
+ return restaurant.spawnOrder(recipeId,{slot,customer:CUSTOMER_ICONS[slot%CUSTOMER_ICONS.length],featured:!training&&recipeId===plan.featuredId,shiftPeriod:period})
 }
 function spawnOrder(forcedId=null){
- if(!state.running||state.closing||state.orders.length>=MAX_ORDERS)return;
- const order=makeOrder(forcedId);if(!order)return;
- kitchen.beginCustomerArrival(order)
+ if(!state.running||state.phase!=='service'||state.closing||state.time<=0||state.orders.length>=MAX_ORDERS)return false;
+ const order=makeOrder(forcedId);if(!order)return false;
+ if(!kitchen.beginCustomerArrival(order)){const i=state.orders.indexOf(order);if(i>=0)state.orders.splice(i,1);return false}
+ if(!state.tutorial.active){state.orderHistory.push(order.recipeId);if(state.orderHistory.length>2)state.orderHistory.shift()}
+ return true
+}
+function updateDemand(dt){
+ if(!state.running||state.phase!=='service'||state.tutorial.active||state.closing||state.time<=0)return;
+ const period=shiftPeriod(getShiftPlan(),SHIFT_SECONDS-state.time),spawnInterval=demandInterval(period,hasUpgrade('hallExpansion'));
+ if(period!==state.servicePeriod){
+  state.servicePeriod=period;
+  if(period==='rush'){toast('점심 러시아워! 빈 좌석에 손님이 더 빠르게 찾아와요',2400);sfx('collect.coin_pickup',{volume:.18,cooldownMs:250})}
+  else if(period==='afternoon')toast('오후 영업 · 남은 주문도 차근차근 마무리해요',2100)
+ }
+ // Retain readiness when tables are full instead of wasting an arrival attempt.
+ state.spawnClock=Math.min(spawnInterval,state.spawnClock+dt);
+ if(state.time>0&&state.spawnClock>=spawnInterval&&state.orders.length<MAX_ORDERS&&unlockedSeatSlots().length&&spawnOrder())state.spawnClock=0
 }
 function orderIngredientText(r){return r.need.map(id=>ingredientLabel(id)).join(' + ')}
 function orderIngredientIcons(r){return r.need.map(id=>INGREDIENTS[id]?.icon||'').join(' ')}
@@ -1935,13 +1976,15 @@ function renderOrders(){
    const assignment=existing.querySelector('.ticket-assignment');assignment.classList.toggle('assigned',potIndex>=0||ready);assignment.textContent=ready?'완성 · 서빙 대기':potIndex>=0?'🍳 냄비 '+(potIndex+1):'＋ 냄비에 배정';
    existing.querySelector('.ticket-wait span').textContent=wait.icon+' '+wait.label;existing.querySelector('.ticket-wait em').textContent=Math.max(0,Math.round(o.patience))+'%';existing.querySelector('.patience i').style.transform='scaleX('+Math.max(0,o.patience)/100+')';return
   }
-  d.className='order-ticket '+wait.key+(potIndex>=0?' bound':'')+(ready?' waiting':'')+(fresh?' printing':'')+(state.tutorial.active&&state.tutorial.step===6&&o.recipeId==='egg'?' target':'');
+  d.className='order-ticket '+wait.key+(o.featured?' featured-ticket':'')+(potIndex>=0?' bound':'')+(ready?' waiting':'')+(fresh?' printing':'')+(state.tutorial.active&&state.tutorial.step===6&&o.recipeId==='egg'?' target':'');
   d.dataset.order=String(o.id);d.dataset.slot=String(o.slot);
   d.innerHTML=
    '<span class="ticket-tear ticket-tear-top" aria-hidden="true"></span>'+
    '<div class="ticket-head"><span class="ticket-brand">BOGLE ORDER</span><span class="ticket-no">#'+String(o.id).padStart(3,'0')+'</span></div>'+
    '<div class="ticket-customer"><span class="customer-face">'+o.customer+'</span><span><small>'+(o.tableNo?o.tableNo+'번 테이블':(Number(o.slot)+1)+'번 손님')+(o.arriving?' · 입장 중':'')+'</small><strong>'+r.name+'</strong></span></div>'+
    '<div class="ticket-assignment '+(potIndex>=0||ready?'assigned':'')+'">'+(ready?'완성 · 서빙 대기':potIndex>=0?'🍳 냄비 '+(potIndex+1):'＋ 냄비에 배정')+'</div>'+
+   (o.featured?'<div class="ticket-special">★ 인기 메뉴 · 맛있게 +'+money(FEATURED_BONUS)+'</div>':'')+
+   (o.shiftPeriod==='rush'?'<div class="ticket-rush">점심 주문</div>':'')+
    '<div class="ticket-rule"></div>'+
    '<div class="ticket-items">'+orderTicketRows(r)+'</div>'+
    '<div class="ticket-rule dotted"></div>'+
@@ -1967,7 +2010,7 @@ function serveOrder(orderId){
   sfx('failure.fail_sting',{volume:.16,cooldownMs:250});toast('앗, 이 손님은 '+recipeById(order.recipeId).name+' 주문이에요');return
  }
  const r=recipeById(order.recipeId),q=state.tray.quality,wasTutorial=state.tutorial.active&&state.tutorial.step===6,slot=order.slot;
- const quote=restaurant.quote(order.id,state.tray.recipeId,{quality:q}),earned=quote.earned,before=activePotCount();
+ const before=activePotCount();
  order.paused=true;state.busy=true;els.trayBtn.classList.add('hidden');updateActionButtons();toast('쟁반을 손님 앞으로 가져가는 중…',900);
  kitchen.animateServe(slot,()=>{
   const ticket=els.orders.querySelector('[data-order="'+order.id+'"]');
@@ -1975,19 +2018,23 @@ function serveOrder(orderId){
   if(!sale.ok){order.paused=false;state.busy=false;const meal=state.tray;state.tray=null;if(meal&&!state.heldItem)setHeldItem({...meal,kind:'meal'});renderOrders();updateActionButtons();toast('주문 상태가 바뀌었어요 · 다시 확인해 주세요',1700);return}
   if(ticket){ticket.classList.add('served');ticket.dataset.servedAt=String(performance.now());ticket.disabled=true;ticket.setAttribute('aria-label',r.name+' 주문 완료')}
   const mealMeta={quality:q,label:state.tray?.label,burnt:!!state.tray?.burnt,...(state.tray?.cookMeta||{})};
-  const streak=applyServeCombo(q),repGain=addServeReputation(q),totalEarned=earned+streak.bonus;releaseOrderBinding(order.id);pulseComboHud();
+  const specialEarned=featuredBonus(order,q);
+  if(order.featured)state.shiftStats.featured++;
+  state.shiftStats.featuredBonus+=specialEarned;
+  if(order.shiftPeriod==='rush')state.shiftStats.rushServed++;
+  const streak=applyServeCombo(q),repGain=addServeReputation(q),totalEarned=sale.earned+streak.bonus;releaseOrderBinding(order.id);pulseComboHud();
   kitchen.beginDining(order.id,{...mealMeta,combo:streak.combo,earned:totalEarned});
   state.tray=null;state.busy=false;
   const after=activePotCount();
   if(wasTutorial){
    state.tutorial.active=false;state.tutorial.step=7;state.spawnClock=0;unlockHelper();
-   setTimeout(()=>{if(state.running&&!state.closing){spawnOrder();toast('알바생 합류! 조리대에 올린 재료를 필요한 냄비로 옮겨줘요',3000)}},1250)
+   setTimeout(()=>{if(state.running&&!state.closing){if(spawnOrder())state.spawnClock=0;toast('알바생 합류! 조리대에 올린 재료를 필요한 냄비로 옮겨줘요',3000)}},1250)
   }
   renderTray();setTimeout(()=>renderOrders(),420);renderTutorial();renderPotStrip();renderSelectedHelp();updateActionButtons();updateHud();sfx(q>=90||streak.combo>=3?'success.cheer_yay':q>=76?'shop.purchase':'collect.coin_pickup',{volume:q>=90?.32:.25,cooldownMs:300});
-  const comboText=streak.combo>=2?' · 🔥 '+streak.combo+'콤보'+(streak.bonus?' 보너스 +'+money(streak.bonus):''):'' ,repText=repGain?' · ⭐ 평판 +'+repGain:'';
-  if(after>before)toast('🎉 새 화구 OPEN! 냄비 '+after+'개 · '+qualityLabel(q)+comboText,2400);
+  const comboText=streak.combo>=2?' · 🔥 '+streak.combo+'콤보'+(streak.bonus?' 보너스 +'+money(streak.bonus):''):'',specialText=specialEarned?' · 인기 메뉴 +'+money(specialEarned):'';
+  if(after>before)toast('🎉 새 화구 OPEN! 냄비 '+after+'개 · '+qualityLabel(q)+comboText+specialText,2400);
   else if(wasTutorial)toast('🎉 '+r.name+' 첫 서빙 성공! +'+money(totalEarned),1900);
-  else toast((q>=90?'✨ PERFECT! ':q>=76?'😋 맛있음! ':'🍜 서빙! ')+ '+'+money(totalEarned)+comboText,2000)
+  else toast((q>=90?'✨ PERFECT! ':q>=76?'😋 맛있음! ':'🍜 서빙! ')+ '+'+money(totalEarned)+comboText+specialText,2000)
  })
 }
 
@@ -2111,7 +2158,27 @@ function applyServeCombo(quality){
 function pulseComboHud(){
  if(!els.combo||state.combo<2)return;els.combo.classList.remove('hot');void els.combo.offsetWidth;els.combo.classList.add('hot');clearTimeout(pulseComboHud.t);pulseComboHud.t=setTimeout(()=>els.combo?.classList.remove('hot'),420)
 }
+function renderShiftPlan(){
+ const plan=getShiftPlan(),featured=recipeById(plan.featuredId);
+ if(!els.shiftPlan)return;
+ const setText=(element,value)=>{if(element.textContent!==value)element.textContent=value};
+ if(state.phase==='prep'){
+  setText(els.prepDay,plan.day+'일차 · '+featured.name+' 인기');
+  setText(els.prepForecast,(state.tutorial.active?'첫 라면 연습 뒤 ':'')+'영업 '+plan.rushStart+'초 후 점심 손님 · 맛있게 서빙하면 +'+money(FEATURED_BONUS))
+ }
+ const show=state.phase==='service'&&!state.tutorial.active;
+ els.shiftPlan.classList.toggle('hidden',!show);
+ if(!show)return;
+ const elapsed=Math.max(0,SHIFT_SECONDS-state.time),period=shiftPeriod(plan,elapsed),closing=state.closing||state.time<=0;
+ const seats=kitchen.hallSeats?.filter(s=>s.enabled)||[],used=seats.filter(s=>s.occupiedBy!=null||s.dirtyPending).length;
+ setText(els.shiftDay,plan.day+'일차');
+ setText(els.shiftPeriod,closing?'마감 정리':period==='opening'?'점심까지 '+Math.max(0,Math.ceil(plan.rushStart-elapsed))+'초':period==='rush'?'점심 러시아워 · '+Math.max(0,Math.ceil(plan.rushEnd-elapsed))+'초 남음':'오후 영업');
+ const stylePeriod=closing?'closing':period;if(els.shiftPlan.dataset.period!==stylePeriod)els.shiftPlan.dataset.period=stylePeriod;
+ setText(els.shiftFeatured,featured.name+' · 맛있게 +'+money(FEATURED_BONUS));
+ setText(els.shiftSeats,'좌석 '+used+'/'+seats.length+(used===seats.length&&seats.length?' · 만석':''))
+}
 function updateHud(){
+ renderShiftPlan();
  els.revenue.textContent=money(state.revenue);els.goal.textContent=money(TARGET_REVENUE);els.time.textContent=Math.max(0,Math.ceil(state.time));els.served.textContent=state.served;
  if(els.combo){els.combo.classList.toggle('hidden',state.combo<2);const b=els.combo.querySelector('b');if(b)b.textContent=state.combo}
  renderEconomyProgress()
@@ -2129,11 +2196,9 @@ function updateGame(dt){
  if(state.phase==='service'){
   if(!state.tutorial.active&&!state.closing){
    restaurant.tick(dt,{advanceShift:true,advanceOrders:false,advanceAutomation:false});
-   state.spawnClock+=dt
   }
   updatePots(dt);updateOrders(dt);
-  const spawnInterval=hasUpgrade('hallExpansion')?9.2:11;
-  if(!state.tutorial.active&&!state.closing&&state.time>0&&state.spawnClock>=spawnInterval){state.spawnClock=0;spawnOrder()}
+  updateDemand(dt);
   if(state.time<=0&&!state.closing&&!state.busy)beginClosingShift();
   if(state.closing){
    state.closingGrace=Math.max(0,state.closingGrace-dt);
@@ -2152,6 +2217,7 @@ function endShift(){
  try{window.KidscadeGame?.result?.({scope:'shift',status:win?'completed':'failed',outcome:win?'clear':'fail',revenue:state.revenue,orders:state.served});}catch(_){}
  els.endTitle.textContent=win?'오늘 목표 달성!':'오늘 영업 종료';
  els.endText.textContent=win?'마지막 손님까지 퇴장 완료! 오늘 매출이 금고에 적립됐어요. 다음 영업 전에 가게를 더 키워 보세요.':'마지막 손님까지 정리했어요. 번 돈은 그대로 금고에 적립됩니다.';
+ if(els.endShiftSummary)els.endShiftSummary.textContent=getShiftPlan().day+'일차 · 점심 주문 '+state.shiftStats.rushServed+'건 완료 · 인기 메뉴 '+state.shiftStats.featured+'건 (보너스 '+money(state.shiftStats.featuredBonus)+') · 놓친 주문 '+state.missed+'건';
  els.endRevenue.textContent=money(state.revenue);els.endServed.textContent=String(state.served);els.endPerfect.textContent=String(state.perfect);els.end.classList.add('show');renderEconomyProgress();
  sfx(win?'success.victory_fanfare':'failure.fail_sting',{volume:.34,cooldownMs:900})
 }
@@ -2162,7 +2228,7 @@ function loop(ts){
 }
 function resetGameState(){
  restaurant.reset({keepLayout:true});
- state.phase='prep';state.time=SHIFT_SECONDS;state.revenue=0;state.served=0;state.perfect=0;state.missed=0;state.orders=[];state.nextOrder=1;state.spawnClock=0;state.uiClock=0;state.tray=null;state.busy=false;state.closing=false;state.closingGrace=0;seenOrderTickets.clear();els.orders.replaceChildren();delete els.dock.dataset.signature;
+ state.phase='prep';state.shiftPlan=makeShiftPlan(progress.shifts+1,availableRecipeIds());state.servicePeriod='opening';state.orderHistory=[];state.shiftStats={featured:0,featuredBonus:0,rushServed:0};state.time=SHIFT_SECONDS;state.revenue=0;state.served=0;state.perfect=0;state.missed=0;state.orders=[];state.nextOrder=1;state.spawnClock=0;state.uiClock=0;state.tray=null;state.busy=false;state.closing=false;state.closingGrace=0;seenOrderTickets.clear();els.orders.replaceChildren();delete els.dock.dataset.signature;
  state.cleanPlates=hasUpgrade('dishRack')?5:3;state.dirtyPlates=0;state.washing=false;state.heldItem=null;state.combo=0;state.maxCombo=0;state.helperUnlocked=progress.tutorialDone;state.helperEnabled=progress.tutorialDone;kitchen.clearPrepCounters();kitchen.resetHelper();kitchen.syncEquipmentVisibility();kitchen.applySavedEquipmentState();
  state.selectedPot=null;state.tutorial={active:!progress.tutorialDone,step:progress.tutorialDone?7:0};state.discardArmedUntil=0;state.discardArmedPot=null;state.trayDiscardArmedUntil=0;state.heldDiscardArmedUntil=0;
  state.pots=Array.from({length:POT_COUNT},(_,i)=>newPot(i));kitchen.syncProgressUpgrades();kitchen.resetCustomerHall();
