@@ -279,3 +279,32 @@ test('attendance uses the authenticated account and rejects cross-origin posts',
   assert.equal((await response.json()).delta,3);
   assert.equal(db.prepare('SELECT student_id FROM season_attendance').get().student_id,'a');
 });
+
+test('background slot survives outfit changes and checks SP, season and saved goals',async t=>{
+  const {DB,db,score,send}=setup(t);
+  db.exec(readFileSync('migrations/0028_season_background.sql','utf8'));
+  const scene=(data,n)=>data.items.find(i=>i.tile===n);
+  const initial=await send();
+  assert.equal(initial.items.length,19);
+  assert.equal(scene(initial,0).worn,true);
+  assert.equal(scene(await send('scene-1','wear'),1).worn,true);
+  assert.equal((await send('scene-2','wear')).ok,false);
+  assert.equal((await send('scene-2')).ok,false);
+  assert.equal((await send('scene-15','wear')).ok,false);
+  assert.equal((await send('scene-15')).ok,false);
+  score(100);
+  await send('cape');
+  await send('scene-2');
+  assert.equal((await send('scene-2')).spent,300);
+  await send('scene-2','wear');
+  const both=await send('cape','wear');
+  assert.equal(both.items[0].worn,true);
+  assert.equal(scene(both,2).worn,true);
+  const fast=req();fast.headers.set('x-kidscade-outfit','1');
+  assert.equal((await (await shop(fast,DB,'b',now)).json()).items[0].tile,0);
+  const next=await send(undefined,undefined,scene(both,2).expires);
+  assert.equal(scene(next,0).worn,true);
+  assert.equal(scene(next,2).owned,false);
+  db.prepare("UPDATE student_accounts SET state_json=? WHERE id='a'").run(JSON.stringify({wardrobeGoals:['high_bridge_builder.distinct_crossings_20']}));
+  assert.equal(scene(await send('scene-15','wear'),15).worn,true);
+});

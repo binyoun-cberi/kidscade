@@ -60,3 +60,10 @@
 ## 2026-12-15 · [#829](https://github.com/revernus-dev/kidscade/pull/829)
 
 페이지 전환을 세로 스크롤과 보이는 행의 캔버스 생성으로 교체. 미리보기와 저장 포맷 유지. Edge 3개 해상도 및 V4 로더 테스트 통과. 실제 터치 검증과 게임 내 조작 캐릭터 확대는 후속. [검증 내역](./platform-integration.md).
+
+## 2026-12-16 · 아바타 배경 · [PR #858](https://github.com/revernus-dev/kidscade/pull/858)
+
+- 요청은 V4 캐릭터 배경과 SP 시즌 상품 추가. 기존 장식과 분리해 0028에 선택을 저장하고 기존 주문 및 wardrobeGoals를 사용. 기본 2종, 시즌 10종, 업적 4종. 홈, 옷장, 본인 프로필, 상점에서 4×4 신규 배경 시트를 공유.
+- 1차 Node SQLite·VM 검사에서 기존 0023 환경과 새 0028 환경, 중복 구매, 만료, 계정 분리, 업적 및 장식 동시 착용 확인. 2차 일부 장면에 움직임과 모션 감소 대응 추가 후 node --test tests/season-shop.test.mjs 11/11 및 node --check avatar-integration.js 통과.
+- Chrome 실행 실패 후 Edge headless에서 모의 API와 모의 렌더러로 320px 상점 확인. 전체 배경 16, 보유 2, 적용 POST 1회, 미리보기 1번 타일, 가로 넘침 0px. 실제 이미지 합성 및 운영 로그인 검증은 미실시.
+- 다음은 전체 CI, 태블릿과 실계정 전환, 이미지 용량 점검 및 공개 프로필·랭킹 전시 범위 검토. 미병합·미배포, 원격 D1 미변경. 0028 적용 전 기존 장식만 제공.
