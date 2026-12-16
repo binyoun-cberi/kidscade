@@ -14,8 +14,8 @@ const catalog = JSON.parse(fs.readFileSync(path.join(root, 'data', 'games.json')
 const game = catalog.games.find(g => g.id === 'job_bogle_bunsik');
 
 test('Bunsik Kitchen v33 keeps the 3D kitchen visually dominant', () => {
-  assert.match(html, /bunsik-kitchen\.css\?v=33/);
-  assert.match(html, /bunsik-kitchen\.js\?v=35/);
+  assert.match(html, /bunsik-kitchen\.css\?v=36/);
+  assert.match(html, /bunsik-kitchen\.js\?v=36/);
   assert.match(html, /class="customer-orders"/);
   assert.match(html, /class="pot-world-labels"/);
   assert.match(html, /class="context-panel"/);
@@ -169,16 +169,16 @@ test('Bunsik Kitchen reuses existing food, restaurant, customer and tray assets'
 
 test('catalog and compatibility entry publish v33', () => {
   assert.ok(game);
-  assert.equal(game.href, 'games/job_bogle_bunsik/보글보글 분식집.html?v=35');
+  assert.equal(game.href, 'games/job_bogle_bunsik/보글보글 분식집.html?v=36');
   assert.equal(game.difficulty, 'easy');
-  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.css\?v=33/);
-  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=35/);
+  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.css\?v=36/);
+  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=36/);
   assert.match(rootEntry, /"three":"assets\/vendor\/three-r160\/three\.module\.js"/);
 });
 
-test('Bunsik Kitchen build script publishes v35', () => {
+test('Bunsik Kitchen build script publishes v36', () => {
   const build=fs.readFileSync(path.join(root,'scripts','bunsik-kitchen-build.cjs'),'utf8');
-  assert.match(build,/\?v=35/);
+  assert.match(build,/\?v=36/);
   const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
   assert.match(pkg.scripts.build,/bunsik-kitchen-build\.cjs/);
 });
@@ -556,7 +556,7 @@ test('Bunsik Kitchen v33 compatibility entry is synchronized with the live game'
   assert.match(rootEntry, /id="equipmentShop"/);
   assert.match(rootEntry, /id="smartFilterBtn"/);
   assert.match(rootEntry, /kidscade-storage\.js/);
-  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=35/);
+  assert.match(rootEntry, /games\/job_bogle_bunsik\/bunsik-kitchen\.js\?v=36/);
 });
 
 test('Bunsik Kitchen v33 fills visible kitchen and hall gaps with shared 3D props', () => {
@@ -893,7 +893,7 @@ test('Bunsik Kitchen v33 turns the hall expansion into a visible construction ch
 test('Bunsik Kitchen v33 closes gracefully after accepted orders and diners finish', () => {
   assert.match(js, /state\.closingGrace=25/);
   assert.match(js, /받은 주문은 25초 동안 마저 만들 수 있어요/);
-  assert.match(js, /if\(state\.closingGrace<=0&&state\.orders\.length\)expireClosingOrders\(\)/);
+  assert.match(js, /if\(state\.closingGrace<=0&&state\.orders\.length&&!state\.busy\)expireClosingOrders\(\)/);
   assert.match(js, /state\.orders\.length===0&&!kitchen\.hasActiveDiningCustomers\(\)/);
   assert.match(js, /dismissCustomerOrder\(o\.id,'😕 마감 시간이 끝났네요\. 다음에 올게요!'\)/);
 });
@@ -932,4 +932,118 @@ test('v35 preserves ticket and action targets between ticks',()=>{
   assert.match(js,/ticket\.dataset\.servedAt/);
   assert.match(js,/canUseAction\('plate',n\.potIndex\)/);
   assert.match(js,/lostpointercapture/);
+});
+
+// Execute the actual gameplay functions and shared restaurant engine in a small
+// deterministic harness; only DOM rendering, audio, RAF and 3D callbacks are stubbed.
+async function v36KitchenHarness(){
+  const {RestaurantEngine}=await import('../games/shared/restaurant-engine.js');
+  const vm=require('node:vm');
+  const elements=new Map();
+  function el(){
+    const classes=new Set(),child={textContent:''};
+    return {disabled:false,dataset:{},textContent:'',innerHTML:'',classList:{
+      add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k),toggle:(k,on)=>on?classes.add(k):classes.delete(k)
+    },querySelector:s=>s==='b'?child:null};
+  }
+  let now=10000,plateDone,serveDone;
+  const context={
+    RestaurantEngine,URL,window:{},document:{querySelector:s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)}},
+    performance:{now:()=>now},setTimeout:()=>1,clearTimeout:()=>{},console
+  };
+  const source=js.slice(0,js.indexOf("els.dock.addEventListener('click',e=>{"))
+    .replace(/^import .*;\r?\n/gm,'')
+    .replaceAll('import.meta.url',JSON.stringify('file:///games/job_bogle_bunsik/bunsik-kitchen.js'))
+    .replace('const kitchen=new RamenKitchen3D(els.canvas);', 'const kitchen=Object.create(RamenKitchen3D.prototype);');
+  vm.runInNewContext(source+`
+    renderPotStrip=renderSelectedHelp=renderOrders=renderTutorial=updateActionButtons=renderTaskPanel=
+      renderTray=renderHeldStatus=updateDishHud=renderHelperButton=updateHud=pulseComboHud=()=>{};
+    Object.assign(kitchen,{layoutStations:[],potVisuals:state.pots.map(()=>({selectRing:{visible:false}})),customerStates:[],
+      clearPotVisual(){},addIngredientVisual(){},setCarryVisual(){},syncCounterVisual(){},setTrayMeal(){},
+      setHelperEnabled(){},beginDining(){},animatePlate(i,cb){plateCallback(cb)},animateServe(i,cb){serveCallback(cb)},
+      hasActiveDiningCustomers(){return true}});
+    state.running=true;state.phase='service';restaurant.startShift({duration:150,targetRevenue:5200});
+    const order=restaurant.spawnOrder('egg',{seated:true,slot:0});
+    globalThis.game={state,restaurant,order,els,kitchen,canUseAction,insertHeldIntoPot,pickIngredient,updatePots,requestDiscard,
+      renderDiscardButton,tutorialMessage,taskPlan,usePrepCounter,platePot,serveHeldMeal,updateGame,qualityFor};
+  `,Object.assign(context,{plateCallback:cb=>{plateDone=cb},serveCallback:cb=>{serveDone=cb}}));
+  return {...context.game,tick:ms=>{now+=ms},finishPlate:()=>plateDone(),finishServe:()=>serveDone()};
+}
+
+test('v36 first dish can be cooked slowly, burned, restarted and served',async()=>{
+  const g=await v36KitchenHarness(),s=g.state;
+  // A nearby touch action is available before the pot is explicitly selected.
+  assert.equal(s.tutorial.step,0);
+  assert.equal(g.canUseAction('water',0),true);
+  assert.equal(g.canUseAction('water',1),false);
+  const use=id=>{g.pickIngredient(id);g.kitchen.nearestStation={type:'pot',potIndex:0};g.kitchen.interactNearest()};
+  const cook=()=>{
+    use('water');assert.equal(s.tutorial.step,2);
+    for(let i=0;i<600;i++)g.updatePots(.1);
+    assert.equal(s.pots[0].water,2);
+    use('noodle');assert.equal(s.tutorial.step,3);
+    for(let i=0;i<600;i++)g.updatePots(.1);
+    assert.equal(s.pots[0].noodleTime,0);assert.equal(s.pots[0].burnt,false);
+    use('soup');use('egg');assert.equal(s.tutorial.step,5);
+  };
+  cook();
+  for(let i=0;i<180;i++)g.updatePots(.1);
+  assert.equal(s.pots[0].burnt,true);
+  assert.equal(g.canUseAction('plate',0),false);
+  assert.match(g.tutorialMessage(),/다시 연습/);
+  assert.equal(g.taskPlan()[0].urgent,true);
+  g.renderDiscardButton();assert.equal(g.els.discard.disabled,false);
+  g.requestDiscard();assert.equal(s.pots[0].burnt,true);
+  g.tick(200);g.requestDiscard();
+  assert.equal(s.pots[0].burnt,false);assert.equal(s.tutorial.step,1);assert.equal(s.pots[0].orderId,g.order.id);
+  cook();
+  for(let i=0;i<90;i++)g.updatePots(.1);
+  assert.equal(g.canUseAction('plate',0),true);
+  assert.equal(g.platePot(0),true);g.finishPlate();
+  assert.equal(s.heldItem.kind,'meal');assert.equal(s.tutorial.step,6);
+  g.serveHeldMeal();g.finishServe();
+  assert.equal(s.tutorial.active,false);assert.equal(s.served,1);assert.equal(s.orders.length,0);
+  assert.ok(s.revenue>0);assert.equal(s.heldItem,null);assert.equal(s.cleanPlates,2);
+});
+
+test('v36 prevents pickup, storage and discard during plate/serve handoff',async()=>{
+  const g=await v36KitchenHarness(),s=g.state,stored={kind:'ingredient',id:'egg',amount:1};
+  const group={userData:{storageSlot:true,storedItem:stored}};
+  s.busy=true;g.pickIngredient('noodle');assert.equal(s.heldItem,null);
+  assert.equal(g.usePrepCounter(group),false);assert.equal(group.userData.storedItem,stored);
+  g.kitchen.nearestStation={type:'noodleSource'};g.kitchen.interactNearest();assert.equal(s.heldItem,null);
+  s.heldItem={kind:'meal',name:'계란 라면',recipeId:'egg'};g.requestDiscard();assert.equal(s.heldItem.kind,'meal');
+  s.busy=false;s.heldItem=null;assert.equal(g.usePrepCounter(group),true);
+  assert.equal(s.heldItem.id,'egg');assert.equal(group.userData.storedItem,null);
+});
+
+test('v36 does not expire a sale that is already in progress at closing',async()=>{
+  const g=await v36KitchenHarness(),s=g.state;
+  s.tutorial.active=false;s.closing=true;s.closingGrace=.01;s.busy=true;s.heldItem=null;
+  s.tray={recipeId:'egg',orderId:g.order.id,ready:true};g.order.paused=true;
+  g.updateGame(.05);
+  assert.equal(s.closingGrace,0);assert.equal(s.orders.length,1);assert.equal(s.orders[0].id,g.order.id);
+});
+
+test('v36 serving moves a visible meal, not the physical service station',()=>{
+  const source=js.slice(js.indexOf(' animateServe(slot,onDone){'),js.indexOf(' addIngredientVisual(index,id){'));
+  const frames=[];
+  class Vector3{
+    constructor(x,y,z){this.x=x;this.y=y;this.z=z}
+    clone(){return new Vector3(this.x,this.y,this.z)}
+    copy(v){this.x=v.x;this.y=v.y;this.z=v.z;return this}
+    lerpVectors(a,b,t){this.x=a.x+(b.x-a.x)*t;this.y=a.y+(b.y-a.y)*t;this.z=a.z+(b.z-a.z)*t;return this}
+  }
+  const animate=new Function('THREE','hasUpgrade','performance','requestAnimationFrame',
+    'return ({'+source+'}).animateServe')({Vector3},()=>false,{now:()=>1000},cb=>frames.push(cb));
+  const home=new Vector3(0,.92,5.25),group={position:home.clone()},delivery={position:home.clone(),visible:false},meal={visible:false};
+  const kitchen={serviceGroup:group,serviceDelivery:delivery,serviceHome:home,serviceMeal:meal,
+    customerHolders:[{position:new Vector3(-3,0,-3)}],setTrayMeal:v=>{meal.visible=v}};
+  let completed=0;animate.call(kitchen,0,()=>completed++);
+  assert.equal(delivery.visible,true);assert.equal(meal.visible,true);
+  frames.shift()(1350);
+  assert.equal(group.position.z,home.z);assert.notEqual(delivery.position.z,home.z);assert.equal(completed,0);
+  frames.shift()(1700);
+  assert.equal(completed,1);assert.equal(delivery.visible,false);assert.equal(meal.visible,false);
+  assert.equal(delivery.position.z,home.z);assert.equal(group.position.z,home.z);
 });

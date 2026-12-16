@@ -177,4 +177,4 @@
 
 - [시즌 순위 25게임 확대](./seasons.md) — [#865](https://github.com/revernus-dev/kidscade/pull/865), 15게임 추가·기존 SP 유지·CI 및 실기기 검증 필요. 게임별: [high_rhythm_dash](./high_rhythm_dash.md) · [high_seed_baseball](./high_seed_baseball.md) · [kor_typing_tadak](./kor_typing_tadak.md) · [music_neon_rift](./music_neon_rift.md) · [high_gugudan_stairs](./high_gugudan_stairs.md) · [infinite_gugudan](./infinite_gugudan.md) · [world_flag_master](./world_flag_master.md) · [korean_vocab](./korean_vocab.md) · [hanja_test](./hanja_test.md) · [patience_tower](./patience_tower.md) · [western_quickdraw](./western_quickdraw.md) · [snake_math](./snake_math.md) · [trash_runner](./trash_runner.md) · [tod_heaven_stairs](./tod_heaven_stairs.md) · [kor_hand_twist_typing](./kor_hand_twist_typing.md)
 
-| `job_bogle_bunsik` | 보글보글 분식집 | [개선 이력](./job_bogle_bunsik.md) | v35 주문 예약·조작 안정화, 브라우저/태블릿 및 영업 전체 검수 |
+| `job_bogle_bunsik` | 보글보글 분식집 | [개선 이력](./job_bogle_bunsik.md) | v36 첫 라면 재도전·서빙/조작 안정화, Node 92/92 통과, 실제 모바일·영업 전체 검수 대기 |
