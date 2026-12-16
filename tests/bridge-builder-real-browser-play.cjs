@@ -211,7 +211,9 @@ async function main(){
    const t=i/20;return [startPoint[0]+(finishPoint[0]-startPoint[0])*t,startPoint[1]+(finishPoint[1]-startPoint[1])*t]
  }),false);
  await until('window.__bridgeAudit.state().mode==="end"','desktop first crossing',140);
- assert.match(await evaluate('document.getElementById("resultTitle").textContent'),/건넜다/);
+ assert.equal(await evaluate('document.getElementById("resultTitle").textContent'),'1단계 성공!');
+ assert.match(await evaluate('document.getElementById("resultRating").textContent'),/^획득 별 [1-3] \/ 3$/);
+ assert.equal(await evaluate('document.getElementById("resultCard").classList.contains("hidden")'),false);
  await screenshot('desktop-stage-1-win');
  await clickMouse('continueBtn');
  assert.equal((await evaluate('window.__bridgeAudit.state()')).level,2);

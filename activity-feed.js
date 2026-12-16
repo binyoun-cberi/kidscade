@@ -38,26 +38,38 @@
     return { version: 1, events: [], lastReadId: '' };
   }
 
+  function visibleSummary(entry) {
+    const summary = clean(entry.summary, 200);
+    if (!['play','attendance','mission','reward'].includes(entry.type)) return summary;
+    return summary.split(' · ').filter(part => !/^씨앗\s*\+[\d,]+개?$/.test(part)).join(' · ');
+  }
+
   function normalizeState(input) {
     const state = emptyState();
     if (!input || typeof input !== 'object') return state;
     state.lastReadId = clean(input.lastReadId, 90);
     const entries = Array.isArray(input.events) ? input.events : [];
     const seen = new Set();
+    let removedReadAt = null;
     for (const entry of entries) {
       if (!entry || !TYPES[entry.type]) continue;
+      if (entry.type === 'reward' && /씨앗\s*\+\d/.test(entry.summary)) {
+        if (entry.id === state.lastReadId) removedReadAt = Number(entry.at);
+        continue;
+      }
       const id = clean(entry.id, 90);
       const at = Number(entry.at);
       if (!id || seen.has(id) || !Number.isFinite(at) || at <= 0) continue;
       seen.add(id);
       state.events.push({
         id, at, type: entry.type,
-        title: clean(entry.title), summary: clean(entry.summary, 200),
+        title: clean(entry.title), summary: visibleSummary(entry),
         place: clean(entry.place, 70), gameId: clean(entry.gameId, 90)
       });
     }
     state.events.sort((a, b) => b.at - a.at);
     state.events = state.events.slice(0, MAX_EVENTS);
+    if (removedReadAt !== null) state.lastReadId = state.events.find(e => e.at <= removedReadAt)?.id || '';
     return state;
   }
 
@@ -93,7 +105,11 @@
       try {
         const saved = storageApi?.getJson ? storageApi.getJson('activityFeed', null)
           : JSON.parse(storage?.getItem?.(KEY) || 'null');
-        return normalizeState(saved);
+        const state = normalizeState(saved);
+        if (Array.isArray(saved?.events) && saved.events.some(item => item?.type === 'reward' ? /씨앗\s*\+\d/.test(item.summary) : item && visibleSummary(item) !== clean(item.summary, 200))) {
+          write(state);
+        }
+        return state;
       } catch (_) {
         return emptyState();
       }
@@ -138,7 +154,7 @@
           const id = 'attendance-' + dateKey(date.getTime());
           events.push({
             id, at: date.getTime(), type: 'attendance', title: '오늘의 출석 완료!',
-            summary: '씨앗 +30', place: '키즈케이드', gameId: ''
+            summary: '출석 확인', place: '키즈케이드', gameId: ''
           });
         }
         const state = normalizeState({ events });
@@ -154,7 +170,11 @@
       if (!TYPES[type]) return null;
       const state = read();
       const dedupeKey = clean(detail.dedupeKey, 90);
-      if (dedupeKey && state.events.some(event => event.id === dedupeKey)) return null;
+      const existing = dedupeKey && state.events.find(event => event.id === dedupeKey);
+      if (existing) {
+        if (type !== 'attendance' || existing.type !== type || !detail.confirmedSP) return null;
+        state.events = state.events.filter(event => event !== existing);
+      }
       const at = Number(now());
       const id = dedupeKey || ('activity-' + at + '-' + (++sequence));
       const entry = {

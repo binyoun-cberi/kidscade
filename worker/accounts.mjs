@@ -263,13 +263,10 @@ export function sanitizeSyncState(input) {
       createdAt: typeof profile.createdAt === 'string' ? profile.createdAt.slice(0, 40) : '',
       updatedAt: typeof profile.updatedAt === 'string' ? profile.updatedAt.slice(0, 40) : ''
     },
-    seeds: clampInt(state.seeds, 0, 1_000_000_000),
     sproutPower: clampInt(state.sproutPower, 0, 1_000_000_000),
     chibiAvatar: sanitizeChibiAccountAvatar(state.chibiAvatar),
     avatarV4: typeof state.avatarV4==='string'&&/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(state.avatarV4)?state.avatarV4:null,
     playHistory: boundedJsonObject(state.playHistory, 56 * 1024),
-    inventory: boundedJsonObject(state.inventory, 16 * 1024),
-    equipped: cleanStringMap(state.equipped, 80)
   };
   const bytes = new TextEncoder().encode(JSON.stringify(out)).byteLength;
   if (bytes > MAX_STATE_BYTES) throw new Error('state-too-large');
@@ -304,7 +301,6 @@ export function sanitizeExtras(value, previous={}, now=Date.now()) {
     Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
   const attendance=[...new Set([...(previous.attendance||[]),
     ...(Array.isArray(input.attendance)?input.attendance:[])].filter(valid))].sort().slice(-90);
-  const claimed=[previous.claimed,input.claimed].filter(valid).sort().pop() || '';
   let daily=previous.daily || null;
   if(valid(input.daily?.date) && Array.isArray(input.daily.progress) &&
       (!daily || input.daily.date>=daily.date)){
@@ -314,7 +310,7 @@ export function sanitizeExtras(value, previous={}, now=Date.now()) {
     daily={date,progress};
   }
   return {favorites:ids(input.favorites??previous.favorites,256),
-    recents:ids(input.recents??previous.recents,4),attendance,claimed,daily};
+    recents:ids(input.recents??previous.recents,4),attendance,daily};
 }
 
 export function sanitizeStudentSyncState(input, storedState) {
@@ -348,6 +344,10 @@ function accountPayload(row) {
     delete state.avatarEquipped;
     delete state.avatarPurchaseCount;
     delete state.avatarSeeds;
+    if(state.extras && typeof state.extras==='object')delete state.extras.claimed;
+    delete state.seeds;
+    delete state.inventory;
+    delete state.equipped;
     state.wardrobeGoals=mergeRewards(state.wardrobeGoals);
     state.avatarV4=wearable(sanitizeSyncState({avatarV4:state.avatarV4}).avatarV4,state.wardrobeGoals);
   }

@@ -40,6 +40,8 @@ for(selectedDifficulty of ['기초','기본','도전','전체']){
    next();
   }
   check($('result-accuracy').textContent==='100%','accuracy');
+  check($('result-first').textContent===n+' / '+n,'first try result');
+  check($('result-heading').textContent==='전부 맞혔어요!','result heading');
  }
 }
 selectedDifficulty=selectedCategory='전체';
@@ -53,6 +55,7 @@ answer(current.answer==='left'?'right':'left');next();
 check(current.isRetry,'retry');answer(current.answer);next();
 check(score===0&&recovered===1,'retry score');
 check(events.at(-1).mode==='review'&&events.at(-1).correct===0&&events.at(-1).total===1,'review cannot inflate first answers');
+check($('result-first').textContent==='0 / 1'&&$('result-record').hidden,'review result must not claim record');
 startGame(true);answer(current.answer);next();
 check(!filteredBank(true).length,'graduation');
 recordMistake(q,false);check(filteredBank(true).length===1,'reopen');

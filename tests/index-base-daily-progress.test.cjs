@@ -6,13 +6,13 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-test('index_base loads daily state and daily UI after the shared wallet state', () => {
+test('index_base loads daily state and daily UI after the shared growth state', () => {
   const html = read('index_base.html');
-  const wallet = html.indexOf('<script src="seed-wallet.js"></script>');
+  const growth = html.indexOf('<script src="sprout-power.js"></script>');
   const daily = html.indexOf('<script src="daily-progress.js"></script>');
   const dailyUi = html.indexOf('<script src="daily-ui.js"></script>');
-  assert.ok(wallet >= 0, 'seed-wallet.js script tag is missing');
-  assert.ok(daily > wallet, 'daily-progress.js must load after seed-wallet.js');
+  assert.ok(growth >= 0, 'sprout-power.js script tag is missing');
+  assert.ok(daily > growth, 'daily-progress.js must load after sprout-power.js');
   assert.ok(dailyUi > daily, 'daily-ui.js must load after daily-progress.js');
 });
 
@@ -25,9 +25,9 @@ test('mission rewards stay disconnected from the lobby', () => {
   assert.doesNotMatch(html, /mission\.progress \+= 1/);
 });
 
-test('daily reward and attendance UI delegate to KidscadeDailyUI', () => {
+test('only attendance delegates to KidscadeDailyUI', () => {
   const html = read('index_base.html');
-  assert.match(html, /KidscadeDailyUI\.claimDailyReward/);
+  assert.doesNotMatch(html, /KidscadeDailyUI\.claimDailyReward/);
   assert.match(html, /KidscadeDailyUI\.checkAttendance/);
   assert.doesNotMatch(html, /attendanceRewardPending/);
   assert.doesNotMatch(html, /localStorage\.setItem\('kidscade_attendance'/);

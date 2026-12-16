@@ -60,6 +60,8 @@ test('one finger creates an auto-run road; another finger cannot hijack it',()=>
   assert.equal(a.S.mode,'end');
   assert.equal(h.results.length,1);
   assert.equal(h.results[0].outcome,'clear');
+  assert.equal(h.el('resultTitle').textContent,'1단계 성공!');
+  assert.equal(h.el('resultRating').textContent,'획득 별 '+h.results[0].stars+' / 3');
   assert.equal(h.milestones[0].name,'bridge_crossing');
   assert.equal(h.milestones[0].uniqueKey,'1');
   advance(a);assert.equal(h.results.length,1);

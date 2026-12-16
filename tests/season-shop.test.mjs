@@ -138,7 +138,9 @@ test('RPG season shop filters, previews and sends only confirmed orders; recover
     click(){if(!this.disabled)this.onclick?.()}
   }
   const host=new El('host'),profile={};
+  let withScenes=false;
   const items=()=>[
+    ...(withScenes?[{id:'scene-0',tile:0,name:'교실',owned:true,worn:true,price:0},{id:'scene-3',tile:3,name:'벚꽃',available:true,price:100,term:'이번 시즌 종료까지'}]:[]),
     {id:'cape',name:'별빛 망토',price:200,term:'구매 후 30일',theme:2,owned,worn,used:owned,available:!owned,expires:owned?1000+86400000*30:null},
     {id:'crown',name:'챔피언 왕관',price:0,term:'영구',theme:2,owned:false,worn:false,used:false,available:false,expires:null},
     {id:'orbit',name:'시즌 별자리',price:300,term:'이번 시즌 종료까지',theme:2,owned:false,worn:false,used:true,available:false,expires:null}
@@ -167,16 +169,159 @@ test('RPG season shop filters, previews and sends only confirmed orders; recover
   assert.ok(host.textContent.includes('500 SP')&&host.textContent.includes('기간 만료'));
   find('button','내 장식').click();assert.equal(cards().length,0);
   find('button','획득 가능').click();assert.equal(cards().length,1);
-  find('button','미리보기').click();await flush();
+  cards()[0].click();await flush();
   assert.equal(renders.at(-1).pose.seasonGear.id,'cape');assert.equal(requests.length,1);
   find('button','200 SP 구매').click();assert.equal(requests.length,1);
   accepts=true;holdPost=true;const buy=find('button','200 SP 구매');buy.click();buy.click();
   assert.equal(requests.length,2);assert.equal(requests[1].order.action,'buy');
-  holdPost=false;release();await flush();assert.equal(profile.outfit,null);assert.equal(cards().length,0);
+  holdPost=false;release();await flush();assert.equal(profile.outfit,null);assert.equal(cards().length,3);
   find('button','내 장식').click();assert.equal(cards().length,1);assert.ok(host.textContent.includes('30일 남음'));
   find('button','착용').click();await flush();assert.equal(profile.outfit.item,'cape');assert.equal(cards()[0].dataset.worn,'true');
   failPost=true;find('button','벗기').click();await flush();assert.ok(find('button','상점 다시 확인'));assert.equal(requests.at(-1).method,'POST');
   failPost=false;find('button','상점 다시 확인').click();await flush();assert.equal(requests.at(-1).method,'GET');assert.equal(profile.outfit.item,'cape');
   find('button','벗기').click();await flush();assert.equal(profile.outfit,null);assert.equal(renders.at(-1).pose.seasonGear,undefined);
   assert.equal(changes.length,5);
+  withScenes=true;
+  await context.openShop(host,{},profile);await flush();
+  const before=requests.length;
+  find('button','배경').click();assert.equal(cards().length,2);
+  cards()[1].click();assert.ok(find('button','100 SP 구매'));
+  find('button','장식').click();assert.equal(find('button','100 SP 구매'),undefined);
+  cards()[0].click();await flush();
+  const stage=()=>all(host,e=>e.className==='ss-stage')[0].children[0];
+  assert.match(stage().style.background,/99\.36/);
+  assert.equal(renders.at(-1).pose.seasonGear.id,'cape');
+  find('button','현재 착용 보기').click();await flush();
+  assert.doesNotMatch(stage().style.background,/99\.36/);
+  assert.equal(renders.at(-1).pose.seasonGear,undefined);
+  find('button','보유함').click();assert.equal(cards().length,2);
+  assert.equal(requests.length,before);
+});
+
+
+test('rank profile mirrors authoritative tier thresholds and counted fields',async()=>{
+  const src=readFileSync('app/platform/skill-profile.js','utf8');
+  const helpers=src.slice(src.indexOf('const RANKS='),src.indexOf('const css='));
+  const {rankView,RANKS}=new Function(helpers+';return {rankView,RANKS};')();
+  const {overallSkills}=await import('../worker/skill-ranks.mjs');
+  const ids=['high_classroom_war_3d','math_pi_memory','swipe_spelling','high_bridge_builder','high_seed_volleyball','high_seed_fc_manager'];
+  for(const values of [[],[1000],[2500,10,14,25,200,300],[20000,100,20,120,500,700]]){
+    const profile=overallSkills(values.map((best,i)=>({game_id:ids[i],best})));
+    const model=rankView(profile);
+    assert.equal(model.score,profile.score);
+    assert.equal(model.count,profile.areas);
+    assert.equal(model.areas.filter(a=>a.points!==null).length,profile.areas);
+    for(const area of model.areas)assert.equal(area.points,profile.records.find(r=>r.area===area.name&&r.counted)?.points??null);
+    if(profile.score===null)assert.equal(model.progress,profile.areas*20);
+    else{
+      assert.equal(model.rank[0],profile.tier);
+      assert.equal(model.remaining,model.next?model.next[1]-profile.score:null);
+    }
+  }
+  for(const [i,rank] of RANKS.entries()){
+    const model=rankView({tier:rank[0],score:rank[1],areas:5,records:[]});
+    assert.equal(model.progress,i===RANKS.length-1?100:0);
+    assert.equal(model.next?.[0],RANKS[i+1]?.[0]);
+  }
+});
+
+
+test('rank profile keeps actual data, previous hall and teacher controls separate',async()=>{
+  const source=readFileSync('app/platform/skill-profile.js','utf8').replace(/^export /gm,'');
+  const vm=await import('node:vm');
+  const {overallSkills}=await import('../worker/skill-ranks.mjs');
+  const rows=[{game_id:'high_classroom_war_3d',best:2500},{game_id:'math_pi_memory',best:10},{game_id:'swipe_spelling',best:14},{game_id:'high_bridge_builder',best:25},{game_id:'high_seed_volleyball',best:200},{game_id:'high_seed_fc_manager',best:300}];
+  const profile=overallSkills(rows);
+  function element(tag){
+    return {tag,children:[],parent:null,style:{},dataset:{},attributes:{},textContent:'',open:false,
+      get isConnected(){return tag==='body'||!!this.parent?.isConnected},
+      append(...nodes){for(const n of nodes){n.remove();n.parent=this;this.children.push(n)}},
+      replaceChildren(...nodes){for(const n of this.children)n.parent=null;this.children=[];this.textContent='';this.append(...nodes)},
+      remove(){if(this.parent){this.parent.children=this.parent.children.filter(n=>n!==this);this.parent=null}},
+      replaceWith(n){const p=this.parent;if(p){const i=p.children.indexOf(this);p.children[i]=n;n.parent=p;this.parent=null}},
+      setAttribute(k,v){this.attributes[k]=v},showModal(){this.open=true},close(){this.open=false;this.onclose?.()}
+    };
+  }
+  const all=n=>[n,...n.children.flatMap(all)];
+  const body=element('body'),events=new Map();
+  const doc={body,createElement:element,createElementNS:(_,tag)=>element(tag),querySelector:()=>body.children.find(n=>n.dataset.skillPanel),addEventListener:(k,v)=>events.set(k,v),removeEventListener:k=>events.delete(k)};
+  const calls=[];let pendingHall;
+  const current={...profile,id:'2026-4',title:'겨울 왕국',earned:1200,start:Date.parse('2026-12-01T00:00:00+09:00'),end:Date.parse('2027-03-01T00:00:00+09:00')};
+  const previous={...overallSkills([]),id:'2026-3',title:'가을 챔피언',earned:0,start:Date.parse('2026-09-01T00:00:00+09:00'),end:current.start};
+  const result=data=>({ok:true,json:async()=>data});
+  const ctx={document:doc,fetch:async(url,opt)=>{calls.push({url,opt});if(url.endsWith('/hall'))return new Promise(resolve=>pendingHall=resolve);return result(url.endsWith('/competition')?{ok:true,enabled:opt.method==='GET'}:{ok:true,...profile,seasons:[current,previous],shop:false})}};
+  vm.runInNewContext(source+';this.openSkills=openSkills;',ctx);
+  await ctx.openSkills({role:'student',loginId:'fixture'});
+  const text=()=>all(body).filter(n=>n.tag!=='style').map(n=>n.textContent).join(' ');
+  const find=t=>all(body).find(n=>n.tag==='button'&&n.textContent===t);
+  assert.match(text(),/골드/);assert.match(text(),/1,200 SP/);assert.match(text(),/현재 잔액과 달라요/);assert.equal(find('SP 상점'),undefined);
+  assert.equal(all(body).filter(n=>n.className==='sk-area').length,5);
+  find('지난 시즌').onclick();assert.match(text(),/배치 전/);
+  const hall=find('지난 시즌 순위 보기').onclick();
+  find('역대 기록').onclick();pendingHall(result({season:previous.id,top:[{nickname:'fixture name',score:999}]}));await hall;
+  assert.ok(!text().includes('fixture name'));
+  events.get('kidscade:account-changed')();assert.equal(body.children.length,0);
+  await ctx.openSkills({role:'teacher',loginId:'teacher'});
+  assert.match(text(),/공개 경쟁 켜짐/);assert.equal(find('지난 시즌'),undefined);
+  find('학급 순위 끄기').onclick();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.at(-1).opt.method,'POST');
+  assert.equal(calls.at(-1).opt.body,JSON.stringify({enabled:false}));
+  assert.match(text(),/공개 경쟁 꺼짐/);
+  find('×').onclick();assert.equal(body.children.length,0);
+});
+
+test('attendance is unique by student and KST day and resets each season',async t=>{
+  const {db,DB,send}=setup(t);
+  db.exec(readFileSync('migrations/0026_season_attendance.sql','utf8'));
+  const claim=async(time,id='a')=>(await shop(req('cape','attendance'),DB,id,time)).json();
+  const midnight=Date.parse('2026-05-26T00:00:00+09:00');
+  const grants=await Promise.all([claim(midnight-1),claim(midnight-1)]);
+  assert.equal(grants[0].delta+grants[1].delta,3);
+  assert.equal((await claim(midnight,'b')).delta,3);
+  assert.equal((await claim(midnight)).delta,3);
+  assert.equal((await send()).balance,6);
+  const june=Date.parse('2026-06-01T00:00:00+09:00');
+  assert.equal((await send(null,null,june)).balance,0);
+  assert.equal((await claim(june)).delta,3);
+  assert.equal((await send(null,null,june)).balance,3);
+});
+
+test('attendance uses the authenticated account and rejects cross-origin posts',async t=>{
+  const {db,DB}=setup(t);
+  db.exec(readFileSync('migrations/0026_season_attendance.sql','utf8'));
+  const env={DB,KIDSCADE_SEASON_SHOP:'1'};
+  const bad=req('cape','attendance','2026-1','https://other.test');
+  assert.equal((await handleGameRecordRequest(bad,env)).status,403);
+  const response=await handleGameRecordRequest(req('cape','attendance'),env);
+  assert.equal((await response.json()).delta,3);
+  assert.equal(db.prepare('SELECT student_id FROM season_attendance').get().student_id,'a');
+});
+
+test('background slot survives outfit changes and checks SP, season and saved goals',async t=>{
+  const {DB,db,score,send}=setup(t);
+  db.exec(readFileSync('migrations/0028_season_background.sql','utf8'));
+  const scene=(data,n)=>data.items.find(i=>i.tile===n);
+  const initial=await send();
+  assert.equal(initial.items.length,19);
+  assert.equal(scene(initial,0).worn,true);
+  assert.equal(scene(await send('scene-1','wear'),1).worn,true);
+  assert.equal((await send('scene-2','wear')).ok,false);
+  assert.equal((await send('scene-2')).ok,false);
+  assert.equal((await send('scene-15','wear')).ok,false);
+  assert.equal((await send('scene-15')).ok,false);
+  score(100);
+  await send('cape');
+  await send('scene-2');
+  assert.equal((await send('scene-2')).spent,300);
+  await send('scene-2','wear');
+  const both=await send('cape','wear');
+  assert.equal(both.items[0].worn,true);
+  assert.equal(scene(both,2).worn,true);
+  const fast=req();fast.headers.set('x-kidscade-outfit','1');
+  assert.equal((await (await shop(fast,DB,'b',now)).json()).items[0].tile,0);
+  const next=await send(undefined,undefined,scene(both,2).expires);
+  assert.equal(scene(next,0).worn,true);
+  assert.equal(scene(next,2).owned,false);
+  db.prepare("UPDATE student_accounts SET state_json=? WHERE id='a'").run(JSON.stringify({wardrobeGoals:['high_bridge_builder.distinct_crossings_20']}));
+  assert.equal(scene(await send('scene-15','wear'),15).worn,true);
 });

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>다리야 버텨줘!</title>
 <link rel="stylesheet" href="bridge-builder.css?v=15">
+<link rel="stylesheet" href="../../app/platform/game-result.css?v=6">
 </head>
 <body>
 <div id="app">
@@ -34,11 +35,13 @@
           <button id="goBtn" class="hidden" type="button">출발!</button>
         </div>
 
-        <div id="resultCard" class="result-card hidden">
-          <div id="resultIcon" class="result-icon">🏁</div>
-          <h2 id="resultTitle">건넜다!</h2>
-          <p id="resultText"></p>
+        <div id="resultCard" class="result-card kc-result kc-result-stage hidden" role="region" aria-labelledby="resultTitle">
+          <div id="resultStage" class="kr-kicker">다리야 버텨줘! · 단계 결과</div>
+          <div id="resultIcon" class="kr-emblem" aria-hidden="true">✓</div>
+          <h2 id="resultTitle" class="kr-title" aria-live="polite">건넜다!</h2>
+          <div id="resultText" class="kr-summary"></div>
           <div id="stars" class="stars">★★★</div>
+          <div id="resultRating" class="kr-rating"></div>
           <div class="result-actions">
             <button id="retryBtn" class="soft" type="button">다시 그리기</button>
             <button id="continueBtn" class="primary" type="button">다음 단계</button>
@@ -67,7 +70,8 @@
 </div>
 
 <script src="../../kidscade-game-sdk.js" data-game-id="high_bridge_builder" data-title="다리야 버텨줘!" data-shell="true" data-mute="false" data-orientation="landscape"></script>
-<script src="../../app/platform/personal-rank.js" data-rank-game="high_bridge_builder"></script>
-<script src="bridge-builder.js?v=17"></script>
+<script src="../../app/platform/game-result-awards.js?v=2"></script>
+<script src="../../app/platform/personal-rank.js?v=5" data-rank-game="high_bridge_builder"></script>
+<script src="bridge-builder.js?v=19"></script>
 </body>
 </html>
