@@ -146,7 +146,29 @@ function timingSeriesDetails(d){
   if(!d||d.mode!=='classic'||d.targetHundredths!==1000||!Array.isArray(d.attempts)||d.attempts.length!==5||!d.attempts.every(n=>Number.isInteger(n)&&n>=0&&n<=9999))return null;
   return {attempts:d.attempts.slice(),error:d.attempts.reduce((sum,n)=>sum+Math.abs(n-1000),0)};
 }
+// New boards are leaderboard-only. Do not add these to skill-ranks/SP.
+export function normalizeSeasonExpansion(gameId,d){
+  if(!d||d.completed!==true)return null;
+  const bounded=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
+  if(gameId==='high_gugudan_stairs'||gameId==='tod_heaven_stairs'){
+    return d.difficulty==='HARD'&&bounded(d.steps,100000)?{score:d.steps}:null;
+  }
+  if(gameId==='trash_runner')return d.lives===0&&bounded(d.correct,100000)?{score:d.correct}:null;
+  if(gameId==='snake_math')return d.mode==='challenge'&&d.lives===0&&bounded(d.goals,10000)?{score:d.goals}:null;
+  if(gameId==='high_rhythm_dash'||gameId==='music_neon_rift'){
+    const max=gameId==='high_rhythm_dash'?16:24;
+    return d.practice===false&&Number.isInteger(d.stage)&&d.stage>=1&&d.stage<=max&&bounded(d.progress,100)?{stage:d.stage,score:d.progress}:null;
+  }
+  if(gameId==='high_seed_baseball'){
+    return d.difficulty==='normal'&&d.training===false&&Number.isInteger(d.inning)&&d.inning>=3&&d.inning<=6&&bounded(d.player,500)&&bounded(d.cpu,500)&&d.player>d.cpu?{score:d.player-d.cpu}:null;
+  }
+  return null;
+}
+const expansionIds=new Set(["high_gugudan_stairs","tod_heaven_stairs","trash_runner","high_rhythm_dash","music_neon_rift","high_seed_baseball","snake_math"]);
 function definitionFor(gameId, metric, mode) {
+  if(metric==='performance'&&mode==='season_run_v1'&&expansionIds.has(gameId)){
+    return {personal:true,strategy:'best',stages:gameId==='high_rhythm_dash'||gameId==='music_neon_rift',normalizeDetails:d=>normalizeSeasonExpansion(gameId,d),computeValue:d=>d.score};
+  }
   if(gameId===TIMING_GAME_ID&&metric==='performance'&&mode==='classic5_error_v1'){
     return {personal:true,strategy:'best',normalizeDetails:timingSeriesDetails,computeValue:d=>TIMING_SERIES_MAX-d.error};
   }
@@ -540,7 +562,14 @@ const seasonBoardGames = Object.freeze({
   math_quiz: ['rank_accuracy_time_v2','문제',true],
   fraction_quiz: ['rank_accuracy_time_v2','문제',true],
   science_periodic_memory: ['table20_time_v1','문제',true],
-  math_timing_lcd: ['classic5_error_v1','초','error']
+  math_timing_lcd: ['classic5_error_v1','초','error'],
+  high_gugudan_stairs: ['season_run_v1','층'],
+  tod_heaven_stairs: ['season_run_v1','층'],
+  trash_runner: ['season_run_v1','개'],
+  high_rhythm_dash: ['season_run_v1_*','진행점'],
+  music_neon_rift: ['season_run_v1_*','진행점'],
+  high_seed_baseball: ['season_run_v1','점 차'],
+  snake_math: ['season_run_v1','단계']
 });
 
 function boardMode(gameId) {
