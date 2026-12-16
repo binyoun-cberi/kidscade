@@ -242,3 +242,79 @@ test('Weathercaster has newsroom BGM, chime feedback and dual Korean TTS', () =>
   assert.doesNotMatch(html, /success\.cheer_yay/);
   assert.doesNotMatch(html, /sdk\("sound",good\?"correct"/);
 });
+
+
+test('Weathercaster assignment variations preserve forecast and result contracts', () => {
+  const html = read('games/high_weathercaster_simulator/index.html');
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  assert.doesNotThrow(() => new Function(script));
+  const cut = script.indexOf('document.querySelectorAll(".tab").forEach(function(b){b.addEventListener');
+  assert.ok(cut > 0);
+  const nodes = new Map(), results = [];
+  const makeNode = () => ({
+    textContent: '', innerHTML: '', children: [], style: {}, dataset: {},
+    classList: { add(){}, remove(){}, toggle(){}, contains(){return false;} },
+    setAttribute(){}, removeAttribute(){}, focus(){}
+  });
+  const document = {
+    getElementById(id) { if (!nodes.has(id)) nodes.set(id, makeNode()); return nodes.get(id); },
+    querySelectorAll() { return []; }
+  };
+  const window = { scrollTo(){}, KidscadeGame: { result(data){ results.push(data); } } };
+  const storage = new Map();
+  const api = new Function('document','window','localStorage','clearTimeout','setTimeout',
+    'return ' + script.slice(0,cut) +
+    'return {state,scenarios,makeAssignment,nextAssignment,observationFrames,verifyTemp,regionIndex,comparisonRegions,lines,regionClick,emergencyFor,finish};})();'
+  )(document,window,{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},()=>{},()=>{});
+  const keys = ['north','central','south','jeju'];
+  for (const base of api.scenarios) {
+    const original = JSON.stringify(api.observationFrames(base));
+    const patterns = new Set();
+    for (let variant=0; variant<3; variant++) for (const kind of ['warm','cold']) {
+      const s = api.makeAssignment(base,variant,kind), state = api.state;
+      const frames = api.observationFrames(s), i = api.regionIndex(s);
+      patterns.add(JSON.stringify(frames));
+      const first = api.verifyTemp(s,0), last = api.verifyTemp(s,3);
+      assert.equal(last > first ? 'up' : last < first ? 'down' : 'same', s.trend);
+      if (s.id === 'winter_snow') assert.ok(frames.every(f=>f.temps[i]<0));
+      if (s.id === 'summer_heat') {
+        assert.ok(last>=33);
+        assert.ok(api.emergencyFor(s).after.includes((33+s.offsets[i])+'℃'));
+      }
+      const temps = frames[3].temps, eligible = temps.filter((_,j)=>j!==i);
+      const extreme = kind==='warm'?Math.max(...eligible):Math.min(...eligible);
+      const accepted = keys.filter((_,j)=>j!==i && temps[j]===extreme);
+      assert.deepEqual(api.comparisonRegions(s),accepted);
+      Object.assign(state,{scenario:s,choice:{weather:s.weather,trend:s.trend,advice:s.advice},line:2,completed:false,alertStars:3});
+      assert.equal(api.lines().filter(x=>x.region).length,3);
+      for (const key of accepted) {
+        state.mapResults={};
+        api.regionClick({dataset:{region:key}});
+        assert.equal(state.mapResults[2],true);
+        api.regionClick({dataset:{region:s.region}});
+        assert.equal(state.mapResults[2],true);
+      }
+      state.mapResults={};
+      api.regionClick({dataset:{region:s.region}});
+      assert.equal(state.mapResults[2],false);
+      state.mapResults={1:true,2:true,3:true};
+      results.length=0;
+      api.finish(); api.finish();
+      assert.equal(results.length,1);
+      assert.equal(results[0].score,100);
+    }
+    assert.equal(patterns.size,3);
+    assert.equal(JSON.stringify(api.observationFrames(base)),original);
+  }
+  api.state.deck=[]; api.state.scenario=null;
+  let last=null;
+  for (let cycle=0;cycle<20;cycle++) {
+    const seen=new Set();
+    for (let n=0;n<api.scenarios.length;n++) {
+      const s=api.nextAssignment();
+      assert.notEqual(s.id,last);
+      seen.add(s.id); last=s.id; api.state.scenario=s;
+    }
+    assert.equal(seen.size,api.scenarios.length);
+  }
+});
