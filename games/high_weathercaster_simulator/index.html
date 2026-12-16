@@ -733,9 +733,9 @@ function setBest(v){try{localStorage.setItem("kidscade_weathercaster_best_v1",St
 function show(id){document.querySelectorAll(".screen").forEach(function(x){x.classList.remove("active")});$(id).classList.add("active");var step=["observe","forecast","live","verify","result"].indexOf(id);Array.from($("shiftRail").children).forEach(function(el,i){el.classList.toggle("done",i<step);if(i===step)el.setAttribute("aria-current","step");else el.removeAttribute("aria-current")});window.scrollTo(0,0)}
 function phase(text){$("phasePill").textContent=text}
 function careerEvaluation(history){
- var count=history.length,trust=count?Math.round(history.reduce(function(sum,row){return sum+row.score},0)/count):null;
+ var count=history.length,mean=count?history.reduce(function(sum,row){return sum+row.score},0)/count:null,trust=mean===null?null:Math.round(mean*10)/10;
  var allClear=count===3&&history.every(function(row){return row.score>=70});
- var rank=count<3?"신입 캐스터":allClear&&trust>=85?"메인 기상캐스터":trust>=70?"지역 방송 캐스터":"신입 캐스터";
+ var rank=count<3?"신입 캐스터":allClear&&mean>=85?"메인 기상캐스터":mean>=70?"지역 방송 캐스터":"신입 캐스터";
  return {count:count,trust:trust,rank:rank,done:count===3};
 }
 function recordCareer(score){
@@ -875,7 +875,7 @@ function graphicContent(kind){
  if(kind==="safety")return labels.region[s.region]+" · "+labels.advice[c.advice];
  if(kind==="data"){
    var k=state.comparisonSelection,j=regionKeys.indexOf(k);
-   if(j<0)return "10:00 관측 · "+cityNames[i]+" "+observationFrames(s)[3].temps[i]+"℃";
+   if(j<0)return "10:00 관측 · 지도에서 관측소를 지목하세요";
    var value=s.comparisonKind==="wind"?windLabel(windReading(s,3,j)):s.comparisonKind==="precip"?precipLabel(precipitationReadings(s,3)[j]):observationFrames(s)[3].temps[j]+"℃";
    return "10:00 관측 · "+cityNames[j]+" "+value;
  }
@@ -887,9 +887,9 @@ function renderProducer(){
  $("producerDesk").hidden=!needed;
  document.querySelectorAll("[data-graphic]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.graphic===active))});
  $("producerStatus").textContent=!needed?"":graphicReady()?"송출 준비 완료 · 지도 지목 후 다음 멘트로 이동하세요.":active?"현재 멘트와 다른 자료입니다. 다시 선택하세요.":"현재 멘트에 맞는 송출 자료를 선택하세요.";
- $("onairGraphic").hidden=!active;
- $("onairType").textContent=active?graphicNames[active]:"";
- $("onairText").textContent=active?graphicContent(active):"";
+ var ready=!!active&&graphicReady();$("onairGraphic").hidden=!ready;
+ $("onairType").textContent=ready?graphicNames[active]:"";
+ $("onairText").textContent=ready?graphicContent(active):"";
 }
 function selectGraphic(kind){
  if(state.completed||!graphicTypes[state.line]||!graphicNames[kind]||$("alertModal").classList.contains("show"))return false;
@@ -905,6 +905,7 @@ function renderPrompter(){
 function startLive(){if(state.completed||!state.choice.weather||!state.choice.trend||!state.choice.advice)return;cancelSpeech();show("live");phase("생방송 3/5");loadAvatar();state.line=0;state.mapResults={};state.graphic=null;state.graphicLine=-1;sfx("ui.open",{volume:.18,cooldownMs:120});playBgm("newsroom");renderPrompter();resetRegionControls()}
 function resetRegionControls(){document.querySelectorAll(".region,.map-hotspot").forEach(function(x){x.classList.remove("hit","miss");x.disabled=false})}
 function regionClick(btn){
+ if(state.completed||$("alertModal").classList.contains("show"))return;
  var current=lines()[state.line],target=current&&current.region;if(!target){toast("이 멘트에서는 지도를 가리키지 않아도 돼요.");return}
  if(Object.prototype.hasOwnProperty.call(state.mapResults,state.line)){toast("이 멘트의 지역 선택은 이미 기록됐어요.");return}
  var good=(current.accepted||[target]).includes(btn.dataset.region);state.mapResults[state.line]=good;if(state.line===2){state.comparisonSelection=btn.dataset.region;renderProducer()}
