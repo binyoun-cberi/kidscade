@@ -12,10 +12,11 @@ function setup(){
    if(!nodes.has(id))nodes.set(id,{style:{},classList:{toggle(){},contains(){return true}},value:defaults[id]||'',innerHTML:'',textContent:''});
    return nodes.get(id);
  };
- const modal={querySelector:node,querySelectorAll:()=>[]};
+ const classes=new Set();
+ const modal={querySelector:node,querySelectorAll:()=>[],classList:{contains:name=>classes.has(name),add:name=>classes.add(name),remove:name=>classes.delete(name)}};
  const account={loginId:'student-test',role:'student'};
  let responder=async selection=>({ok:true,...selection,season:{title:'겨울'},participantCount:60,unit:'점',classAvailable:true,personalBest:10,lifetimeBest:20,top:[{rank:1,alias:'<a>',score:10}],self:{rank:60,alias:'나',self:true,score:1}});
- const context={window:{KidscadeAccount:{account}},document:{readyState:'loading',addEventListener(){},getElementById:id=>node('#'+id)},URLSearchParams,
+ const context={window:{KidscadeAccount:{account}},document:{readyState:'loading',addEventListener(){},getElementById:id=>id==='kc-sprout-power-modal'?modal:node('#'+id),body:{style:{}}},URLSearchParams,
    fetch:async (url,options)=>{requests.push({url,options});const selection=Object.fromEntries(new URLSearchParams(url.split('?')[1]));return {ok:true,json:()=>responder(selection,options)}},modal};
  vm.runInNewContext(source.replace('  if (document.readyState', "  ensureModal=()=>modal;loginId=account().loginId;mode='games';window.testBoard={games,filterGames,close};\n  if (document.readyState"),context);
  return {node,modal,account,requests,run:context.window.KidscadeSproutPower.refresh,board:context.window.testBoard,setResponder:fn=>responder=fn};
@@ -64,14 +65,38 @@ test('season score units, opt-in and withdrawal, hidden class, and search',async
  node('#ksp-search').value='not-a-game';board.filterGames(modal);await run();assert.match(node('#ksp-list').innerHTML,/검색 조건/);
 });
 test('late responses cannot replace new game, or display after close/account change',async()=>{
- const {node,run,board,account,setResponder}=setup();
- let resolve;
- setResponder(s=>new Promise(r=>{resolve=()=>r({ok:true,...s,season:{title:'old'},unit:'점',top:[],classAvailable:true})}));
- const old=run();await Promise.resolve();await Promise.resolve();
+ const {node,run,board,account,modal,setResponder}=setup();
+ // The fetch promise crosses vm realms in Node. Wait for the actual JSON
+ // responder, not a guessed number of Promise microtasks.
+ async function startDelayed(){
+   let signal;
+   const started=new Promise(r=>{signal=r});
+   setResponder(selection=>new Promise(resolve=>{
+     signal(()=>resolve({ok:true,...selection,season:{title:'old'},unit:'점',top:[],classAvailable:true,participantCount:0}));
+   }));
+   const task=run();
+   const release=await Promise.race([
+     started,
+     task.then(()=>{throw new Error('Request finished before delayed response was reached')})
+   ]);
+   return {task,release};
+ }
+ const old=await startDelayed();
  node('#ksp-game').value='math_timing_lcd';
  setResponder(async s=>({ok:true,...s,season:{title:'new'},unit:'초',top:[],classAvailable:true,participantCount:0}));
- await run();resolve();await old;assert.match(node('#ksp-sub').textContent,/new/);
- setResponder(s=>new Promise(r=>{resolve=()=>r({ok:true,...s,season:{title:'old'},unit:'점',top:[]})}));
- const late=run();await Promise.resolve();await Promise.resolve();board.close();resolve();await late;assert.doesNotMatch(node('#ksp-sub').textContent,/old/);
- const changed=run();await Promise.resolve();await Promise.resolve();account.loginId='other';resolve();await changed;assert.doesNotMatch(node('#ksp-sub').textContent,/old/);
+ await run();assert.match(node('#ksp-sub').textContent,/new/);
+ old.release();await old.task;assert.match(node('#ksp-sub').textContent,/new/);
+ const late=await startDelayed();
+ board.close();assert.equal(modal.classList.contains('hidden'),true);
+ const closedText=node('#ksp-sub').textContent,closedList=node('#ksp-list').innerHTML;
+ late.release();await late.task;
+ assert.equal(node('#ksp-sub').textContent,closedText);
+ assert.equal(node('#ksp-list').innerHTML,closedList);
+ modal.classList.remove('hidden');
+ const changed=await startDelayed();
+ account.loginId='other';
+ const changedText=node('#ksp-sub').textContent,changedList=node('#ksp-list').innerHTML;
+ changed.release();await changed.task;
+ assert.equal(node('#ksp-sub').textContent,changedText);
+ assert.equal(node('#ksp-list').innerHTML,changedList);
 });
