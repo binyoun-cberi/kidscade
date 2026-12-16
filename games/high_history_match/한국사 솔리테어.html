@@ -101,5 +101,6 @@ function sfx(type){try{audioCtx??=new (window.AudioContext||window.webkitAudioCo
 $$('.mode-card').forEach(b=>b.onclick=()=>{$$('.mode-card').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');mode=b.dataset.mode});
 $('#startBtn').onclick=()=>{$('#startOverlay').classList.add('hidden');newGame()};$('#newBtn').onclick=()=>{$('#startOverlay').classList.remove('hidden');clearInterval(timerId)};$('#homeBtn').onclick=()=>{if(window.parent!==window){try{window.parent.postMessage({type:'kidscade:close-game'},location.origin);return}catch(e){}}location.href='../../'};$('#undoBtn').onclick=undo;$('#hintBtn').onclick=hint;$('#againBtn').onclick=()=>{$('#winOverlay').classList.add('hidden');newGame()};window.addEventListener('resize',()=>state&&render());
 </script>
+<script src="../../history-local-bgm.js?v=1" data-mount=".topbar"></script>
 </body>
 </html>
