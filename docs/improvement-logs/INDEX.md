@@ -14,7 +14,7 @@
 | `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | v41 시설 관리·업적 CI·실기기 검수 |
 | `high_byeokrando_voyage` | 벽란도 상행기 | [개선 이력](./high_byeokrando_voyage.md) | 7차 보상 실플레이 |
 | `high_outbreak_korea` | OUTBREAK KOREA | [개선 이력](./high_outbreak_korea.md) | 7차 보상 실플레이 |
-| `physics_lab` | 와르르! 물리 연구소 | [개선 이력](./physics_lab.md) | 보상 실기기 확인 |
+| `physics_lab` | 와르르! 물리 연구소 | [개선 이력](./physics_lab.md) | V4 조작·보상 실기기 확인 |
 | `western_quickdraw` | 정오의 결투 | [개선 이력](./western_quickdraw.md) | 보상 실기기 확인 |
 | `high_classroom_war_3d` | 교실전쟁 3D | [개선 이력](./high_classroom_war_3d.md) | 보상 실기기 확인 |
 | `high_pass_mafia` | 누가 마피아? : 한밤의 마을 | [개선 이력](./high_pass_mafia.md) | 보상 실기기 확인 |
@@ -39,7 +39,7 @@
 | `math_corner_clash` | PIXEL KINGDOMS (코너 클래시) | [개선 이력](./math_corner_clash.md) | 보상 실기기 확인 |
 | `jineung_bird` | 지능=새 | [개선 이력](./jineung_bird.md) | 보상 실기기 확인 |
 | `triangle_situation` | 삼각한 상황 | [개선 이력](./triangle_situation.md) | 보상 실기기 확인 |
-| `math_rune_forest` | 넘버 시그널 (룬의 숲) | [개선 이력](./math_rune_forest.md) | 보상 실기기 확인 |
+| `math_rune_forest` | 넘버 시그널 (룬의 숲) | [개선 이력](./math_rune_forest.md) | V4 조작·보상 실기기 확인 |
 | `high_omok_arena` | 오목 아레나 | [개선 이력](./high_omok_arena.md) | 보상 실기기 확인 |
 | `high_star_hoppers` | 별빛 개척단 | [개선 이력](./high_star_hoppers.md) | 보상 실기기 확인 |
 | `low_wordchain_arena` | 끝말잇기 아레나 | [개선 이력](./low_wordchain_arena.md) | 보상 실기기 확인 |
@@ -112,7 +112,7 @@
 | `squid_survival` | 꼴뚜기 게임 | [squid_survival.md](./squid_survival.md) | PR CI 확인, 6관문 모바일 플레이 검증 |
 | `high_corn_maze` | 옥수수밭 탈출 | [high_corn_maze.md](./high_corn_maze.md) | 품질 생성기 PR 검증 · 실제 학생 플레이 및 저사양 모바일 FPS 측정 |
 
-| `high_bridge_builder` | 다리야 버텨줘! | [high_bridge_builder.md](./high_bridge_builder.md) | Chromium 실제 플레이 8개 대표 레벨 통과·점 찍기 버그 수정; 갤럭시탭/iPad 실기기 검증 |
+| `high_bridge_builder` | 다리야 버텨줘! | [high_bridge_builder.md](./high_bridge_builder.md) | #852: #850 풍경/충돌 피드백 통합, 40단계 선택과 주행 연출 · 최신 CI/실기기·후반 다양성 검수 |
 
 | `probability_dice_survival` | 운명의 주사위 | [probability_dice_survival.md](./probability_dice_survival.md) | CI 브라우저 검사 및 Chromium 프로필 정리 재검증 · 7차 보상 실플레이 |
 | `another_earth` | 또 다른 지구 | [개선 이력](./another_earth.md) | 독립·병합 영토 강조와 지도 옆 이름 입력 · 수업 첫인상과 실기기 확인 · 7차 보상 실플레이 |
@@ -164,6 +164,8 @@
 
 - [딱! 타임 LCD](./math_timing_lcd.md) — 클래식 5회 평균 오차 시즌 순위, 실기기 미검증.
 
+| `high_code_quest` | 버그월드: 코드 원정대 | [개선 이력](./high_code_quest.md) | V4 4방향·전투 실기기 확인 |
+
 공통 UI: [게임 상세 및 시작 화면](./game-detail-ui.md) — 기존 게임 표지·시즌 순위·업적 보상 연결, 실브라우저 검증 대기.
 공통 UI: [실력 랭크·시즌 프로필](./overall-skills.md) — 등급 엠블럼, 승급 진행률, 분야별 점수 및 기존 SP 상점 연결.
 공통 UI: [업적 수집 앨범](./achievement-album.md) — 게임별 표지·달성률·분야 검색 및 세부 보상, 실기기 검증 필요.
@@ -171,4 +173,4 @@
 
 공통 UI: [로비 게임별 시즌 순위 통합](./seasons.md) — [#861](https://github.com/revernus-dev/kidscade/pull/861), 10게임·전체/학급·시즌·검색. #861 배포 차단 Node 비동기 테스트 수정 [#862](https://github.com/revernus-dev/kidscade/pull/862), 실제 Node 축소 검증 3/3, 전체 CI·운영 배포 확인 필요.
 
-| `toddler_traditional_play_yard` | 우리나라 전통놀이 마당 | [개선 이력](./toddler_traditional_play_yard.md) | 시청각 효과·대회 결과 및 실제 브라우저 검수 |
+| `toddler_traditional_play_yard` | 우리나라 전통놀이 마당 | [개선 이력](./toddler_traditional_play_yard.md) | V4 프로필 주인공 확대·윷놀이 연동 및 실기기 검수 |
