@@ -466,7 +466,7 @@ test('Weathercaster newsroom career and producer controls preserve individual br
   const window={scrollTo(){},KidscadeGame:{result(v){results.push(v)}}};
   const api=new Function('document','window','localStorage','clearTimeout','setTimeout',
     'return '+script.slice(0,cut).trimStart()+
-    'return {state,careerEvaluation,recordCareer,reset,pickScenario,graphicReady,selectGraphic,graphicContent,renderProducer,regionClick,startLive,nextLine,finish,comparisonRegions,show};})();'
+    'return {state,careerEvaluation,recordCareer,reset,pickScenario,graphicReady,selectGraphic,graphicContent,renderProducer,regionClick,startLive,nextLine,finish,comparisonRegions,show,effectiveCamera,selectCamera,broadcastMapOverlay};})();'
   )(document,window,{getItem(){return null},setItem(){}},()=>{},()=>{});
   const evaluate=scores=>api.careerEvaluation(scores.map(score=>({score})));
   assert.equal(evaluate([]).trust,null);
@@ -489,24 +489,42 @@ test('Weathercaster newsroom career and producer controls preserve individual br
     api.startLive();
     assert.equal(st.line,0);
     assert.equal(api.graphicReady(),true);
+    assert.equal(api.effectiveCamera(),'anchor');
+    assert.ok(get('broadcastStage').classList.contains('camera-anchor'));
+    assert.equal(api.selectCamera('wide'),true);
+    assert.ok(get('broadcastStage').classList.contains('camera-wide'));
+    assert.equal(api.selectCamera('auto'),true);
+    assert.equal(api.selectCamera('invalid'),false);
     st.alertDone=true;st.alertStars=3;
     api.nextLine();assert.equal(st.line,1);
     for(let line=1;line<=3;line++){
       const good=[null,'forecast','data','safety'][line];
       const wrong=good==='forecast'?'safety':'forecast';
       assert.equal(api.graphicReady(),false);
+      assert.equal(api.effectiveCamera(),line===2?'map':'wide');
+      assert.equal(api.broadcastMapOverlay(),'');
       assert.equal(api.selectGraphic(wrong),false);
+      assert.equal(get('broadcastOverlay').innerHTML,'');
       assert.equal(get('onairGraphic').hidden,true);
       api.nextLine();assert.equal(st.line,line);
       get('alertModal').classList.add('show');
       assert.equal(api.selectGraphic(good),false);
+      assert.equal(api.selectCamera('map'),false);
       get('alertModal').classList.remove('show');
       assert.equal(api.selectGraphic(good),true);
       assert.equal(get('onairGraphic').hidden,false);
+      assert.ok(get('productionChecklist').innerHTML.includes('지역 지목 대기'));
+      if(line===2){assert.equal((api.broadcastMapOverlay().match(/<text/g)||[]).length,5);assert.ok(!api.broadcastMapOverlay().includes('stroke-dasharray'))}else assert.equal(api.broadcastMapOverlay(),'');
       api.nextLine();assert.equal(st.line,line);
       const region=line===2?api.comparisonRegions(s)[0]:s.region;
       api.regionClick({dataset:{region}});
       assert.equal(st.mapResults[line],true);
+      assert.equal(st.mapSelections[line],region);
+      assert.ok(get('broadcastOverlay').innerHTML.includes('stroke-dasharray'));
+      assert.ok(get('productionChecklist').innerHTML.includes('지역 지목 완료'));
+      assert.equal(api.selectCamera('anchor'),true);
+      assert.ok(get('broadcastStage').classList.contains('camera-anchor'));
+      assert.equal(api.selectCamera('auto'),true);
       if(line===2)assert.ok(api.graphicContent('data').includes('10:00'));
       api.nextLine();
       if(line<3)assert.equal(st.line,line+1);
@@ -518,6 +536,7 @@ test('Weathercaster newsroom career and producer controls preserve individual br
     assert.equal(st.career.length,shift);
     assert.equal(api.recordCareer(100),false);
     assert.equal(api.selectGraphic('forecast'),false);
+    assert.equal(api.selectCamera('map'),false);
     assert.equal(api.careerEvaluation(st.career).trust,100);
     if(shift<3)assert.equal(get('againBtn').textContent,'다음 방송 출근 →');
     else {
