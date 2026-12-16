@@ -10,8 +10,8 @@
 - 게임 ID: `high_weathercaster_simulator` (data/games.json)
 - 기준 main: `686155554ca398defea20f309e421614d9c6f60d`
 - 코드: `games/high_weathercaster_simulator/index.html`, README.md
-- 최신 상태: **부분 검증** (V8 문법 및 모의 DOM 로직, 브라우저 미검증)
-- 다음 시작점: PR #856 CI와 실제 학생 아바타·오디오 포함 전체 5단계 브라우저 플레이 및 모바일 화면 확인.
+- 최신 상태: **부분 검증** (v9 V8 문법 및 모의 DOM 로직, 최신 CI·브라우저 미검증)
+- 다음 시작점: PR #856 최신 CI와 실제 학생 아바타·오디오 포함 5단계 브라우저 플레이, 동점 지목 및 모바일 화면 확인.
 
 ### 2026-12-16 — 방송국 리워크 v8
 - 요청: 기상캐스터 시뮬레이터 리워크.
@@ -27,3 +27,12 @@
 - 실제 브라우저/모바일, 학생 계정, V4·TTS·BGM 실동작, 전체 npm 검사 미실행. 실제 플레이 재미 및 화면 품질 평가는 보류. 모의 DOM은 실제 렌더링/이벤트 동작을 보증하지 않음.
 - 가상 오후 기온은 학습 시나리오에 맞추어 설정했으며 실황 API를 사용하지 않음. 새 시나리오 생성이나 시즌 랭킹 연동은 이번 범위 밖.
 - GitHub PR 제출. main 병합·Cloudflare 배포·D1 변경·유료 API·비밀정보 접근 없음. CI 결과 미확인.
+
+### 2026-12-16 — v9 편성표·생방송 판독 개선
+- 요청: v8 이후 추가 개선. main은 v7 상태이고 #856은 아직 열려 있어 기존 작업 브랜치에 누적. 최신 main의 게임 코드/로그와 기존 PR을 비교했다.
+- 기존 PR CI run 49674418838: kkwaekkori-browser-audit 성공(기상캐스터 브라우저 검증 아님), node-tests 실패. 직접 로그 확인: audio-integration.test.cjs의 과거 AI 기상 데스크 문구 고정 assertion이 v8의 관측 해설 변경과 불일치. BGM, TTS, 데스크 ID 및 읽기 버튼 assertion을 유지/보강.
+- 회차 1: index.html 편성 덱, 유형별 지역별 3개 온도 패턴, 최고/최저 비교 과제, 동점 수용, 첫 선택 잠금, 결과 피드백. 6개 유형 × 3개 온도 패턴 × 2개 지목 과제 = 36개 조합. V8 inline 문법 및 모의 DOM/SDK 스파이 485개 조건 통과(20회 편성 덱 포함, 오디오 HTML assertion 포함).
+- 회차 2: tests/audio-integration.test.cjs에 재현 가능한 회귀 테스트 추가. 최초 V8 실행에서 return 직후 줄바꿈으로 ASI 발생, trimStart 적용 후 동일 저장 테스트 본문을 V8 assertion 하네스에서 480개 assertion 통과. 실제 Node CI는 아직 확인되지 않음.
+- 변경 파일: 게임 index.html, README.md, tests/audio-integration.test.cjs, 개선 로그 및 INDEX. 기존 지도, V4, 오디오, SDK 결과 및 점수 비중 유지. 지역별 수치 변형이며 동적 물리 기상 엔진은 아님. 근무 번호는 세션 내 진행 표시만 제공.
+- PR: [#856](https://github.com/revernus-dev/kidscade/pull/856) 갱신. main 병합/배포/D1/외부 API/비밀정보 접근 없음. 실제 브라우저 및 모바일, 계정, 오디오·TTS·V4 실동작 미검증.
+- 다음: 최신 PR CI 통과 확인 및 실제 브라우저에서 관측→방송→속보→결과, 동점 지목, 모바일 조작 검수. 이후 강수 이동·바람 변화까지 동적 사례 확대.
