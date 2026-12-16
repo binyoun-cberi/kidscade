@@ -7,6 +7,7 @@
 새 게임별 로그를 작성할 때 아래 표에 추가합니다.
 | 게임 ID | 게임명 | 이력 파일 | 다음 시작점 |
 | --- | --- | --- | --- |
+| `high_history_timebattle_live` | 역사 타임배틀 LIVE | [개선 이력](./high_history_timebattle_live.md) | PR #863 CI·실기기 음원 재생 확인 |
 | `PLATFORM_SEED_RETIREMENT` | 로비 씨앗 퇴역 | [개선 이력](PLATFORM_SEED_RETIREMENT.md) | 0026·0027 승인 후 출석·기록 정리 확인 |
 | `high_fraction_smith` | 프랙션 스미스 | [개선 이력](./high_fraction_smith.md) | PR #843 5차 40종 제작품 CI·도감/납품 실기기 검증 후 특수 의뢰 |
 | `click_to_best` | Click to Best | [개선 이력](./click_to_best.md) | 터치 및 저장 복원 확인 |
@@ -83,7 +84,7 @@
 | `triangle_compare` | 삼각형 넓이 비교기 | [개선 이력](./triangle_compare.md) | 보상 실기기 확인 |
 | `lab_water_sort` | 연구소 물 정렬 퍼즐 | [개선 이력](./lab_water_sort.md) | 보상 실기기 확인 |
 | `low_rubiks_cube` | 3D 루빅스 큐브 | [개선 이력](./low_rubiks_cube.md) | 보상 실기기 확인 |
-| `high_history_match` | 한국사 솔리테어 | [개선 이력](./high_history_match.md) | 보상 실기기 확인 |
+| `high_history_match` | 한국사 솔리테어 | [개선 이력](./high_history_match.md) | PR #863 CI·실기기 음원 재생 확인 |
 | `magic_scale` | 신비한 양팔저울 | [개선 이력](./magic_scale.md) | 보상 실기기 확인 |
 | `laser_angle` | 거울아 각도기 써라 | [개선 이력](./laser_angle.md) | 보상 실기기 확인 |
 | `kor_typing_tadak` | 타닥타닥 한글 타자연습 | [개선 이력](./kor_typing_tadak.md) | 보상 실기기 확인 |
