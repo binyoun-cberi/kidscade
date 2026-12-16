@@ -41,3 +41,5 @@
 - 2회차: 주문서·작업 단계·키보드 E·터치 조작, 들고 있는 음식 아이콘과 손님 음식 모델을 메뉴별로 표시. V4·저장 키·기존 성장/자동화·5,200원 목표 유지. 양쪽 진입 및 카탈로그/빌드 v38.
 - 검증: V8 parsed JS and test file; 5 actual extracted timing/quality checks passed. Node 전용 테스트 4개 추가(해금, 양면 팬 조리 및 판매, 튀김/태움/복구 및 판매, 에셋 파일). 이번 환경은 로컬 GitHub DNS 불가로 전체 Node/브라우저 테스트 및 CI 완료 미확인. 기존 v37 CI 조회 당시 audit/smoke 성공, architecture 진행 중. 실제 모바일·3D 검수 필요.
 - 브랜치 `chat/bunsik-service-flow-v35`, [PR #867](https://github.com/revernus-dev/kidscade/pull/867). 미병합·미배포. 운영 DB/학생 데이터/Secrets/결제 설정 변경 없음. 다음: CI 확인 및 실제 모델 크기, 팬/튀김 터치·라면 공존, 150초 목표 밸런스 플레이 검증.
+
+- 3회차 검수: 최초 v38 적용 후 원본 게임/공용 RestaurantEngine 및 기존 VM 테스트 하네스를 V8에서 재실행. 최초 하네스 실행은 console 미제공으로 실패(환경 문제), 보완 후 9개 시나리오 629개 assertion 통과. 원본 Node 테스트 중 파일 존재·subprocess 등 5건을 제외한 정적/회귀 테스트 83개 통과(581개 assertion 시도, 제외 테스트 내 일부 assertion 포함). GitHub 디렉터리 조회로 군만두 33,792B·핫도그 9,152B·팬 14,064B 모델 존재 확인. v38 첫 커밋 audit/smoke 성공, architecture 진행 중. 이른 뒤집기 이후 정확한 두 번째 면 담기 안내(품질은 감점), 초록/위험 표시, 팬/튀김기 주문서 및 조작 안내, 뒤집기 모션을 보완하고 재실행: V8 구문 파싱 및 기존/신규 실제 코드 하네스 10개 시나리오 633개 assertion 통과. 전체 Node/최종 CI/실제 모바일·3D 미검증. 미병합·미배포.

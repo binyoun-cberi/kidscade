@@ -657,7 +657,7 @@ test('Bunsik Kitchen v33 replaces floating labels with rounded dashed floor inte
   assert.match(js, /attachStationFloorTile\(holder,id,label\)/);
   assert.match(js, /floorLabelForStation\(id,label\)/);
   assert.match(js, /if\(id==='sink'\)return'싱크대'/);
-  assert.match(js, /makeFloorActionTile\('냄비 '\+\(i\+1\)\)/);
+  assert.match(js, /makeFloorActionTile\('화구 '\+\(i\+1\)\)/);
   assert.match(js, /makeFloorActionTile\('배식대'\)/);
   assert.doesNotMatch(js, /makeTextSprite\('나 · 점장'\)/);
   assert.doesNotMatch(js, /makeTextSprite\('알바생'\)/);
@@ -711,7 +711,7 @@ test('Bunsik Kitchen v33 rewards consecutive good serves with combo bonuses and 
 
 test('Bunsik Kitchen v33 task list follows the selected pot order rather than the oldest ticket', () => {
   assert.match(js, /boundOrder=orderForPot\(p\),compatible=boundOrder\|\|compatibleOrderForPot\(p\)/);
-  assert.match(js, /els\.taskProgress\.textContent=o\?'냄비 '/);
+  assert.match(js, /els\.taskProgress\.textContent=o\?stationName\(recipeById\(o\.recipeId\)\)/);
   assert.match(js, /mealReady=.*state\.heldItem\.orderId===order\.id/);
 });
 
@@ -1238,4 +1238,18 @@ test('v38 fryer has its own time window and cannot flip; burnt food is recoverab
 });
 test('v38 side cooking assets are available',()=>{
  for(const f of ['assets/game/3d/interiors/modular-sushi-restaurant-kit/gyoza.glb','assets/game/food/corn-dog.glb','assets/game/3d/food/ultimate-food-pack/frying-pan.glb'])assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname,'..',f)),f);
+});
+
+
+test('v38 an early pan flip still offers the correct second-side window but lowers quality',async()=>{
+ const g=await v36KitchenHarness(),s=g.state;s.tutorial.active=false;s.orders=[];
+ g.progress.owned.dumplingMenu=1;
+ const o=g.restaurant.spawnOrder('dumpling',{seated:true,slot:0});
+ g.assignOrderToPot(0,o.id,false);s.selectedPot=0;
+ g.pickIngredient('dumpling');g.insertHeldIntoPot(0);
+ g.updatePots(2);assert.equal(g.applyAction(0,'flip'),true);
+ g.updatePots(4);const p=s.pots[0],r=g.restaurant.recipes.get('dumpling');
+ assert.match(g.sidePrompt(p,r),/지금 담기/);
+ assert.equal(g.qualityFor(p,r),86);
+ assert.equal(g.canUseAction('plate',0),true);
 });
