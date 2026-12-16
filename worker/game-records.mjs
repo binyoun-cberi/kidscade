@@ -160,7 +160,7 @@ export function normalizeSeasonExpansion(gameId,d){
     return d.practice===false&&Number.isInteger(d.stage)&&d.stage>=1&&d.stage<=max&&bounded(d.progress,100)?{stage:d.stage,score:d.progress}:null;
   }
   if(gameId==='high_seed_baseball'){
-    return d.difficulty==='normal'&&d.training===false&&Number.isInteger(d.inning)&&d.inning>=3&&d.inning<=6&&bounded(d.player,500)&&bounded(d.cpu,500)&&d.player>d.cpu?{score:d.player-d.cpu}:null;
+    return d.difficulty==='normal'&&d.fieldDifficulty==='normal'&&d.training===false&&Number.isInteger(d.inning)&&d.inning>=3&&d.inning<=6&&bounded(d.player,500)&&bounded(d.cpu,500)&&d.player>d.cpu?{score:d.player-d.cpu}:null;
   }
   if(gameId==='world_flag_master'||gameId==='korean_vocab'){
     const eligible=gameId==='world_flag_master'?d.mode===3&&d.continent==='world'&&d.difficulty==='standard'&&d.total===15:d.mode==='rank'&&d.category==='all'&&d.level==='all'&&d.timeLimit===10&&d.total===20;
