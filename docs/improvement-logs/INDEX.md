@@ -13,7 +13,7 @@
 | `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | v41 시설 관리·업적 CI·실기기 검수 |
 | `high_byeokrando_voyage` | 벽란도 상행기 | [개선 이력](./high_byeokrando_voyage.md) | 7차 보상 실플레이 |
 | `high_outbreak_korea` | OUTBREAK KOREA | [개선 이력](./high_outbreak_korea.md) | 7차 보상 실플레이 |
-| `physics_lab` | 와르르! 물리 연구소 | [개선 이력](./physics_lab.md) | 보상 실기기 확인 |
+| `physics_lab` | 와르르! 물리 연구소 | [개선 이력](./physics_lab.md) | V4 조작·보상 실기기 확인 |
 | `western_quickdraw` | 정오의 결투 | [개선 이력](./western_quickdraw.md) | 보상 실기기 확인 |
 | `high_classroom_war_3d` | 교실전쟁 3D | [개선 이력](./high_classroom_war_3d.md) | 보상 실기기 확인 |
 | `high_pass_mafia` | 누가 마피아? : 한밤의 마을 | [개선 이력](./high_pass_mafia.md) | 보상 실기기 확인 |
@@ -38,7 +38,7 @@
 | `math_corner_clash` | PIXEL KINGDOMS (코너 클래시) | [개선 이력](./math_corner_clash.md) | 보상 실기기 확인 |
 | `jineung_bird` | 지능=새 | [개선 이력](./jineung_bird.md) | 보상 실기기 확인 |
 | `triangle_situation` | 삼각한 상황 | [개선 이력](./triangle_situation.md) | 보상 실기기 확인 |
-| `math_rune_forest` | 넘버 시그널 (룬의 숲) | [개선 이력](./math_rune_forest.md) | 보상 실기기 확인 |
+| `math_rune_forest` | 넘버 시그널 (룬의 숲) | [개선 이력](./math_rune_forest.md) | V4 조작·보상 실기기 확인 |
 | `high_omok_arena` | 오목 아레나 | [개선 이력](./high_omok_arena.md) | 보상 실기기 확인 |
 | `high_star_hoppers` | 별빛 개척단 | [개선 이력](./high_star_hoppers.md) | 보상 실기기 확인 |
 | `low_wordchain_arena` | 끝말잇기 아레나 | [개선 이력](./low_wordchain_arena.md) | 보상 실기기 확인 |
@@ -162,6 +162,8 @@
 - [원소주기율표 외우기](./science_periodic_memory.md) — 시즌 순위 및 정확도/시간 동점 판정, 실기기 미검증.
 
 - [딱! 타임 LCD](./math_timing_lcd.md) — 클래식 5회 평균 오차 시즌 순위, 실기기 미검증.
+
+| `high_code_quest` | 버그월드: 코드 원정대 | [개선 이력](./high_code_quest.md) | V4 4방향·전투 실기기 확인 |
 
 공통 UI: [게임 상세 및 시작 화면](./game-detail-ui.md) — 기존 게임 표지·시즌 순위·업적 보상 연결, 실브라우저 검증 대기.
 공통 UI: [실력 랭크·시즌 프로필](./overall-skills.md) — 등급 엠블럼, 승급 진행률, 분야별 점수 및 기존 SP 상점 연결.

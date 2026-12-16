@@ -245,7 +245,7 @@
       "id": "physics_lab",
       "addedAt": "2026-10-25T18:00:00+09:00",
       "title": "와르르! 물리 연구소",
-      "href": "games/physics_lab/index.html",
+      "href": "games/physics_lab/index.html?v=avatar-1",
       "category": "trivia",
       "age": "low",
       "ages": [
@@ -966,7 +966,7 @@
       "id": "high_code_quest",
       "addedAt": "2026-09-26T07:25:52+09:00",
       "title": "버그월드: 코드 원정대",
-      "href": "games/high_code_quest/index.html?v=9",
+      "href": "games/high_code_quest/index.html?v=10",
       "category": "trivia",
       "age": "high",
       "icon": "🤖",
@@ -3530,7 +3530,7 @@
     {
       "id": "math_rune_forest",
       "title": "넘버 시그널 (룬의 숲)",
-      "href": "games/math_rune_forest/넘버 시그널 (룬의 숲).html",
+      "href": "games/math_rune_forest/넘버 시그널 (룬의 숲).html?v=avatar-1",
       "category": "math",
       "age": "high",
       "icon": "🔮",
