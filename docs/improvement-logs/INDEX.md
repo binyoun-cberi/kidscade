@@ -8,7 +8,7 @@
 | 게임 ID | 게임명 | 이력 파일 | 다음 시작점 |
 | --- | --- | --- | --- |
 | `PLATFORM_SEED_RETIREMENT` | 로비 씨앗 퇴역 | [개선 이력](PLATFORM_SEED_RETIREMENT.md) | 0026·0027 승인 후 출석·기록 정리 확인 |
-| `high_fraction_smith` | 프랙션 스미스 | [개선 이력](./high_fraction_smith.md) | PR #843 5차 40종 제작품 CI·도감/납품 실기기 검증 후 특수 의뢰 |
+| `high_fraction_smith` | 프랙션 스미스 | [개선 이력](./high_fraction_smith.md) | PR #864 초기화 핫픽스 CI 및 운영 플레이 확인 |
 | `click_to_best` | Click to Best | [개선 이력](./click_to_best.md) | 터치 및 저장 복원 확인 |
 | `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | v41 시설 관리·업적 CI·실기기 검수 |
 | `high_byeokrando_voyage` | 벽란도 상행기 | [개선 이력](./high_byeokrando_voyage.md) | 7차 보상 실플레이 |
