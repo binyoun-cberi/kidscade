@@ -235,6 +235,42 @@
     if (empty) empty.style.display = 'grid';
   }
 
+  let sceneOwner,sceneTimer,sceneRequest=0,currentScene;
+  function paintHomeScene(scene){
+    currentScene=scene;
+    clearTimeout(sceneTimer);
+    const stage=document.querySelector('#kidscade-deluxe-avatar-preview .kidscade-avatar-live-stage');
+    if(!scene){if(stage){stage.style.background='';delete stage.dataset.landscape;}return}
+    if(stage)import('/app/platform/season-shop.js').then(mod=>{
+      if(currentScene===scene)mod.paintScene(stage,scene);
+    }).catch(()=>{});
+    if(scene.expires){
+      const remaining=scene.expires-Date.now();
+      if(remaining<=0)return paintHomeScene(null);
+      sceneTimer=setTimeout(()=>paintHomeScene(remaining>2147483647?scene:{tile:0}),Math.min(remaining,2147483647));
+    }
+  }
+  async function refreshHomeScene(){
+    const account=window.KidscadeAccount?.account;
+    const login=account?.role==='student'?account.loginId:null;
+    if(login===sceneOwner)return;
+    const version=++sceneRequest;
+    sceneOwner=login;
+    paintHomeScene(null);
+    if(!login)return;
+    try{
+      const res=await fetch('/api/account/game-records/shop',{headers:{'x-kidscade-login':login,'x-kidscade-outfit':'1'},cache:'no-store'});
+      const data=await res.json();
+      if(version===sceneRequest&&res.ok)paintHomeScene(data.items.find(i=>i.worn&&i.tile!=null));
+    }catch{/* Keep the local portrait available offline. */}
+  }
+  document.addEventListener('kidscade:account-changed',refreshHomeScene);
+  document.addEventListener('kidscade:scene-change',e=>{
+    if(sceneOwner&&sceneOwner===window.KidscadeAccount?.account?.loginId){
+      ++sceneRequest;
+      paintHomeScene(e.detail);
+    }
+  });
   function ensurePreviewLayer() {
     const host = document.getElementById('avatar-plaza-preview');
     if (!host) return;
@@ -256,7 +292,9 @@
           <div class="kidscade-avatar-empty">👤 캐릭터를 꾸며보세요</div>
         </div>`;
       host.appendChild(layer);
+      paintHomeScene(currentScene);
     }
+    refreshHomeScene();
     purgeLegacyPreview(host, layer);
     const editButton = ensurePreviewEditButton(host);
     if (editButton && editButton !== host.lastElementChild) host.appendChild(editButton);

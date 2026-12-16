@@ -138,7 +138,9 @@ test('RPG season shop filters, previews and sends only confirmed orders; recover
     click(){if(!this.disabled)this.onclick?.()}
   }
   const host=new El('host'),profile={};
+  let withScenes=false;
   const items=()=>[
+    ...(withScenes?[{id:'scene-0',tile:0,name:'교실',owned:true,worn:true,price:0},{id:'scene-3',tile:3,name:'벚꽃',available:true,price:100,term:'이번 시즌 종료까지'}]:[]),
     {id:'cape',name:'별빛 망토',price:200,term:'구매 후 30일',theme:2,owned,worn,used:owned,available:!owned,expires:owned?1000+86400000*30:null},
     {id:'crown',name:'챔피언 왕관',price:0,term:'영구',theme:2,owned:false,worn:false,used:false,available:false,expires:null},
     {id:'orbit',name:'시즌 별자리',price:300,term:'이번 시즌 종료까지',theme:2,owned:false,worn:false,used:true,available:false,expires:null}
@@ -167,18 +169,33 @@ test('RPG season shop filters, previews and sends only confirmed orders; recover
   assert.ok(host.textContent.includes('500 SP')&&host.textContent.includes('기간 만료'));
   find('button','내 장식').click();assert.equal(cards().length,0);
   find('button','획득 가능').click();assert.equal(cards().length,1);
-  find('button','미리보기').click();await flush();
+  cards()[0].click();await flush();
   assert.equal(renders.at(-1).pose.seasonGear.id,'cape');assert.equal(requests.length,1);
   find('button','200 SP 구매').click();assert.equal(requests.length,1);
   accepts=true;holdPost=true;const buy=find('button','200 SP 구매');buy.click();buy.click();
   assert.equal(requests.length,2);assert.equal(requests[1].order.action,'buy');
-  holdPost=false;release();await flush();assert.equal(profile.outfit,null);assert.equal(cards().length,0);
+  holdPost=false;release();await flush();assert.equal(profile.outfit,null);assert.equal(cards().length,3);
   find('button','내 장식').click();assert.equal(cards().length,1);assert.ok(host.textContent.includes('30일 남음'));
   find('button','착용').click();await flush();assert.equal(profile.outfit.item,'cape');assert.equal(cards()[0].dataset.worn,'true');
   failPost=true;find('button','벗기').click();await flush();assert.ok(find('button','상점 다시 확인'));assert.equal(requests.at(-1).method,'POST');
   failPost=false;find('button','상점 다시 확인').click();await flush();assert.equal(requests.at(-1).method,'GET');assert.equal(profile.outfit.item,'cape');
   find('button','벗기').click();await flush();assert.equal(profile.outfit,null);assert.equal(renders.at(-1).pose.seasonGear,undefined);
   assert.equal(changes.length,5);
+  withScenes=true;
+  await context.openShop(host,{},profile);await flush();
+  const before=requests.length;
+  find('button','배경').click();assert.equal(cards().length,2);
+  cards()[1].click();assert.ok(find('button','100 SP 구매'));
+  find('button','장식').click();assert.equal(find('button','100 SP 구매'),undefined);
+  cards()[0].click();await flush();
+  const stage=()=>all(host,e=>e.className==='ss-stage')[0].children[0];
+  assert.match(stage().style.background,/99\.36/);
+  assert.equal(renders.at(-1).pose.seasonGear.id,'cape');
+  find('button','현재 착용 보기').click();await flush();
+  assert.doesNotMatch(stage().style.background,/99\.36/);
+  assert.equal(renders.at(-1).pose.seasonGear,undefined);
+  find('button','보유함').click();assert.equal(cards().length,2);
+  assert.equal(requests.length,before);
 });
 
 
@@ -251,4 +268,60 @@ test('rank profile keeps actual data, previous hall and teacher controls separat
   assert.equal(calls.at(-1).opt.body,JSON.stringify({enabled:false}));
   assert.match(text(),/공개 경쟁 꺼짐/);
   find('×').onclick();assert.equal(body.children.length,0);
+});
+
+test('attendance is unique by student and KST day and resets each season',async t=>{
+  const {db,DB,send}=setup(t);
+  db.exec(readFileSync('migrations/0026_season_attendance.sql','utf8'));
+  const claim=async(time,id='a')=>(await shop(req('cape','attendance'),DB,id,time)).json();
+  const midnight=Date.parse('2026-05-26T00:00:00+09:00');
+  const grants=await Promise.all([claim(midnight-1),claim(midnight-1)]);
+  assert.equal(grants[0].delta+grants[1].delta,3);
+  assert.equal((await claim(midnight,'b')).delta,3);
+  assert.equal((await claim(midnight)).delta,3);
+  assert.equal((await send()).balance,6);
+  const june=Date.parse('2026-06-01T00:00:00+09:00');
+  assert.equal((await send(null,null,june)).balance,0);
+  assert.equal((await claim(june)).delta,3);
+  assert.equal((await send(null,null,june)).balance,3);
+});
+
+test('attendance uses the authenticated account and rejects cross-origin posts',async t=>{
+  const {db,DB}=setup(t);
+  db.exec(readFileSync('migrations/0026_season_attendance.sql','utf8'));
+  const env={DB,KIDSCADE_SEASON_SHOP:'1'};
+  const bad=req('cape','attendance','2026-1','https://other.test');
+  assert.equal((await handleGameRecordRequest(bad,env)).status,403);
+  const response=await handleGameRecordRequest(req('cape','attendance'),env);
+  assert.equal((await response.json()).delta,3);
+  assert.equal(db.prepare('SELECT student_id FROM season_attendance').get().student_id,'a');
+});
+
+test('background slot survives outfit changes and checks SP, season and saved goals',async t=>{
+  const {DB,db,score,send}=setup(t);
+  db.exec(readFileSync('migrations/0028_season_background.sql','utf8'));
+  const scene=(data,n)=>data.items.find(i=>i.tile===n);
+  const initial=await send();
+  assert.equal(initial.items.length,19);
+  assert.equal(scene(initial,0).worn,true);
+  assert.equal(scene(await send('scene-1','wear'),1).worn,true);
+  assert.equal((await send('scene-2','wear')).ok,false);
+  assert.equal((await send('scene-2')).ok,false);
+  assert.equal((await send('scene-15','wear')).ok,false);
+  assert.equal((await send('scene-15')).ok,false);
+  score(100);
+  await send('cape');
+  await send('scene-2');
+  assert.equal((await send('scene-2')).spent,300);
+  await send('scene-2','wear');
+  const both=await send('cape','wear');
+  assert.equal(both.items[0].worn,true);
+  assert.equal(scene(both,2).worn,true);
+  const fast=req();fast.headers.set('x-kidscade-outfit','1');
+  assert.equal((await (await shop(fast,DB,'b',now)).json()).items[0].tile,0);
+  const next=await send(undefined,undefined,scene(both,2).expires);
+  assert.equal(scene(next,0).worn,true);
+  assert.equal(scene(next,2).owned,false);
+  db.prepare("UPDATE student_accounts SET state_json=? WHERE id='a'").run(JSON.stringify({wardrobeGoals:['high_bridge_builder.distinct_crossings_20']}));
+  assert.equal(scene(await send('scene-15','wear'),15).worn,true);
 });

@@ -33,41 +33,41 @@ function setup(sessionStorage=storage()) {
 const reply=(revision,state,loginId='A')=>[200,{ok:true,state,account:{...student,loginId,revision}}];
 const conflict=[409,{error:'state_conflict'}];
 
-test('unions goals and independent games, refuses conflicting balances and game counters',()=>{
+test('unions goals and independent games, refuses conflicting growth values and game counters',()=>{
   const {mergeStudentState:merge}=setup();
-  const base={seeds:10,wardrobeGoals:['a']};
-  const a={...base,seeds:7,wardrobeGoals:['a','b'],playHistory:{games:{one:{plays:1}}}};
+  const base={sproutPower:10,wardrobeGoals:['a']};
+  const a={...base,sproutPower:7,wardrobeGoals:['a','b'],playHistory:{games:{one:{plays:1}}}};
   const b={...base,wardrobeGoals:['a','c'],playHistory:{games:{two:{plays:2}}}};
   const result=merge(base,a,b);
   assert.deepEqual([...result.wardrobeGoals],['a','b','c']);
   assert.deepEqual(Object.keys(result.playHistory.games).sort(),['one','two']);
-  assert.equal(result.seeds,7);
-  assert.equal(merge(base,a,{...b,seeds:4}),null);
-  assert.equal(merge(base,a,{...b,inventory:{item:1}}),null);
+  assert.equal(result.sproutPower,7);
+  assert.equal(merge(base,a,{...b,sproutPower:4}),null);
+  assert.equal('inventory' in merge(base,a,{...b,inventory:{item:1}}),false);
   assert.equal(merge(base,a,{...b,playHistory:{games:{one:{plays:2}}}}),null);
 });
 
-test('rebase once against latest revision while preserving remote spending',async()=>{
+test('rebase once against latest revision while preserving remote growth',async()=>{
   const h=setup();
   await h.start(student,{});
-  h.data.seeds=10;
+  h.data.sproutPower=10;
   const base=h.collectState();
   await h.start(student,base);
   h.data.avatarV4='000000001';
-  const remote={...base,seeds:3};
+  const remote={...base,sproutPower:3};
   h.responses.push(conflict,reply(5,remote),reply(6,{...remote,avatarV4:h.data.avatarV4}));
   assert.equal(await h.syncNow(),true);
   assert.equal(h.requests.length,3);
   assert.equal(h.requests[2][1].baseRevision,5);
-  assert.equal(h.requests[2][1].state.seeds,3);
+  assert.equal(h.requests[2][1].state.sproutPower,3);
   assert.equal(h.requests[2][1].state.avatarV4,'000000001');
-  assert.equal(h.data.seeds,3);
+  assert.equal(h.data.sproutPower,3);
 });
 
 test('network failure survives reload in tab, isolated by student and class',async()=>{
   const h=setup();
   await h.start(student,{});
-  h.data.seeds=4;
+  h.data.sproutPower=4;
   assert.equal(await h.syncNow(),false);
   assert.equal(h.timers[0][1],3000);
   const next=setup(h.sessionStorage);
@@ -76,7 +76,7 @@ test('network failure survives reload in tab, isolated by student and class',asy
   assert.equal(next.requests.length,0);
   next.responses.push(reply(5,h.collectState()));
   assert.equal(await next.start(student,{}),true);
-  assert.equal(next.requests[0][1].state.seeds,4);
+  assert.equal(next.requests[0][1].state.sproutPower,4);
   assert.equal(next.requests.length,1);
   assert.equal([...h.sessionStorage.map.keys()].some(k=>k.startsWith('kc_pending')),false);
 });
@@ -95,9 +95,9 @@ test('different session or a second race stops retries',async()=>{
 
 test('a new student does not import the previous profile, currency or avatar',async()=>{
   const h=setup();
-  Object.assign(h.data,{seeds:20,avatarV4:'000000001',profile:{nickname:'Old'},playHistory:{games:{old:{plays:9}}}});
+  Object.assign(h.data,{sproutPower:20,avatarV4:'000000001',profile:{nickname:'Old'},playHistory:{games:{old:{plays:9}}}});
   await h.start({...student,revision:0,nickname:'New'},{});
-  assert.equal(h.data.seeds,0);
+  assert.equal(h.data.sproutPower,0);
   assert.equal(h.data.avatarV4,undefined);
   assert.equal(h.data.profile.nickname,'New');
   assert.equal(Object.keys(h.data.playHistory.games).length,0);
@@ -110,12 +110,12 @@ test('a change during a pending acknowledgement is checkpointed under the new re
   const original=h.collectState();
   h.responses.push(reply(5,original));
   const pending=h.syncNow();
-  h.data.seeds=8;
+  h.data.sproutPower=8;
   assert.equal(await pending,false);
   const entry=[...h.sessionStorage.map.entries()].find(([k])=>k.startsWith('kc_pending'));
   const draft=JSON.parse(entry[1]);
   assert.equal(draft.revision,5);
-  assert.equal(draft.state.seeds,8);
+  assert.equal(draft.state.sproutPower,8);
 });
 
 test('one game changed on both devices keeps the draft and blocks a blind replay',async()=>{
@@ -186,7 +186,7 @@ test('favourite removals survive stale lists, new recents win and daily flags do
   assert.deepEqual([...result.recents],['c','e','a','b']);
   assert.deepEqual([...result.attendance],['2026-01-01','2026-01-03']);
   assert.deepEqual([...result.daily.progress],[1,1,2]);
-  assert.equal(result.claimed,'2026-01-03');
+  assert.equal(result.claimed,undefined);
 });
 
 test('restoring daily state does not call a reward action or share flags with the next student',async()=>{
@@ -200,11 +200,11 @@ test('restoring daily state does not call a reward action or share flags with th
   const h=window.hooks;
   await h.start(student,{});
   const today=new Date().toLocaleDateString('sv-SE');
-  h.applyCloudState({seeds:24,extras:{daily:{date:today,progress:[1,1,2]},attendance:[today],
+  h.applyCloudState({sproutPower:24,extras:{daily:{date:today,progress:[1,1,2]},attendance:[today],
     claimed:today,favorites:['game'],recents:['other']}});
-  assert.equal(data.seeds,24);
+  assert.equal(data.sproutPower,24);
   assert.ok(data.dailyMissions.missions.every(m=>m.claimed));
-  assert.equal(h.collectState().extras.claimed,today);
+  assert.equal(h.collectState().extras.claimed,undefined);
   await h.start({...student,loginId:'B',revision:0},{});
   assert.equal(data.dailyMissions,undefined);
   assert.equal(data.attendance,undefined);

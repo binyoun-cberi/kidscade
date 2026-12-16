@@ -41,7 +41,7 @@ test('account sync removes unsupported GLB IDs and rejects opposite-fit clothes'
  assert.equal(avatar.parts.bag,'chibi_bag_school');
  assert.equal(avatar.parts.costume,undefined);
  assert.equal(avatar.sourceUrl,undefined);
- assert.equal(state.seeds,10);
+ assert.equal(state.seeds,undefined);
  assert.equal(isChibiAccountClothed(avatar),true);
 });
 test('allowed tops and bottoms remain varied for both account body shapes',()=>{
@@ -125,7 +125,7 @@ test('student sync preserves archived Chibi but refuses new or replacement Chibi
  assert.equal(sanitizeStudentSyncState({chibiAvatar:attempted,seeds:27},{}).chibiAvatar,null);
  assert.deepEqual(sanitizeStudentSyncState({chibiAvatar:attempted,seeds:27},{chibiAvatar:archived}).chibiAvatar,archived);
  assert.deepEqual(sanitizeStudentSyncState({seeds:27},{chibiAvatar:archived}).chibiAvatar,archived);
- assert.equal(sanitizeStudentSyncState({seeds:27},{chibiAvatar:archived}).seeds,27);
+ assert.equal(sanitizeStudentSyncState({seeds:27},{chibiAvatar:archived}).seeds,undefined);
  const v4=sanitizeStudentSyncState({avatarV4:'012345678',chibiAvatar:attempted,seeds:27},{chibiAvatar:archived});
  assert.equal(v4.avatarV4,'010000000');
  const wardrobeGoals=wardrobeSlots.filter(([i,j])=>i===j&&i>=2&&i<=8).flatMap(row=>row[2]);

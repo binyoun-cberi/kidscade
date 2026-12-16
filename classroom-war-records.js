@@ -6,10 +6,11 @@
   const MODE = 'v4';
   const MODAL_ID = 'kc-classwar-record-modal';
   const STYLE_ID = 'kc-classwar-record-style';
-  const owner=(()=>{
+  function currentOwner(){
     try{return window.parent===window ? undefined : window.parent.KidscadeAccount?.account?.loginId ?? null;}
     catch{return null;}
-  })();
+  }
+  const owner=currentOwner();
   let latestRanking = null;
   let busy = false;
 
@@ -187,9 +188,10 @@
   }
 
   async function submitFinishedRecord(detail = {}) {
-    if (busy) return;
+    if (busy||currentOwner()!==owner) return;
     busy = true;
     const box = ensureSaveBox();
+    const visible=()=>box?.isConnected!==false&&currentOwner()===owner&&!!document.getElementById('restartBtn');
     if (box) {
       box.className = 'kcr-save-box';
       box.innerHTML = '<strong>☁️ 기록 확인 중...</strong>로그인하면 개인 기록을 저장해요.';
@@ -200,6 +202,7 @@
         gameId: GAME_ID,
         metric: METRIC,
         mode: MODE,
+        resultReceipt:true,
         value: Math.floor(Number(detail.score || 0)),
         details: {
           survivalTenths: Math.floor(Number(detail.survivalTenths || 0)),
@@ -215,6 +218,7 @@
         body:JSON.stringify(payload)
       });
       const body = await response.json().catch(() => ({}));
+      if(!visible())return;
       if (!response.ok || !body.ok) {
         if (box) {
           box.className = 'kcr-save-box warn';
@@ -230,6 +234,7 @@
       const params = new URLSearchParams({ gameId: GAME_ID, metric: METRIC, mode: MODE });
       const rankResponse = await fetch(`/api/account/game-records/ranking?${params}`, { credentials:'same-origin', cache:'no-store' }).catch(()=>null);
       const rankBody = await rankResponse?.json().catch(() => ({}));
+      if(!visible())return;
       latestRanking = rankResponse?.ok && rankBody?.ok ? rankBody : null;
       const self = latestRanking?.self;
       if (box) {
@@ -238,10 +243,10 @@
         box.innerHTML = body.improved
           ? `<strong>🏆 새 개인 최고 기록 ${fmt(body.best)}점${escapeHtml(rankText)}</strong>내 기록을 저장했어요.`
           : `<strong>☁️ 이번 점수 ${fmt(detail.score)}점${escapeHtml(rankText)}</strong>내 최고 기록은 ${fmt(body.best)}점이에요.`;
-        if(body.skill)box.innerHTML+=`<br>내 랭크 · ${skillText(body.skill)}`;
+        if(body.skill&&!window.KidscadeRank?.paintReceipt(box,body))box.innerHTML+=`<br>내 랭크 · ${skillText(body.skill)}`;
       }
     } catch (_) {
-      if (box) {
+      if (box&&visible()) {
         box.className = 'kcr-save-box warn';
         box.innerHTML = '<strong>⚠️ 네트워크 연결 확인</strong>현재 점수는 기기에 저장됐지만 서버 기록은 확인하지 못했어요.';
       }

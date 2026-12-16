@@ -10,19 +10,15 @@
   // existing students keep their current local saves during the migration.
   const KEYS = Object.freeze({
     saveVersion: 'kidscade_save_version',
-    seeds: 'kidscade_coins',
     sproutPower: 'kidscade_sprout_power',
     favorites: 'kidscade_favs',
     recents: 'kidscade_recents',
     age: 'kidscade_age',
     homeLayout: 'kidscade_home_layout',
     darkMode: 'kidscade_darkmode',
-    inventory: 'kidscade_inventory',
-    equipped: 'kidscade_equipped',
     claimedRanks: 'kidscade_claimed_ranks',
     petItems: 'kidscade_pet_items',
     pet: 'kidscade_pet',
-    dailyRewardClaimed: 'kidscade_daily_reward_claimed',
     dailyMissions: 'kidscade_daily_missions',
     attendance: 'kidscade_attendance',
     playtimeSeconds: 'kidscade_playtime_sec',
@@ -162,8 +158,11 @@
     throw new Error(`Unknown Kidscade storage key: ${value}`);
   }
 
+  // Recognized by the namespace audit for cleanup only. Never exposed as active keys.
+  const RETIRED_LOBBY_KEYS = Object.freeze(['kidscade_coins','kidscade_inventory','kidscade_equipped','kidscade_daily_reward_claimed']);
   function isRegisteredPhysicalKey(key) {
     const value = String(key || '');
+    if (RETIRED_LOBBY_KEYS.includes(value)) return true;
     if (Object.values(KEYS).includes(value) || Object.values(GAME_KEYS).includes(value)) return true;
     return Object.values(PREFIXES).some(prefix => value.startsWith(prefix));
   }
@@ -253,9 +252,10 @@
   if (typeof window !== 'undefined') window.KidscadeStorage = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
-  // Only the obsolete avatar records. kidscade_coins is also the game reward wallet.
+  // Retired lobby wallet and shop only. Preserve V4, game saves and season purchases.
   try {
-    for (const key of ['kidscade_avatar_inventory','kidscade_avatar_equipped',
+    for (const key of [...RETIRED_LOBBY_KEYS,
+      'kidscade_avatar_inventory','kidscade_avatar_equipped',
       'kidscade-avatar-v3','kidscade-pixel-avatar-v1','kidscade-avatar-shop-v2','kidscade-avatar-v2']) {
       localStorage.removeItem(key);
     }

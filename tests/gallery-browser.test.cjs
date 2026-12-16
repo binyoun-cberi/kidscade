@@ -26,11 +26,15 @@ test('gallery: fit phone, filter badges, equip and remove earned title, launch g
     KidscadeAchievementGallery.open();
     const dialog=find('.kca-dialog');
     if(dialog.scrollWidth>dialog.clientWidth+1)throw Error('width');
+    find('[data-album-game="kidscade"]').click();
     find('[data-frame]').click();
     if(!find('.kca-framed')||!find('#kc-player-title'))throw Error('frame');
     find('[data-frame]').click();
     if(find('.kca-framed'))throw Error('remove');
+    find('[data-album-back]').click();
     const q=find('.kca-tools input');q.value='퍼즐';q.dispatchEvent(new Event('input',{bubbles:true}));
+    if(document.querySelectorAll('[data-album-game]').length!==1)throw Error('album search');
+    find('[data-album-game="puzzle"]').click();
     if(document.querySelectorAll('.kca-item').length!==1)throw Error('search');
     find('[data-achievement-game]').click();
     if(window.chosen!=='puzzle')throw Error('launch');

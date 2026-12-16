@@ -87,7 +87,7 @@ test('cloud sync state only keeps bounded Kidscade progress fields', () => {
     ignoredSecret: 'nope'
   });
   assert.equal(state.profile.nickname, 'b번개토끼/b');
-  assert.equal(state.seeds, 1234);
+  for(const key of ['seeds','inventory','equipped'])assert.equal(Object.hasOwn(state,key),false);
   assert.equal(state.sproutPower, 87);
   assert.equal(Object.hasOwn(state,'avatarInventory'),false);
   assert.equal(Object.hasOwn(state, 'pet'), false);
@@ -197,6 +197,6 @@ test('V4 validates both outfit formats and strips retired wardrobe fields withou
   for(const avatarV4 of ['xnnfnfnfff8','xnnnnfnfff7','xoofofofff7'])assert.equal(sanitizeSyncState({avatarV4}).avatarV4,null);
   assert.equal(Object.hasOwn(state,'avatarInventory'),false);
   assert.equal(Object.hasOwn(state,'avatarEquipped'),false);
-  assert.equal(state.seeds,123);
+  assert.equal(state.seeds,undefined);
   for(const code of [null,123,[],{},'1111','0000000000','FFFFFFFFF','<script>'])assert.equal(sanitizeSyncState({avatarV4:code}).avatarV4,null);
 });

@@ -10,7 +10,7 @@ const html=fs.readFileSync(path.join(root,'world-v3','kidscade-world.html'),'utf
 const integration=fs.readFileSync(path.join(root,'life-world-integration.js'),'utf8');
 const gardenBoot=fs.readFileSync(path.join(root,'garden.js'),'utf8');
 const indexBase=fs.readFileSync(path.join(root,'index_base.html'),'utf8');
-const shopUi=fs.readFileSync(path.join(root,'shop-ui.js'),'utf8');
+const shopUi=fs.existsSync(path.join(root,'shop-ui.js'));
 const avatarIntegration=fs.readFileSync(path.join(root,'avatar-integration.js'),'utf8');
 
 test('World v3 survival runtime parses',()=>{
@@ -71,7 +71,7 @@ test('legacy garden runtime is retired from active boot',()=>{
 
 test('retired Garden bridges stay absent while compatibility bootstrap remains',()=>{
   assert.doesNotMatch(indexBase,/gardenArtwork|gardenController|openGardenBuild/);
-  assert.doesNotMatch(shopUi,/renderGardenShortcut|openGardenBuild|KidscadeGarden/);
+  assert.equal(shopUi,false);
   assert.doesNotMatch(avatarIntegration,/KidscadeGarden/);
   assert.match(gardenBoot,/avatar-integration\.js/);
   assert.doesNotMatch(gardenBoot,/seed-world-meta\.js/);

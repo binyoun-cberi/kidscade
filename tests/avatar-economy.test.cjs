@@ -4,8 +4,8 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 
 test('old avatar keys are removed on boot, without resetting game rewards or V4',()=>{
- const obsolete=['kidscade-avatar-v3','kidscade-pixel-avatar-v1','kidscade-avatar-shop-v2','kidscade-avatar-v2','kidscade_avatar_inventory','kidscade_avatar_equipped'];
- const keep={kidscade_coins:'987',kidscade_avatar_v4:'111111111',kidscade_play_history_v1:'{"version":1}'};
+ const obsolete=['kidscade_coins','kidscade_inventory','kidscade_equipped','kidscade-avatar-v3','kidscade-pixel-avatar-v1','kidscade-avatar-shop-v2','kidscade-avatar-v2','kidscade_avatar_inventory','kidscade_avatar_equipped'];
+ const keep={kidscade_sprout_power:'987',kidscade_avatar_v4:'111111111',kidscade_play_history_v1:'{"version":1}'};
  const db=new Map(Object.entries(keep));
  for(const key of obsolete)db.set(key,'old');
  const localStorage={getItem:key=>db.get(key)??null,removeItem:key=>db.delete(key),setItem:(key,value)=>db.set(key,String(value))};

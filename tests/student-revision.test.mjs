@@ -19,19 +19,19 @@ function fixture() {
       };
     }};
   }};
-  const send = (baseRevision,seeds,loginId='A') => handleAccountRequest(new Request('https://example.org/api/account/sync',{
+  const send = (baseRevision,sproutPower,loginId='A') => handleAccountRequest(new Request('https://example.org/api/account/sync',{
     method:'POST',headers:{cookie:'kc_session='+'a'.repeat(64),'content-type':'application/json'},
-    body:JSON.stringify({loginId,baseRevision,state:{seeds}})
+    body:JSON.stringify({loginId,baseRevision,state:{sproutPower}})
   }),{DB,KIDSCADE_ACCOUNT_PEPPER:'fixture'});
   return {row,send};
 }
 
-test('a delayed PC cannot undo a tablet purchase or reuse a revision',async()=>{
+test('a delayed PC cannot undo a tablet progress or reuse a revision',async()=>{
   const {row,send}=fixture();
   assert.equal((await send(0,10)).status,200);
   assert.equal((await send(1,3)).status,200);
   assert.equal((await send(1,10)).status,409);
-  assert.equal(JSON.parse(row.state_json).seeds,3);
+  assert.equal(JSON.parse(row.state_json).sproutPower,3);
   assert.equal(row.state_revision,2);
 });
 
@@ -98,7 +98,7 @@ test('profile extras reject future dates and unsafe IDs, preserve claims and cap
   const input={favorites:['one','one','<tag>'],recents:['a','b','c','d','e'],
     claimed:d,attendance:[d,'2027-12-14','2026-02-30'],daily:{date:d,progress:[8,8,8],reward:500}};
   const state=sanitizeExtras(input,{},now);
-  assert.deepEqual(state,{favorites:['one'],recents:['a','b','c','d'],claimed:d,
+  assert.deepEqual(state,{favorites:['one'],recents:['a','b','c','d'],
     attendance:[d],daily:{date:d,progress:[1,1,2]}});
   assert.deepEqual(sanitizeExtras({daily:{date:d,progress:[0,0,0]}},state,now),state);
   assert.equal(sanitizeExtras({daily:{date:'2026-12-15',progress:[0,0,0]}},state,now+86400000).daily.progress[2],0);

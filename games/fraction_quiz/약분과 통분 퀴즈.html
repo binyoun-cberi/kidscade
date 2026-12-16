@@ -500,6 +500,7 @@
             }
         }
     </style>
+<link rel="stylesheet" href="../../app/platform/game-result.css?v=7">
 </head>
 <body>
 
@@ -600,9 +601,9 @@
     </div>
 
     <!-- 결과 화면 -->
-    <div id="result-screen" class="hidden">
-        <h2 id="result-title">게임 종료!</h2>
-        <div class="result-box">
+    <div id="result-screen" class="hidden kc-result kc-result-academic">
+        <h2 id="result-title" class="kr-title">게임 종료!</h2>
+        <div class="result-box kr-hero">
             <p id="result-subtitle" style="margin: 0;">당신의 최종 점수</p>
             <div id="final-score" class="score-display">0점</div>
             <div id="rank-result-display" class="rank-result hidden">다이아몬드</div>
@@ -650,6 +651,7 @@
     </div>
 </div>
 
+<script src="../../app/platform/game-result-season.js?v=1"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="fraction_quiz" data-title="약분과 통분 퀴즈" data-shell="false"></script>
 <script>
     // 약분과 통분 문제 자동 생성기 (500문제)
@@ -798,7 +800,7 @@
     } catch(_){}
     function seasonResultNote(message){
         let note=document.getElementById('season-record-note');
-        if(!note){note=document.createElement('p');note.id='season-record-note';note.setAttribute('role','status');document.getElementById('result-subtitle').after(note);}
+        if(!note){note=document.createElement('p');note.id='season-record-note';note.className='kr-season-receipt';note.setAttribute('role','status');document.getElementById('result-subtitle').after(note);}
         note.textContent=message;
     }
     function submitSeasonRound(){
@@ -812,8 +814,8 @@
         const ticks=Math.max(1,Math.min(6000,Math.ceil(seasonElapsed/100)));
         const score=correct*36001+36000-ticks;
         seasonResultNote('시즌 기록 저장 중…');
-        fetch('/api/account/game-records/submit',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-kidscade-login':owner},body:JSON.stringify({gameId:'fraction_quiz',metric:'performance',mode:'rank_accuracy_time_v2',loginId:owner,value:score,details:{mode:'rank',total:20,timeLimit:30,quizType:'word',correct,ticks}})})
-          .then(async response=>{const data=await response.json();if(epoch===seasonRoundEpoch&&accountRevision===seasonAccountRevision&&seasonAccount()===owner)seasonResultNote(response.ok&&data.ok?'시즌 기록 제출 완료 · '+correct+'/20 · '+(ticks/10).toFixed(1)+'초':'시즌 기록을 저장하지 못했어요.');})
+        fetch('/api/account/game-records/submit',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-kidscade-login':owner},body:JSON.stringify({gameId:'fraction_quiz',metric:'performance',mode:'rank_accuracy_time_v2',loginId:owner,value:score,resultReceipt:true,details:{mode:'rank',total:20,timeLimit:30,quizType:'word',correct,ticks}})})
+          .then(async response=>{const data=await response.json();if(epoch===seasonRoundEpoch&&accountRevision===seasonAccountRevision&&seasonAccount()===owner)seasonResultNote(response.ok&&data.ok?('이번 라운드 '+correct+'/20 · '+(ticks/10).toFixed(1)+'초 · 저장 완료'+(window.KidscadeSeasonResult?.text(data)?' / '+window.KidscadeSeasonResult.text(data):'')):'시즌 기록을 저장하지 못했어요.');})
           .catch(()=>{if(epoch===seasonRoundEpoch&&accountRevision===seasonAccountRevision&&seasonAccount()===owner)seasonResultNote('시즌 기록을 저장하지 못했어요.');});
     } 
     const TOTAL_ROUNDS = 5;
