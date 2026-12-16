@@ -162,12 +162,33 @@ export function normalizeSeasonExpansion(gameId,d){
   if(gameId==='high_seed_baseball'){
     return d.difficulty==='normal'&&d.training===false&&Number.isInteger(d.inning)&&d.inning>=3&&d.inning<=6&&bounded(d.player,500)&&bounded(d.cpu,500)&&d.player>d.cpu?{score:d.player-d.cpu}:null;
   }
+  if(gameId==='world_flag_master'||gameId==='korean_vocab'){
+    const eligible=gameId==='world_flag_master'?d.mode===3&&d.continent==='world'&&d.difficulty==='standard'&&d.total===15:d.mode==='rank'&&d.category==='all'&&d.level==='all'&&d.timeLimit===10&&d.total===20;
+    return eligible&&bounded(d.correct,d.total)&&Number.isInteger(d.ticks)&&d.ticks>=1&&d.ticks<=36000?{score:timedScore(d)}:null;
+  }
+  if(gameId==='hanja_test')return Number.isInteger(d.stage)&&d.stage>=1&&d.stage<=8&&d.total===25&&bounded(d.correct,25)?{stage:d.stage,score:d.correct}:null;
+  if(gameId==='kor_hand_twist_typing'){
+    if(d.mode!=='normal'||d.difficulty!=='medium'||d.seconds!==30||!bounded(d.laps,100)||!Number.isInteger(d.phraseLength)||d.phraseLength<1||d.phraseLength>200||!bounded(d.extra,d.phraseLength))return null;
+    const score=d.laps*d.phraseLength+d.extra;
+    return score<=1000?{score}:null;
+  }
+  if(gameId==='kor_typing_tadak'){
+    if(d.mode!=='sentence'||d.lesson!==0||d.total!==10||d.errors!==0||!Number.isInteger(d.strokes)||d.strokes<10||d.strokes>5000||!Number.isInteger(d.ms)||d.ms<1000||d.ms>3600000)return null;
+    const score=Math.round(d.strokes*60000/d.ms);
+    return score<=1000?{score}:null;
+  }
+  if(gameId==='infinite_gugudan'){
+    if(d.mode!=='cpu'||d.cpu!=='normal'||d.skill!=='gugudan'||d.table!=='all'||d.roundLimit!==2||d.wins!==2||!bounded(d.opponentWins,1)||!bounded(d.correct,3000)||d.correct===0||!bounded(d.wrong,3000))return null;
+    return {score:(2-d.opponentWins)*101+Math.round(100*d.correct/(d.correct+d.wrong))};
+  }
+  if(gameId==='patience_tower')return d.practice===false&&d.easy===false&&d.duel===false&&d.hearts===0&&bounded(d.height,100000)?{score:d.height}:null;
+  if(gameId==='western_quickdraw')return d.mode==='solo'&&d.difficulty==='normal'&&Number.isInteger(d.stage)&&d.stage>=1&&d.stage<=10&&d.playerWins===5&&bounded(d.opponentWins,4)?{stage:d.stage,score:5-d.opponentWins}:null;
   return null;
 }
-const expansionIds=new Set(["high_gugudan_stairs","tod_heaven_stairs","trash_runner","high_rhythm_dash","music_neon_rift","high_seed_baseball","snake_math"]);
+const expansionIds=new Set(["high_gugudan_stairs","tod_heaven_stairs","trash_runner","high_rhythm_dash","music_neon_rift","high_seed_baseball","snake_math","world_flag_master","korean_vocab","hanja_test","kor_hand_twist_typing","kor_typing_tadak","infinite_gugudan","patience_tower","western_quickdraw"]);
 function definitionFor(gameId, metric, mode) {
   if(metric==='performance'&&mode==='season_run_v1'&&expansionIds.has(gameId)){
-    return {personal:true,strategy:'best',stages:gameId==='high_rhythm_dash'||gameId==='music_neon_rift',normalizeDetails:d=>normalizeSeasonExpansion(gameId,d),computeValue:d=>d.score};
+    return {personal:true,strategy:'best',stages:['high_rhythm_dash','music_neon_rift','hanja_test','western_quickdraw'].includes(gameId),normalizeDetails:d=>normalizeSeasonExpansion(gameId,d),computeValue:d=>d.score};
   }
   if(gameId===TIMING_GAME_ID&&metric==='performance'&&mode==='classic5_error_v1'){
     return {personal:true,strategy:'best',normalizeDetails:timingSeriesDetails,computeValue:d=>TIMING_SERIES_MAX-d.error};
@@ -569,7 +590,15 @@ const seasonBoardGames = Object.freeze({
   high_rhythm_dash: ['season_run_v1_*','진행점'],
   music_neon_rift: ['season_run_v1_*','진행점'],
   high_seed_baseball: ['season_run_v1','점 차'],
-  snake_math: ['season_run_v1','단계']
+  snake_math: ['season_run_v1','단계'],
+  world_flag_master: ['season_run_v1','문제',true],
+  korean_vocab: ['season_run_v1','문제',true],
+  hanja_test: ['season_run_v1_*','문제'],
+  kor_hand_twist_typing: ['season_run_v1','자'],
+  kor_typing_tadak: ['season_run_v1','타/분'],
+  infinite_gugudan: ['season_run_v1','점'],
+  patience_tower: ['season_run_v1','m'],
+  western_quickdraw: ['season_run_v1_*','점 차']
 });
 
 function boardMode(gameId) {
