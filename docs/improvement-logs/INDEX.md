@@ -147,7 +147,7 @@
 
 ### [학생 V4 통합 #802](./PLATFORM_AVATAR_V4.md)
 
-[기상캐스터 시뮬레이터](./high_weathercaster_simulator.md) · [숫자 타워](./low_math_number_tower.md) · [씨앗 베이스볼](./high_seed_baseball.md) · [보글보글 분식집](./job_bogle_bunsik.md) · [무한 연산: 무한루](./infinite_gugudan.md) · [과일 농장 주스 메이커](./low_juice_maker.md) · [한자 수호전: 8급](./hanja_survivors_8.md) · [K-트래블 마블](./korea_marble.md) · [프랙션 스미스](./high_fraction_smith.md) · [큐브 아키텍트](./cube3d.md) · [수식의 첨탑](./school_tower.md) · [우리나라 전통놀이 마당](./toddler_traditional_play_yard.md) · [꼴뚜기 게임](./squid_memory_bridge.md) · [생활월드 2D](./world-v2.md) · [생활월드 3D · 퇴역 작업](./world-v3.md)
+[기상캐스터 시뮬레이터](./high_weathercaster_simulator.md) (v14 방송 대본·마무리 [#856](https://github.com/revernus-dev/kidscade/pull/856), 63개 편성 조합·v10 CI 성공·v14 V8 회귀 2,871개 assertion 통과·최신 Chrome/CI 미확인) · [숫자 타워](./low_math_number_tower.md) · [씨앗 베이스볼](./high_seed_baseball.md) · [보글보글 분식집](./job_bogle_bunsik.md) · [무한 연산: 무한루](./infinite_gugudan.md) · [과일 농장 주스 메이커](./low_juice_maker.md) · [한자 수호전: 8급](./hanja_survivors_8.md) · [K-트래블 마블](./korea_marble.md) · [프랙션 스미스](./high_fraction_smith.md) · [큐브 아키텍트](./cube3d.md) · [수식의 첨탑](./school_tower.md) · [우리나라 전통놀이 마당](./toddler_traditional_play_yard.md) · [꼴뚜기 게임](./squid_memory_bridge.md) · [생활월드 2D](./world-v2.md) · [생활월드 3D · 퇴역 작업](./world-v3.md)
 | 공통 | Google 학생·개인 계정 | [통합 기록](platform-integration.md) · [#824](https://github.com/revernus-dev/kidscade/pull/824) · [#825](https://github.com/revernus-dev/kidscade/pull/825) · [#826](https://github.com/revernus-dev/kidscade/pull/826) | G-KEY 수정 CI 및 실제 Google 가입·로그인 검증 |
 
 
