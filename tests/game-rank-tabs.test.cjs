@@ -28,7 +28,7 @@ test('all supported season games match worker and game detail catalog',()=>{
    const source=read(file).split(marker)[1].split('});')[0];
    assert.deepEqual(Array.from(source.matchAll(/^\s*(\w+):/gm),m=>m[1]).sort(),keys);
  }
- assert.equal(keys.length,17);
+ assert.equal(keys.length,25);
 });
 test('season rankings use same API for every game, scope and season, with outside top-50 self',async()=>{
  const {node,requests,run,board}=setup();
