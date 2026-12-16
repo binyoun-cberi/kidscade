@@ -10,8 +10,8 @@
 - 게임 ID: `high_weathercaster_simulator` (data/games.json)
 - 기준 main: `686155554ca398defea20f309e421614d9c6f60d`
 - 코드: `games/high_weathercaster_simulator/index.html`, README.md
-- 최신 상태: **부분 검증** (v10 CI 성공, v13 V8 모의 DOM 검사 성공; v13 CI·실브라우저 미검증)
-- 다음 시작점: PR #856 v13 CI의 Chrome smoke 결과, 카메라·지도·송출 그래픽 및 실계정/모바일 확인.
+- 최신 상태: **부분 검증** (v10 CI 성공, v14 V8 모의 DOM 검사 성공; v14 CI·실브라우저 미검증)
+- 다음 시작점: PR #856 v14 CI/병합 후 기존 배포 상태, Chrome smoke 및 실제 계정/모바일 확인.
 
 ### 2026-12-16 — 방송국 리워크 v8
 - 요청: 기상캐스터 시뮬레이터 리워크.
@@ -73,3 +73,11 @@
 - 회차 3: 동일 기존 테스트 파일에 Chrome standalone smoke test 추가(원본 게임 HTML/CSS/inline script, 외부 플랫폼 스크립트는 로컬 SDK spy 대체, 1280×800/520×900 창, 관측→예보→송출·지도·속보→검증→결과→복습). 테스트 파일과 브라우저 hook 문법 파싱 성공. 로컬 Chromium은 존재하나 컨테이너에서 GitHub raw 호스트 DNS 해석 실패로 실제 브랜치 HTML을 가져오지 못해 브라우저 검사는 실행하지 못함. 최신 CI에서 실행 여부/결과 확인 필요. 계정/V4/TTS/BGM 실제 통합이나 모바일 실기기 검증을 대신하지 않음.
 - 변경: 게임 index.html, README.md, tests/audio-integration.test.cjs, 개선 로그 및 INDEX. 63개 편성 조합과 기존 점수/업적/SDK/저장 키 유지. 카메라 및 그래픽은 점수에 영향 없음. 별도 API·비용·학생 기록·원격 DB 변경 없음.
 - PR [#856](https://github.com/revernus-dev/kidscade/pull/856) 갱신, main 병합·배포 미실행. 다음: v13 CI 및 실제 브라우저 smoke 결과 확인 후 레이아웃 문제 수정, 실제 학생 아바타/음성 및 모바일 터치 검수. 기압/전선·영구 경력 및 SP 보상은 미구현.
+
+### 2026-12-16 — v14 방송 대본 정합성과 마무리
+- 요청: 추가 개선 후 PR #856 병합 명시 승인. 최신 main의 대상 코드는 v7, PR 비교 시 37커밋 ahead/4 behind, 변경 범위는 게임 HTML/README, audio-integration 테스트와 개선 로그 2개. 직전 v13 CI 49705775985 조회 시 cancelled.
+- 분석: 강수/풍속 관측 멘트도 기온 추세만 읽어 실제 송출 자료와 대본이 불일치했고 일부 조사와 생활 안내가 부자연스러움. 방송 자체의 내용 정합성을 개선하고 기존 4멘트·3지도 지목과 점수 보존.
+- 회차 1: index.html에 자연스러운 날씨·기온·안전 방송 문장, 지목한 관측소 및 해당 자료 수치로 관측 멘트/자막 갱신(정답 미리 표시하지 않음), 멘트 단계 자막, 방송 종료 OFF AIR 안내, 종료 시 TTS 취소 추가. CSS 애니메이션은 reduced-motion 존중. inline JS 문법 통과.
+- 회차 2: tests/audio-integration.test.cjs의 경력·송출 테스트 확장. 저장된 5개 회귀 본문을 V8 모의 DOM/assertion 하네스로 실행: 15+480+1,130+953+293=2,871개 assertion 통과. HTML JS 리터럴 ID 누락 0개. 컨테이너 Chromium 설치 확인, raw.githubusercontent.com DNS 실패 확인(실제 Chrome smoke 미실행). v14 실제 Node CI, 실계정/V4/오디오·모바일 브라우저 검증 미확인.
+- 기존 63개 편성 조합, 점수 75/15/10, 업적/SDK/기존 저장 키 유지. 변경 파일은 게임 index.html, README.md, 기존 audio-integration.test.cjs, 개선 로그 및 INDEX. 외부 API, 비용, 원격 D1, 비밀정보, 학생 기록 변경 없음.
+- PR [#856](https://github.com/revernus-dev/kidscade/pull/856) 병합 요청 승인됨. 이 기록 작성 시점에는 병합 전이며 이후 GitHub 응답으로 실제 병합 확인 예정. 기존 main push 배포 워크플로는 유지하며 별도 수동 배포/D1 실행 없음. 다음: 최신 CI/배포 상태 확인, 실제 기상캐스터 브라우저 및 학생 아바타/음성 확인.
