@@ -466,7 +466,7 @@ test('Weathercaster newsroom career and producer controls preserve individual br
   const window={scrollTo(){},KidscadeGame:{result(v){results.push(v)}}};
   const api=new Function('document','window','localStorage','clearTimeout','setTimeout',
     'return '+script.slice(0,cut).trimStart()+
-    'return {state,careerEvaluation,recordCareer,reset,pickScenario,graphicReady,selectGraphic,graphicContent,renderProducer,regionClick,startLive,nextLine,finish,comparisonRegions,show,effectiveCamera,selectCamera,broadcastMapOverlay};})();'
+    'return {state,careerEvaluation,recordCareer,reset,pickScenario,graphicReady,selectGraphic,graphicContent,renderProducer,regionClick,startLive,nextLine,finish,comparisonRegions,show,effectiveCamera,selectCamera,broadcastMapOverlay,lines};})();'
   )(document,window,{getItem(){return null},setItem(){}},()=>{},()=>{});
   const evaluate=scores=>api.careerEvaluation(scores.map(score=>({score})));
   assert.equal(evaluate([]).trust,null);
@@ -525,10 +525,15 @@ test('Weathercaster newsroom career and producer controls preserve individual br
       assert.equal(api.selectCamera('anchor'),true);
       assert.ok(get('broadcastStage').classList.contains('camera-anchor'));
       assert.equal(api.selectCamera('auto'),true);
-      if(line===2)assert.ok(api.graphicContent('data').includes('10:00'));
+      if(line===2){
+        assert.ok(api.graphicContent('data').includes('10:00'));
+        assert.ok(api.lines()[2].text.includes('오전 10시'));
+        assert.equal(get('lowerThird').textContent,api.lines()[2].text);
+        assert.ok(api.lines()[2].text.includes('입니다.'));
+      }
       api.nextLine();
       if(line<3)assert.equal(st.line,line+1);
-      else assert.ok(get('verify').classList.contains('active'));
+      else {assert.ok(get('verify').classList.contains('active'));assert.ok(get('signoffText').textContent.includes('지금까지 키즈케이드 날씨였습니다.'));}
     }
     api.finish();api.finish();
     assert.equal(results.length,shift);
