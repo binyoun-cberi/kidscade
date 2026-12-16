@@ -447,3 +447,87 @@ test('Weathercaster wind direction, speed and precipitation steering are consist
     assert.equal(results.length,1);assert.equal(results[0].score,100);
   }
 });
+
+
+test('Weathercaster newsroom career and producer controls preserve individual broadcast scoring', () => {
+  const html=read('games/high_weathercaster_simulator/index.html');
+  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const cut=script.indexOf('document.querySelectorAll(".tab").forEach(function(b){b.addEventListener');
+  assert.ok(cut>0);
+  const nodes=new Map(),results=[];
+  function node(id){
+    const classes=new Set(), n={id,textContent:'',innerHTML:'',style:{},children:[],
+      classList:{add(k){classes.add(k)},remove(k){classes.delete(k)},contains(k){return classes.has(k)},toggle(k,force){if(force===undefined)force=!classes.has(k);if(force)classes.add(k);else classes.delete(k);return force}},
+      setAttribute(){},removeAttribute(){},querySelector(q){return node(id+q)},querySelectorAll(){return []}};
+    return n;
+  }
+  function get(id){if(!nodes.has(id))nodes.set(id,node(id));return nodes.get(id)}
+  const document={getElementById:get,querySelector:get,querySelectorAll(q){return q==='.screen'?['observe','forecast','live','verify','result'].map(get):[]}};
+  const window={scrollTo(){},KidscadeGame:{result(v){results.push(v)}}};
+  const api=new Function('document','window','localStorage','clearTimeout','setTimeout',
+    'return '+script.slice(0,cut).trimStart()+
+    'return {state,careerEvaluation,recordCareer,reset,pickScenario,graphicReady,selectGraphic,graphicContent,renderProducer,regionClick,startLive,nextLine,finish,comparisonRegions,show};})();'
+  )(document,window,{getItem(){return null},setItem(){}},()=>{},()=>{});
+  const evaluate=scores=>api.careerEvaluation(scores.map(score=>({score})));
+  assert.equal(evaluate([]).trust,null);
+  assert.equal(evaluate([100,100]).rank,'신입 캐스터');
+  assert.equal(evaluate([100,85,70]).rank,'메인 기상캐스터');
+  assert.equal(evaluate([100,84,70]).rank,'지역 방송 캐스터');
+  assert.equal(evaluate([100,100,69]).rank,'지역 방송 캐스터');
+  assert.equal(evaluate([70,70,70]).rank,'지역 방송 캐스터');
+  assert.equal(evaluate([70,70,69]).rank,'신입 캐스터');
+  assert.equal(evaluate([100,85,70]).done,true);
+  api.pickScenario(); api.reset();
+  const seen=new Set();
+  for(let shift=1;shift<=3;shift++){
+    const st=api.state,s=st.scenario;
+    assert.equal(st.assignment,shift);
+    assert.equal(st.career.length,shift-1);
+    assert.ok(!seen.has(s.id));seen.add(s.id);
+    api.reset();assert.equal(st.assignment,shift);
+    st.choice={weather:s.weather,trend:s.trend,advice:s.advice};
+    api.startLive();
+    assert.equal(st.line,0);
+    assert.equal(api.graphicReady(),true);
+    st.alertDone=true;st.alertStars=3;
+    api.nextLine();assert.equal(st.line,1);
+    for(let line=1;line<=3;line++){
+      const good=[null,'forecast','data','safety'][line];
+      const wrong=good==='forecast'?'safety':'forecast';
+      assert.equal(api.graphicReady(),false);
+      assert.equal(api.selectGraphic(wrong),false);
+      assert.equal(get('onairGraphic').hidden,true);
+      api.nextLine();assert.equal(st.line,line);
+      get('alertModal').classList.add('show');
+      assert.equal(api.selectGraphic(good),false);
+      get('alertModal').classList.remove('show');
+      assert.equal(api.selectGraphic(good),true);
+      assert.equal(get('onairGraphic').hidden,false);
+      api.nextLine();assert.equal(st.line,line);
+      const region=line===2?api.comparisonRegions(s)[0]:s.region;
+      api.regionClick({dataset:{region}});
+      assert.equal(st.mapResults[line],true);
+      if(line===2)assert.ok(api.graphicContent('data').includes('10:00'));
+      api.nextLine();
+      if(line<3)assert.equal(st.line,line+1);
+      else assert.ok(get('verify').classList.contains('active'));
+    }
+    api.finish();api.finish();
+    assert.equal(results.length,shift);
+    assert.equal(results.at(-1).score,100);
+    assert.equal(st.career.length,shift);
+    assert.equal(api.recordCareer(100),false);
+    assert.equal(api.selectGraphic('forecast'),false);
+    assert.equal(api.careerEvaluation(st.career).trust,100);
+    if(shift<3)assert.equal(get('againBtn').textContent,'다음 방송 출근 →');
+    else {
+      assert.equal(api.careerEvaluation(st.career).rank,'메인 기상캐스터');
+      assert.equal(get('againBtn').textContent,'새로운 3회 근무 과정 →');
+    }
+    api.reset();
+  }
+  assert.equal(api.state.assignment,1);
+  assert.equal(api.state.career.length,0);
+  assert.equal(results.length,3);
+  assert.ok(!seen.has(api.state.scenario.id));
+});
