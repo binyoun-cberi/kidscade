@@ -78,9 +78,46 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
   const tank=world.CreateParticleSystem(spec);
   for(const obj of [v,bd,shape,spec])b.destroy(obj);
   const drop=new b.b2ParticleDef();
+  const blocks=[];
+  function overlapsBlock(x,y,w,h){
+    return blocks.some(({body})=>{
+      const p=body.GetPosition();
+      return Math.abs(p.x-x)<w+.54&&Math.abs(p.y-y)<h+.54;
+    });
+  }
+  function dropBlock(x,heavy){
+    if(drive||blocks.length>=6||!Number.isFinite(x)||x<.9||x>15.1)return false;
+    if(overlapsBlock(x,.8,.54,.54))return false;
+    let occupied=false;
+    particles((px,py)=>{if(Math.abs(px-x)<.55&&py<1.23)occupied=true;});
+    if(occupied)return false;
+    for(const body of [wheel,plank]){
+      const p=body.GetPosition();
+      if(Math.abs(x-p.x)<(body===wheel?2.5:3.3)&&p.y<(body===wheel?3.3:2.6))return false;
+    }
+    const def=new b.b2BodyDef();
+    def.type=b.b2_dynamicBody;
+    def.position.Set(x,.8);
+    const body=world.CreateBody(def);
+    const block=new b.b2PolygonShape();
+    block.SetAsBox(.44,.26);
+    body.CreateFixture(block,heavy?2.5:.35).SetFriction(.55);
+    blocks.push({body,heavy});
+    b.destroy(block);
+    b.destroy(def);
+    return true;
+  }
+  function push(body,dir){
+    if(drive||![-1,1].includes(dir)||(body!==wheel&&body!==plank))return false;
+    const speed=body.GetAngularVelocity();
+    const delta=Math.max(-4,Math.min(4,speed+dir*2.5))-speed;
+    body.ApplyAngularImpulse(body.GetInertia()*delta,true);
+    return true;
+  }
   function pour(x,sand){
     if(!Number.isFinite(x)||tank.GetParticleCount()+3>limit)return false;
     x=Math.max(.65,Math.min(15.35,x));
+    if(overlapsBlock(x,.65,.27,.1))return false;
     drop.flags=sand?b.b2_powderParticle:0;
     for(let i=-1;i<=1;i++){
       drop.position.Set(x+i*.17,.65);
@@ -104,11 +141,11 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
     const other=(rotor?plank:wheel).GetPosition();
     if(Math.abs(x-other.x)<4.8&&Math.abs(y-other.y)<3.25)
       return '두 장치가 부딪힐 수 있어요. 조금 더 멀리 놓아 주세요.';
-    let blocked=false;
+    let blocked=overlapsBlock(x,y,rx,ry);
     particles((px,py)=>{
       if(Math.abs(px-x)<rx+.1&&Math.abs(py-y)<ry+.1)blocked=true;
     });
-    return blocked?'물이나 모래가 있어요. 빈 곳을 골라 주세요.':'';
+    return blocked?'재료가 있어요. 빈 곳을 골라 주세요.':'';
   }
   function moveMachine(body,x,y){
     if(placementError(body,x,y))return false;
@@ -164,7 +201,7 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
     }
     world.Step(1/60,6,2,2);
   }
-  return {wheel,plank,rollers,setAutomatic,sensor:()=>({automatic,open,water,detected}),placementError,moveMachine,pour,particles,count:()=>tank.GetParticleCount(),
+  return {wheel,plank,rollers,push,blocks,dropBlock,setAutomatic,sensor:()=>({automatic,open,water,detected}),placementError,moveMachine,pour,particles,count:()=>tank.GetParticleCount(),
     step,
     dispose(){b.destroy(drop);b.destroy(world);}
   };
