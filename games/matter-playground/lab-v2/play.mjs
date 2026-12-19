@@ -41,7 +41,7 @@ async function launch(){
   hint.textContent=guide;
   function choose(value){
     material=value;
-    for(const id of ['salt','honey'])$(id).setAttribute('aria-pressed',String(value===id));
+    for(const id of ['salt','honey','soil','oil'])$(id).setAttribute('aria-pressed',String(value===id));
     $('water').setAttribute('aria-pressed',String(value===false));
     $('sand').setAttribute('aria-pressed',String(value===true));
   }
@@ -49,14 +49,34 @@ async function launch(){
   $('sand').onclick=()=>choose(true);
   $('salt').onclick=()=>choose('salt');
   $('honey').onclick=()=>choose('honey');
-  function climate(hot,cold){
-    lab.climate(hot,cold);
+  $('soil').onclick=()=>choose('soil');
+  $('oil').onclick=()=>choose('oil');
+  function climate(hot,cold,freeze=false){
+    lab.climate(hot,cold,freeze);
+    $('freeze').setAttribute('aria-pressed',String(freeze));
     $('heat').setAttribute('aria-pressed',String(hot));
     $('cool').setAttribute('aria-pressed',String(cold));
     draw();
   }
   $('heat').onclick=()=>climate(!lab.stats().heater,lab.stats().cooler);
-  $('cool').onclick=()=>climate(lab.stats().heater,!lab.stats().cooler);
+  $('cool').onclick=()=>climate(lab.stats().heater,!lab.stats().cooler,lab.stats().freezer);
+  $('freeze').onclick=()=>climate(false,lab.stats().cooler,!lab.stats().freezer);
+  function mix(kind){
+    if(lab.count()||lab.blocks.length){
+      hint.textContent='재료 비우기를 누른 뒤 시작해 주세요.';
+      return;
+    }
+    next=0;
+    choose(false);
+    bursts=[4,8,12].flatMap(at=>[
+      {...burst(at,kind),remaining:30},
+      {...burst(at,false),remaining:70,delay:30}
+    ]);
+    climate(false,false);
+    hint.textContent=kind==='oil'?'노란 기름 위에 물을 부었어요. 어느 쪽이 더 높이 모이나요?':'흙에 물을 부었어요. 물에 닿은 흙이 짙은 진흙으로 바뀌는지 살펴보세요.';
+  }
+  $('layers').onclick=()=>mix('oil');
+  $('garden').onclick=()=>mix('soil');
   $('cycle').onclick=()=>{
     if(lab.count()||lab.blocks.length){
       hint.textContent='재료를 비운 뒤 물 순환 실험을 시작해 주세요.';
@@ -130,7 +150,7 @@ async function launch(){
     $('gauge').textContent=drive?'드럼 회전':'시소 기울기';
     $('forces').hidden=!!drive;
     $('elements').hidden=$('thermal').hidden=!!drive;
-    climate(lab.stats().heater,lab.stats().cooler);
+    climate(lab.stats().heater,lab.stats().cooler,lab.stats().freezer);
     $('horizontal').value=beltX;
     $('height').value=11-beltY;
     bursts=[];pointer=null;plank=false;next=0;
@@ -335,7 +355,7 @@ async function launch(){
     if(!drive&&!placing){
       const pivot=selected().GetPosition();
       const arm=plank?1.7:1.3;
-      c.fillStyle=material===true?'#ffce76':material==='salt'?'white':material==='honey'?'#ff952c':'#76d9ff';
+      c.fillStyle=material==='oil'?'#faff39':material==='soil'?'#ce925e':material===true?'#ffce76':material==='salt'?'white':material==='honey'?'#ff952c':'#76d9ff';
       for(const dir of [-1,1]){
         const dx=pivot.x+arm*dir;
         c.beginPath();c.moveTo(dx-.16,.39);c.lineTo(dx+.16,.39);
@@ -343,6 +363,7 @@ async function launch(){
       }
     }
     const state=lab.stats();
+    if(state.freezer){c.fillStyle='#88daff55';c.fillRect(.25,8.55,15.5,1.2);}
     if(state.heater){c.fillStyle='#ff733353';c.fillRect(.25,8.55,15.5,1.2);}
     if(state.cooler){c.fillStyle='#55bbff44';c.fillRect(.25,.25,15.5,1.4);}
     machine(lab.wheel,1.9,true);
@@ -360,14 +381,24 @@ async function launch(){
       circle(x,y,.23,'white');
     }
     let maxTemp=-Infinity,minTemp=Infinity,vapor=0;
-    const colors={water:'#52c8ff',sand:'#ffd371',salt:'#efe5ff',solute:'#ff83c8',steam:'#ffffffaa',honey:'#ef8b23'};
+    let oils=0,waters=0,oilY=0,waterY=0;
+    const colors={ice:'#beffff',soil:'#cf9260',mud:'#875131',oil:'#faff39',water:'#52c8ff',sand:'#ffd371',salt:'#efe5ff',solute:'#ff83c8',steam:'#ffffffaa',honey:'#ef8b23'};
     lab.particles((px,py,s,kind,temp)=>{
       minTemp=Math.min(minTemp,temp);maxTemp=Math.max(maxTemp,temp);
       if(kind==='steam')vapor++;
+      if(kind==='oil'){oils++;oilY+=py;}
+      if(kind==='water'){waters++;waterY+=py;}
+      if(kind==='ice'){
+        c.fillStyle=colors.ice;c.fillRect(px-.077,py-.077,.154,.154);
+        return;
+      }
       circle(px,py,kind==='steam'?.115:s?.082:.096,colors[kind]);
     });
-    const detail=Number.isFinite(maxTemp)?
+    let detail=Number.isFinite(maxTemp)?
       '입자 온도 '+Math.round(minTemp)+'~'+Math.round(maxTemp)+' °C · 수증기 '+vapor+'개 · 응결 '+state.condensed+'회 · 녹은 소금 '+state.dissolved+'개':'';
+    if(state.ice||state.freezer)detail+=' · 얼음 '+state.ice+'개';
+    if(state.mud)detail+=' · 진흙 '+state.mud+'개';
+    if(oils&&waters)detail+=' · 바닥 위 평균 높이(칸) 기름 '+(9.75-oilY/oils).toFixed(2)+' / 물 '+(9.75-waterY/waters).toFixed(2);
     if($('thermal').textContent!==detail)$('thermal').textContent=detail;
     for(const {body,heavy} of lab.blocks){
       const p=body.GetPosition();
