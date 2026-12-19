@@ -274,3 +274,43 @@ test('factory stays isolated from thermal controls',()=>{
     assert.equal(lab.pour(11,'honey'),false);
   }finally{lab.dispose();}
 });
+
+experiment('cold floor freezes water and heating restores liquid without loss',lab=>{
+  for(let i=0;i<795;i++){
+    if(i<540&&i%3===0)lab.pour(8,false);
+    if(i===550)lab.climate(false,false,true);
+    if(i===750){
+      assert.equal(lab.stats().ice,540);
+      lab.climate(true,false);
+    }
+    lab.step();
+  }
+  assert.equal(lab.stats().ice,0);
+  assert.equal(lab.count(),540);
+  lab.particles((x,y,s,k)=>assert.equal(k,'water'));
+});
+for(const material of ['soil','oil'])experiment(material+' followed by water',lab=>{
+  for(let i=0;i<900;i++){
+    if(i<500&&i%5===0)for(const x of [4,8,12])lab.pour(x,i<150?material:false);
+    lab.step();
+    if(i===149)assert.equal(lab.stats().mud,0);
+  }
+  let waterY=0,oilY=0,wet=0;
+  lab.particles((x,y,s,k)=>{
+    assert.ok(x>=0&&x<=16&&y>=0&&y<=10);
+    if(k==='water')waterY+=y;
+    if(k==='oil')oilY+=y;
+    if(k==='mud')wet++;
+  });
+  assert.equal(lab.count(),900);
+  if(material==='oil')assert.ok(waterY/630-oilY/270>.15);
+  else {assert.ok(wet>0&&wet<270);assert.equal(wet,lab.stats().mud);}
+});
+test('factory rejects soil, oil and floor freezing',()=>{
+  const lab=createLab(b,undefined,1);
+  try{
+    lab.climate(false,false,true);
+    assert.equal(lab.stats().freezer,false);
+    for(const kind of ['soil','oil'])assert.equal(lab.pour(11,kind),false);
+  }finally{lab.dispose();}
+});
