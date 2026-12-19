@@ -5,7 +5,7 @@ const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
 const hint=$('hint');
 async function launch(){
   const b=await factory({locateFile:f=>new URL('../vendor/'+f,import.meta.url).href});
-  const lab=createLab(b);
+  let lab=createLab(b);
   let sand=false,plank=false,paused=false,pointer=null,x=5.3,bursts=[];
   const guide='실험판을 누르거나 손가락으로 움직여 봐요. 바로 위에서 재료가 떨어져요.';
   hint.textContent=guide;
@@ -18,9 +18,68 @@ async function launch(){
   $('sand').onclick=()=>choose(true);
   $('target').onclick=()=>{
     plank=!plank;
+    if(placing)startPlacement();else draw();
     $('target').textContent='조작 대상 · '+(plank?'시소':'물레방아');
   };
+  let placing=false,preview=null;
+  const selected=()=>plank?lab.plank:lab.wheel;
+  function cancelPlacement(){
+    placing=false;
+    preview=null;
+    pointer=null;
+    $('place').setAttribute('aria-pressed','false');
+    $('place').textContent='장치 옮기기';
+    hint.textContent=guide;
+  }
+  function startPlacement(){
+    paused=true;
+    pointer=null;
+    bursts=[];
+    placing=true;
+    const p=selected().GetPosition();
+    preview={x:p.x,y:p.y};
+    $('pause').textContent='계속하기';
+    $('place').setAttribute('aria-pressed','true');
+    $('place').textContent='배치 취소';
+    hint.textContent='놓을 곳을 누르거나 끌어 봐요. 방향키와 Enter도 쓸 수 있어요.';
+    canvas.focus({preventScroll:true});
+    draw();
+  }
+  function commit(){
+    const {x,y}=preview;
+    const reason=lab.placementError(selected(),x,y);
+    if(reason){hint.textContent=reason;draw();return;}
+    lab.moveMachine(selected(),x,y);
+    resume();
+    draw();
+  }
+  $('place').onclick=()=>placing?resume():startPlacement();
+  canvas.onkeydown=e=>{
+    if(!placing)return;
+    const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(e.key==='Escape')return resume();
+    if(e.key==='Enter')return commit();
+    if(!delta)return;
+    e.preventDefault();
+    preview.x=Math.min(16,Math.max(0,preview.x+delta[0]*.25));
+    preview.y=Math.min(10,Math.max(0,preview.y+delta[1]*.25));
+    draw();
+  };
+  $('clear').onclick=()=>{
+    const positions=[lab.wheel,lab.plank].map(body=>{
+      const p=body.GetPosition();
+      return [p.x,p.y];
+    });
+    lab.dispose();
+    hint.textContent=guide;
+    lab=createLab(b,positions);
+    pointer=null;
+    bursts=[];
+    resume();
+    draw();
+  };
   function resume(){
+    if(placing)cancelPlacement();
     paused=false;
     $('pause').textContent='일시 정지';
   }
@@ -35,28 +94,36 @@ async function launch(){
     resume();
     return {at,grain,remaining:25};
   }
-  $('demo').onclick=()=>{bursts=[burst(5.3,false),burst(10,true)];};
-  function side(dir){bursts=[burst(plank?11.7+dir*1.7:4+dir*1.3,sand)];}
+  $('demo').onclick=()=>{bursts=[burst(lab.wheel.GetPosition().x+1.3,false),burst(lab.plank.GetPosition().x-1.7,true)];};
+  function side(dir){bursts=[burst(selected().GetPosition().x+dir*(plank?1.7:1.3),sand)];}
   $('left').onclick=()=>side(-1);
   $('right').onclick=()=>side(1);
   function move(e){
     if(e.pointerId!==pointer)return;
     const rect=canvas.getBoundingClientRect();
+    if(placing){
+      preview={x:(e.clientX-rect.left)*16/rect.width,y:(e.clientY-rect.top)*10/rect.height};
+      draw();
+      return;
+    }
     x=Math.max(.65,Math.min(15.35,(e.clientX-rect.left)*16/rect.width));
   }
   canvas.onpointerdown=e=>{
     if(pointer!==null)return;
-    resume();
+    if(!placing)resume();
     bursts=[];
     pointer=e.pointerId;
     canvas.setPointerCapture(pointer);
     move(e);
+    if(placing)return;
     pour(x,sand);
     next=5;
   };
   canvas.onpointermove=move;
   canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
-    if(pointer===e.pointerId)pointer=null;
+    if(pointer!==e.pointerId)return;
+    if(placing&&e.type==='pointerup'){move(e);commit();}
+    pointer=null;
   };
   function pour(at,grain){
     if(!lab.pour(at,grain))hint.textContent='실험판이 가득 찼어요. 초기화하면 다시 시작할 수 있어요.';
@@ -76,7 +143,8 @@ async function launch(){
     c.fillStyle=color;
     c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
   }
-  function machine(body,x,y,w,rotor){
+  function machine(body,w,rotor){
+    const {x,y}=body.GetPosition();
     c.save();c.translate(x,y);
     c.fillStyle='#35536a';
     c.beginPath();c.moveTo(-.64,9.75-y);c.lineTo(0,-.2);c.lineTo(.64,9.75-y);c.fill();
@@ -99,9 +167,20 @@ async function launch(){
     c.stroke();
     c.strokeStyle='#29465e';c.lineWidth=.5;c.strokeRect(0,0,16,10);
     c.font='bold .5px system-ui';c.textAlign='center';
-    c.fillStyle='#95c1d4';c.fillText('물레방아',4,1.6);c.fillText('시소',11.7,1.6);
-    machine(lab.wheel,4,5.6,1.9,true);
-    machine(lab.plank,11.7,6.3,2.7,false);
+    machine(lab.wheel,1.9,true);
+    machine(lab.plank,2.7,false);
+    const p=selected().GetPosition();
+    c.strokeStyle='#fff';c.lineWidth=.04;
+    c.beginPath();c.arc(p.x,p.y,.45,0,Math.PI*2);c.stroke();
+    if(placing){
+      const {x,y}=preview;
+      const error=lab.placementError(selected(),x,y);
+      const w=plank?2.7:1.9;
+      c.fillStyle=error?'#ff7184aa':'#6affbdaa';
+      c.fillRect(x-w,y-.15,w*2,.3);
+      if(!plank)c.fillRect(x-.15,y-w,.3,w*2);
+      circle(x,y,.23,'white');
+    }
     lab.particles((px,py,s)=>circle(px,py,s?.082:.096,s?'#ffd371':'#52c8ff'));
     $('speed').textContent='회전 '+(lab.wheel.GetAngularVelocity()*30/Math.PI).toFixed(1)+' rpm';
     $('angle').textContent='기울기 '+Math.round(lab.plank.GetAngle()*180/Math.PI)+'°';
