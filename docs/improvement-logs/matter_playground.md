@@ -101,3 +101,8 @@
 - 1차로 기존 LiquidFun의 물과 분말을 하나의 공간에서 자유 회전축과 제한 회전축에 떨어뜨려 양방향 응답 확인. 2차로 터치·버튼 및 동시 투입 구현. Aether 반응과 결합하지 않음.
 - Node 24에서 node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 19/19 통과. 1800스텝 혼합 실험에서 1200개까지 입자 수와 경계 검증. 모의 DOM으로 독립 파일 동시 실험 150개 확인.
 - 실제 화면·기기 미검증. 다음은 태블릿 입력과 프레임 시간, 연속 투입 안정성 확인. 학생 데이터·설정·비용 변경, 병합·배포 없음.
+
+### 2.1 장치 배치 · prototype/matter-lab-v2 · PR #874
+
+- 고정 위치였던 장치의 축을 옮기고 투입 위치도 따라가도록 lab-v2/world.mjs, play.mjs, index.html 수정. 벽·다른 장치·입자와의 겹침 차단, 터치와 방향키 미리보기 추가. 두 장치가 자리를 맞바꿔도 재료만 비울 수 있도록 새 월드 생성 시 위치를 전달.
+- tests/matter-lab-v2.test.mjs 확장. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 21/21 통과. 독립 HTML 모의 DOM에서 배치 거절·이동·키보드·동시 투입 150개 및 40회 비우기 확인. 실제 브라우저와 태블릿 미검증. 다음은 실기 터치 및 프레임 측정. 병합·배포 없음.
