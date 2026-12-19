@@ -55,3 +55,35 @@ experiment('mixed load stays enclosed and rejects overflow',lab=>{
   }
   console.log('mean full step ms',elapsed/800);
 });
+
+experiment('moving a hinge preserves particles and redirects the force',lab=>{
+  assert.ok(lab.moveMachine(lab.wheel,5,4));
+  assert.ok(lab.moveMachine(lab.plank,12,7));
+  for(let i=0;i<120;i++){
+    if(i%5===0){lab.pour(6.3,false);lab.pour(10.3,true);}
+    lab.step();
+  }
+  assert.ok(lab.wheel.GetAngularVelocity()>0);
+  assert.ok(lab.plank.GetAngle()<-.2);
+  assert.equal(lab.wheel.GetPosition().x,5);
+  assert.equal(lab.plank.GetPosition().y,7);
+  assert.equal(lab.moveMachine(lab.wheel,12,7),false);
+  assert.equal(lab.moveMachine(lab.plank,NaN,6),false);
+  assert.equal(lab.moveMachine(lab.wheel,1,4),false);
+  assert.equal(lab.count(),144);
+});
+experiment('clear material after swapping sides',lab=>{
+  assert.ok(lab.moveMachine(lab.wheel,4,3.3));
+  assert.ok(lab.moveMachine(lab.plank,4,7.2));
+  assert.ok(lab.moveMachine(lab.wheel,12,5));
+  lab.pour(7,true);
+  for(let i=0;i<48;i++)lab.step();
+  assert.equal(lab.moveMachine(lab.wheel,7,4),false);
+  const clean=createLab(b,[[12,5],[4,7.2]]);
+  try{
+    clean.step();
+    assert.equal(clean.count(),0);
+    assert.equal(clean.wheel.GetPosition().x,12);
+    assert.equal(clean.plank.GetPosition().x,4);
+  }finally{clean.dispose();}
+});
