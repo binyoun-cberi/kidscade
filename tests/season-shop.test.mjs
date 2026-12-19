@@ -147,8 +147,7 @@ test('RPG season shop filters, previews and sends only confirmed orders; recover
   ];
   const context={
     document:{createElement:t=>new El(t)},
-    window:{KidscadeStorage:{getRaw:()=> '010000000'},KidscadeAvatarV4:{init:async()=>{},decode:v=>v,motionPose:()=>({}),render:(ctx,code,pose)=>renders.push({code,pose})}},
-    confirm:()=>accepts,
+    window:{KidscadeDialog:{confirm:async()=>accepts},KidscadeStorage:{getRaw:()=> '010000000'},KidscadeAvatarV4:{init:async()=>{},decode:v=>v,motionPose:()=>({}),render:(ctx,code,pose)=>renders.push({code,pose})}},
     fetch:async(url,opt)=>{
       const order=opt.body?JSON.parse(opt.body):null;requests.push({method:opt.method,order});
       if(order&&holdPost)await new Promise(r=>release=r);
@@ -171,8 +170,8 @@ test('RPG season shop filters, previews and sends only confirmed orders; recover
   find('button','획득 가능').click();assert.equal(cards().length,1);
   cards()[0].click();await flush();
   assert.equal(renders.at(-1).pose.seasonGear.id,'cape');assert.equal(requests.length,1);
-  find('button','200 SP 구매').click();assert.equal(requests.length,1);
-  accepts=true;holdPost=true;const buy=find('button','200 SP 구매');buy.click();buy.click();
+  find('button','200 SP 구매').click();await flush();assert.equal(requests.length,1);
+  accepts=true;holdPost=true;const buy=find('button','200 SP 구매');buy.click();buy.click();await flush();
   assert.equal(requests.length,2);assert.equal(requests[1].order.action,'buy');
   holdPost=false;release();await flush();assert.equal(profile.outfit,null);assert.equal(cards().length,3);
   find('button','내 장식').click();assert.equal(cards().length,1);assert.ok(host.textContent.includes('30일 남음'));
