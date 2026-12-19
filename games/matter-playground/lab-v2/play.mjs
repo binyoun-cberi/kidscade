@@ -101,6 +101,7 @@ async function launch(){
     lab=drive?createLab(b,undefined,drive,beltX,beltY):free;
     if(!drive)automatic=false;
     $('controls').hidden=!drive;
+    $('forces').hidden=!!drive;
     $('horizontal').value=beltX;
     $('height').value=11-beltY;
     bursts=[];pointer=null;plank=false;next=0;
@@ -155,6 +156,30 @@ async function launch(){
       return;
     }
     bursts=[burst(lab.wheel.GetPosition().x+1.3,false),burst(lab.plank.GetPosition().x-1.7,true)];};
+  function push(dir){
+    resume();
+    lab.push(selected(),dir);
+    hint.textContent=(plank?'시소':'물레방아')+'를 밀었어요. 주변의 물과 모래가 어디로 움직이나요?';
+  }
+  $('ccw').onclick=()=>push(-1);
+  $('cw').onclick=()=>push(1);
+  $('pool').onclick=()=>{
+    if(lab.count()||lab.blocks.length){
+      hint.textContent='재료 비우기를 누른 뒤 물을 채워 주세요.';
+      return;
+    }
+    next=0;
+    bursts=[1,5.6,7.7,10,15].map(at=>({...burst(at,false),remaining:60}));
+    hint.textContent='물을 채우는 중이에요. 입자 900개가 되면 블록을 넣어 보세요.';
+  };
+  function block(heavy){
+    resume();
+    const ok=lab.dropBlock(heavy?8.4:7.1,heavy);
+    hint.textContent=ok?'물속에서 블록이 멈추는 높이를 비교해 보세요.':
+      lab.blocks.length>=6?'블록은 6개까지예요. 재료를 비워 주세요.':'블록이 내려갈 자리가 생기면 다시 눌러 주세요.';
+  }
+  $('light').onclick=()=>block(false);
+  $('heavy').onclick=()=>block(true);
   function side(dir){bursts=[burst(selected().GetPosition().x+dir*(plank?1.7:1.3),sand)];}
   $('left').onclick=()=>side(-1);
   $('right').onclick=()=>side(1);
@@ -186,7 +211,7 @@ async function launch(){
     pointer=null;
   };
   function pour(at,grain){
-    if(!lab.pour(at,grain))hint.textContent='실험판이 가득 찼어요. 초기화하면 다시 시작할 수 있어요.';
+    if(!lab.pour(at,grain))hint.textContent=lab.count()<limit?'블록 옆의 빈 곳에 부어 주세요.':'실험판이 가득 찼어요. 초기화하면 다시 시작할 수 있어요.';
   }
   let next=0;
   function tick(){
@@ -274,6 +299,17 @@ async function launch(){
       circle(x,y,.23,'white');
     }
     lab.particles((px,py,s)=>circle(px,py,s?.082:.096,s?'#ffd371':'#52c8ff'));
+    for(const {body,heavy} of lab.blocks){
+      const p=body.GetPosition();
+      c.save();c.translate(p.x,p.y);c.rotate(body.GetAngle());
+      c.fillStyle=heavy?'#ac9aff':'#ffe69e';
+      c.fillRect(-.44,-.26,.88,.52);
+      c.fillStyle='#162139';
+      c.font='bold .3px system-ui';
+      c.fillText(heavy?'무거움':'가벼움',0,.1,.8);
+      c.restore();
+    }
+    if(!drive&&lab.count()===900&&hint.textContent.startsWith('물을 채우는'))hint.textContent='두 블록을 차례로 넣어 보세요.';
     $('speed').textContent='회전 '+(lab.wheel.GetAngularVelocity()*30/Math.PI).toFixed(1)+' rpm';
     $('angle').textContent=drive?'드럼 '+(lab.rollers[0].GetAngularVelocity()*30/Math.PI).toFixed(1)+' rpm':'기울기 '+Math.round(lab.plank.GetAngle()*180/Math.PI)+'°';
     $('count').textContent='입자 '+lab.count()+' / '+limit;
