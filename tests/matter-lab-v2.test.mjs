@@ -195,3 +195,35 @@ experiment('bounded hand input and block cap',lab=>{
   for(let x=1;x<=6;x++)assert.ok(lab.dropBlock(x*2,false));
   assert.equal(lab.dropBlock(14,true),false);
 });
+
+test('workspace controls step once, stay paused and resume at quarter speed',async()=>{
+  const {runInNewContext}=await import('node:vm');
+  const read=name=>fs.readFileSync(new URL('../games/matter-playground/lab-v2/'+name,import.meta.url),'utf8');
+  const nodes=new Map();
+  const canvas={getContext:()=>new Proxy({},{get:()=>()=>{}})};
+  for(const [,id] of read('index.html').matchAll(/ id="([^"]+)"/g)){
+    assert.ok(!nodes.has(id));
+    nodes.set(id,{setAttribute(){}});
+  }
+  let frame;
+  const node=id=>nodes.get(id);
+  const code=read('play.mjs').replace(/^import .*;$/gm,'').replaceAll('import.meta.url',"'https://example.org/'");
+  await runInNewContext(code,{
+    document:{getElementById:node,querySelector:()=>canvas},
+    factory:async()=>b,createLab,limit,performance:{now:()=>0},
+    requestAnimationFrame:fn=>{frame=fn;}
+  });
+  const click=id=>node(id).onclick();
+  click('demo');frame(20);click('clear');click('slow');click('demo');click('single');
+  assert.equal(node('count').textContent,'6 / 1200');
+  for(let i=2;i<=21;i++)frame(i*20);
+  assert.equal(node('count').textContent,'6 / 1200');
+  click('pause');
+  for(let i=22;i<=41;i++)frame(i*20);
+  assert.equal(node('count').textContent,'12 / 1200');
+  click('factory');
+  assert.equal(node('mode').textContent,'수력 공장');
+  assert.equal(node('forces').hidden,true);
+  click('factory');
+  assert.equal(node('mode').textContent,'자유 실험');
+});
