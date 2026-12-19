@@ -301,7 +301,7 @@ test('background slot survives outfit changes and checks SP, season and saved go
   db.exec(readFileSync('migrations/0028_season_background.sql','utf8'));
   const scene=(data,n)=>data.items.find(i=>i.tile===n);
   const initial=await send();
-  assert.equal(initial.items.length,19);
+  assert.equal(initial.items.length,21);
   assert.equal(scene(initial,0).worn,true);
   assert.equal(scene(await send('scene-1','wear'),1).worn,true);
   assert.equal((await send('scene-2','wear')).ok,false);
@@ -348,4 +348,30 @@ test('bronze starts at a positive best, silver includes it, prior seasons are un
     score(n,'2026-4');
     assert.equal((await send(null,null,winter)).earned,sp);
   }
+});
+
+test('challenge rewards have a per-game cap and cannot count tie-break time as a correct answer',async t=>{
+  const {db,send}=setup(t);
+  db.exec(readFileSync('migrations/0028_season_background.sql','utf8'));
+  const time=Date.parse('2026-12-19T01:00:00Z');
+  const order=(item,action)=>send(item,action,time,'2026-4');
+  const put=(game,value)=>db.prepare("INSERT OR REPLACE INTO season_bests VALUES('a','2026-4',?,'season_run_v1',?)").run(game,value);
+  put('world_flag_master',35999);
+  assert.equal((await order()).earned,0);
+  for(const [n,total] of [[1,20],[8,35],[20,50],[50,50]]){
+    put('trash_runner',n);
+    assert.equal((await order()).earned,total);
+  }
+  assert.equal((await order('scene-16','buy')).balance,0);
+  assert.equal((await order('scene-16','buy')).spent,50);
+  assert.equal((await order('scene-16','wear')).items.find(i=>i.worn&&i.tile!=null).tile,16);
+  assert.equal((await order('scene-17','buy')).ok,false);
+  put('korean_vocab',16*36001);
+  put('tod_heaven_stairs',30);
+  put('snake_math',8);
+  assert.equal((await order('scene-17','buy')).balance,0);
+  assert.equal((await order('scene-17','wear')).items.find(i=>i.worn&&i.tile!=null).tile,17);
+  const next=await send(null,null,Date.parse('2027-03-01T00:00:00+09:00'));
+  assert.equal(next.balance,0);
+  assert.equal(next.items.find(i=>i.worn&&i.tile!=null).tile,0);
 });

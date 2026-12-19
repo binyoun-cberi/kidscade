@@ -12,7 +12,8 @@ const scenes=[
   ['꿈의 경기장',0,'trivia_zoolympic.mastery','동물 올림픽 숙련'],
   ['산호 궁전',0,'job_scuba_diver.hadal_mission','잠수부 심해 미션'],
   ['보랏빛 은하',0,'science_cosmic_growth.black_hole','우주 성장 블랙홀'],
-  ['단풍 다리',0,'high_bridge_builder.distinct_crossings_20','다리야 버텨줘! 서로 다른 20단계 성공']
+  ['단풍 다리',0,'high_bridge_builder.distinct_crossings_20','다리야 버텨줘! 서로 다른 20단계 성공'],
+  ['복숭아빛 해돋이',50],['달빛 산책',150]
 ].map(([name,price,goal,label],tile)=>({name,price,goal,tile,id:'scene-'+tile,
   term:price?'이번 시즌 종료까지':label?label+' · 영구':'기본 제공'}));
 

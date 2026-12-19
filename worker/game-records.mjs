@@ -1,6 +1,6 @@
 import {isPersonalClass} from './personal-accounts.mjs';
 import {background,shop,wornItem,attendancePoints} from './season-shop.mjs';
-import {seasonAt,seasonProfile} from './seasons.mjs';
+import {seasonAt,seasonProfile,expansionIds,timedBase as TIMED_BASE} from './seasons.mjs';
 import {authorizeTeacherAccess} from './teacher-auth.mjs';
 import {overallSkills,skillFor,piDetails,pilotDefinition} from './skill-ranks.mjs';
 const JSON_HEADERS = Object.freeze({
@@ -124,7 +124,7 @@ export function normalizeExact10Details(raw = {}) {
   return { targetHundredths, elapsedHundredths };
 }
 
-const TIMED_BASE=36001;
+
 function timedDetails(gameId,d){
   if(!d||!Number.isInteger(d.ticks)||d.ticks<1||d.ticks>36000)return null;
   if(gameId==='science_periodic_memory'){
@@ -146,7 +146,7 @@ function timingSeriesDetails(d){
   if(!d||d.mode!=='classic'||d.targetHundredths!==1000||!Array.isArray(d.attempts)||d.attempts.length!==5||!d.attempts.every(n=>Number.isInteger(n)&&n>=0&&n<=9999))return null;
   return {attempts:d.attempts.slice(),error:d.attempts.reduce((sum,n)=>sum+Math.abs(n-1000),0)};
 }
-// New boards are leaderboard-only. Do not add these to skill-ranks/SP.
+// Challenge rewards use validated season bests and remain independent of skill rank.
 export function normalizeSeasonExpansion(gameId,d){
   if(!d||d.completed!==true)return null;
   const bounded=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
@@ -185,7 +185,6 @@ export function normalizeSeasonExpansion(gameId,d){
   if(gameId==='western_quickdraw')return d.mode==='solo'&&d.difficulty==='normal'&&Number.isInteger(d.stage)&&d.stage>=1&&d.stage<=10&&d.playerWins===5&&bounded(d.opponentWins,4)?{stage:d.stage,score:5-d.opponentWins}:null;
   return null;
 }
-const expansionIds=new Set(["high_gugudan_stairs","tod_heaven_stairs","trash_runner","high_rhythm_dash","music_neon_rift","high_seed_baseball","snake_math","world_flag_master","korean_vocab","hanja_test","kor_hand_twist_typing","kor_typing_tadak","infinite_gugudan","patience_tower","western_quickdraw"]);
 function definitionFor(gameId, metric, mode) {
   if(metric==='performance'&&mode==='season_run_v1'&&expansionIds.has(gameId)){
     return {personal:true,strategy:'best',stages:['high_rhythm_dash','music_neon_rift','hanja_test','western_quickdraw'].includes(gameId),normalizeDetails:d=>normalizeSeasonExpansion(gameId,d),computeValue:d=>d.score};
