@@ -99,12 +99,12 @@ body.kc-home-v2-ready[data-kc-home-layout="classic"] .kc-quick-zone {
 }
 .kc-home-back {
   flex:none;
-  min-height:44px;
+  min-height:var(--kc-touch,44px);
   padding:0 13px;
   border:1px solid rgba(124,92,255,.18);
-  border-radius:12px;
+  border-radius:var(--kc-control-radius);
   background:rgba(124,92,255,.08);
-  color:#6d4fd7;
+  color:var(--kc-action-text);
   font:inherit;
   font-size:.76rem;
   font-weight:1000;
@@ -186,14 +186,14 @@ body.kc-home-v2-ready[data-kc-home-layout="classic"] .kc-quick-zone {
 .kc-home-hero-actions {
   display:flex;
   flex-wrap:wrap;
-  gap:8px;
+  gap:var(--kc-control-gap);
   margin-top:17px;
 }
 .kc-home-play,.kc-home-fav {
-  min-height:44px;
+  min-height:var(--kc-touch,44px);
   padding:0 16px;
   border:0;
-  border-radius:13px;
+  border-radius:var(--kc-control-radius);
   font:inherit;
   font-size:.79rem;
   font-weight:1000;
@@ -468,12 +468,12 @@ body.dark-mode .kc-home-rail-nav:focus-visible { background:rgba(51,65,85,.98); 
     min-height:205px;
     padding:16px;
   }
-  .kc-home-hero-kicker { margin-bottom:5px; font-size:.75rem; }
+  .kc-home-hero-kicker { margin-bottom:5px; }
   .kc-home-hero h1 { font-size:1.4rem; }
-  .kc-home-hero p { margin-top:7px; font-size:.75rem; line-height:1.45; }
-  .kc-home-hero-meta { margin-top:7px; font-size:.75rem; }
+  .kc-home-hero p { margin-top:7px; line-height:1.45; }
+  .kc-home-hero-meta { margin-top:7px; }
   .kc-home-hero-actions { margin-top:11px; gap:6px; }
-  .kc-home-play,.kc-home-fav { min-height:44px; padding:0 12px; font-size:.75rem; }
+  .kc-home-play,.kc-home-fav { padding:0 12px; font-size:.75rem; }
   .kc-home-rail-head { margin-bottom:7px; }
   .kc-home-rail-head h2 { font-size:.93rem; }
   .kc-home-rail-head p { display:none; }
@@ -483,9 +483,8 @@ body.dark-mode .kc-home-rail-nav:focus-visible { background:rgba(51,65,85,.98); 
   }
   .kc-home-card-art { border-radius:13px; }
   .kc-home-card-title { font-size:.75rem; }
-  .kc-home-card-meta { font-size:.75rem; }
   .kc-home-backbar { padding:8px 9px; border-radius:14px; }
-  .kc-home-back { min-height:44px; padding:0 10px; }
+  .kc-home-back { padding:0 10px; }
   .kc-home-back-note { display:none; }
 }
 
