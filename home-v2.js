@@ -1304,6 +1304,23 @@
           rollbackStagedShell('required-runtime-timeout');
           return;
         }
+        if (!cssReady) {
+          const sheet = root.document.querySelector('link[data-kc-home-v2-style]');
+          if (sheet) {
+            const deadline = stylesheetFailed ? MOUNT_TIMEOUT_MS : MOUNT_HARD_TIMEOUT_MS;
+            const resume = () => {
+              clearTimeout(timer);
+              sheet.removeEventListener('load', resume);
+              sheet.removeEventListener('error', resume);
+              attempt();
+            };
+            const timer = setTimeout(resume, Math.max(0, deadline - (Date.now() - mountStartedAt)));
+            sheet.addEventListener('load', resume);
+            sheet.addEventListener('error', resume);
+            return;
+          }
+        }
+        // Only retry missing runtime dependencies after CSS is ready.
         setTimeout(attempt, MOUNT_RETRY_MS);
         return;
       }

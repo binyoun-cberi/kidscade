@@ -331,9 +331,10 @@
       const note=board.closest?.('.kc-game-stage')?.querySelector('[data-detail-note]');
       if(note)note.textContent='전체 · 이번 시즌을 선택하면 개요 기록을 확인할 수 있어요.';
     }
-    const headers={'x-kidscade-login':account.loginId};
+    const loginId=account.loginId;
+    const headers={'x-kidscade-login':loginId};
     const query=new URLSearchParams({gameId,scope,period});
-    const valid=()=>revision===boardRevision&&(preview||board.open)&&!board.hidden&&status==='intro'&&current?.game?.id===gameId&&root.KidscadeAccount?.account?.loginId===account.loginId;
+    const valid=()=>revision===boardRevision&&(preview||board.open)&&!board.hidden&&status==='intro'&&current?.game?.id===gameId&&root.KidscadeAccount?.account?.loginId===loginId;
     message.textContent='순위를 불러오는 중…';
     try{
       const options={headers,cache:'no-store',credentials:'same-origin'};
@@ -349,15 +350,15 @@
       else if(scope==='class'&&!data.classAvailable)message.textContent='학급 연결 후 우리 반 순위를 볼 수 있어요.';
       const join=board.querySelector('[data-board-join]');
       join.hidden=data.competitionDisabled||data.participating;
-      join.onclick=()=>{
-        if(!root.confirm('이번 시즌 대상 게임의 기록을 무작위 닉네임으로 공개 순위에 표시할까요? 실명과 학교는 공개되지 않아요.'))return;
-        loadSeasonBoard(board,true);
+      join.onclick=async()=>{
+        if(!valid() || !(await root.KidscadeDialog?.confirm('이번 시즌 대상 게임의 기록을 무작위 닉네임으로 공개 순위에 표시할까요? 실명과 학교는 공개되지 않아요.', '참여하기')) || !valid())return;
+        return loadSeasonBoard(board,true);
       };
       const withdraw=board.querySelector('[data-board-withdraw]');
       withdraw.hidden=!data.hasParticipation;
-      withdraw.onclick=()=>{
-        if(!root.confirm('모든 시즌의 공개 순위에서 내 기록을 숨길까요? 개인 기록은 유지돼요.'))return;
-        loadSeasonBoard(board,false);
+      withdraw.onclick=async()=>{
+        if(!valid() || !(await root.KidscadeDialog?.confirm('모든 시즌의 공개 순위에서 내 기록을 숨길까요? 개인 기록은 유지돼요.', '숨기기')) || !valid())return;
+        return loadSeasonBoard(board,false);
       };
       const format=(value,ticks)=>value==null?'기록 없음':(data.averageError?'±'+Number(value).toFixed(3):value)+' '+data.unit+(Number.isInteger(ticks)?' · '+(ticks/10).toFixed(1)+'초':'');
       const stage=board.closest?.('.kc-game-stage');

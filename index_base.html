@@ -6,8 +6,6 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/gate-image/favicon.png">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/gate-image/favicon.png">
     <title>Kidscade - 신나는 학습 오락실!</title>
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/gate-image/favicon.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/gate-image/favicon.png">
     <script data-kc-template-guard>
     (() => {
         try {
@@ -32,6 +30,70 @@
 
 </head>
 <body class="kc-lobby-booting">
+    <dialog id="kc-lobby-dialog" aria-labelledby="kc-dialog-title" aria-describedby="kc-dialog-note">
+        <form method="dialog">
+            <h2 id="kc-dialog-title"></h2>
+            <p id="kc-dialog-note"></p>
+            <input aria-label="상장에 넣을 이름" autocomplete="off" hidden>
+            <div class="kc-dialog-actions">
+                <button type="button">취소</button>
+                <button type="submit" value="ok">확인</button>
+            </div>
+        </form>
+    </dialog>
+    <script data-kc-dialog>
+    (() => {
+        const dialog = document.getElementById('kc-lobby-dialog');
+        const field = dialog.querySelector('input');
+        const cancel = dialog.querySelector('[type="button"]');
+        const submit = dialog.querySelector('[type="submit"]');
+        let pending = false;
+        cancel.onclick = () => dialog.close('cancel');
+        dialog.addEventListener('keydown', event => event.stopPropagation());
+        function ask(title, note, action, mode) {
+            if (pending) return Promise.resolve(null);
+            if (!dialog.showModal) {
+                if (mode === 'input') return Promise.resolve(window.prompt(note, '')?.trim() || null);
+                if (mode === 'confirm') return Promise.resolve(window.confirm(note));
+                window.alert(note);
+                return Promise.resolve(null);
+            }
+            pending = true;
+            const previous = document.activeElement;
+            dialog.querySelector('h2').textContent = title;
+            dialog.querySelector('p').textContent = note;
+            submit.textContent = action;
+            field.hidden = mode !== 'input';
+            field.value = '';
+            cancel.hidden = mode === 'notice';
+            dialog.returnValue = '';
+            return new Promise(resolve => {
+                const finish = () => {
+                    const accepted = dialog.returnValue === 'ok';
+                    const result = mode === 'input' ? field.value.trim() || null : true;
+                    field.value = '';
+                    pending = false;
+                    if (previous?.isConnected) previous.focus({preventScroll:true});
+                    resolve(accepted ? result : null);
+                };
+                dialog.addEventListener('close', finish, {once:true});
+                try { dialog.showModal(); }
+                catch {
+                    dialog.removeEventListener('close', finish);
+                    finish();
+                    return;
+                }
+                (mode === 'input' ? field : mode === 'confirm' ? cancel : submit).focus();
+            });
+        }
+        window.KidscadeDialog = Object.freeze({
+            notice: note => ask('안내', note, '확인', 'notice'),
+            confirm: (note, action) => ask('공개 순위', note, action, 'confirm'),
+            certificate: () => ask('상장 만들기', '상장에 넣을 별명이나 이름을 적어 주세요.', '상장 받기', 'input')
+        });
+    })();
+    </script>
+
 
     <div id="kc-lobby-boot-screen" class="kc-lobby-boot-screen" role="status" aria-live="polite" aria-busy="true">
         <div class="kc-boot-shell">
@@ -1027,6 +1089,7 @@
 
                 // Safe startup fallback until game-filter.js is available.
                 let visibleCount = 0;
+                const visibleGameCount = document.getElementById('visible-game-count');
                 let ageTotalCount = 0;
                 const keyword = searchKeyword.trim().toLowerCase();
                 gameCards.forEach(card => {
@@ -1179,7 +1242,7 @@
                 getGame: (id) => window.KidscadeGames?.get?.(id) || null,
                 getCard: (id) => window.KidscadeGames?.getCard?.(id) || document.querySelector(`#game-list .game-card[data-id="${CSS.escape(String(id || ''))}"]`),
                 playSound: (sound) => playUISound(sound),
-                alert: (message) => window.alert(message),
+                alert: (message) => window.KidscadeDialog.notice(message),
                 showToast: (message) => showToast(message),
                 now: () => Date.now(),
                 minRewardPlaySec: MIN_REWARD_PLAY_SEC,
@@ -1388,16 +1451,20 @@
                 });
             }
 
-            function issueCertificate(gameName, rankName) {
-                playUISound('print'); let userName = prompt("상장에 들어갈 닉네임이나 이름을 입력해주세요!", "홍길동");
+            async function issueCertificate(gameName, rankName) {
+                playUISound('print');
+                const userName = await window.KidscadeDialog.certificate();
                 if(!userName) return;
                 document.getElementById('cert-user-name').innerText = userName; document.getElementById('cert-game-name').innerText = gameName; document.getElementById('cert-rank-name').innerText = rankName;
                 const now = new Date(); document.getElementById('cert-date').innerText = `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일`;
                 const certArea = document.getElementById('certificate-area');
-                html2canvas(certArea, { scale: 2 }).then(canvas => {
+                try {
+                    const canvas = await html2canvas(certArea, { scale: 2 });
                     let link = document.createElement('a'); link.download = `${userName}_${gameName}_상장.png`; link.href = canvas.toDataURL(); link.click();
-                    alert("축하합니다! 상장 이미지가 다운로드 되었습니다. 프린터로 인쇄해 보세요!");
-                });
+                    window.KidscadeDialog.notice('상장 다운로드를 시작했어요. 다운로드 목록을 확인해 주세요.');
+                } catch {
+                    window.KidscadeDialog.notice('상장을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+                }
             }
 
             // =====================================

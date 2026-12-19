@@ -130,9 +130,12 @@
   function injectBootPayload(html, catalog) {
     // index.html is replaced with index_base.html, so preserve the deployment
     // build id in the final document for auto-update and diagnostics.
-    if (!/<meta\\s+name=["']kidscade-build["']/i.test(html)) {
+    if (!/<meta\s+name=["']kidscade-build["']/i.test(html)) {
       html = html.replace('</head>', '<meta name="kidscade-build" content="' + escapeHtml(RUNTIME_VERSION) + '"></head>');
     }
+    // Start fetching early; home-v2.js still applies the sheet after the shell styles.
+    const preload = '<link rel="preload" as="style" href="' + escapeHtml(withVersion('home-v2.css')) + '">';
+    html = html.replace('</head>', preload + '</head>');
     const payload = '<scr' + 'ipt>' +
       'window.KidscadeCatalog=' + serializeForInlineScript(catalog) + ';' +
       'window.KidscadeBoot={version:' + JSON.stringify(RUNTIME_VERSION) + ',catalogUrl:' + JSON.stringify(CATALOG_URL) + '};' +
