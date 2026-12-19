@@ -242,7 +242,7 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
     assert.equal((await readBoard('a',gameId,'class')).self.score,17);
   }
   // Expanded games use the existing atomic season/class best projections,
-  // without entering the six-game SP/overall-skill reward system.
+  // with separate challenge SP and no change to the six-game skill rank.
   const expanded=[
     ['high_gugudan_stairs',12,{difficulty:'HARD',steps:12}],
     ['tod_heaven_stairs',19,{difficulty:'HARD',steps:19}],
@@ -305,12 +305,15 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
       assert.equal((await readBoard('a',gameId)).self.score,2*shown);
     }
   }
-  assert.equal((await (await summary('a')).json()).seasons[0].earned,current.earned);
+  const expandedProfile=(await (await summary('a')).json()).seasons[0];
+  assert.equal(expandedProfile.score,current.score);
+  assert.equal(expandedProfile.challenges.filter(x=>x.sp>0).length,15);
+  assert.equal(expandedProfile.earned,current.earned+expandedProfile.challengeSP);
   assert.equal(current.records.find(r=>r.id===bridge.gameId).best,6);
   assert.equal(profile.seasons[1].earned,0);
   assert.ok(current.earned>0);
   await answer('standard');
-  assert.equal((await (await summary('a')).json()).seasons[0].earned,current.earned);
+  assert.equal((await (await summary('a')).json()).seasons[0].earned,expandedProfile.earned);
   assert.equal(profile.score,null);
   assert.equal(profile.records.find(r=>r.id===bridge.gameId).best,6);
   db.exec("INSERT INTO class_teacher_accounts(class_id,login_id,password_hash,password_ciphertext,password_iv,created_at,updated_at) VALUES('c','teacher','x','x','x','2026','2026')");
@@ -326,7 +329,7 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   assert.equal((await readBoard('a',bridge.gameId)).competitionDisabled,true);
   assert.deepEqual((await readBoard('a',bridge.gameId)).top,[]);
   const hiddenReplay=await clear(40,3);assert.equal(hiddenReplay.seasonRank,null);assert.equal(hiddenReplay.earnedSP,0);
-  assert.deepEqual(await (await summary('a')).json(),profile);
+  assert.deepEqual(await (await summary('a')).json(),{...profile,seasons:[expandedProfile,profile.seasons[1]]});
   assert.equal((await set(true)).status,200);
   assert.deepEqual(await call('b',war),board);
   t.mock.timers.enable({apis:['Date'],now:current.end});
@@ -350,11 +353,11 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   db.exec("UPDATE student_accounts SET class_id='c' WHERE id='a'");
   const fresh=await (await summary('a')).json();
   assert.equal(fresh.seasons[0].earned,0);
-  assert.deepEqual(fresh.seasons[1],current);
+  assert.deepEqual(fresh.seasons[1],expandedProfile);
   assert.equal((await clear(40,1)).best,6);
   const next=await (await summary('a')).json();
   assert.equal(next.seasons[0].records.find(r=>r.id===bridge.gameId).best,1);
-  assert.deepEqual(next.seasons[1],current);
+  assert.deepEqual(next.seasons[1],expandedProfile);
   // An optional class projection failure must not partially save a new season best.
   db.exec("CREATE TRIGGER fail_class_projection BEFORE INSERT ON season_game_class_bests BEGIN SELECT RAISE(ABORT,'class projection failure'); END");
   t.mock.method(console,'error',()=>{});
@@ -443,7 +446,7 @@ test('overall counts only one sport and requires five areas for a perfect rank',
   assert.ok(overallSkills(rows).score<1000);
 });
 
-import {seasonAt,seasonProfile} from '../worker/seasons.mjs';
+import {seasonAt,seasonProfile,timedBase} from '../worker/seasons.mjs';
 test('season boundaries follow midnight in Korea, winter spans calendar years',()=>{
   for(const [i,month] of ['03','06','09','12'].entries()){
     const time=Date.parse('2026-'+month+'-01T00:00:00+09:00');
@@ -491,8 +494,8 @@ test('ranked arithmetic and fraction clients submit only complete fixed-conditio
 
 test('periodic timed board verifies distinct questions and accuracy outranks time',async()=>{
  const src=fs.readFileSync('worker/game-records.mjs','utf8');
- const code=src.slice(src.indexOf('const TIMED_BASE='),src.indexOf('const TIMING_SERIES_MAX='));
- const ctx={};vm.runInNewContext(code+';this.details=timedDetails;this.score=timedScore;this.decode=decodeTimed;',ctx);
+ const code=src.slice(src.indexOf('function timedDetails('),src.indexOf('const TIMING_SERIES_MAX='));
+ const ctx={TIMED_BASE:timedBase};vm.runInNewContext(code+';this.details=timedDetails;this.score=timedScore;this.decode=decodeTimed;',ctx);
  const answers=Array.from({length:20},(_,i)=>[i+1,i+1]);
  const details={mode:'table',range:20,answers,ticks:500};
  const best=ctx.details('science_periodic_memory',details);
