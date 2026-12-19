@@ -5,7 +5,8 @@ const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
 const hint=$('hint');
 async function launch(){
   const b=await factory({locateFile:f=>new URL('../vendor/'+f,import.meta.url).href});
-  let lab=createLab(b);
+  let lab=createLab(b),free=lab,drive=0;
+  const lesson=$('lesson').textContent;
   let sand=false,plank=false,paused=false,pointer=null,x=5.3,bursts=[];
   const guide='실험판을 누르거나 손가락으로 움직여 봐요. 바로 위에서 재료가 떨어져요.';
   hint.textContent=guide;
@@ -65,14 +66,35 @@ async function launch(){
     preview.y=Math.min(10,Math.max(0,preview.y+delta[1]*.25));
     draw();
   };
+  function switchMode(value){
+    if(placing)cancelPlacement();
+    if(drive)lab.dispose();
+    drive=value;
+    lab=drive?createLab(b,undefined,drive):free;
+    bursts=[];pointer=null;plank=false;next=0;
+    resume();choose(false);
+    $('factory').textContent=drive?'자유 실험 복귀 · 공장 비움':'⚙ 수력 공장 열기';
+    $('factory').setAttribute('aria-pressed',String(!!drive));
+    $('ratio').hidden=!drive;
+    $('ratio').textContent='기어 '+drive+'배 · 변경 시 비움';
+    $('place').hidden=$('target').hidden=!!drive;
+    $('target').textContent='조작 대상 · 물레방아';
+    $('demo').textContent=drive?'▶ 물과 모래 자동 투입':'두 장치 함께 실험';
+    $('lesson').textContent=drive?'물레방아와 드럼은 반대로 돌아요. 기어를 2배로 바꾸면 드럼이 두 배 빠르게 돌아요. 모래도 두 배 멀리 갈까요?':lesson;
+    hint.textContent=drive?'자동 투입을 누른 뒤 물을 반대편에 부어 보세요. 모래는 벨트 위에 직접 뿌릴 수 있어요.':guide;
+    draw();
+  }
+  $('factory').onclick=()=>switchMode(drive?0:1);
+  $('ratio').onclick=()=>switchMode(drive===1?2:1);
   $('clear').onclick=()=>{
+    if(drive)return switchMode(drive);
     const positions=[lab.wheel,lab.plank].map(body=>{
       const p=body.GetPosition();
       return [p.x,p.y];
     });
     lab.dispose();
     hint.textContent=guide;
-    lab=createLab(b,positions);
+    free=lab=createLab(b,positions);
     pointer=null;
     bursts=[];
     resume();
@@ -94,7 +116,13 @@ async function launch(){
     resume();
     return {at,grain,remaining:25};
   }
-  $('demo').onclick=()=>{bursts=[burst(lab.wheel.GetPosition().x+1.3,false),burst(lab.plank.GetPosition().x-1.7,true)];};
+  $('demo').onclick=()=>{
+    if(drive){
+      next=0;
+      bursts=[{...burst(2.7,false),remaining:50},{...burst(11,true),delay:10,remaining:8}];
+      return;
+    }
+    bursts=[burst(lab.wheel.GetPosition().x+1.3,false),burst(lab.plank.GetPosition().x-1.7,true)];};
   function side(dir){bursts=[burst(selected().GetPosition().x+dir*(plank?1.7:1.3),sand)];}
   $('left').onclick=()=>side(-1);
   $('right').onclick=()=>side(1);
@@ -133,7 +161,7 @@ async function launch(){
     if(--next<=0){
       next=5;
       if(pointer!==null)pour(x,sand);
-      bursts=bursts.filter(r=>{pour(r.at,r.grain);return --r.remaining>0;});
+      bursts=bursts.filter(r=>{if(r.delay>0){r.delay--;return true;}pour(r.at,r.grain);return --r.remaining>0;});
     }
     lab.step();
   }
@@ -159,6 +187,24 @@ async function launch(){
     circle(0,0,.31,'#c4e2eb');circle(0,0,.2,'#24445c');circle(0,0,.085,'white');
     c.restore();
   }
+  function conveyor(){
+    const drum=lab.rollers[0],angle=drum.GetAngle();
+    c.fillStyle='#486781';c.fillRect(6.6,2.25,.2,7.5);
+    c.strokeStyle='#88b6cd';c.lineWidth=.06;
+    c.beginPath();c.moveTo(4,5.6);c.lineTo(8.28,6);c.stroke();
+    c.fillStyle='#33536e';c.fillRect(7.94,5.66,6.12,.68);
+    c.fillStyle='#ffc778';
+    const offset=((angle*.34)%.4+.4)%.4;
+    for(let i=8+offset;i<13.96;i+=.4)c.fillRect(i,5.66,.12,.1);
+    for(const x of [8.28,13.72]){
+      circle(x,6,.32,'#ffc778');circle(x,6,.22,'#14283c');
+      circle(x+.15*Math.cos(angle),6+.15*Math.sin(angle),.06,'white');
+    }
+    c.fillStyle='#bde3f1';
+    c.fillText('물 ↓',2.7,1.6);c.fillText('모래 ↓',11,1.6);
+    c.fillText('기어 ×'+drive,8.55,7.25);
+    c.fillText(Math.abs(drum.GetAngularVelocity())<.05?'정지':drum.GetAngularVelocity()>0?'운반 →':'← 운반',11.8,7.25);
+  }
   function draw(){
     c.clearRect(0,0,16,10);
     c.strokeStyle='#324d62';c.lineWidth=.015;
@@ -168,7 +214,7 @@ async function launch(){
     c.strokeStyle='#29465e';c.lineWidth=.5;c.strokeRect(0,0,16,10);
     c.font='bold .5px system-ui';c.textAlign='center';
     machine(lab.wheel,1.9,true);
-    machine(lab.plank,2.7,false);
+    if(drive)conveyor();else machine(lab.plank,2.7,false);
     const p=selected().GetPosition();
     c.strokeStyle='#fff';c.lineWidth=.04;
     c.beginPath();c.arc(p.x,p.y,.45,0,Math.PI*2);c.stroke();
@@ -183,7 +229,7 @@ async function launch(){
     }
     lab.particles((px,py,s)=>circle(px,py,s?.082:.096,s?'#ffd371':'#52c8ff'));
     $('speed').textContent='회전 '+(lab.wheel.GetAngularVelocity()*30/Math.PI).toFixed(1)+' rpm';
-    $('angle').textContent='기울기 '+Math.round(lab.plank.GetAngle()*180/Math.PI)+'°';
+    $('angle').textContent=drive?'드럼 '+(lab.rollers[0].GetAngularVelocity()*30/Math.PI).toFixed(1)+' rpm':'기울기 '+Math.round(lab.plank.GetAngle()*180/Math.PI)+'°';
     $('count').textContent='입자 '+lab.count()+' / '+limit;
   }
   let last=performance.now(),time=0;
