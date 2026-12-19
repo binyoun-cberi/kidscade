@@ -151,3 +151,47 @@ test('water does not trigger the sensor, manual shutoff stops inflow',()=>{
 test('reject invalid belt positions',()=>{
   for(const x of [NaN,13,9])assert.throws(()=>createLab(b,undefined,1,x,6),RangeError);
 });
+
+for(const sand of [false,true])test('wheel impulse changes '+(sand?'sand':'water')+' travel',()=>{
+  function measure(dir){
+    const lab=createLab(b);
+    try{
+      for(let i=0;i<120;i++){
+        if(i<30&&i%5===0)lab.pour(5.2,sand);
+        if(i===49&&dir)assert.ok(lab.push(lab.wheel,dir));
+        lab.step();
+      }
+      assert.equal(lab.count(),18);
+      let sum=0;
+      lab.particles(x=>sum+=x);
+      return sum/18;
+    }finally{lab.dispose();}
+  }
+  assert.ok(measure(0)-measure(-1)>1);
+});
+test('equal-size blocks settle together dry and separate in water',()=>{
+  for(const wet of [false,true]){
+    const lab=createLab(b);
+    try{
+      for(let i=0;i<900;i++){
+        if(wet&&i<300&&i%5===0)for(const x of [1,5.6,7.7,10,15])lab.pour(x,false);
+        if(i===320){
+          assert.ok(lab.dropBlock(7.1,false));
+          assert.ok(!lab.dropBlock(7.1,true));
+          assert.ok(lab.dropBlock(8.4,true));
+        }
+        lab.step();
+      }
+      const [light,heavy]=lab.blocks.map(o=>o.body.GetPosition().y);
+      assert.equal(lab.count(),wet?900:0);
+      assert.ok(wet?heavy-light>.35:Math.abs(heavy-light)<.1);
+    }finally{lab.dispose();}
+  }
+});
+experiment('bounded hand input and block cap',lab=>{
+  assert.equal(lab.push(lab.wheel,NaN),false);
+  for(let i=0;i<20;i++)lab.push(lab.wheel,1);
+  assert.ok(lab.wheel.GetAngularVelocity()<=4.01);
+  for(let x=1;x<=6;x++)assert.ok(lab.dropBlock(x*2,false));
+  assert.equal(lab.dropBlock(14,true),false);
+});
