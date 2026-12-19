@@ -94,3 +94,10 @@
 - 변경: links.mjs, mechanics.mjs, app.mjs, tests/matter-playground.test.cjs, 로그/INDEX. [PR #782](https://github.com/binyoun-cberi/kidscade/pull/782), main 병합 및 배포 없음. 다음: WASM CI 확인 후 실패 보완, 이후 물질·생태계 확장. 학생 기록·운영 설정·비용 미변경.
 
 - 후속 검증: Node v22.16.0 `node --test /tmp/kidscade-gear/links.test.mjs` 10/10 통과(기어비, 단위축, 앵커, 잘못된 연결, JSON 왕복, 순환, 잘못된 비율, 잘못된 축, 각도 정규화, 구버전). Git blob SHA `bab9c485037e98f87d58b0ddba296930984ced6e` 일치. 커밋 `63184ef3c9f92d43d886ca2ff64f61b62e0a1080`의 quality audit·Destiny Dice smoke 성공, architecture 진행 중으로 조회.
+
+## 2026-12-19 · 힘의 실험실 (분리된 시제품)
+
+- 기존 두 실험판과 저장 형식, 게임 진입점은 유지. games/matter-playground/lab-v2/{index.html,play.mjs,world.mjs} 및 tests/matter-lab-v2.test.mjs 추가.
+- 1차로 기존 LiquidFun의 물과 분말을 하나의 공간에서 자유 회전축과 제한 회전축에 떨어뜨려 양방향 응답 확인. 2차로 터치·버튼 및 동시 투입 구현. Aether 반응과 결합하지 않음.
+- Node 24에서 node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 19/19 통과. 1800스텝 혼합 실험에서 1200개까지 입자 수와 경계 검증. 모의 DOM으로 독립 파일 동시 실험 150개 확인.
+- 실제 화면·기기 미검증. 다음은 태블릿 입력과 프레임 시간, 연속 투입 안정성 확인. 학생 데이터·설정·비용 변경, 병합·배포 없음.
