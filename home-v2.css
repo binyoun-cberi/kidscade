@@ -438,6 +438,10 @@ body.dark-mode .kc-home-rail-nav:focus-visible { background:rgba(51,65,85,.98); 
   .kc-home-hero p { font-size:.75rem; -webkit-line-clamp:2; }
   .kc-home-rail-stack { gap:17px; }
   .kc-home-rail-nav { display:none; }
+  .kc-home-rail-scrollable .kc-home-rail-head::after {
+    content:"좌우로 밀어 보기 ↔"; flex:none; color:var(--kc-muted); font-size:.75rem;
+  }
+  .kc-home-rail-head { flex-wrap:wrap; }
   .kc-home-rail-track {
     grid-auto-columns:minmax(184px,46vw);
     gap:10px;
@@ -662,14 +666,14 @@ body.kc-home-profile-docked .kc-arcade { grid-column:1/-1; width:100%; }
   display:flex; grid-column:1/-1; padding:5px 2px!important; border:0!important;
 }
 #kc-home-profile-card #kc-achievement-entry { margin:0!important; padding:0!important; }
-#kc-home-profile-card .kca-entry-btn { min-height:42px; padding:6px 9px; }
+#kc-home-profile-card .kca-entry-btn { min-height:44px; padding:6px 9px; }
 #kc-home-profile-card .kca-entry-note { display:none; }
 #kc-home-profile-card .kca-entry-track { height:4px; }
 #kc-home-profile-card #kc-sprout-power-entry {
   margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important;
 }
 #kc-home-profile-card .ksp-kicker { display:none; }
-#kc-home-profile-card #kc-sprout-power-entry button { min-height:42px; padding:6px 9px; }
+#kc-home-profile-card #kc-sprout-power-entry button { min-height:44px; padding:6px 9px; }
 body[data-kc-profile-access="guest"] #kc-home-profile-card .kc-home-profile-tools { display:none; }
 #kc-home-footer { display:grid; gap:8px; margin-top:20px; padding:12px 0; }
 #kc-home-footer .kc-credits { text-align:center; }
