@@ -275,14 +275,14 @@ test('attendance is unique by student and KST day and resets each season',async 
   const claim=async(time,id='a')=>(await shop(req('cape','attendance'),DB,id,time)).json();
   const midnight=Date.parse('2026-05-26T00:00:00+09:00');
   const grants=await Promise.all([claim(midnight-1),claim(midnight-1)]);
-  assert.equal(grants[0].delta+grants[1].delta,3);
-  assert.equal((await claim(midnight,'b')).delta,3);
-  assert.equal((await claim(midnight)).delta,3);
-  assert.equal((await send()).balance,6);
+  assert.equal(grants[0].delta+grants[1].delta,5);
+  assert.equal((await claim(midnight,'b')).delta,5);
+  assert.equal((await claim(midnight)).delta,5);
+  assert.equal((await send()).balance,10);
   const june=Date.parse('2026-06-01T00:00:00+09:00');
   assert.equal((await send(null,null,june)).balance,0);
-  assert.equal((await claim(june)).delta,3);
-  assert.equal((await send(null,null,june)).balance,3);
+  assert.equal((await claim(june)).delta,5);
+  assert.equal((await send(null,null,june)).balance,5);
 });
 
 test('attendance uses the authenticated account and rejects cross-origin posts',async t=>{
@@ -292,7 +292,7 @@ test('attendance uses the authenticated account and rejects cross-origin posts',
   const bad=req('cape','attendance','2026-1','https://other.test');
   assert.equal((await handleGameRecordRequest(bad,env)).status,403);
   const response=await handleGameRecordRequest(req('cape','attendance'),env);
-  assert.equal((await response.json()).delta,3);
+  assert.equal((await response.json()).delta,5);
   assert.equal(db.prepare('SELECT student_id FROM season_attendance').get().student_id,'a');
 });
 
@@ -323,4 +323,29 @@ test('background slot survives outfit changes and checks SP, season and saved go
   assert.equal(scene(next,2).owned,false);
   db.prepare("UPDATE student_accounts SET state_json=? WHERE id='a'").run(JSON.stringify({wardrobeGoals:['high_bridge_builder.distinct_crossings_20']}));
   assert.equal(scene(await send('scene-15','wear'),15).worn,true);
+});
+
+test('attendance milestones use distinct days, preserve historical points and reset',async t=>{
+  const {db,DB}=setup(t);
+  db.exec(readFileSync('migrations/0026_season_attendance.sql','utf8'));
+  db.exec("INSERT INTO season_attendance VALUES('a','2026-4','2026-12-01',3)");
+  const start=Date.parse('2026-12-01T00:00:00+09:00');
+  const claim=async time=>(await shop(req('cape','attendance'),DB,'a',time)).json();
+  for(let day=2;day<=31;day++){
+    const time=start+2*(day-1)*86400000;
+    assert.equal((await claim(time)).delta,5+({5:15,10:25,20:50,30:100}[day]||0));
+    assert.equal((await claim(time)).delta,0);
+  }
+  assert.equal((await (await shop(req(),DB,'a',start+61*86400000)).json()).earned,343);
+  assert.equal((await claim(Date.parse('2027-03-01T00:00:00+09:00'))).delta,5);
+});
+
+test('bronze starts at a positive best, silver includes it, prior seasons are unchanged',async t=>{
+  const {score,send}=setup(t);
+  const winter=Date.parse('2026-12-19T01:00:00Z');
+  score(1);assert.equal((await send()).earned,0);
+  for(const [n,sp] of [[0,0],[1,20],[4,20],[5,100],[100,1080]]){
+    score(n,'2026-4');
+    assert.equal((await send(null,null,winter)).earned,sp);
+  }
 });
