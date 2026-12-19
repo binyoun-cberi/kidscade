@@ -41,7 +41,7 @@ async function launch(){
   hint.textContent=guide;
   function choose(value){
     material=value;
-    for(const id of ['salt','honey','soil','oil'])$(id).setAttribute('aria-pressed',String(value===id));
+    for(const id of ['salt','honey','soil','oil','rock','lava','seed'])$(id).setAttribute('aria-pressed',String(value===id));
     $('water').setAttribute('aria-pressed',String(value===false));
     $('sand').setAttribute('aria-pressed',String(value===true));
   }
@@ -51,6 +51,32 @@ async function launch(){
   $('honey').onclick=()=>choose('honey');
   $('soil').onclick=()=>choose('soil');
   $('oil').onclick=()=>choose('oil');
+  for(const id of ['rock','lava','seed'])$(id).onclick=()=>choose(id);
+  function displaySun(){
+    const on=lab.stats().sunlight;
+    $('sun').textContent=on?'☀ 햇빛 켜짐':'☾ 햇빛 꺼짐';
+    $('sun').setAttribute('aria-pressed',String(on));
+  }
+  $('sun').onclick=()=>{
+    lab.setSun(!lab.stats().sunlight);
+    displaySun();
+    draw();
+  };
+  function example(garden){
+    if(lab.count()||lab.blocks.length){
+      hint.textContent='재료를 비운 뒤 시작해 주세요.';
+      return;
+    }
+    next=0;
+    const add=(kind,delay,remaining)=>({...burst(8,kind),delay,remaining});
+    bursts=[add(garden?'soil':false,0,24),add(garden?'seed':'lava',44,1),add(garden?'seed':'lava',47,1)];
+    if(garden)bursts.push(add(false,24,14));
+    choose(garden?'seed':'lava');
+    climate(false,false);
+    hint.textContent=garden?'흙과 물을 넣은 뒤 씨앗 6개를 심어요. 싹이 나면 햇빛을 바꿔 보세요.':'용암 6개가 식으면 회색 돌이 돼요. 물의 온도도 살펴보세요.';
+  }
+  $('volcano').onclick=()=>example(false);
+  $('sprouting').onclick=()=>example(true);
   function climate(hot,cold,freeze=false){
     lab.climate(hot,cold,freeze);
     $('freeze').setAttribute('aria-pressed',String(freeze));
@@ -174,9 +200,12 @@ async function launch(){
       const p=body.GetPosition();
       return [p.x,p.y];
     });
+    const sunny=lab.stats().sunlight;
     lab.dispose();
     hint.textContent=guide;
     free=lab=createLab(b,positions);
+    lab.setSun(sunny);
+    displaySun();
     climate(false,false);
     next=0;
     pointer=null;
@@ -363,6 +392,7 @@ async function launch(){
       }
     }
     const state=lab.stats();
+    if(!drive&&!state.sunlight){c.fillStyle='#080e2855';c.fillRect(.25,.25,15.5,9.5);}
     if(state.freezer){c.fillStyle='#88daff55';c.fillRect(.25,8.55,15.5,1.2);}
     if(state.heater){c.fillStyle='#ff733353';c.fillRect(.25,8.55,15.5,1.2);}
     if(state.cooler){c.fillStyle='#55bbff44';c.fillRect(.25,.25,15.5,1.4);}
@@ -382,12 +412,34 @@ async function launch(){
     }
     let maxTemp=-Infinity,minTemp=Infinity,vapor=0;
     let oils=0,waters=0,oilY=0,waterY=0;
-    const colors={ice:'#beffff',soil:'#cf9260',mud:'#875131',oil:'#faff39',water:'#52c8ff',sand:'#ffd371',salt:'#efe5ff',solute:'#ff83c8',steam:'#ffffffaa',honey:'#ef8b23'};
+    let seeds=0,sprouts=0,plants=0,lava=0;
+    const colors={seed:'#f1be80',rock:'#91a6bf',lava:'#ff5627',ice:'#beffff',soil:'#cf9260',mud:'#875131',oil:'#faff39',water:'#52c8ff',sand:'#ffd371',salt:'#efe5ff',solute:'#ff83c8',steam:'#ffffffaa',honey:'#ef8b23'};
     lab.particles((px,py,s,kind,temp)=>{
       minTemp=Math.min(minTemp,temp);maxTemp=Math.max(maxTemp,temp);
       if(kind==='steam')vapor++;
       if(kind==='oil'){oils++;oilY+=py;}
       if(kind==='water'){waters++;waterY+=py;}
+      if(kind==='seed')seeds++;
+      if(kind==='lava'){
+        lava++;
+        circle(px,py,.19,'#ff612537');
+        circle(px,py,.105,'#ff5325');
+        circle(px,py,.054,'#ffdf70');
+        return;
+      }
+      if(kind==='sprout'||kind==='plant'){
+        const grown=kind==='plant';
+        if(grown)plants++;else sprouts++;
+        const stem=grown?1.05:.42;
+        c.fillStyle='#73df94';c.fillRect(px-.028,py-stem,.056,stem);
+        for(const dir of [-1,1]){
+          c.save();c.translate(px,py-stem+(dir===1?.1:0));c.rotate(dir*.62);
+          c.fillStyle=dir===1?'#56d590':'#a4ef74';
+          c.beginPath();c.ellipse(dir*(grown?.19:.1),0,grown?.23:.12,grown?.11:.065,0,0,Math.PI*2);c.fill();c.restore();
+        }
+        circle(px,py,.075,'#a8cd65');
+        return;
+      }
       if(kind==='ice'){
         c.fillStyle=colors.ice;c.fillRect(px-.077,py-.077,.154,.154);
         return;
@@ -396,6 +448,8 @@ async function launch(){
     });
     let detail=Number.isFinite(maxTemp)?
       '입자 온도 '+Math.round(minTemp)+'~'+Math.round(maxTemp)+' °C · 수증기 '+vapor+'개 · 응결 '+state.condensed+'회 · 녹은 소금 '+state.dissolved+'개':'';
+    if(seeds+sprouts+plants)detail+=' · 씨앗 '+seeds+' / 새싹 '+sprouts+' / 잎이 난 식물 '+plants;
+    if(lava||state.solidified)detail+=' · 용암 '+lava+' / 굳은 돌 '+state.solidified;
     if(state.ice||state.freezer)detail+=' · 얼음 '+state.ice+'개';
     if(state.mud)detail+=' · 진흙 '+state.mud+'개';
     if(oils&&waters)detail+=' · 바닥 위 평균 높이(칸) 기름 '+(9.75-oilY/oils).toFixed(2)+' / 물 '+(9.75-waterY/waters).toFixed(2);
