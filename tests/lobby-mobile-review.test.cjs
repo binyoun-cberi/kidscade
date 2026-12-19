@@ -60,3 +60,14 @@ test('retired pet styles stay out of the lobby while missions and game covers re
   assert.match(css, /\.kc-game-stage-card\s*\{[^}]*margin-block:auto/);
   assert.match(css, /body\.dark-mode\s*\{[^}]*--kc-action-text:/);
 });
+
+test('catalog is the sole source of lobby cards, in catalog order', async () => {
+  assert.doesNotMatch(base, /<a\b[^>]*class="game-card/);
+  const catalog = JSON.parse(fs.readFileSync('data/games.json','utf8'));
+  const html = await composeLobby({bootstrapSource: fs.readFileSync('main-bootstrap.js','utf8'),
+    baseHtml: base, buildId:'catalog-check', catalog});
+  const ids = [...html.matchAll(/<a\b[^>]*class="game-card[^"]*"[^>]*data-id="([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(ids, catalog.games.map(g=>g.id));
+  assert.equal(html.match(/id="empty-message"/g)?.length, 1);
+  assert.ok(!html.includes('KC_CATALOG_CARDS'));
+});
