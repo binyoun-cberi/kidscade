@@ -204,12 +204,18 @@
       const before=gameMode();filterGames(modal);
       if(before!==gameMode())refresh();
     });
-    modal.querySelector('#ksp-join')?.addEventListener('click',()=>{
-      if(window.confirm('이번 시즌 순위 지원 게임의 기록을 무작위 별명으로 공개할까요? 실명과 학교는 공개되지 않아요.'))refresh(true);
-    });
-    modal.querySelector('#ksp-withdraw')?.addEventListener('click',()=>{
-      if(window.confirm('모든 시즌 공개 순위에서 내 기록을 숨길까요? 개인 기록은 유지돼요.'))refresh(false);
-    });
+    async function changeParticipation(enabled) {
+      const owner=loginId, version=requestVersion;
+      if(!owner || owner!==account()?.loginId)return;
+      const note=enabled
+        ? '이번 시즌 순위 지원 게임의 기록을 무작위 별명으로 공개할까요? 실명과 학교는 공개되지 않아요.'
+        : '모든 시즌 공개 순위에서 내 기록을 숨길까요? 개인 기록은 유지돼요.';
+      const accepted=await window.KidscadeDialog?.confirm(note,enabled?'참여하기':'숨기기');
+      if(accepted && version===requestVersion && owner===loginId && owner===account()?.loginId && modal.isConnected)
+        return refresh(enabled);
+    }
+    modal.querySelector('#ksp-join')?.addEventListener('click',()=>changeParticipation(true));
+    modal.querySelector('#ksp-withdraw')?.addEventListener('click',()=>changeParticipation(false));
     modal.querySelector('#ksp-refresh')?.addEventListener('click',()=>refresh());
     return modal;
   }
