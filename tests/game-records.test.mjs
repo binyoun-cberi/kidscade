@@ -124,7 +124,7 @@ test('SQLite: isolated personal best, replay, forged results, class skill and pr
   const bridge=pilot('high_bridge_builder');
   const clear=(stage,stars)=>call('a',bridge,{loginId:'a',details:{stage,stars},value:99999});
   const first=await clear(40,2);
-  assert.equal(first.best,2);assert.equal(first.previousBest,null);assert.equal(first.previousSkill.tier,'배치 전');assert.equal(first.seasonSP,0);assert.equal(first.earnedSP,0);assert.equal(first.seasonRank,null);
+  assert.equal(first.best,2);assert.equal(first.previousBest,null);assert.equal(first.previousSkill.tier,'배치 전');assert.equal(first.seasonSP,20);assert.equal(first.earnedSP,20);assert.equal(first.seasonRank,null);
   const repeat=await clear(40,1);
   assert.equal(repeat.best,2);assert.equal(repeat.previousBest,2);
   assert.equal((await clear(40,3)).best,3);
@@ -454,9 +454,9 @@ test('season boundaries follow midnight in Korea, winter spans calendar years',(
   assert.equal(seasonAt(Date.parse('2028-02-29T10:00Z')).id,'2027-4');
 });
 test('SP derives from season best and never from the number of attempts',()=>{
-  const sp=best=>seasonProfile({id:'a'},[{season:'a',game_id:'math_pi_memory',best},
-    {season:'b',game_id:'math_pi_memory',best:100}]).earned;
-  assert.deepEqual([1,5,10,20,30,50,100,999].map(sp),[0,100,180,300,480,730,1080,1080]);
+  const sp=best=>seasonProfile({id:'2026-4'},[{season:'2026-4',game_id:'math_pi_memory',best},
+    {season:'2027-1',game_id:'math_pi_memory',best:100}]).earned;
+  assert.deepEqual([1,5,10,20,30,50,100,999].map(sp),[20,100,180,300,480,730,1080,1080]);
 });
 
 
