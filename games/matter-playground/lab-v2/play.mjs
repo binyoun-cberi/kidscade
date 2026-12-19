@@ -6,6 +6,34 @@ const hint=$('hint');
 async function launch(){
   const b=await factory({locateFile:f=>new URL('../vendor/'+f,import.meta.url).href});
   let lab=createLab(b),free=lab,drive=0;
+  let beltX=11,beltY=6,automatic=false;
+  function configure(){
+    lab.setAutomatic(automatic);
+    $('auto').textContent=automatic?'자동 급수 끄기':'자동 급수 켜기';
+    $('auto').setAttribute('aria-pressed',String(automatic));
+    $('demo').disabled=automatic;
+    $('demo').textContent=automatic?'센서 실험 중':(drive?'▶ 물과 모래 자동 투입':'두 장치 함께 실험');
+  }
+  $('auto').onclick=()=>{
+    automatic=!automatic;
+    bursts=[];
+    configure();
+    if(automatic)choose(true);
+    hint.textContent=automatic?'모래 24개를 투입해 보세요. 벨트가 비면 물이 멈춰요.':'직접 물을 부어 보세요.';
+    draw();
+  };
+  $('feed').onclick=()=>{
+    resume();
+    next=0;
+    bursts=[{...burst(beltX,true),remaining:8}];
+  };
+  function relocate(){
+    if(!drive||lab.count())return;
+    beltX=Number($('horizontal').value);
+    beltY=11-Number($('height').value);
+    switchMode(drive);
+  }
+  $('horizontal').onchange=$('height').onchange=relocate;
   const lesson=$('lesson').textContent;
   let sand=false,plank=false,paused=false,pointer=null,x=5.3,bursts=[];
   const guide='실험판을 누르거나 손가락으로 움직여 봐요. 바로 위에서 재료가 떨어져요.';
@@ -70,18 +98,22 @@ async function launch(){
     if(placing)cancelPlacement();
     if(drive)lab.dispose();
     drive=value;
-    lab=drive?createLab(b,undefined,drive):free;
+    lab=drive?createLab(b,undefined,drive,beltX,beltY):free;
+    if(!drive)automatic=false;
+    $('controls').hidden=!drive;
+    $('horizontal').value=beltX;
+    $('height').value=11-beltY;
     bursts=[];pointer=null;plank=false;next=0;
-    resume();choose(false);
+    resume();choose(automatic);
     $('factory').textContent=drive?'자유 실험 복귀 · 공장 비움':'⚙ 수력 공장 열기';
     $('factory').setAttribute('aria-pressed',String(!!drive));
     $('ratio').hidden=!drive;
     $('ratio').textContent='기어 '+drive+'배 · 변경 시 비움';
     $('place').hidden=$('target').hidden=!!drive;
     $('target').textContent='조작 대상 · 물레방아';
-    $('demo').textContent=drive?'▶ 물과 모래 자동 투입':'두 장치 함께 실험';
+    configure();
     $('lesson').textContent=drive?'물레방아와 드럼은 반대로 돌아요. 기어를 2배로 바꾸면 드럼이 두 배 빠르게 돌아요. 모래도 두 배 멀리 갈까요?':lesson;
-    hint.textContent=drive?'자동 투입을 누른 뒤 물을 반대편에 부어 보세요. 모래는 벨트 위에 직접 뿌릴 수 있어요.':guide;
+    hint.textContent=automatic?'모래 24개를 투입해 보세요.':drive?'자동 투입을 누른 뒤 물을 반대편에 부어 보세요. 모래는 벨트 위에 직접 뿌릴 수 있어요.':guide;
     draw();
   }
   $('factory').onclick=()=>switchMode(drive?0:1);
@@ -119,7 +151,7 @@ async function launch(){
   $('demo').onclick=()=>{
     if(drive){
       next=0;
-      bursts=[{...burst(2.7,false),remaining:50},{...burst(11,true),delay:10,remaining:8}];
+      bursts=[{...burst(2.7,false),remaining:50},{...burst(beltX,true),delay:10,remaining:8}];
       return;
     }
     bursts=[burst(lab.wheel.GetPosition().x+1.3,false),burst(lab.plank.GetPosition().x-1.7,true)];};
@@ -190,8 +222,21 @@ async function launch(){
   function conveyor(){
     const drum=lab.rollers[0],angle=drum.GetAngle();
     c.fillStyle='#486781';c.fillRect(6.6,2.25,.2,7.5);
+    const state=lab.sensor();
+    $('horizontal').disabled=$('height').disabled=lab.count()>0;
+    const status=state.water>=450?'급수 소진':lab.count()>=1200?'실험판 가득 참':state.open?'열림':'닫힘';
+    const message=automatic?'모래 '+state.detected+'개 감지 · 밸브 '+status+' · 급수 '+state.water+'/450':'수동 급수 · 자동 급수를 켜고 모래를 넣어 보세요.';
+    if($('reading').textContent!==message)$('reading').textContent=message;
     c.strokeStyle='#88b6cd';c.lineWidth=.06;
-    c.beginPath();c.moveTo(4,5.6);c.lineTo(8.28,6);c.stroke();
+    c.beginPath();c.moveTo(4,5.6);c.lineTo(beltX-2.72,beltY);c.stroke();
+    c.fillStyle='#bde3f1';
+    c.fillText('물 ↓',2.7,1.6);c.fillText('모래 ↓',beltX,1.6);
+    circle(2.7,.55,.22,state.open?'#53f8b4':'#8697aa');
+    c.save();c.translate(beltX-11,beltY-6);
+    if(automatic){
+      c.fillStyle=state.detected?'#63fadd66':'#ffa84035';
+      c.fillRect(7.94,5.3,6.12,.36);
+    }
     c.fillStyle='#33536e';c.fillRect(7.94,5.66,6.12,.68);
     c.fillStyle='#ffc778';
     const offset=((angle*.34)%.4+.4)%.4;
@@ -201,9 +246,10 @@ async function launch(){
       circle(x+.15*Math.cos(angle),6+.15*Math.sin(angle),.06,'white');
     }
     c.fillStyle='#bde3f1';
-    c.fillText('물 ↓',2.7,1.6);c.fillText('모래 ↓',11,1.6);
+
     c.fillText('기어 ×'+drive,8.55,7.25);
     c.fillText(Math.abs(drum.GetAngularVelocity())<.05?'정지':drum.GetAngularVelocity()>0?'운반 →':'← 운반',11.8,7.25);
+    c.restore();
   }
   function draw(){
     c.clearRect(0,0,16,10);
