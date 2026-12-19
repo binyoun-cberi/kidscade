@@ -106,3 +106,9 @@
 
 - 고정 위치였던 장치의 축을 옮기고 투입 위치도 따라가도록 lab-v2/world.mjs, play.mjs, index.html 수정. 벽·다른 장치·입자와의 겹침 차단, 터치와 방향키 미리보기 추가. 두 장치가 자리를 맞바꿔도 재료만 비울 수 있도록 새 월드 생성 시 위치를 전달.
 - tests/matter-lab-v2.test.mjs 확장. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 21/21 통과. 독립 HTML 모의 DOM에서 배치 거절·이동·키보드·동시 투입 150개 및 40회 비우기 확인. 실제 브라우저와 태블릿 미검증. 다음은 실기 터치 및 프레임 측정. 병합·배포 없음.
+
+### 2.2 수력 공장 · prototype/matter-lab-v2 · PR #874
+
+- 고정 수력 공장과 자유 배치를 전환하도록 lab-v2/world.mjs, play.mjs, index.html 변경. 기존 LiquidFun 기어 관절과 드럼을 사용. 1차 롤러에서 무급수 모래 쏠림, 2차 평면 벨트와 마찰·반작용 근사, 3차 분리벽으로 물의 직접 간섭 감소.
+- tests/matter-lab-v2.test.mjs에 1·2배 및 좌·우·무급수 비교 추가. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 27/27 통과. 400스텝 1배 좌·우·무급수 모래 평균 x 12.95/9.04/10.96 (시작 11). 독립 HTML 모의 DOM에서 두 기어 자동 투입 174개, 비우기, 자유 실험 150개 복귀 확인.
+- 실기 화면 미검증. 다음은 태블릿 터치와 프레임 확인. 운영 설정·학생 정보·비용 변경, 병합·배포 없음.
