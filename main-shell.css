@@ -299,7 +299,7 @@
         #game-modal { position: fixed;
         top: 0; left: 0; width: 100vw; height: 100dvh; min-height:100dvh; background-color: var(--modal-bg); z-index: 9999; display: flex; flex-direction: column;
         }
-        .modal-header { height: 60px; background-color: var(--modal-header); color: white; display: flex; justify-content: space-between;
+        .modal-header { height: var(--kc-modal-header-h, 60px); background-color: var(--modal-header); color: white; display: flex; justify-content: space-between;
         align-items: center; padding: 0 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); z-index: 10;
         }
         .modal-title-text { font-size: 1.2em; font-weight: bold; color: #ff9fb6;
@@ -707,7 +707,7 @@
             padding: 20px 15px; }
             #game-modal { height: 100%;
             height: 100dvh; }
-            .modal-header { height: 50px;
+            .modal-header {
             padding: 0 10px; }
             .modal-title-text { font-size: 0.9em;
             max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2036,7 +2036,7 @@ body.dark-mode .site-credits {
         #game-list > .game-card .category-chip {
             top:15px !important; left:14px !important; padding:5px 8px !important; border-radius:999px !important;
             background:#f3f4f8 !important; color:#646d7d !important; border:1px solid #e6e9f0 !important;
-            font-size:.64rem !important; font-weight:950 !important;
+            font-size:.75rem !important; font-weight:950 !important;
         }
         body.dark-mode #game-list > .game-card .category-chip { background:#283446 !important; color:#cbd5e1 !important; border-color:#3a4658 !important; }
         #game-list > .game-card .fav-star { top:12px !important; right:13px !important; font-size:1.35rem !important; z-index:3; }
@@ -2104,7 +2104,7 @@ body.dark-mode .site-credits {
             #game-list > .game-card .game-icon { width:72px; height:72px; font-size:2.85rem !important; border-radius:20px; margin-bottom:10px !important; }
             #game-list > .game-card .game-title { font-size:.88rem !important; }
             #game-list > .game-card .game-desc { font-size:.67rem !important; -webkit-line-clamp:2; }
-            #game-list > .game-card .category-chip { left:9px !important; top:10px !important; font-size:.58rem !important; }
+            #game-list > .game-card .category-chip { left:9px !important; top:10px !important; }
             #game-list > .game-card .fav-star { right:8px !important; top:8px !important; }
         }
         @media (max-width:380px) { #game-list.game-container { grid-template-columns:1fr !important; } }
@@ -2117,7 +2117,7 @@ body.dark-mode .site-credits {
         }
 
 /* 2026-09 OUTBREAK/mobile game viewport polish */
-@media(max-width:780px){#game-modal .modal-header{height:44px!important;min-height:44px!important;padding:0 8px!important;flex:0 0 44px!important}#game-modal .modal-title-text{font-size:.72em!important;max-width:46vw!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#game-modal .close-btn{font-size:.72em!important;padding:6px 9px!important;border-radius:7px!important;white-space:nowrap}#game-modal #game-iframe{min-height:0!important}}
+@media(max-width:780px){#game-modal .modal-header{padding:0 8px}#game-modal .modal-title-text{font-size:.75rem!important;max-width:46vw!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#game-modal .close-btn{font-size:.75rem!important;padding:6px 9px!important;border-radius:7px!important;white-space:nowrap}#game-modal #game-iframe{min-height:0!important}}
 
 
 /* ===== KIDSCADE mobile age selector v2 ===== */
@@ -2265,7 +2265,7 @@ body.dark-mode .site-credits {
 
 /* Common game start / loading / error shell */
 .kc-game-stage{
-  position:absolute;inset:60px 0 0;z-index:9;display:flex;align-items:center;justify-content:center;
+  position:absolute;inset:var(--kc-modal-header-h) 0 0;z-index:9;display:flex;align-items:center;justify-content:center;
   padding:clamp(14px,3vw,34px);background:
     radial-gradient(circle at 18% 15%,rgba(255,255,255,.16),transparent 34%),
     linear-gradient(135deg,#172554 0%,#312e81 48%,#0f172a 100%);
@@ -2302,7 +2302,7 @@ body.dark-mode .site-credits {
 @keyframes kcGameStageSpin{to{transform:rotate(360deg)}}
 
 @media(max-width:720px){
-  .kc-game-stage{inset:60px 0 0;padding:10px}
+  .kc-game-stage{padding:10px}
   .kc-game-stage-card{grid-template-columns:1fr;border-radius:20px}
   .kc-game-stage-cover-wrap{min-height:150px;max-height:28vh}
   .kc-game-stage-cover{min-height:150px}
@@ -2316,9 +2316,11 @@ body.dark-mode .site-credits {
 
 
 /* v45 game frame viewport sizing */
+#game-modal{--kc-modal-header-h:60px}
+#game-modal .close-btn{min-height:44px;box-sizing:border-box}
 #game-modal>.modal-header{
-  flex:0 0 60px;
-  min-height:60px
+  flex:0 0 var(--kc-modal-header-h);
+  min-height:var(--kc-modal-header-h)
 }
 #game-modal>#game-iframe{
   flex:1 1 0;
@@ -2326,11 +2328,8 @@ body.dark-mode .site-credits {
   height:auto;
   display:block
 }
-@media (max-width:768px){
-  #game-modal>.modal-header{
-    flex-basis:50px;
-    min-height:50px
-  }
+@media (max-width:780px){
+  #game-modal{--kc-modal-header-h:50px}
 }
 
 
@@ -2685,7 +2684,7 @@ body.kc-lobby-booting .kc-lobby-boot-screen {
 .kc-game-detail-goal-head span.is-complete{color:#a5e4b8}
 .kc-game-detail button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media(max-width:720px){
- .kc-game-stage{inset:50px 0 0;padding:10px}
+ .kc-game-stage{padding:10px}
  .kc-game-stage-card{grid-template-columns:minmax(0,1fr);border-radius:12px}
  .kc-game-stage-cover-wrap{margin:10px 10px 0;aspect-ratio:16/9;max-height:24vh}
  .kc-game-stage-copy{padding:14px}
@@ -2694,5 +2693,4 @@ body.kc-lobby-booting .kc-lobby-boot-screen {
  .kc-game-stage-secondary{width:auto;padding-inline:12px}
 }
 
-@media(max-width:768px){.kc-game-stage{inset:50px 0 0}}
 @media(prefers-reduced-motion:reduce){.kc-game-stage-spinner{animation:none}}
