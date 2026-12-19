@@ -130,3 +130,9 @@
 - lab-v2/index.html과 play.mjs의 기존 세로 배열을 실험판·계기판·도구 패널로 재구성. 좁은 화면에서 한 열로 전환. 자유 실험과 공장 제어 구분, 투입 지점 안내와 ¼배속 및 한 단계 실행 추가.
 - 모의 DOM 독립 HTML 검사에서 비운 뒤 첫 투입 지연 재현. 투입 카운터 초기화 후 재검사 통과. tests/matter-lab-v2.test.mjs에 시간 조작과 모드 전환 회귀 검사 추가. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 37/37 통과.
 - 브라우저 화면·태블릿 실기 미검증. 다음은 좁은 폭 및 가로 화면에서 실제 조작 확인. 학생 정보·운영 설정·비용 변경 및 병합·배포 없음.
+
+### 로드맵 2.3 자유 실험 물질 확장 · prototype/matter-lab-v2 · PR #874
+
+- lab-v2/world.mjs, play.mjs, index.html에 꿀과 소금, 근접 입자 열교환, 기화·응결, 가열·냉각, 소금 용해 표시 추가. 기존 수력 공장은 물·모래 유지. 증기 상승과 용해는 교육용 근사 모형으로 포화도·잠열·실제 기체 상태 방정식 미구현.
+- 1차 36입자 물 순환 확인 후 근접 검색을 격자 배열로 변경. 2차 독립 HTML 모의 DOM에서 36개 유지, 응결 64회 및 공장 전환·소금 용해 확인. tests/matter-lab-v2.test.mjs에 상변화, 용해, 꿀 회전, 공장 분리 검사 추가. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 41/41 통과.
+- 실제 태블릿·브라우저 화면 미검증. 다음은 최대 입자 수 열교환 성능 확인 및 재료 확장. 학생 정보·운영 설정·비용 변경 및 병합·배포 없음.
