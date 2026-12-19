@@ -35,7 +35,8 @@ test('filter fallback updates count even before the filter module loads', () => 
 
 test('stage and header use one responsive height and home controls retain touch sizes', () => {
   const css = fs.readFileSync('main-shell.css', 'utf8');
-  const home = fs.readFileSync('home-v2.css', 'utf8');
+  const touch = css.match(/--kc-touch:(\d+px);/)[1];
+  const home = fs.readFileSync('home-v2.css', 'utf8').replaceAll('var(--kc-touch,44px)', touch);
   const sdk = fs.readFileSync('kidscade-game-sdk.js', 'utf8');
   assert.match(css, /flex:0 0 var\(--kc-modal-header-h\)/);
   assert.match(css, /inset:var\(--kc-modal-header-h\) 0 0/);
@@ -48,4 +49,14 @@ test('stage and header use one responsive height and home controls retain touch 
   }
   assert.match(sdk, /\.kcgs-open\{[^}]*height:44px/);
   assert.doesNotMatch(home, /font-size:\s*0?\.(?:[0-6]\d*|7[0-4])rem/);
+});
+
+test('retired pet styles stay out of the lobby while missions and game covers remain', () => {
+  const css = fs.readFileSync('main-shell.css', 'utf8');
+  assert.doesNotMatch(css, /#pet-modal|\.sook-pet-|\.pet-talk-panel/);
+  assert.match(css, /\.sook-mission-card\.done/);
+  assert.match(css, /\.kc-game-stage-cover-wrap\s*\{[^}]*aspect-ratio:16\/10/);
+  assert.match(css, /\.kc-game-stage-cover-wrap\s*\{[^}]*aspect-ratio:16\/9/);
+  assert.match(css, /\.kc-game-stage-card\s*\{[^}]*margin-block:auto/);
+  assert.match(css, /body\.dark-mode\s*\{[^}]*--kc-action-text:/);
 });
