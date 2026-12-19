@@ -7,8 +7,9 @@
 *{box-sizing:border-box}body{margin:0;background:#071625;color:#effaff;font:16px system-ui,sans-serif}main{width:min(96%,960px,128vh);margin:2vh auto}header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}h1{font-size:clamp(19px,3vw,28px);margin:0 auto 0 0}small{display:block;font-size:12px;letter-spacing:2px;color:#66edce}button{font:inherit;font-weight:700;background:#1a344c;color:inherit;border:1px solid #37556d;border-radius:13px;min-height:46px;padding:6px 12px;cursor:pointer}button:hover{border-color:white}button[aria-pressed=true]{background:#69ddff;color:#042337}#sand[aria-pressed=true]{background:#ffd074}nav button{flex:1}p,footer{color:#bad5e5;font-size:clamp(14px,2vw,16px)}canvas{display:block;width:100%;border-radius:18px;background:#10263c;touch-action:none;margin:10px 0}footer{justify-content:space-between;margin-top:10px}strong{color:#73e6ce}button:focus-visible{outline:3px solid white}@media(max-width:550px){nav button{flex:1 1 42%}button{font-size:14px;padding:5px 9px}main{margin:10px auto}}
 </style>
 <main>
-<header><h1><small>물질 놀이터  /  LAB 02.1</small>힘의 실험실</h1>
+<header><h1><small>물질 놀이터  /  LAB 02.2</small>힘의 실험실</h1>
 <button id="pause">일시 정지</button><button id="reset">초기화</button></header>
+<nav style="margin-top:10px"><button id="factory" aria-pressed="false">⚙ 수력 공장 열기</button><button id="ratio" hidden>기어 1배 · 변경 시 비움</button></nav>
 <p id="hint" role="status">실험판을 준비하고 있어요…</p>
 <nav><button id="water" aria-pressed="true">💧 물</button><button id="sand" aria-pressed="false">⠿ 모래</button>
 <button id="left">↙ 왼쪽에 붓기</button><button id="right">↘ 오른쪽에 붓기</button></nav>
@@ -16,7 +17,7 @@
 <canvas tabindex="0" width="1280" height="800" aria-label="물레방아와 시소. 배치 중에는 방향키로 이동하고 Enter로 놓아요. 누른 위치의 위쪽에서 재료가 떨어져요."></canvas>
 <nav><button id="target">조작 대상 · 물레방아</button><button id="demo">두 장치 함께 실험</button></nav>
 <footer><strong id="speed"></strong><strong id="angle"></strong><span id="count"></span></footer>
-<p>탐구해 봐요　같은 위치에서 물과 모래를 번갈아 부으면 어떻게 달라질까요? 시소는 반대쪽에 부어 균형을 맞춰 보세요.</p>
+<p id="lesson">탐구해 봐요　같은 위치에서 물과 모래를 번갈아 부으면 어떻게 달라질까요? 시소는 반대쪽에 부어 균형을 맞춰 보세요.</p>
 </main>
 <script type="module" src="./play.mjs"></script>
 </html>
