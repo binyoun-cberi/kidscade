@@ -142,3 +142,9 @@
 - lab-v2/world.mjs, play.mjs, index.html 자유 실험에 바닥 냉동과 해동, 접촉 시 기름 부상 및 흙의 진흙 전환 추가. 근접 검색 배열 재사용. 얼음은 고정형, 부력과 진흙은 근사 모형. 공장 기능 유지.
 - 1차 물 540개 결빙·해동과 혼합물 위치 검사. 2차 같은 조건의 예시 버튼 추가. 독립 HTML 모의 DOM에서 입자 900개 결빙 후 해동, 기름·물 평균 높이 0.71·0.33칸, 진흙 137개 확인. Node 1200개 혼합물 100스텝 평균 약 0.44ms(렌더링 제외). tests/matter-lab-v2.test.mjs 확장 후 node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 45/45 통과.
 - 실제 화면·태블릿 미검증. 다음은 재료 확장 및 실기 검사. 학생 정보·비용·운영 설정 변경 및 병합·배포 없음.
+
+### 로드맵 2.3 용암과 식물 성장 · prototype/matter-lab-v2 · PR #874
+
+- lab-v2/world.mjs, play.mjs, index.html 자유 실험에 돌·용암·씨앗과 햇빛 선택 추가. 용암이 식으면 돌 입자로 바뀌고 물이나 진흙에 닿은 씨앗은 모형 온도 8~38도에서 발아. 새싹은 고정되며 햇빛에 따라 잎을 표시. 온도·성장 시간은 교육용 근사.
+- 1차 건조·습윤과 명암 비교 후 2차 예시와 tests/matter-lab-v2.test.mjs 검사 추가. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 50/50 통과. 독립 HTML 모의 DOM으로 햇빛 전환 후 새싹 6개 성장과 용암 6개 응고 확인.
+- 실기 화면 및 터치 미검증. 다음은 태블릿 확인 및 전력 계통 설계. 학생 정보·비용·운영 설정 변경 및 병합·배포 없음.
