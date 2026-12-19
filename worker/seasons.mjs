@@ -9,13 +9,14 @@ export function seasonAt(time){
   return {id:year+'-'+(index+1),title:themes[index],start:Date.UTC(year,2+index*3,1)-9*3600000,end:Date.UTC(year,5+index*3,1)-9*3600000};
 }
 
-// Gross earned points, never an increment or a spendable wallet. Only positive
-// performance at the first skill threshold (silver) unlocks the pilot rewards.
+// Keep completed seasons on their original payout schedule.
+export const entryRewards = season => season.id >= '2026-4';
+// Points are cumulative per game, never per attempt. Silver includes bronze.
 export function seasonProfile(season,rows){
   const profile=overallSkills(rows.filter(r=>r.season===season.id));
   let earned=0;
   for(const r of profile.records){
-    r.sp=0;
+    r.sp=entryRewards(season)&&r.best>0&&r.points!==null?20:0;
     if(r.points>=200){
       r.sp=20+30+50;
       for(const [threshold,bonus] of [[400,80],[600,120],[750,180],[900,250],[1000,350]]){
