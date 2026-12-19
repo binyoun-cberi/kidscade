@@ -136,3 +136,9 @@
 - lab-v2/world.mjs, play.mjs, index.html에 꿀과 소금, 근접 입자 열교환, 기화·응결, 가열·냉각, 소금 용해 표시 추가. 기존 수력 공장은 물·모래 유지. 증기 상승과 용해는 교육용 근사 모형으로 포화도·잠열·실제 기체 상태 방정식 미구현.
 - 1차 36입자 물 순환 확인 후 근접 검색을 격자 배열로 변경. 2차 독립 HTML 모의 DOM에서 36개 유지, 응결 64회 및 공장 전환·소금 용해 확인. tests/matter-lab-v2.test.mjs에 상변화, 용해, 꿀 회전, 공장 분리 검사 추가. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 41/41 통과.
 - 실제 태블릿·브라우저 화면 미검증. 다음은 최대 입자 수 열교환 성능 확인 및 재료 확장. 학생 정보·운영 설정·비용 변경 및 병합·배포 없음.
+
+### 로드맵 2.3 혼합물과 결빙 · prototype/matter-lab-v2 · PR #874
+
+- lab-v2/world.mjs, play.mjs, index.html 자유 실험에 바닥 냉동과 해동, 접촉 시 기름 부상 및 흙의 진흙 전환 추가. 근접 검색 배열 재사용. 얼음은 고정형, 부력과 진흙은 근사 모형. 공장 기능 유지.
+- 1차 물 540개 결빙·해동과 혼합물 위치 검사. 2차 같은 조건의 예시 버튼 추가. 독립 HTML 모의 DOM에서 입자 900개 결빙 후 해동, 기름·물 평균 높이 0.71·0.33칸, 진흙 137개 확인. Node 1200개 혼합물 100스텝 평균 약 0.44ms(렌더링 제외). tests/matter-lab-v2.test.mjs 확장 후 node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 45/45 통과.
+- 실제 화면·태블릿 미검증. 다음은 재료 확장 및 실기 검사. 학생 정보·비용·운영 설정 변경 및 병합·배포 없음.
