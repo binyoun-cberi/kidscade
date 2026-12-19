@@ -88,7 +88,7 @@
         }
         window.KidscadeDialog = Object.freeze({
             notice: note => ask('안내', note, '확인', 'notice'),
-            confirm: (note, action) => ask('공개 순위', note, action, 'confirm'),
+            confirm: (note, action, title = '공개 순위') => ask(title, note, action, 'confirm'),
             certificate: () => ask('상장 만들기', '상장에 넣을 별명이나 이름을 적어 주세요.', '상장 받기', 'input')
         });
     })();
