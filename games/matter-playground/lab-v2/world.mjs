@@ -117,7 +117,10 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
   // Particles are append-only until this world is discarded.
   const kinds=[],temperatures=new Float32Array(limit);
   let heated=false,heater=false,cooler=false,evaporated=0,condensed=0,dissolved=0;
-  function climate(hot,cold){
+  const heads=new Int32Array(128*52),links=new Int32Array(limit);
+  let freezer=false,ice=0,mud=0;
+  function climate(hot,cold,freeze=false){
+    freezer=!drive&&!!freeze&&!hot;
     heater=!drive&&!!hot;
     cooler=!drive&&!!cold;
   }
@@ -128,14 +131,14 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
     const v=b.getPointer(tank.GetVelocityBuffer())/4;
     const f=b.HEAPF32;
     heated=heater;
-    const heads=new Int32Array(128*52);
-    const links=new Int32Array(n);
+    heads.fill(0);
     for(let i=0;i<n;i++){
       const x=f[p+i*2],y=f[p+i*2+1];
       const ix=Math.floor(x*5),iy=Math.floor(y*5);
       const key=iy*128+ix;
+      if(freezer&&y>8.55)temperatures[i]=Math.max(-12,temperatures[i]-1.2);
       if(heater&&y>8.55)temperatures[i]=Math.min(110,temperatures[i]+1.8);
-      if(cooler&&y<1.65)temperatures[i]=Math.max(15,temperatures[i]-1.8);
+      if(cooler&&y<1.65&&temperatures[i]>15)temperatures[i]=Math.max(15,temperatures[i]-1.8);
       for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
         for(let k=heads[key+dx+128*dy];k;k=links[k-1]){
           const j=k-1;
@@ -143,6 +146,19 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
           const transfer=(temperatures[i]-temperatures[j])*.04;
           temperatures[i]-=transfer;
           temperatures[j]+=transfer;
+          const wet=kinds[i]==='water'?j:kinds[j]==='water'?i:-1;
+          if(wet>=0&&kinds[wet]==='soil'){
+            kinds[wet]='mud';
+            tank.SetParticleFlags(wet,b.b2_viscousParticle|b.b2_tensileParticle);
+            mud++;
+          }
+          if(wet>=0&&kinds[wet]==='oil'){
+            // Local buoyancy approximation only where the two liquids touch.
+            const o=v+2*wet+1,w=v+2*(wet===i?j:i)+1;
+            const impulse=Math.min(.14,Math.max(0,(1.5+f[o]-f[w])*.08));
+            f[o]-=impulse;
+            f[w]+=impulse;
+          }
           const salt=kinds[i]==='salt'?i:j;
           if(kinds[salt]==='salt'&&kinds[salt===i?j:i]==='water'){
             kinds[salt]='solute';
@@ -156,7 +172,15 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
       if(temperatures[i]!==22)heated=true;
     }
     for(let i=0;i<n;i++){
-      if(kinds[i]==='water'&&temperatures[i]>=100){
+      if(kinds[i]==='water'&&temperatures[i]<=0){
+        kinds[i]='ice';
+        tank.SetParticleFlags(i,b.b2_wallParticle);
+        ice++;
+      }else if(kinds[i]==='ice'&&temperatures[i]>0){
+        kinds[i]='water';
+        tank.SetParticleFlags(i,0);
+        ice--;
+      }else if(kinds[i]==='water'&&temperatures[i]>=100){
         kinds[i]='steam';
         evaporated++;
       }else if(kinds[i]==='steam'&&temperatures[i]<98){
@@ -169,16 +193,16 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
       }
     }
   }
-  function stats(){return {heater,cooler,evaporated,condensed,dissolved};}
+  function stats(){return {heater,cooler,freezer,ice,mud,evaporated,condensed,dissolved};}
   function pour(x,sand){
     const kind=sand===true?'sand':sand===false?'water':sand;
-    if(!['water','sand','honey','salt'].includes(kind)||
+    if(!['water','sand','honey','salt','oil','soil'].includes(kind)||
        (drive&&kind!=='water'&&kind!=='sand'))return false;
     if(!Number.isFinite(x)||tank.GetParticleCount()+3>limit)return false;
     x=Math.max(.65,Math.min(15.35,x));
     if(overlapsBlock(x,.65,.27,.1))return false;
     drop.flags=kind==='honey'?b.b2_viscousParticle|b.b2_tensileParticle:
-      kind==='water'?0:b.b2_powderParticle;
+      kind==='oil'?b.b2_tensileParticle:kind==='water'?0:b.b2_powderParticle;
     for(let i=-1;i<=1;i++){
       drop.position.Set(x+i*.17,.65);
       const index=tank.GetParticleCount();
@@ -246,7 +270,7 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
   }
   function step(){
     if(automatic)valve();
-    if(heated||heater||cooler||evaporated!==condensed||kinds.includes("salt"))thermal();
+    if(heated||heater||cooler||freezer||kinds.includes("oil")||kinds.includes("soil")||evaporated!==condensed||kinds.includes("salt"))thermal();
     if(drive&&tank.GetParticleCount()){
       // Approximate surface friction, with opposite angular impulse on the drum.
       const drum=rollers[0], speed=.34*drum.GetAngularVelocity();
