@@ -314,3 +314,44 @@ test('factory rejects soil, oil and floor freezing',()=>{
     for(const kind of ['soil','oil'])assert.equal(lab.pour(11,kind),false);
   }finally{lab.dispose();}
 });
+
+for(const condition of ['dry','dark','sun','cold']){
+  experiment('growth responds to '+condition,lab=>{
+    lab.setSun(condition!=='dark');
+    if(condition==='cold')lab.climate(false,false,true);
+    for(let i=0;i<650;i++){
+      if(i%5===0&&i<120)lab.pour(8,'soil');
+      if(condition!=='dry'&&i%5===0&&i>=120&&i<190)lab.pour(8,false);
+      if(i===220||i===235)lab.pour(8,'seed');
+      lab.step();
+    }
+    const count=kind=>{
+      let total=0;
+      lab.particles((x,y,s,k)=>{if(k===kind)total++;});
+      return total;
+    };
+    assert.equal(count(condition==='dark'?'sprout':condition==='sun'?'plant':'seed'),6);
+    assert.equal(lab.count(),condition==='dry'?78:120);
+    if(condition==='dark'){
+      lab.setSun(true);
+      for(let i=0;i<250;i++)lab.step();
+      assert.equal(count('plant'),6);
+    }
+  });
+}
+experiment('lava cools into rock while transferring heat to water',lab=>{
+  for(let i=0;i<650;i++){
+    if(i%5===0&&i<120)lab.pour(8,false);
+    if(i===220||i===235)lab.pour(8,'lava');
+    lab.step();
+  }
+  let rocks=0;
+  lab.particles((x,y,s,k,t)=>{
+    assert.ok(Number.isFinite(t)&&t<=1150);
+    if(k==='rock')rocks++;
+  });
+  assert.equal(rocks,6);
+  assert.equal(lab.stats().solidified,6);
+  assert.ok(lab.stats().evaporated>0);
+  assert.equal(lab.count(),78);
+});
