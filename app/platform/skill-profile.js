@@ -130,6 +130,14 @@ function rankPanel(view,index,data){
     season.append(node('p','sk-muted',dateKst(view.start)+' ~ '+dateKst(view.end-1)));
     season.append(node('p','sk-muted',index===0?'시즌 종료까지 '+Math.max(0,Math.ceil((view.end-Date.now())/86400000))+'일':'종료된 시즌'));
     season.append(node('span','sk-muted','시즌 누적 획득 SP'),node('strong',null,format(view.earned)+' SP'),node('p','sk-muted','사용 전 누적액 · 현재 잔액과 달라요.'));
+    if(view.challenges?.length){
+      const extra=node('details','sk-help');
+      extra.append(node('summary',null,'추가 도전 '+format(view.challengeSP)+' SP · 게임별 목표 보기'),
+        node('p',null,'순위 규칙에 맞춰 처음으로 0보다 높은 기록을 내면 20 SP! 다음 두 목표까지 누적 35·50 SP를 받아요. 종합 랭크는 바뀌지 않아요.'));
+      for(const r of view.challenges)extra.append(node('p',null,
+        r.title+' · '+r.sp+' SP · 기록 '+format(r.best)+' / 목표 '+format(r.mid)+' → '+format(r.high)));
+      season.append(extra);
+    }
     if(view.attendance)season.append(node('p','sk-muted','출석 보상 '+format(view.attendance)+' SP 포함'));
   }else season.append(node('p','sk-muted','시즌이 바뀌어도 유지되는 게임별 최고 기록이에요.'));
   if(index===0&&(data.scene||data.outfit)){
