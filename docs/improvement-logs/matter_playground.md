@@ -112,3 +112,9 @@
 - 고정 수력 공장과 자유 배치를 전환하도록 lab-v2/world.mjs, play.mjs, index.html 변경. 기존 LiquidFun 기어 관절과 드럼을 사용. 1차 롤러에서 무급수 모래 쏠림, 2차 평면 벨트와 마찰·반작용 근사, 3차 분리벽으로 물의 직접 간섭 감소.
 - tests/matter-lab-v2.test.mjs에 1·2배 및 좌·우·무급수 비교 추가. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 27/27 통과. 400스텝 1배 좌·우·무급수 모래 평균 x 12.95/9.04/10.96 (시작 11). 독립 HTML 모의 DOM에서 두 기어 자동 투입 174개, 비우기, 자유 실험 150개 복귀 확인.
 - 실기 화면 미검증. 다음은 태블릿 터치와 프레임 확인. 운영 설정·학생 정보·비용 변경, 병합·배포 없음.
+
+### 2.3 모래 센서와 급수 · prototype/matter-lab-v2 · PR #874
+
+- 고정 컨베이어와 수동 투입에 공장 좌우·높이 조절, 모래 감지 연동 외부 급수(450개 제한), 수동 차단 추가. lab-v2/world.mjs, play.mjs, index.html 변경. 빈 공장에서만 위치 조정 가능.
+- 1차 기본 위치와 양 극단에서 모래 24개 투입 후 자동 개폐 확인. 2차 tests/matter-lab-v2.test.mjs에 물만 투입, 수동 차단 및 위치 검증 포함. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 32/32 통과. 독립 HTML 모의 DOM에서 위치 변경, 24개 감지 및 303개 급수 후 닫힘, 비우기와 자유 실험 복귀 확인.
+- 실제 브라우저·태블릿 미검증. 다음은 터치와 프레임 확인. 학생 정보·비용·운영 설정 변경 및 병합·배포 없음.
