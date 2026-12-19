@@ -59,7 +59,7 @@ footer div{padding:3px;font-size:12px}strong,#hint{font-size:13px}.row button{fo
 }
 </style>
 <main>
-<header><h1><small>물질 놀이터 · LAB 2.2</small>힘의 실험실</h1>
+<header><h1><small>물질 놀이터 · LAB 2.3</small>힘의 실험실</h1>
 <button id="factory" aria-pressed="false">⚙ 수력 공장 열기</button><button id="reset">초기화</button></header>
 <div class="layout">
 <section class="stage" aria-label="실험판과 관찰 계기판">
@@ -71,6 +71,7 @@ footer div{padding:3px;font-size:12px}strong,#hint{font-size:13px}.row button{fo
 <div><span id="gauge">시소 기울기</span><strong id="angle">0°</strong></div>
 <div>입자 수<strong id="count">0 / 1200</strong></div>
 </footer>
+<div id="thermal" style="color:#ffd58a;font-size:14px;margin-top:9px"></div>
 <p id="hint" role="status">실험판을 준비하고 있어요…</p>
 </section>
 <aside aria-label="실험 도구">
@@ -78,6 +79,11 @@ footer div{padding:3px;font-size:12px}strong,#hint{font-size:13px}.row button{fo
 <nav aria-label="재료">
 <button id="water" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C9 7 4 11 4 15a8 8 0 0016 0c0-4-5-8-8-13" fill="#1786cf"/><path d="M8 14q-1 4 4 5" stroke="white" stroke-width="2" fill="none"/></svg>물</button>
 <button id="sand" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="#b67324"><path d="M1 21L10 10Q12 8 14 10L23 21Z"/><circle cx="9" cy="5" r="2"/><circle cx="16" cy="3" r="1.5"/><circle cx="19" cy="10" r="1.6"/></svg>모래</button></nav>
+<div id="elements">
+<nav><button id="salt" aria-pressed="false">◇ 소금</button><button id="honey" aria-pressed="false">⬢ 꿀</button></nav>
+<nav><button id="heat" aria-pressed="false">바닥 가열</button><button id="cool" aria-pressed="false">천장 냉각</button></nav>
+<button id="cycle" style="width:100%">물 순환 실험 시작</button>
+</div>
 <nav aria-label="투입 방향"><button id="left">↙ 왼쪽에 붓기</button><button id="right">↘ 오른쪽에 붓기</button></nav>
 <button id="target">조작 대상 · 물레방아</button>
 <section id="forces">
@@ -99,7 +105,7 @@ footer div{padding:3px;font-size:12px}strong,#hint{font-size:13px}.row button{fo
 <small>재료가 없을 때 벨트를 옮길 수 있어요.</small>
 </section>
 <button id="demo">두 장치 함께 실험</button>
-<div class="note"><b>오늘의 탐구</b><p id="lesson">같은 위치에 물과 모래를 번갈아 부어 보세요. 물레방아의 회전 속도가 어떻게 달라지나요?</p></div>
+<div class="note"><b>오늘의 탐구</b><p id="lesson">가열한 물이 위로 올라가면 천장 냉각을 켜 보세요. 소금과 모래 중 어느 쪽이 물에 녹을까요? 흰 점은 수증기, 분홍 점은 녹은 소금의 위치를 나타내요. 온도와 상태 변화는 단순화한 모형이에요.</p></div>
 </aside>
 </div>
 </main>
