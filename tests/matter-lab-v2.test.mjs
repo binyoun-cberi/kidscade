@@ -87,3 +87,27 @@ experiment('clear material after swapping sides',lab=>{
     assert.equal(clean.plank.GetPosition().x,4);
   }finally{clean.dispose();}
 });
+
+for(const ratio of [1,2])for(const dir of [-1,0,1]){
+  test('conveyor ratio '+ratio+' water side '+dir,()=>{
+    const lab=createLab(b,undefined,ratio);
+    try{
+      for(let i=0;i<400;i++){
+        if(dir&&i%5===0&&i<250)lab.pour(4+dir*1.3,false);
+        if(i%5===0&&i>=50&&i<90)lab.pour(11,true);
+        lab.step();
+      }
+      const rpm=lab.wheel.GetAngularVelocity();
+      assert.ok(Math.abs(lab.rollers[0].GetAngularVelocity()+rpm*ratio)<.025);
+      assert.equal(lab.count(),dir?174:24);
+      let sum=0,n=0;
+      lab.particles((x,y,sand)=>{
+        assert.ok(x>=0&&x<=16&&y>=0&&y<=10);
+        if(sand){sum+=x;n++;}
+      });
+      assert.equal(n,24);
+      assert.ok(dir?(11-sum/n)*dir>.5:Math.abs(sum/n-11)<.1);
+      assert.equal(lab.moveMachine(lab.wheel,4,5),false);
+    }finally{lab.dispose();}
+  });
+}
