@@ -114,14 +114,77 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
     body.ApplyAngularImpulse(body.GetInertia()*delta,true);
     return true;
   }
+  // Particles are append-only until this world is discarded.
+  const kinds=[],temperatures=new Float32Array(limit);
+  let heated=false,heater=false,cooler=false,evaporated=0,condensed=0,dissolved=0;
+  function climate(hot,cold){
+    heater=!drive&&!!hot;
+    cooler=!drive&&!!cold;
+  }
+  function thermal(){
+    const n=tank.GetParticleCount();
+    if(!n||drive)return;
+    const p=b.getPointer(tank.GetPositionBuffer())/4;
+    const v=b.getPointer(tank.GetVelocityBuffer())/4;
+    const f=b.HEAPF32;
+    heated=heater;
+    const heads=new Int32Array(128*52);
+    const links=new Int32Array(n);
+    for(let i=0;i<n;i++){
+      const x=f[p+i*2],y=f[p+i*2+1];
+      const ix=Math.floor(x*5),iy=Math.floor(y*5);
+      const key=iy*128+ix;
+      if(heater&&y>8.55)temperatures[i]=Math.min(110,temperatures[i]+1.8);
+      if(cooler&&y<1.65)temperatures[i]=Math.max(15,temperatures[i]-1.8);
+      for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+        for(let k=heads[key+dx+128*dy];k;k=links[k-1]){
+          const j=k-1;
+          if((x-f[p+j*2])**2+(y-f[p+j*2+1])**2>.04)continue;
+          const transfer=(temperatures[i]-temperatures[j])*.04;
+          temperatures[i]-=transfer;
+          temperatures[j]+=transfer;
+          const salt=kinds[i]==='salt'?i:j;
+          if(kinds[salt]==='salt'&&kinds[salt===i?j:i]==='water'){
+            kinds[salt]='solute';
+            tank.SetParticleFlags(salt,0);
+            dissolved++;
+          }
+        }
+      }
+      links[i]=heads[key];
+      heads[key]=i+1;
+      if(temperatures[i]!==22)heated=true;
+    }
+    for(let i=0;i<n;i++){
+      if(kinds[i]==='water'&&temperatures[i]>=100){
+        kinds[i]='steam';
+        evaporated++;
+      }else if(kinds[i]==='steam'&&temperatures[i]<98){
+        kinds[i]='water';
+        condensed++;
+      }
+      if(kinds[i]==='steam'){
+        const vy=v+2*i+1;
+        f[vy]=Math.max(-3.2,f[vy]-.34);
+      }
+    }
+  }
+  function stats(){return {heater,cooler,evaporated,condensed,dissolved};}
   function pour(x,sand){
+    const kind=sand===true?'sand':sand===false?'water':sand;
+    if(!['water','sand','honey','salt'].includes(kind)||
+       (drive&&kind!=='water'&&kind!=='sand'))return false;
     if(!Number.isFinite(x)||tank.GetParticleCount()+3>limit)return false;
     x=Math.max(.65,Math.min(15.35,x));
     if(overlapsBlock(x,.65,.27,.1))return false;
-    drop.flags=sand?b.b2_powderParticle:0;
+    drop.flags=kind==='honey'?b.b2_viscousParticle|b.b2_tensileParticle:
+      kind==='water'?0:b.b2_powderParticle;
     for(let i=-1;i<=1;i++){
       drop.position.Set(x+i*.17,.65);
+      const index=tank.GetParticleCount();
       tank.CreateParticle(drop);
+      kinds[index]=kind;
+      temperatures[index]=22;
     }
     return true;
   }
@@ -129,7 +192,7 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
     const n=tank.GetParticleCount();
     if(!n)return;
     const p=b.getPointer(tank.GetPositionBuffer())/4;
-    for(let i=0;i<n;i++)visit(b.HEAPF32[p+i*2],b.HEAPF32[p+i*2+1],!!(tank.GetParticleFlags(i)&b.b2_powderParticle));
+    for(let i=0;i<n;i++)visit(b.HEAPF32[p+i*2],b.HEAPF32[p+i*2+1],kinds[i]==='sand',kinds[i],temperatures[i]);
   }
   function placementError(body,x,y){
     if(drive)return "공장에서는 장치 위치가 고정돼요.";
@@ -183,6 +246,7 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
   }
   function step(){
     if(automatic)valve();
+    if(heated||heater||cooler||evaporated!==condensed||kinds.includes("salt"))thermal();
     if(drive&&tank.GetParticleCount()){
       // Approximate surface friction, with opposite angular impulse on the drum.
       const drum=rollers[0], speed=.34*drum.GetAngularVelocity();
@@ -201,7 +265,7 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
     }
     world.Step(1/60,6,2,2);
   }
-  return {wheel,plank,rollers,push,blocks,dropBlock,setAutomatic,sensor:()=>({automatic,open,water,detected}),placementError,moveMachine,pour,particles,count:()=>tank.GetParticleCount(),
+  return {wheel,plank,rollers,climate,stats,push,blocks,dropBlock,setAutomatic,sensor:()=>({automatic,open,water,detected}),placementError,moveMachine,pour,particles,count:()=>tank.GetParticleCount(),
     step,
     dispose(){b.destroy(drop);b.destroy(world);}
   };
