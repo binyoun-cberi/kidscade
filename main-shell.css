@@ -1187,7 +1187,7 @@ body.dark-mode .site-credits {
             display:flex !important; justify-content:flex-start !important; gap:8px !important; flex-wrap:wrap; border-radius:0 !important; backdrop-filter:none !important;
         }
         .filter-btn {
-            min-height:42px; padding:0 14px !important; border:2px solid rgba(255,92,135,.18) !important; border-radius:999px !important;
+            min-height:44px; padding:0 14px !important; border:2px solid rgba(255,92,135,.18) !important; border-radius:999px !important;
             background:linear-gradient(180deg,#fff,#fafaff) !important; color:#687084 !important;
             box-shadow:0 6px 14px rgba(30,41,59,.05), inset 0 1px 0 rgba(255,255,255,.92) !important;
             font-size:.79rem !important; font-weight:950 !important; transition:transform .16s ease,box-shadow .16s ease !important;
@@ -1322,12 +1322,12 @@ body.dark-mode .site-credits {
             .kc-hero { grid-template-columns:1fr; }
             .kc-hero-status { text-align:left; }
             .filter-nav { gap:6px !important; }
-            .filter-btn { min-height:39px; padding:0 11px !important; font-size:.72rem !important; }
+            .filter-btn { min-height:44px; padding:0 11px !important; font-size:.75rem !important; }
             #game-list.game-container { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important; }
             #game-list > .game-card { min-height:226px !important; padding:44px 10px 11px !important; border-radius:18px !important; }
             #game-list > .game-card .game-icon { width:72px; height:72px; font-size:2.85rem !important; border-radius:20px; margin-bottom:10px !important; }
             #game-list > .game-card .game-title { font-size:.88rem !important; }
-            #game-list > .game-card .game-desc { font-size:.67rem !important; -webkit-line-clamp:2; }
+            #game-list > .game-card .game-desc { font-size:.75rem !important; -webkit-line-clamp:2; }
             #game-list > .game-card .category-chip { left:9px !important; top:10px !important; }
             #game-list > .game-card .fav-star { right:8px !important; top:8px !important; }
         }
@@ -1497,7 +1497,7 @@ body.dark-mode .site-credits {
 #kc-lobby-dialog:not([open]),#kc-lobby-dialog [hidden]{display:none}
 #kc-lobby-dialog::backdrop{background:rgba(15,23,42,.62)}
 #kc-dialog-title{margin:0;font-size:1.25rem;color:inherit}
-#kc-dialog-note{margin:12px 0 18px;line-height:1.6;font-size:1rem}
+#kc-dialog-note{white-space:pre-line;margin:12px 0 18px;line-height:1.6;font-size:1rem}
 #kc-lobby-dialog input{box-sizing:border-box;width:100%;font:inherit;border:1px solid var(--kc-muted);border-radius:10px;padding:12px;background:var(--kc-shell);color:inherit}
 .kc-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--kc-control-gap);margin-top:18px}
 .kc-dialog-actions button{min-height:var(--kc-touch);border:1px solid var(--kc-line);border-radius:var(--kc-control-radius);background:var(--kc-shell);color:inherit;padding:8px 16px;cursor:pointer;font:inherit;font-weight:800}
@@ -1662,9 +1662,9 @@ body.kc-lobby-booting .kc-lobby-boot-screen {
     border-radius: 999px;
     background: rgba(248,250,252,.9);
     color: #64748b;
-    font-size: .72rem;
+    font-size: .75rem;
     font-weight: 900;
-    white-space: nowrap;
+    white-space: normal;
 }
 .kc-boot-status-dot {
     width: 8px;
@@ -1825,7 +1825,7 @@ body.kc-lobby-booting .kc-lobby-boot-screen {
 @media (max-width: 720px) {
     .kc-lobby-boot-screen { padding: 14px; }
     .kc-boot-shell { padding: 17px; border-radius: 25px; }
-    .kc-boot-status { padding: 7px 9px; font-size: .64rem; }
+    .kc-boot-status { padding: 7px 9px; font-size: .75rem; }
     .kc-boot-hero { grid-template-columns: 64px minmax(0,1fr); padding: 17px; gap: 13px; }
     .kc-boot-arcade-icon { width: 64px; border-radius: 20px; font-size: 2.3rem; }
     .kc-boot-skeleton-row { grid-template-columns: repeat(2, minmax(0,1fr)); }
