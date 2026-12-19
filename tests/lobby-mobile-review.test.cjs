@@ -32,3 +32,20 @@ test('filter fallback updates count even before the filter module loads', () => 
   context.document.getElementById = () => null;
   vm.runInNewContext('applyFilters()', context);
 });
+
+test('stage and header use one responsive height and home controls retain touch sizes', () => {
+  const css = fs.readFileSync('main-shell.css', 'utf8');
+  const home = fs.readFileSync('home-v2.css', 'utf8');
+  const sdk = fs.readFileSync('kidscade-game-sdk.js', 'utf8');
+  assert.match(css, /flex:0 0 var\(--kc-modal-header-h\)/);
+  assert.match(css, /inset:var\(--kc-modal-header-h\) 0 0/);
+  assert.doesNotMatch(css, /\.kc-game-stage\s*\{[^}]*inset:\s*\d+px/);
+  assert.match(css, /@media\s*\(max-width:780px\)\s*\{\s*#game-modal\s*\{--kc-modal-header-h:50px/);
+  for (const selector of ['.kc-home-back', '.kc-home-play,.kc-home-fav']) {
+    const rules = home.split(selector + ' {').slice(1).map(s => s.split('}')[0]);
+    const heights = rules.flatMap(s => [...s.matchAll(/min-height:\s*(\d+)px/g)]);
+    assert.ok(heights.length && heights.every(m => Number(m[1]) >= 44));
+  }
+  assert.match(sdk, /\.kcgs-open\{[^}]*height:44px/);
+  assert.doesNotMatch(home, /font-size:\s*0?\.(?:[0-6]\d*|7[0-4])rem/);
+});
