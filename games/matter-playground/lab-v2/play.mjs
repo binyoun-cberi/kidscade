@@ -35,6 +35,7 @@ async function launch(){
   }
   $('horizontal').onchange=$('height').onchange=relocate;
   const lesson=$('lesson').textContent;
+  let rate=1;
   let sand=false,plank=false,paused=false,pointer=null,x=5.3,bursts=[];
   const guide='실험판을 누르거나 손가락으로 움직여 봐요. 바로 위에서 재료가 떨어져요.';
   hint.textContent=guide;
@@ -54,6 +55,7 @@ async function launch(){
   const selected=()=>plank?lab.plank:lab.wheel;
   function cancelPlacement(){
     placing=false;
+    $('single').disabled=false;
     preview=null;
     pointer=null;
     $('place').setAttribute('aria-pressed','false');
@@ -65,6 +67,7 @@ async function launch(){
     pointer=null;
     bursts=[];
     placing=true;
+    $('single').disabled=true;
     const p=selected().GetPosition();
     preview={x:p.x,y:p.y};
     $('pause').textContent='계속하기';
@@ -101,6 +104,8 @@ async function launch(){
     lab=drive?createLab(b,undefined,drive,beltX,beltY):free;
     if(!drive)automatic=false;
     $('controls').hidden=!drive;
+    $('mode').textContent=drive?'수력 공장':'자유 실험';
+    $('gauge').textContent=drive?'드럼 회전':'시소 기울기';
     $('forces').hidden=!!drive;
     $('horizontal').value=beltX;
     $('height').value=11-beltY;
@@ -128,6 +133,7 @@ async function launch(){
     lab.dispose();
     hint.textContent=guide;
     free=lab=createLab(b,positions);
+    next=0;
     pointer=null;
     bursts=[];
     resume();
@@ -144,6 +150,19 @@ async function launch(){
     pointer=null;
     $('pause').textContent='계속하기';
   };
+  $('slow').onclick=()=>{
+    rate=rate===1 ? .25 : 1;
+    $('slow').setAttribute('aria-pressed',String(rate!==1));
+    $('slow').textContent=rate===1?'느리게':'¼배속';
+  };
+  $('single').onclick=()=>{
+    if(placing)return;
+    paused=true;
+    pointer=null;
+    $('pause').textContent='계속하기';
+    tick();
+    draw();
+  };
   $('reset').onclick=()=>location.reload();
   function burst(at,grain){
     resume();
@@ -155,6 +174,7 @@ async function launch(){
       bursts=[{...burst(2.7,false),remaining:50},{...burst(beltX,true),delay:10,remaining:8}];
       return;
     }
+    next=0;
     bursts=[burst(lab.wheel.GetPosition().x+1.3,false),burst(lab.plank.GetPosition().x-1.7,true)];};
   function push(dir){
     resume();
@@ -231,12 +251,15 @@ async function launch(){
   function machine(body,w,rotor){
     const {x,y}=body.GetPosition();
     c.save();c.translate(x,y);
-    c.fillStyle='#35536a';
+    c.fillStyle='#34556d';
+    c.fillRect(-.78,9.61-y,1.56,.14);
     c.beginPath();c.moveTo(-.64,9.75-y);c.lineTo(0,-.2);c.lineTo(.64,9.75-y);c.fill();
     c.rotate(body.GetAngle());
     for(let i=0;i<(rotor?2:1);i++){
       c.fillStyle=rotor?'#64e4c6':'#ffa775';
       c.fillRect(-w,-.11,2*w,.22);
+      c.fillStyle=rotor?'#b5fff1':'#ffdbb1';
+      c.fillRect(-w,-.11,2*w,.045);
       c.fillStyle='#123044';
       for(let j=-w+.15;j<w;j+=.3)c.fillRect(j,-.1,.025,.07);
       c.rotate(Math.PI/2);
@@ -278,12 +301,22 @@ async function launch(){
   }
   function draw(){
     c.clearRect(0,0,16,10);
-    c.strokeStyle='#324d62';c.lineWidth=.015;
+    c.strokeStyle='#284256';c.lineWidth=.015;
     c.beginPath();
     for(let i=1;i<16;i++){c.moveTo(i,0);c.lineTo(i,10);c.moveTo(0,i);c.lineTo(16,i);}
     c.stroke();
     c.strokeStyle='#29465e';c.lineWidth=.5;c.strokeRect(0,0,16,10);
     c.font='bold .5px system-ui';c.textAlign='center';
+    if(!drive&&!placing){
+      const pivot=selected().GetPosition();
+      const arm=plank?1.7:1.3;
+      c.fillStyle=sand?'#ffce76':'#76d9ff';
+      for(const dir of [-1,1]){
+        const dx=pivot.x+arm*dir;
+        c.beginPath();c.moveTo(dx-.16,.39);c.lineTo(dx+.16,.39);
+        c.lineTo(dx,.64);c.fill();
+      }
+    }
     machine(lab.wheel,1.9,true);
     if(drive)conveyor();else machine(lab.plank,2.7,false);
     const p=selected().GetPosition();
@@ -310,13 +343,13 @@ async function launch(){
       c.restore();
     }
     if(!drive&&lab.count()===900&&hint.textContent.startsWith('물을 채우는'))hint.textContent='두 블록을 차례로 넣어 보세요.';
-    $('speed').textContent='회전 '+(lab.wheel.GetAngularVelocity()*30/Math.PI).toFixed(1)+' rpm';
-    $('angle').textContent=drive?'드럼 '+(lab.rollers[0].GetAngularVelocity()*30/Math.PI).toFixed(1)+' rpm':'기울기 '+Math.round(lab.plank.GetAngle()*180/Math.PI)+'°';
-    $('count').textContent='입자 '+lab.count()+' / '+limit;
+    $('speed').textContent=(lab.wheel.GetAngularVelocity()*30/Math.PI).toFixed(1)+' rpm';
+    $('angle').textContent=drive?(lab.rollers[0].GetAngularVelocity()*30/Math.PI).toFixed(1)+' rpm':Math.round(lab.plank.GetAngle()*180/Math.PI)+'°';
+    $('count').textContent=lab.count()+' / '+limit;
   }
   let last=performance.now(),time=0;
   function frame(now){
-    time+=Math.min(80,now-last);last=now;
+    time+=rate*Math.min(80,now-last);last=now;
     while(time>=1000/60){if(!paused)tick();time-=1000/60;}
     if(!paused)draw();
     requestAnimationFrame(frame);
