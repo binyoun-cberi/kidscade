@@ -70,23 +70,12 @@
   }
 
   function replaceGameCardsFromCatalog(html, catalog) {
-    const marker = '<div class="game-container" id="game-list">';
-    const markerPos = html.indexOf(marker);
-    if (markerPos < 0) throw new Error('게임 목록 영역을 찾지 못했습니다.');
-
-    const contentStart = markerPos + marker.length;
-    const scriptIndex = html.indexOf('<script', contentStart);
-    const contentEnd = scriptIndex > contentStart ? scriptIndex : html.length;
-    const scope = html.slice(contentStart, contentEnd);
-    const cardPattern = /<a\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bgame-card\b[^"']*["'])[^>]*>[\s\S]*?<\/a>/gi;
-    const legacyCards = scope.match(cardPattern) || [];
-    const remainingMarkup = scope.replace(cardPattern, '');
+    const marker = '<!-- KC_CATALOG_CARDS -->';
+    const parts = html.split(marker);
+    if (parts.length !== 2) throw new Error('게임 목록 삽입 위치는 하나여야 합니다.');
     const cards = getManagedGames(catalog).map(renderManagedCard).join('');
-
     if (!cards) throw new Error('게임 카탈로그가 비어 있습니다.');
-    if (!legacyCards.length) console.warn('[Kidscade] 레거시 카드가 없는 템플릿을 사용 중입니다. 카탈로그 카드만 렌더링합니다.');
-
-    return html.slice(0, contentStart) + cards + remainingMarkup + html.slice(contentEnd);
+    return parts[0] + cards + parts[1];
   }
 
   function applyCompatibilityFixes(html) {
