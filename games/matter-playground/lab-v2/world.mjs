@@ -124,6 +124,20 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
     heater=!drive&&!!hot;
     cooler=!drive&&!!cold;
   }
+  const moisture=new Uint16Array(limit),growth=new Uint16Array(limit);
+  let sunlight=true,hasLife=false,solidified=0;
+  function setSun(on){sunlight=!!on&&!drive;}
+  function grow(i){
+    if(moisture[i]===0)return;
+    moisture[i]--;
+    if(temperatures[i]<8||temperatures[i]>38)return;
+    if(kinds[i]==='seed'){
+      if(++growth[i]>=60){
+        kinds[i]='sprout';
+        tank.SetParticleFlags(i,b.b2_wallParticle);
+      }
+    }else if(sunlight&&++growth[i]>=240)kinds[i]='plant';
+  }
   function thermal(){
     const n=tank.GetParticleCount();
     if(!n||drive)return;
@@ -134,10 +148,11 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
     heads.fill(0);
     for(let i=0;i<n;i++){
       const x=f[p+i*2],y=f[p+i*2+1];
+      if(temperatures[i]>110)temperatures[i]=Math.max(22,temperatures[i]-(temperatures[i]-22)*.0025);
       const ix=Math.floor(x*5),iy=Math.floor(y*5);
       const key=iy*128+ix;
       if(freezer&&y>8.55)temperatures[i]=Math.max(-12,temperatures[i]-1.2);
-      if(heater&&y>8.55)temperatures[i]=Math.min(110,temperatures[i]+1.8);
+      if(heater&&y>8.55&&temperatures[i]<110)temperatures[i]=Math.min(110,temperatures[i]+1.8);
       if(cooler&&y<1.65&&temperatures[i]>15)temperatures[i]=Math.max(15,temperatures[i]-1.8);
       for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
         for(let k=heads[key+dx+128*dy];k;k=links[k-1]){
@@ -159,6 +174,10 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
             f[o]-=impulse;
             f[w]+=impulse;
           }
+          if(hasLife){
+            if(kinds[j]==='mud'||kinds[j]==='water')moisture[i]=180;
+            if(kinds[i]==='mud'||kinds[i]==='water')moisture[j]=180;
+          }
           const salt=kinds[i]==='salt'?i:j;
           if(kinds[salt]==='salt'&&kinds[salt===i?j:i]==='water'){
             kinds[salt]='solute';
@@ -172,6 +191,12 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
       if(temperatures[i]!==22)heated=true;
     }
     for(let i=0;i<n;i++){
+      if(kinds[i]==='seed'||kinds[i]==='sprout')grow(i);
+      if(kinds[i]==='lava'&&temperatures[i]<800){
+        kinds[i]='rock';
+        tank.SetParticleFlags(i,b.b2_powderParticle);
+        solidified++;
+      }
       if(kinds[i]==='water'&&temperatures[i]<=0){
         kinds[i]='ice';
         tank.SetParticleFlags(i,b.b2_wallParticle);
@@ -193,22 +218,23 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
       }
     }
   }
-  function stats(){return {heater,cooler,freezer,ice,mud,evaporated,condensed,dissolved};}
+  function stats(){return {sunlight,solidified,heater,cooler,freezer,ice,mud,evaporated,condensed,dissolved};}
   function pour(x,sand){
     const kind=sand===true?'sand':sand===false?'water':sand;
-    if(!['water','sand','honey','salt','oil','soil'].includes(kind)||
+    if(!['water','sand','honey','salt','oil','soil','lava','rock','seed'].includes(kind)||
        (drive&&kind!=='water'&&kind!=='sand'))return false;
     if(!Number.isFinite(x)||tank.GetParticleCount()+3>limit)return false;
     x=Math.max(.65,Math.min(15.35,x));
     if(overlapsBlock(x,.65,.27,.1))return false;
-    drop.flags=kind==='honey'?b.b2_viscousParticle|b.b2_tensileParticle:
+    if(kind==='seed')hasLife=true;
+    drop.flags=kind==='lava'?b.b2_viscousParticle:kind==='honey'?b.b2_viscousParticle|b.b2_tensileParticle:
       kind==='oil'?b.b2_tensileParticle:kind==='water'?0:b.b2_powderParticle;
     for(let i=-1;i<=1;i++){
       drop.position.Set(x+i*.17,.65);
       const index=tank.GetParticleCount();
       tank.CreateParticle(drop);
       kinds[index]=kind;
-      temperatures[index]=22;
+      temperatures[index]=kind==='lava'?1150:22;
     }
     return true;
   }
@@ -270,7 +296,7 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
   }
   function step(){
     if(automatic)valve();
-    if(heated||heater||cooler||freezer||kinds.includes("oil")||kinds.includes("soil")||evaporated!==condensed||kinds.includes("salt"))thermal();
+    if(hasLife||kinds.includes("lava")||heated||heater||cooler||freezer||kinds.includes("oil")||kinds.includes("soil")||evaporated!==condensed||kinds.includes("salt"))thermal();
     if(drive&&tank.GetParticleCount()){
       // Approximate surface friction, with opposite angular impulse on the drum.
       const drum=rollers[0], speed=.34*drum.GetAngularVelocity();
@@ -289,7 +315,7 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
     }
     world.Step(1/60,6,2,2);
   }
-  return {wheel,plank,rollers,climate,stats,push,blocks,dropBlock,setAutomatic,sensor:()=>({automatic,open,water,detected}),placementError,moveMachine,pour,particles,count:()=>tank.GetParticleCount(),
+  return {wheel,plank,rollers,climate,setSun,stats,push,blocks,dropBlock,setAutomatic,sensor:()=>({automatic,open,water,detected}),placementError,moveMachine,pour,particles,count:()=>tank.GetParticleCount(),
     step,
     dispose(){b.destroy(drop);b.destroy(world);}
   };
