@@ -124,3 +124,9 @@
 - lab-v2/world.mjs, play.mjs, index.html 변경. 자유 실험에서 물레방아·시소에 수동 각충격량 적용 및 같은 크기 다른 밀도 블록 최대 6개 투입 지원. 수력 공장 유지.
 - 1차 무조작과 반시계 입력의 물·모래 평균 x 및 건조·수중 블록 높이 비교. 2차 물 900개 채우기와 블록 동시 비교 및 tests/matter-lab-v2.test.mjs 회귀 검사 추가. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 36/36 통과. 독립 HTML 모의 DOM으로 공장 전환·급수·자유 실험 복귀·물 채우기·블록과 밀기 확인.
 - 기존 Aether 반응 통합 및 실기 미검증. 다음은 태블릿 UI와 조작 검토. 학생 정보·비용·운영 설정 변경 및 병합·배포 없음.
+
+### 로드맵 2.2 실험실 UI · prototype/matter-lab-v2 · PR #874
+
+- lab-v2/index.html과 play.mjs의 기존 세로 배열을 실험판·계기판·도구 패널로 재구성. 좁은 화면에서 한 열로 전환. 자유 실험과 공장 제어 구분, 투입 지점 안내와 ¼배속 및 한 단계 실행 추가.
+- 모의 DOM 독립 HTML 검사에서 비운 뒤 첫 투입 지연 재현. 투입 카운터 초기화 후 재검사 통과. tests/matter-lab-v2.test.mjs에 시간 조작과 모드 전환 회귀 검사 추가. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 37/37 통과.
+- 브라우저 화면·태블릿 실기 미검증. 다음은 좁은 폭 및 가로 화면에서 실제 조작 확인. 학생 정보·운영 설정·비용 변경 및 병합·배포 없음.
