@@ -57,8 +57,11 @@ export async function shop(request,db,student,now=Date.now()){
     if(input?.action==='attendance'){
       const day=new Date(now+9*3600000).toISOString().slice(0,10);
       const grant=await db.prepare(`INSERT INTO season_attendance(student_id,season,day,points)
-        VALUES(?,?,?,3) ON CONFLICT(student_id,season,day) DO NOTHING RETURNING points`)
-        .bind(student,id,day).first();
+        SELECT ?,?,?,5 + CASE COUNT(*) + 1
+          WHEN 5 THEN 15 WHEN 10 THEN 25 WHEN 20 THEN 50 WHEN 30 THEN 100 ELSE 0 END
+        FROM season_attendance WHERE student_id=? AND season=?
+        ON CONFLICT(student_id,season,day) DO NOTHING RETURNING points`)
+        .bind(student,id,day,student,id).first();
       return reply({ok:true,day,delta:grant?.points||0});
     }
     item=catalog.find(x=>x.id===input?.item)||(scene&&scenes.find(x=>x.id===input?.item));

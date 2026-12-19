@@ -130,7 +130,7 @@ function rankPanel(view,index,data){
     season.append(node('p','sk-muted',dateKst(view.start)+' ~ '+dateKst(view.end-1)));
     season.append(node('p','sk-muted',index===0?'시즌 종료까지 '+Math.max(0,Math.ceil((view.end-Date.now())/86400000))+'일':'종료된 시즌'));
     season.append(node('span','sk-muted','시즌 누적 획득 SP'),node('strong',null,format(view.earned)+' SP'),node('p','sk-muted','사용 전 누적액 · 현재 잔액과 달라요.'));
-    if(view.attendance)season.append(node('p','sk-muted','출석 보상 '+format(view.attendance)+' SP 포함 · 하루 3 SP'));
+    if(view.attendance)season.append(node('p','sk-muted','출석 보상 '+format(view.attendance)+' SP 포함'));
   }else season.append(node('p','sk-muted','시즌이 바뀌어도 유지되는 게임별 최고 기록이에요.'));
   if(index===0&&(data.scene||data.outfit)){
     const host=node('div','sk-portrait');season.append(host);
@@ -220,7 +220,7 @@ export async function openSkills(account){
             }catch{if(hall.isConnected){hall.textContent='다시 불러오기';hall.disabled=false}}
           });hallBox.append(hall);body.append(hallBox);
         }
-        const help=node('details','sk-help');help.append(node('summary',null,'랭크와 SP 계산 방법'),node('p',null,'액션·기억·국어·설계·스포츠 다섯 분야별 최고 실력 점수의 평균을 내림해 종합 랭크를 계산해요. 스포츠는 두 게임 중 높은 실력 점수만 반영해요. 게임별 시즌 순위와 종합 랭크는 별개예요.'),node('p',null,'시즌별 각 랭크 대상 게임에서 실버에 도달하면 첫 100 SP를 받고 이후 승급 보상은 한 번씩 계산해요. 모든 리더보드 게임이 종합 실력 및 SP 대상인 것은 아니에요.'));body.append(help);
+        const help=node('details','sk-help');help.append(node('summary',null,'랭크와 SP 계산 방법'),node('p',null,'액션·기억·국어·설계·스포츠 다섯 분야별 최고 실력 점수의 평균을 내림해 종합 랭크를 계산해요. 스포츠는 두 게임 중 높은 실력 점수만 반영해요. 게임별 시즌 순위와 종합 랭크는 별개예요.'),node('p',null,'이번 시즌부터 종합 랭크 게임에서 0보다 큰 첫 기록은 20 SP, 실버까지는 합쳐서 100 SP예요. 최고 기록을 갱신해도 같은 구간의 보상은 한 번만 받아요.'),node('p',null,'새 출석은 한국 시간 하루 5 SP예요. 한 시즌에 5·10·20·30일째 출석하면 각각 15·25·50·100 SP를 더 받아요. 중간에 쉬어도 출석일은 유지돼요.'));body.append(help);
       }
       render(0);
     }catch{
