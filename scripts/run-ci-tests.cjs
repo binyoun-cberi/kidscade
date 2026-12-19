@@ -285,6 +285,8 @@ const TEST_FILES = [
   "tests/recommendations.test.cjs",
   "tests/home-v2.test.cjs",
   "tests/lobby-recovery.test.cjs",
+  "tests/lobby-mobile-review.test.cjs",
+  "tests/lobby-dialog-loading.test.cjs",
   "tests/garden.test.cjs",
   "tests/world-v3-hud.test.cjs",
   "tests/zombie-rescue.test.cjs",

@@ -116,15 +116,6 @@
         @keyframes fadeIn { from { opacity: 0;
         } to { opacity: 1; } }
 
-        header {
-            background-color: var(--header-bg);
-            color: white; padding: 20px 20px 40px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1); position: relative; transition: background-color 0.3s;
-        }
-        .header-top { display: flex; justify-content: space-between; align-items: center; max-width: 1200px;
-        margin: 0 auto 20px; flex-wrap: wrap; gap: 10px; }
-        .header-controls { display: flex;
-        gap: 10px; align-items: center; }
         
         .header-btn {
             background: none;
@@ -208,9 +199,6 @@
         }
 
         /* 필터 네비게이션 */
-        .filter-nav { margin: 30px auto 10px;
-        display: flex; justify-content: center; flex-wrap: wrap; gap: 15px; padding: 0 20px; max-width: 1000px;
-        }
         .filter-btn { background-color: var(--card-bg); border: 2px solid #ff9fb6; color: #ff9fb6;
         padding: 10px 20px; font-size: 1.1em; font-weight: bold; border-radius: 30px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.05);
         }
@@ -391,32 +379,11 @@
             content: "바로 입장";
             background: linear-gradient(135deg, #f59e0b, #fb7185);
         }
-        header {
-            background:
-                linear-gradient(135deg, rgba(255, 107, 138, 0.96), rgba(139, 92, 246, 0.92)),
-                var(--header-bg);
-            border-bottom-left-radius: 34px;
-            border-bottom-right-radius: 34px;
-        }
-        body.dark-mode header {
-            background:
-                linear-gradient(135deg, rgba(30, 41, 59, 0.98), rgba(76, 29, 149, 0.82)),
-                var(--header-bg);
-        }
         .header-btn, .profile-card {
             box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
         }
         .header-btn {
             min-height: 38px;
-        }
-        .filter-nav {
-            position: sticky;
-            top: 0;
-            z-index: 80;
-            padding: 12px 20px;
-            background: color-mix(in srgb, var(--bg-color) 78%, transparent);
-            backdrop-filter: blur(12px);
-            border-radius: 0 0 24px 24px;
         }
         .filter-btn {
             border-width: 0;
@@ -558,19 +525,11 @@
             }
             .subtitle { font-size: 1em; word-break: keep-all;
             }
-            header { padding: 15px 15px 25px;
-            }
-            .header-top { flex-direction: column-reverse; align-items: stretch; margin-bottom: 15px;
-            gap: 15px;}
-            .header-controls { justify-content: center;
-            }
             .header-btn { padding: 6px 12px; font-size: 0.9em;
             }
             .profile-container { flex-direction: column; align-items: center;
             }
             
-            .filter-nav { gap: 8px;
-            padding: 0 10px; margin: 20px auto 10px; }
             .filter-btn { padding: 8px 14px;
             font-size: 0.95em; }
             .dashboard-title { flex-direction: column; align-items: flex-start;
@@ -1033,6 +992,8 @@ body.dark-mode .site-credits {
         /* ---------- Header ---------- */
         #main-app > .kc-topbar {
             min-height:78px;
+            border-radius:0 0 34px 34px;
+            transition:background-color .3s;
             padding:11px 22px;
             display:grid;
             grid-template-columns:minmax(230px,auto) minmax(320px,720px) auto;
@@ -1183,8 +1144,7 @@ body.dark-mode .site-credits {
         .tool-panel-info span { padding:6px 9px !important; border-radius:999px; background:#f7f8fc !important; border:1px solid var(--kc-line); box-shadow:none !important; }
         body.dark-mode .tool-panel-info span { background:#202b3b !important; }
         .filter-nav {
-            position:static !important; margin:10px 0 0 !important; padding:0 !important; background:transparent !important;
-            display:flex !important; justify-content:flex-start !important; gap:8px !important; flex-wrap:wrap; border-radius:0 !important; backdrop-filter:none !important;
+            display:flex;flex-wrap:wrap;gap:8px;max-width:1000px;margin:10px 0 0;
         }
         .filter-btn {
             min-height:44px; padding:0 14px !important; border:2px solid rgba(255,92,135,.18) !important; border-radius:999px !important;
@@ -1321,7 +1281,7 @@ body.dark-mode .site-credits {
             .kc-top-search { min-height:48px !important; }
             .kc-hero { grid-template-columns:1fr; }
             .kc-hero-status { text-align:left; }
-            .filter-nav { gap:6px !important; }
+            .filter-nav { gap:6px; }
             .filter-btn { min-height:44px; padding:0 11px !important; font-size:.75rem !important; }
             #game-list.game-container { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important; }
             #game-list > .game-card { min-height:226px !important; padding:44px 10px 11px !important; border-radius:18px !important; }
