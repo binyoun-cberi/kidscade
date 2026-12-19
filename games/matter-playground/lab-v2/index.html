@@ -7,9 +7,22 @@
 *{box-sizing:border-box}body{margin:0;background:#071625;color:#effaff;font:16px system-ui,sans-serif}main{width:min(96%,960px,128vh);margin:2vh auto}header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}h1{font-size:clamp(19px,3vw,28px);margin:0 auto 0 0}small{display:block;font-size:12px;letter-spacing:2px;color:#66edce}button{font:inherit;font-weight:700;background:#1a344c;color:inherit;border:1px solid #37556d;border-radius:13px;min-height:46px;padding:6px 12px;cursor:pointer}button:hover{border-color:white}button[aria-pressed=true]{background:#69ddff;color:#042337}#sand[aria-pressed=true]{background:#ffd074}nav button{flex:1}p,footer{color:#bad5e5;font-size:clamp(14px,2vw,16px)}canvas{display:block;width:100%;border-radius:18px;background:#10263c;touch-action:none;margin:10px 0}footer{justify-content:space-between;margin-top:10px}strong{color:#73e6ce}button:focus-visible{outline:3px solid white}@media(max-width:550px){nav button{flex:1 1 42%}button{font-size:14px;padding:5px 9px}main{margin:10px auto}}
 </style>
 <main>
-<header><h1><small>물질 놀이터  /  LAB 02.2</small>힘의 실험실</h1>
+<header><h1><small>물질 놀이터  /  LAB 02.3</small>힘의 실험실</h1>
 <button id="pause">일시 정지</button><button id="reset">초기화</button></header>
 <nav style="margin-top:10px"><button id="factory" aria-pressed="false">⚙ 수력 공장 열기</button><button id="ratio" hidden>기어 1배 · 변경 시 비움</button></nav>
+<section id="controls" hidden>
+<style>
+#controls{background:#102b42;padding:10px;border-radius:14px;margin-top:8px}
+#controls label{white-space:nowrap;display:flex;align-items:center;gap:12px;flex:1;min-width:145px}
+#controls input{min-width:65px;width:100%;height:40px;accent-color:#69eac2}
+#controls output{display:block;color:#ffdb92;margin:6px 0}
+</style>
+<nav><button id="auto" aria-pressed="false">자동 급수 켜기</button><button id="feed">모래 24개 투입</button></nav>
+<output id="reading"></output>
+<nav><label>좌우<input id="horizontal" type="range" min="10.4" max="12" step=".1" value="11"></label>
+<label>높이<input id="height" type="range" min="3" max="8" step=".25" value="5"></label></nav>
+<small style="letter-spacing:0">재료가 없을 때 벨트를 옮길 수 있어요.</small>
+</section>
 <p id="hint" role="status">실험판을 준비하고 있어요…</p>
 <nav><button id="water" aria-pressed="true">💧 물</button><button id="sand" aria-pressed="false">⠿ 모래</button>
 <button id="left">↙ 왼쪽에 붓기</button><button id="right">↘ 오른쪽에 붓기</button></nav>
