@@ -227,3 +227,50 @@ test('workspace controls step once, stay paused and resume at quarter speed',asy
   click('factory');
   assert.equal(node('mode').textContent,'자유 실험');
 });
+
+experiment('heated water rises, condenses and retains all particles',lab=>{
+  lab.climate(true,true);
+  let rose=false;
+  for(let i=0;i<900;i++){
+    if(i<60&&i%5===0)lab.pour(7.7,false);
+    lab.step();
+    lab.particles((x,y,s,kind,temp)=>{
+      assert.ok(x>=0&&x<=16&&y>=0&&y<=10&&temp>=15&&temp<=110);
+      if(kind==='steam'&&y<2)rose=true;
+    });
+  }
+  const {evaporated,condensed}=lab.stats();
+  let vapor=0;
+  lab.particles((x,y,s,kind)=>{if(kind==='steam')vapor++;});
+  assert.ok(rose&&condensed>0);
+  assert.equal(evaporated-condensed,vapor);
+  assert.equal(lab.count(),36);
+});
+experiment('salt dissolves after water contact, not in dry sand',lab=>{
+  for(let i=0;i<400;i++){
+    if(i<60&&i%5===0)lab.pour(7.7,'salt');
+    if(i===60)lab.pour(7.7,true);
+    if(i===80)assert.equal(lab.stats().dissolved,0);
+    if(i>=80&&i<160&&i%5===0)lab.pour(7.7,false);
+    lab.step();
+  }
+  assert.ok(lab.stats().dissolved>0);
+  assert.equal(lab.count(),87);
+});
+experiment('viscous particles turn the wheel without triggering sand flags',lab=>{
+  for(let i=0;i<120;i++){
+    if(i%5===0)lab.pour(5.3,'honey');
+    lab.step();
+  }
+  assert.ok(lab.wheel.GetAngularVelocity()>.1);
+  lab.particles((x,y,s,kind)=>{assert.equal(s,false);assert.equal(kind,'honey');});
+});
+test('factory stays isolated from thermal controls',()=>{
+  const lab=createLab(b,undefined,1);
+  try{
+    lab.climate(true,true);
+    assert.equal(lab.stats().heater,false);
+    assert.equal(lab.pour(11,'salt'),false);
+    assert.equal(lab.pour(11,'honey'),false);
+  }finally{lab.dispose();}
+});
