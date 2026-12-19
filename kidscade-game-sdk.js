@@ -423,7 +423,7 @@
     style.textContent = `
       #kidscade-game-shell{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483000;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
       #kidscade-game-shell *{box-sizing:border-box}
-      .kcgs-open{min-width:54px;height:42px;padding:0 13px;border:1px solid rgba(255,255,255,.28);border-radius:14px;background:rgba(15,23,42,.88);color:#fff;font:900 12px/1 system-ui;box-shadow:0 8px 22px rgba(0,0,0,.22);backdrop-filter:blur(12px);cursor:pointer}
+      .kcgs-open{min-width:54px;height:44px;padding:0 13px;border:1px solid rgba(255,255,255,.28);border-radius:14px;background:rgba(15,23,42,.88);color:#fff;font:900 12px/1 system-ui;box-shadow:0 8px 22px rgba(0,0,0,.22);backdrop-filter:blur(12px);cursor:pointer}
       .kcgs-panel{position:absolute;right:0;bottom:50px;width:min(270px,calc(100vw - 20px));padding:12px;border:1px solid rgba(148,163,184,.3);border-radius:18px;background:rgba(15,23,42,.96);color:#fff;box-shadow:0 18px 50px rgba(0,0,0,.35);backdrop-filter:blur(16px)}
       .kcgs-panel[hidden]{display:none!important}
       .kcgs-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
@@ -434,7 +434,7 @@
       .kcgs-btn:hover{background:rgba(255,255,255,.14)}
       .kcgs-btn.danger{grid-column:1/-1;background:rgba(239,68,68,.18);border-color:rgba(248,113,113,.25)}
       .kcgs-btn[hidden]{display:none!important}
-      @media(max-width:560px){#kidscade-game-shell{right:max(7px,env(safe-area-inset-right));bottom:max(7px,env(safe-area-inset-bottom))}.kcgs-open{height:38px;padding:0 11px}.kcgs-panel{bottom:45px}}
+      @media(max-width:560px){#kidscade-game-shell{right:max(7px,env(safe-area-inset-right));bottom:max(7px,env(safe-area-inset-bottom))}.kcgs-open{padding:0 11px}}
     `;
     root.document.head?.appendChild(style);
   }
