@@ -1,5 +1,7 @@
 export const limit=1200;
-export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0){
+export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,beltY=6){
+  if(!Number.isFinite(beltX)||beltX<10.4||beltX>12||
+     !Number.isFinite(beltY)||beltY<3||beltY>8)throw new RangeError('belt position');
   const v=new b.b2Vec2(0,10);
   const world=new b.b2World(v);
   const bd=new b.b2BodyDef();
@@ -44,7 +46,7 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0){
     const circle=new b.b2CircleShape();
     circle.m_radius=.305;
     {
-      const x=8.28,y=6;
+      const x=beltX-2.72,y=beltY;
       bd.position.Set(x,y);
       bd.angularDamping=.15;
       const roller=world.CreateBody(bd);
@@ -63,7 +65,7 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0){
     }
     b.destroy(circle);
     bd.type=b.b2_staticBody;
-    bd.position.Set(11,6);
+    bd.position.Set(beltX,beltY);
     box(world.CreateBody(bd),3.06,.34,0);
     bd.position.Set(6.7,6);
     box(world.CreateBody(bd),.1,3.75,0);
@@ -121,7 +123,29 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0){
     anchor(body,x,y,body===wheel);
     return true;
   }
+  // External water supply. A short hold prevents chatter between contacts.
+  let automatic=false,open=false,hold=0,cooldown=0,water=0,detected=0;
+  function setAutomatic(enabled){
+    automatic=!!drive&&!!enabled;
+    open=false;
+    hold=cooldown=detected=0;
+  }
+  function valve(){
+    detected=0;
+    particles((x,y,sand)=>{
+      if(sand&&Math.abs(x-beltX)<=3.06&&y>=beltY-.7&&y<=beltY-.33)detected++;
+    });
+    hold=detected?12:Math.max(0,hold-1);
+    open=hold>0&&tank.GetParticleCount()+3<=limit&&water<450;
+    if(open&&cooldown===0&&pour(2.7,false)){
+      water+=3;
+      cooldown=5;
+    }
+    if(cooldown)cooldown--;
+    if(water>=450||tank.GetParticleCount()+3>limit)open=false;
+  }
   function step(){
+    if(automatic)valve();
     if(drive&&tank.GetParticleCount()){
       // Approximate surface friction, with opposite angular impulse on the drum.
       const drum=rollers[0], speed=.34*drum.GetAngularVelocity();
@@ -131,7 +155,7 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0){
       let impulse=0;
       for(let i=0;i<tank.GetParticleCount()*2;i+=2){
         const x=f[pos+i],y=f[pos+i+1];
-        if(x<7.94||x>14.06||y<5.48||y>5.67)continue;
+        if(Math.abs(x-beltX)>3.06||y<beltY-.52||y>beltY-.33)continue;
         const dv=Math.max(-.11,Math.min(.11,(speed-f[vel+i])*.45));
         f[vel+i]+=dv;
         impulse+=dv*(.17*.75)**2;
@@ -140,7 +164,7 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0){
     }
     world.Step(1/60,6,2,2);
   }
-  return {wheel,plank,rollers,placementError,moveMachine,pour,particles,count:()=>tank.GetParticleCount(),
+  return {wheel,plank,rollers,setAutomatic,sensor:()=>({automatic,open,water,detected}),placementError,moveMachine,pour,particles,count:()=>tank.GetParticleCount(),
     step,
     dispose(){b.destroy(drop);b.destroy(world);}
   };
