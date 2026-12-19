@@ -71,11 +71,14 @@
 
   function replaceGameCardsFromCatalog(html, catalog) {
     const marker = '<!-- KC_CATALOG_CARDS -->';
+    const list = '<div class="game-container" id="game-list">';
+    const start = html.indexOf(list);
     const parts = html.split(marker);
-    if (parts.length !== 2) throw new Error('게임 목록 삽입 위치는 하나여야 합니다.');
+    if (parts.length !== 2 || start < 0 || start >= parts[0].length || html.lastIndexOf(list) !== start) throw new Error('게임 목록 삽입 위치는 하나여야 합니다.');
     const cards = getManagedGames(catalog).map(renderManagedCard).join('');
     if (!cards) throw new Error('게임 카탈로그가 비어 있습니다.');
-    return parts[0] + cards + parts[1];
+    // The entire slot is catalog-owned. Never retain hand-inserted entries.
+    return html.slice(0, start + list.length) + cards + parts[1];
   }
 
   function applyCompatibilityFixes(html) {
