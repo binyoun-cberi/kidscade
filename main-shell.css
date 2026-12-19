@@ -51,7 +51,7 @@
         }
 
         body {
-            font-family: 'Comic Sans MS', '맑은 고딕', sans-serif;
+            font-family: var(--kc-font);
             background-color: var(--bg-color); 
             color: var(--text-color);
             text-align: center;
@@ -332,16 +332,6 @@
         .fill-clean { background: #3b82f6; }
         .fill-energy { background: #f59e0b; }
 
-        #pet-room-area { position: relative; width: 100%; height: 150px; background: #f0fdf4; border-radius: 15px; border: 2px solid #bbf7d0; display: flex; align-items: center; justify-content: center; margin-bottom: 15px; overflow: hidden; }
-        body.dark-mode #pet-room-area { background: #064e3b; border-color: #047857; }
-        #pet-room-avatar { font-size: 5em; position: relative; z-index: 10; transition: transform 0.2s; user-select: none; }
-        .poop-emoji { position: absolute; font-size: 1.5em; z-index: 5; cursor: pointer; user-select: none; transition: transform 0.2s; }
-        .poop-emoji:hover { transform: scale(1.2); }
-        #pet-room-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; display: none; align-items: center; justify-content: center; font-size: 2em; }
-        .sick-overlay { background: rgba(74, 222, 128, 0.4); display: flex !important; }
-        .sleep-overlay { background: rgba(15, 23, 42, 0.7); display: flex !important; }
-
-        .pet-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-bottom: 10px; }
 
 
 
@@ -555,120 +545,6 @@
         }
 
 
-        /* 쑥쑥이 대화 추천 시스템 */
-        .pet-talk-panel {
-            width: 100%;
-            background: linear-gradient(180deg, rgba(139, 92, 246, 0.10), rgba(34, 197, 94, 0.08)), var(--bg-color);
-            border: 2px solid rgba(139, 92, 246, 0.28);
-            border-radius: 18px;
-            padding: 14px;
-            box-sizing: border-box;
-            margin: 8px 0 12px;
-            color: var(--text-color);
-            text-align: left;
-        }
-        .pet-talk-title {
-            font-weight: 900;
-            color: #7c3aed;
-            margin-bottom: 10px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        body.dark-mode .pet-talk-title { color: #c4b5fd; }
-        .pet-talk-log {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            max-height: 190px;
-            overflow-y: auto;
-            padding-right: 4px;
-            margin-bottom: 10px;
-        }
-        .pet-msg {
-            border-radius: 16px;
-            padding: 10px 12px;
-            line-height: 1.45;
-            word-break: keep-all;
-            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
-        }
-        .pet-msg.sook {
-            align-self: flex-start;
-            background: #f0fdf4;
-            border: 1px solid #86efac;
-            color: #14532d;
-        }
-        .pet-msg.user {
-            align-self: flex-end;
-            background: #ede9fe;
-            border: 1px solid #c4b5fd;
-            color: #4c1d95;
-        }
-        body.dark-mode .pet-msg.sook { background: #052e16; color: #bbf7d0; border-color: #047857; }
-        body.dark-mode .pet-msg.user { background: #2e1065; color: #ddd6fe; border-color: #6d28d9; }
-        .pet-talk-choices {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-        .pet-choice-btn, .pet-rec-btn {
-            border: none;
-            border-radius: 12px;
-            padding: 10px 12px;
-            font-weight: 900;
-            cursor: pointer;
-            background: white;
-            color: #475569;
-            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
-            transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
-        }
-        .pet-choice-btn:hover, .pet-rec-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 18px rgba(15, 23, 42, 0.12);
-            background: #fef3c7;
-        }
-        body.dark-mode .pet-choice-btn, body.dark-mode .pet-rec-btn { background: #334155; color: #e2e8f0; }
-        .pet-recommendations {
-            margin-top: 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .pet-rec-card {
-            background: var(--card-bg);
-            border: 1px solid rgba(148, 163, 184, 0.35);
-            border-radius: 16px;
-            padding: 10px;
-            display: grid;
-            grid-template-columns: 1fr auto;
-            gap: 8px;
-            align-items: center;
-        }
-        .pet-rec-title { font-weight: 900; color: var(--primary-strong); margin-bottom: 3px; }
-        body.dark-mode .pet-rec-title { color: #f9a8d4; }
-        .pet-rec-desc { font-size: 0.82rem; color: #64748b; line-height: 1.35; word-break: keep-all; }
-        body.dark-mode .pet-rec-desc { color: #cbd5e1; }
-        .pet-rec-btn { background: #8b5cf6; color: white; min-width: 74px; }
-        .pet-rec-btn:hover { background: #7c3aed; }
-        .pet-smart-note {
-            width: 100%;
-            background: rgba(34, 197, 94, 0.10);
-            border: 1px dashed rgba(22, 163, 74, 0.45);
-            color: var(--text-color);
-            border-radius: 14px;
-            padding: 10px 12px;
-            box-sizing: border-box;
-            font-size: 0.88em;
-            line-height: 1.45;
-            text-align: center;
-            word-break: keep-all;
-            margin-bottom: 10px;
-        }
-        @media (max-width: 520px) {
-            .pet-talk-choices { grid-template-columns: 1fr; }
-            .pet-rec-card { grid-template-columns: 1fr; }
-        }
-
         /* 반응형 */
         @media (max-width: 768px) {
             .age-screen-title { font-size: 2.5em;
@@ -755,111 +631,7 @@ body.dark-mode .site-credits {
 }
 
 
-        /* =========================================
-            🌱 쑥쑥랜드 개편: 추천 · 미션 · 꾸미기 중심
-           ========================================= */
-        .sook-coach-content { border-color: #22c55e !important; }
-        .sook-coach-header {
-            background: linear-gradient(135deg, #22c55e, #8b5cf6) !important;
-            color: white !important;
-        }
-        .sook-coach-body {
-            flex-direction: column !important;
-            align-items: stretch !important;
-            padding: 18px !important;
-            background: var(--card-bg) !important;
-        }
-        .sook-top-grid {
-            display: grid;
-            grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.2fr);
-            gap: 14px;
-            width: 100%;
-        }
-        .sook-land-room {
-            position: relative;
-            min-height: 210px;
-            border-radius: 22px;
-            overflow: hidden;
-            border: 3px solid rgba(34, 197, 94, 0.34);
-            background: linear-gradient(180deg, #bfdbfe 0%, #e0f2fe 55%, #bbf7d0 56%, #86efac 100%);
-            box-shadow: inset 0 -10px 0 rgba(22, 163, 74, 0.08), 0 12px 24px rgba(15, 23, 42, 0.10);
-        }
-        .sook-room-sky {
-            position: absolute; inset: 0 0 45% 0;
-            background:
-                radial-gradient(circle at 20% 25%, rgba(255,255,255,0.9) 0 18px, transparent 19px),
-                radial-gradient(circle at 78% 18%, rgba(253,224,71,0.9) 0 22px, transparent 23px);
-        }
-        .sook-room-floor {
-            position: absolute; left: 0; right: 0; bottom: 0; height: 44%;
-            background: repeating-linear-gradient(45deg, rgba(22, 163, 74, 0.14) 0 12px, rgba(255,255,255,0.14) 12px 24px);
-        }
-        #pet-room-avatar {
-            position: absolute;
-            left: 50%; bottom: 34px;
-            transform: translateX(-50%);
-            font-size: 5.2rem;
-            z-index: 3;
-            filter: drop-shadow(0 10px 10px rgba(15, 23, 42, 0.18));
-            transition: transform 0.2s;
-            user-select: none;
-        }
-        .sook-land-decor {
-            position: absolute;
-            left: 22px; bottom: 24px;
-            font-size: 3.1rem;
-            z-index: 2;
-            filter: drop-shadow(0 8px 8px rgba(15, 23, 42, 0.13));
-        }
-        .sook-status-card {
-            background: linear-gradient(180deg, rgba(34, 197, 94, 0.09), rgba(139, 92, 246, 0.08)), var(--bg-color);
-            border: 2px solid rgba(139, 92, 246, 0.20);
-            border-radius: 22px;
-            padding: 16px;
-            color: var(--text-color);
-            text-align: left;
-        }
-        .sook-status-title {
-            font-size: 1.05rem;
-            font-weight: 900;
-            color: #16a34a;
-            margin-bottom: 14px;
-            word-break: keep-all;
-        }
-        body.dark-mode .sook-status-title { color: #86efac; }
-        .sook-mini-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-        .sook-mini-facts span {
-            background: var(--card-bg);
-            border: 1px solid rgba(148, 163, 184, 0.30);
-            border-radius: 999px;
-            padding: 7px 10px;
-            font-weight: 900;
-            font-size: 0.86rem;
-            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
-        }
-        .sook-action-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(120px, 1fr));
-            gap: 10px;
-            width: 100%;
-            margin-top: 14px;
-        }
-        .sook-panel-block {
-            width: 100%;
-            margin-top: 14px;
-            background: color-mix(in srgb, var(--bg-color) 80%, white 20%);
-            border: 1px solid rgba(148, 163, 184, 0.25);
-            border-radius: 20px;
-            padding: 14px;
-            box-sizing: border-box;
-        }
-        .sook-section-title {
-            font-weight: 900;
-            color: #7c3aed;
-            text-align: left;
-            margin-bottom: 10px;
-        }
-        body.dark-mode .sook-section-title { color: #c4b5fd; }
+        /* Daily mission cards used by daily-ui.js */
         .sook-mission-list {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -879,565 +651,9 @@ body.dark-mode .site-credits {
         .mission-desc { font-size: 0.82rem; color: #64748b; line-height: 1.35; min-height: 2.6em; word-break: keep-all; }
         body.dark-mode .mission-desc { color: #cbd5e1; }
         .mission-progress { margin-top: 8px; font-weight: 900; font-size: 0.86rem; color: #16a34a; }
-        .sook-hint-text {
-            font-size: 0.88rem;
-            color: #64748b;
-            text-align: center;
-            word-break: keep-all;
-            line-height: 1.5;
-            margin-top: 12px;
-        }
-        body.dark-mode .sook-hint-text { color: #cbd5e1; }
         @media (max-width: 760px) {
-            .sook-top-grid { grid-template-columns: 1fr; }
-            .sook-action-grid { grid-template-columns: 1fr 1fr; }
             .sook-mission-list { grid-template-columns: 1fr; }
         }
-        @media (max-width: 520px) {
-            .sook-action-grid { grid-template-columns: 1fr; }
-        }
-
-
-
-        /* =========================================
-            🐠 쑥쑥 펫: Canvas 3D 느낌 선택형 모델
-           ========================================= */
-        .sook-coach-content { max-width: 980px !important; }
-        .sook-top-grid { grid-template-columns: minmax(380px, 1.45fr) minmax(260px, 0.95fr) !important; }
-        .sook-3d-room {
-            height: auto !important;
-            min-height: 430px !important;
-            padding: 12px;
-            box-sizing: border-box;
-            display: grid !important;
-            grid-template-rows: auto 1fr auto;
-            gap: 10px;
-            background:
-                radial-gradient(circle at 22% 14%, rgba(255,255,255,0.95), transparent 18%),
-                linear-gradient(135deg, rgba(224,242,254,0.98), rgba(240,253,244,0.98)) !important;
-            border: 3px solid rgba(59, 130, 246, 0.25) !important;
-        }
-        .sook-pet-picker {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            z-index: 4;
-        }
-        .sook-pet-choice {
-            border: 2px solid rgba(148, 163, 184, 0.24);
-            background: rgba(255,255,255,0.78);
-            color: #334155;
-            border-radius: 16px;
-            padding: 9px 8px;
-            cursor: pointer;
-            font-weight: 900;
-            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
-            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
-            word-break: keep-all;
-        }
-        .sook-pet-choice:hover { transform: translateY(-2px); box-shadow: 0 12px 22px rgba(15, 23, 42, 0.12); }
-        .sook-pet-choice.active {
-            background: linear-gradient(135deg, rgba(255,255,255,0.98), rgba(236,253,245,0.96));
-            border-color: #22c55e;
-            color: #15803d;
-        }
-        .sook-pet-stage-wrap {
-            position: relative;
-            min-height: 300px;
-            border-radius: 24px;
-            overflow: hidden;
-            background: rgba(255,255,255,0.45);
-            box-shadow: inset 0 0 0 2px rgba(255,255,255,0.54), inset 0 -18px 24px rgba(15,23,42,0.06);
-            z-index: 2;
-        }
-        #sook-pet-canvas { width: 100%; height: 100%; display: block; touch-action: manipulation; }
-        .sook-pet-caption {
-            position: absolute;
-            left: 14px;
-            right: 14px;
-            bottom: 12px;
-            background: rgba(15, 23, 42, 0.74);
-            color: white;
-            border-radius: 999px;
-            padding: 8px 12px;
-            font-size: 0.86rem;
-            font-weight: 900;
-            box-shadow: 0 10px 22px rgba(15,23,42,0.18);
-            backdrop-filter: blur(8px);
-            pointer-events: none;
-            word-break: keep-all;
-        }
-        .sook-pet-action-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-            z-index: 4;
-        }
-        .sook-pet-action-btn {
-            min-height: 44px;
-            border: none;
-            border-radius: 14px;
-            background: white;
-            color: #334155;
-            font-weight: 900;
-            cursor: pointer;
-            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
-            transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
-            word-break: keep-all;
-        }
-        .sook-pet-action-btn:hover { transform: translateY(-2px); background: #fef3c7; box-shadow: 0 12px 22px rgba(15, 23, 42, 0.12); }
-        .sook-pet-action-btn[data-sook-action="feed"] { color: #d97706; }
-        .sook-pet-action-btn[data-sook-action="play"] { color: #2563eb; }
-        .sook-3d-statbox {
-            margin-top: 12px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-        .sook-need-row {
-            background: rgba(255,255,255,0.72);
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            border-radius: 14px;
-            padding: 8px 9px;
-            box-shadow: 0 6px 14px rgba(15,23,42,0.04);
-        }
-        .sook-need-label {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.78rem;
-            font-weight: 900;
-            color: #475569;
-            margin-bottom: 5px;
-        }
-        .sook-need-track { height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
-        .sook-need-fill { height: 100%; width: 50%; border-radius: 999px; background: linear-gradient(90deg, #22c55e, #a3e635); transition: width 0.24s ease; }
-        .sook-need-fill.hunger { background: linear-gradient(90deg, #f97316, #facc15); }
-        .sook-need-fill.happy { background: linear-gradient(90deg, #ec4899, #fb7185); }
-        .sook-need-fill.energy { background: linear-gradient(90deg, #3b82f6, #06b6d4); }
-        .sook-need-fill.health { background: linear-gradient(90deg, #22c55e, #86efac); }
-        body.dark-mode .sook-pet-choice,
-        body.dark-mode .sook-pet-action-btn,
-        body.dark-mode .sook-need-row { background: rgba(30,41,59,0.82); color: #e2e8f0; border-color: rgba(148,163,184,0.20); }
-        body.dark-mode .sook-pet-choice.active { background: rgba(6,78,59,0.84); color: #bbf7d0; border-color: #22c55e; }
-        @media (max-width: 860px) {
-            .sook-top-grid { grid-template-columns: 1fr !important; }
-            .sook-3d-room { min-height: 420px !important; }
-        }
-        @media (max-width: 620px) {
-            .sook-pet-picker { grid-template-columns: 1fr; }
-            .sook-pet-action-grid { grid-template-columns: 1fr 1fr; }
-            .sook-3d-statbox { grid-template-columns: 1fr; }
-            .sook-3d-room { min-height: 500px !important; }
-        }
-
-
-        .sook-pet-shop-grid {
-            display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 8px;
-            z-index: 4;
-        }
-        .sook-pet-shop-btn {
-            min-height: 42px;
-            border: 1px solid rgba(148, 163, 184, 0.24);
-            border-radius: 14px;
-            background: rgba(255,255,255,0.88);
-            color: #334155;
-            font-weight: 900;
-            cursor: pointer;
-            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.07);
-            transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
-            word-break: keep-all;
-            font-size: 0.82rem;
-        }
-        .sook-pet-shop-btn small {
-            display: inline-block;
-            margin-left: 2px;
-            padding: 2px 5px;
-            border-radius: 999px;
-            background: #dcfce7;
-            color: #166534;
-            font-size: 0.72rem;
-        }
-        .sook-pet-shop-btn:hover { transform: translateY(-2px); background: #ecfdf5; box-shadow: 0 12px 22px rgba(15, 23, 42, 0.12); }
-        .sook-care-guide {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-top: 10px;
-        }
-        .sook-care-card {
-            border: 1px solid rgba(148, 163, 184, 0.24);
-            border-radius: 14px;
-            background: rgba(255,255,255,0.82);
-            padding: 9px 10px;
-            text-align: left;
-            box-shadow: 0 6px 14px rgba(15,23,42,0.04);
-            word-break: keep-all;
-        }
-        .sook-care-card strong {
-            display: block;
-            color: #15803d;
-            font-size: 0.78rem;
-            margin-bottom: 3px;
-        }
-        .sook-care-card span {
-            display: block;
-            color: #475569;
-            font-size: 0.76rem;
-            font-weight: 800;
-            line-height: 1.35;
-        }
-        body.dark-mode .sook-pet-shop-btn,
-        body.dark-mode .sook-care-card { background: rgba(30,41,59,0.82); color: #e2e8f0; border-color: rgba(148,163,184,0.20); }
-        body.dark-mode .sook-care-card strong { color: #86efac; }
-        body.dark-mode .sook-care-card span { color: #cbd5e1; }
-        @media (max-width: 620px) { .sook-care-guide { grid-template-columns: 1fr; } }
-        @media (max-width: 760px) {
-            .sook-pet-shop-grid { grid-template-columns: 1fr 1fr 1fr; }
-        }
-        @media (max-width: 520px) {
-            .sook-pet-shop-grid { grid-template-columns: 1fr 1fr; }
-        }
-
-    
-
-        /* =========================================
-            🐾 쑥쑥 펫 v7: 용품 확장과 UI 정리
-           ========================================= */
-        .sook-coach-content { max-width: 1120px !important; }
-        .sook-top-grid { grid-template-columns: minmax(520px, 1.35fr) minmax(300px, .9fr) !important; align-items: start; }
-        .sook-3d-room {
-            min-height: 620px !important;
-            padding: 14px !important;
-            gap: 12px !important;
-            border-radius: 26px !important;
-            background:
-                radial-gradient(circle at 14% 8%, rgba(255,255,255,.95), transparent 18%),
-                radial-gradient(circle at 88% 10%, rgba(251,191,36,.18), transparent 22%),
-                linear-gradient(135deg, rgba(224,242,254,.98), rgba(240,253,244,.98)) !important;
-        }
-        .sook-pet-hero {
-            display: grid;
-            grid-template-columns: minmax(210px, 1fr) minmax(240px, 1.1fr);
-            gap: 10px;
-            align-items: stretch;
-            z-index: 5;
-        }
-        .sook-pet-profile-card, .sook-pet-summary-card, .sook-owned-supplies {
-            background: rgba(255,255,255,.84);
-            border: 1px solid rgba(148,163,184,.24);
-            border-radius: 20px;
-            box-shadow: 0 10px 22px rgba(15,23,42,.08);
-            backdrop-filter: blur(10px);
-        }
-        .sook-pet-profile-card {
-            display: grid;
-            grid-template-columns: 54px 1fr;
-            gap: 10px;
-            padding: 12px;
-            text-align: left;
-        }
-        .sook-pet-profile-icon {
-            width: 54px;
-            height: 54px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 18px;
-            background: linear-gradient(135deg,#dcfce7,#dbeafe);
-            font-size: 2rem;
-            box-shadow: inset 0 0 0 2px rgba(255,255,255,.8);
-        }
-        .sook-pet-profile-title {
-            font-size: 1.02rem;
-            font-weight: 1000;
-            color: #14532d;
-            margin-bottom: 4px;
-            word-break: keep-all;
-        }
-        .sook-pet-profile-sub {
-            font-size: .78rem;
-            font-weight: 900;
-            color: #64748b;
-            line-height: 1.35;
-            word-break: keep-all;
-        }
-        .sook-pet-summary-card {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            padding: 10px;
-        }
-        .sook-pet-summary-chip {
-            min-height: 48px;
-            border-radius: 15px;
-            background: rgba(248,250,252,.92);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            padding: 7px 9px;
-            font-weight: 900;
-            color: #334155;
-            text-align: left;
-        }
-        .sook-pet-summary-chip small {
-            display: block;
-            margin-top: 2px;
-            color: #64748b;
-            font-size: .70rem;
-            line-height: 1.2;
-        }
-        .sook-pet-picker {
-            background: rgba(255,255,255,.56);
-            border: 1px solid rgba(255,255,255,.72);
-            border-radius: 20px;
-            padding: 8px !important;
-        }
-        .sook-pet-choice {
-            min-height: 54px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            gap: 2px;
-            padding: 8px 6px !important;
-        }
-        .sook-pet-choice.locked {
-            background: linear-gradient(135deg, rgba(255,251,235,.95), rgba(254,243,199,.88)) !important;
-        }
-        .sook-pet-stage-wrap {
-            min-height: 360px !important;
-            border-radius: 26px !important;
-            box-shadow:
-                inset 0 0 0 3px rgba(255,255,255,.62),
-                inset 0 -20px 26px rgba(15,23,42,.07),
-                0 14px 28px rgba(15,23,42,.10) !important;
-        }
-        .sook-pet-caption {
-            left: 18px !important;
-            right: 18px !important;
-            bottom: 16px !important;
-            border-radius: 20px !important;
-            padding: 10px 14px !important;
-            line-height: 1.35 !important;
-        }
-        .sook-pet-panel-title {
-            margin: 2px 2px -4px;
-            color: #166534;
-            font-weight: 1000;
-            text-align: left;
-            font-size: .92rem;
-            z-index: 4;
-        }
-        .sook-pet-shop-grid {
-            max-height: 118px;
-            overflow-y: auto;
-            padding: 2px 3px 6px;
-        }
-        .sook-pet-shop-btn {
-            min-height: 48px !important;
-            padding: 7px 8px;
-            font-size: .79rem !important;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            flex-wrap: wrap;
-        }
-        .sook-owned-supplies {
-            z-index: 4;
-            padding: 10px 12px;
-            text-align: left;
-            color: #334155;
-            font-size: .80rem;
-            font-weight: 900;
-            line-height: 1.45;
-            max-height: 74px;
-            overflow-y: auto;
-        }
-        .sook-owned-supplies strong { color: #15803d; }
-        .sook-owned-supply-chip {
-            display: inline-block;
-            margin: 2px 4px 2px 0;
-            padding: 4px 8px;
-            border-radius: 999px;
-            background: #ecfdf5;
-            color: #166534;
-            border: 1px solid rgba(34,197,94,.22);
-        }
-        .sook-care-guide {
-            grid-template-columns: repeat(2, minmax(0,1fr)) !important;
-        }
-        body.dark-mode .sook-pet-profile-card,
-        body.dark-mode .sook-pet-summary-card,
-        body.dark-mode .sook-owned-supplies { background: rgba(30,41,59,.84); color: #e2e8f0; border-color: rgba(148,163,184,.20); }
-        body.dark-mode .sook-pet-profile-title,
-        body.dark-mode .sook-pet-panel-title,
-        body.dark-mode .sook-owned-supplies strong { color: #86efac; }
-        body.dark-mode .sook-pet-profile-sub,
-        body.dark-mode .sook-pet-summary-chip small { color: #cbd5e1; }
-        body.dark-mode .sook-pet-summary-chip { background: rgba(15,23,42,.55); color: #e2e8f0; }
-        @media (max-width: 960px) {
-            .sook-top-grid { grid-template-columns: 1fr !important; }
-            .sook-3d-room { min-height: 650px !important; }
-        }
-        @media (max-width: 680px) {
-            .sook-pet-hero { grid-template-columns: 1fr; }
-            .sook-pet-summary-card { grid-template-columns: 1fr; }
-            .sook-care-guide { grid-template-columns: 1fr !important; }
-        }
-
-
-        /* =========================================
-            쑥쑥랜드 모달: 한 화면 집중형 레이아웃
-           ========================================= */
-        #pet-modal {
-            position: fixed;
-            inset: 0;
-            z-index: 9999;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 18px;
-            background: rgba(2, 8, 23, .82);
-            backdrop-filter: blur(9px);
-        }
-        #pet-modal.hidden { display: none !important; }
-        #pet-modal .sook-coach-content {
-            width: min(1380px, 97vw) !important;
-            max-width: 1380px !important;
-            height: min(930px, 95dvh);
-            max-height: none !important;
-            border-radius: 28px;
-            overflow: hidden;
-        }
-        #pet-modal .sook-coach-header { flex: 0 0 64px; padding: 12px 20px !important; }
-        .sook-main-tabs {
-            flex: 0 0 auto;
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 8px;
-            padding: 10px 14px;
-            background: color-mix(in srgb, var(--card-bg) 88%, #dcfce7 12%);
-            border-bottom: 1px solid rgba(148,163,184,.20);
-        }
-        .sook-main-tab {
-            min-height: 44px;
-            border: 1px solid rgba(148,163,184,.24);
-            border-radius: 14px;
-            background: var(--card-bg);
-            color: var(--text-color);
-            font-weight: 1000;
-            cursor: pointer;
-            box-shadow: 0 6px 14px rgba(15,23,42,.06);
-        }
-        .sook-main-tab.active {
-            border-color: transparent;
-            color: white;
-            background: linear-gradient(135deg, #22c55e, #8b5cf6);
-            box-shadow: 0 10px 20px rgba(34,197,94,.20);
-        }
-        #pet-modal .sook-coach-body {
-            flex: 1 1 auto;
-            min-height: 0;
-            display: block !important;
-            padding: 14px !important;
-            overflow: hidden !important;
-        }
-        .sook-tab-panel { display: none; height: 100%; min-height: 0; }
-        .sook-tab-panel.active { display: flex; flex-direction: column; gap: 10px; }
-        .sook-tab-panel[data-sook-panel="room"] .sook-top-grid {
-            flex: 1 1 auto;
-            min-height: 0;
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 350px !important;
-            gap: 12px;
-            align-items: stretch;
-        }
-        #pet-modal .sook-3d-room {
-            height: 100%;
-            min-height: 0 !important;
-            overflow: hidden;
-            grid-template-rows: auto auto minmax(220px, 1fr) auto !important;
-            padding: 11px !important;
-            gap: 8px !important;
-        }
-        #pet-modal .sook-pet-hero { grid-template-columns: minmax(180px,.85fr) minmax(330px,1.5fr); gap: 8px; }
-        #pet-modal .sook-pet-profile-card { padding: 9px 10px; grid-template-columns: 44px 1fr; }
-        #pet-modal .sook-pet-profile-icon { width: 44px; height: 44px; border-radius: 14px; font-size: 1.65rem; }
-        #pet-modal .sook-pet-summary-card { padding: 7px; gap: 6px; }
-        #pet-modal .sook-pet-summary-chip { min-height: 42px; padding: 5px 7px; font-size: .77rem; }
-        #pet-modal .sook-pet-picker {
-            grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-            max-height: none !important;
-            overflow: visible !important;
-            padding: 6px !important;
-            gap: 6px;
-        }
-        #pet-modal .sook-pet-choice { min-height: 45px; padding: 5px 3px !important; font-size: .76rem; }
-        #pet-modal .sook-pet-choice small { font-size: .61rem; }
-        #pet-modal .sook-pet-stage-wrap {
-            height: 100% !important;
-            min-height: 0 !important;
-            border-radius: 21px !important;
-        }
-        #pet-modal .sook-pet-caption { bottom: 10px !important; padding: 7px 11px !important; font-size: .78rem; }
-        #pet-modal .sook-pet-action-grid { gap: 6px; }
-        #pet-modal .sook-pet-action-btn { min-height: 40px; font-size: .77rem; border-radius: 12px; }
-        #pet-room-status {
-            height: 100%;
-            min-height: 0;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            padding: 16px;
-        }
-        #pet-room-status .sook-3d-statbox { grid-template-columns: 1fr 1fr !important; margin-top: 0; gap: 7px; }
-        #pet-room-status .sook-need-row { padding: 9px 10px; }
-        #pet-room-status .pet-smart-note { margin: 0; }
-        .sook-status-actions { margin-top: auto; display: grid; gap: 8px; }
-        .sook-compact-shop-btn {
-            width: 100%;
-            min-height: 46px;
-            margin-top: 0;
-            border: 0;
-            border-radius: 14px;
-            background: linear-gradient(135deg,#fbbf24,#f97316);
-            color: #7c2d12;
-            font-weight: 1000;
-            cursor: pointer;
-            box-shadow: 0 8px 18px rgba(249,115,22,.18);
-        }
-        .sook-room-shortcuts { display: none !important; }
-        #pet-modal #pet-room-hint { margin: 0; font-size: .78rem; }
-        .sook-full-panel, .sook-tab-panel[data-sook-panel="recommend"] > .pet-talk-panel {
-            height: 100%;
-            min-height: 0;
-            margin: 0;
-            overflow: auto;
-        }
-        .sook-full-panel .sook-mission-list { grid-template-columns: repeat(3, minmax(0,1fr)); }
-        .sook-tab-panel[data-sook-panel="recommend"] .pet-talk-log { max-height: none; flex: 1 1 auto; }
-        .sook-tab-panel[data-sook-panel="recommend"] .pet-talk-panel { display: flex; flex-direction: column; }
-        @media (max-width: 980px) {
-            #pet-modal { padding: 8px; }
-            #pet-modal .sook-coach-content { width: 100% !important; height: 98dvh; border-radius: 20px; }
-            #pet-modal .sook-coach-body { overflow-y: auto !important; }
-            .sook-tab-panel[data-sook-panel="room"] .sook-top-grid { grid-template-columns: 1fr !important; }
-            #pet-modal .sook-3d-room { min-height: 620px !important; }
-            #pet-room-status { height: auto; overflow: visible; }
-        }
-        @media (max-width: 650px) {
-            .sook-main-tabs { padding: 7px; gap: 5px; }
-            .sook-main-tab { min-height: 40px; font-size: .76rem; }
-            #pet-modal .sook-pet-hero { grid-template-columns: 1fr; }
-            #pet-modal .sook-pet-picker { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
-            #pet-modal .sook-3d-room { min-height: 700px !important; }
-            .sook-full-panel .sook-mission-list { grid-template-columns: 1fr; }
-        }
-
         /* =========================================
             👤 Kidscade 아바타 광장 · SVG 옷장
            ========================================= */
@@ -1772,11 +988,18 @@ body.dark-mode .site-credits {
            이 구간에서 메인 로비 스타일을 한 번만 최종 정의합니다.
            ======================================================== */
         :root {
+            --kc-font:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,"맑은 고딕",sans-serif;
+            --kc-action:#6353ce;
+            --kc-action-pressed:#5142b0;
+            --kc-action-text:#5840bc;
+            --kc-control-radius:12px;
+            --kc-control-gap:8px;
+            --kc-touch:44px;
             --kc-shell:#f7f8fc;
             --kc-panel:#ffffff;
             --kc-line:#e7e9f2;
             --kc-ink:#202434;
-            --kc-muted:#747b8e;
+            --kc-muted:#60697e;
             --kc-brand:#ff5c87;
             --kc-brand-strong:#ef4775;
             --kc-brand2:#7c5cff;
@@ -1794,6 +1017,7 @@ body.dark-mode .site-credits {
             --kc-line:#334155;
             --kc-ink:#f8fafc;
             --kc-muted:#b7c1d1;
+            --kc-action-text:#d4caff;
             --kc-shadow:0 16px 36px rgba(0,0,0,.25);
             --kc-soft-shadow:0 9px 20px rgba(0,0,0,.20);
         }
@@ -2265,34 +1489,31 @@ body.dark-mode .site-credits {
 
 /* Common game start / loading / error shell */
 .kc-game-stage{
-  position:absolute;inset:var(--kc-modal-header-h) 0 0;z-index:9;display:flex;align-items:center;justify-content:center;
-  padding:clamp(14px,3vw,34px);background:
-    radial-gradient(circle at 18% 15%,rgba(255,255,255,.16),transparent 34%),
-    linear-gradient(135deg,#172554 0%,#312e81 48%,#0f172a 100%);
-  overflow:auto
+  position:absolute;inset:var(--kc-modal-header-h) 0 0;z-index:9;display:flex;align-items:flex-start;justify-content:center;
+  padding:clamp(14px,3vw,34px);background:#151b29;overflow:auto;overscroll-behavior:contain
 }
 .kc-game-stage.hidden{display:none!important}
 #game-iframe.kc-game-frame-hidden{visibility:hidden}
 .kc-game-stage-card{
-  width:min(920px,100%);display:grid;grid-template-columns:minmax(250px,.9fr) minmax(300px,1.1fr);
-  overflow:hidden;border:1px solid rgba(255,255,255,.2);border-radius:28px;
-  background:rgba(15,23,42,.9);box-shadow:0 26px 70px rgba(0,0,0,.34);color:#fff;backdrop-filter:blur(18px)
+  display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);align-items:start;
+  width:min(1080px,100%);margin-block:auto;flex-shrink:0;overflow:hidden;color:#fff;
+  border-radius:16px;background:#20293b;border:1px solid #3a465b;box-shadow:0 12px 32px #0004
 }
-.kc-game-stage-cover-wrap{min-height:300px;background:rgba(255,255,255,.06);overflow:hidden}
-.kc-game-stage-cover{width:100%;height:100%;min-height:300px;object-fit:cover;display:block}
+.kc-game-stage-cover-wrap{min-height:0;aspect-ratio:16/10;align-self:start;margin:20px 0 20px 20px;border-radius:10px;background:#101624;overflow:hidden}
+.kc-game-stage-cover{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
 .kc-game-stage-cover-wrap[hidden]{display:none}
 .kc-game-stage-cover-wrap[hidden]+.kc-game-stage-copy{grid-column:1/-1;max-width:720px;width:100%;margin:auto}
-.kc-game-stage-copy{padding:clamp(24px,4vw,44px);display:flex;flex-direction:column;justify-content:center;min-width:0}
-.kc-game-stage-kicker{font-size:.78rem;font-weight:900;letter-spacing:.14em;color:#f9a8d4;text-transform:uppercase}
-.kc-game-stage-title{margin:8px 0 10px;font-size:clamp(1.8rem,4vw,3rem);line-height:1.08;word-break:keep-all}
-.kc-game-stage-desc{margin:0;color:#dbeafe;line-height:1.65;font-weight:650;word-break:keep-all}
-.kc-game-stage-meta{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
-.kc-game-stage-chip{display:inline-flex;align-items:center;min-height:34px;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);font-size:.85rem;font-weight:800;color:#f8fafc}
+.kc-game-stage-copy{padding:clamp(16px,3vw,30px);display:flex;flex-direction:column;justify-content:flex-start;min-width:0}
+.kc-game-stage-kicker{color:#b6b8ef;font-size:.8rem;font-weight:900}
+.kc-game-stage-title{font-size:clamp(1.55rem,3vw,2.4rem);margin:6px 0 8px;overflow-wrap:anywhere;line-height:1.08;word-break:keep-all}
+.kc-game-stage-desc{margin:0;color:#d8e0ee;line-height:1.65;font-weight:500;word-break:keep-all}
+.kc-game-stage-meta{display:flex;flex-wrap:wrap;margin:12px 0;gap:6px}
+.kc-game-stage-chip{display:inline-flex;align-items:center;border-radius:6px;min-height:28px;padding:4px 8px;background:#2b3547;border:0;color:#e2e8f0;font-size:.78rem;font-weight:800}
 .kc-game-stage-status{display:flex;align-items:center;gap:10px;min-height:42px;margin:4px 0 14px;padding:10px 12px;border-radius:12px;background:rgba(15,23,42,.56);color:#cbd5e1;font-size:.86rem;font-weight:800}
-.kc-game-stage-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
-.kc-game-stage-primary,.kc-game-stage-secondary{min-height:48px;padding:12px 20px;border-radius:14px;font:900 .98rem/1 system-ui,-apple-system,"Noto Sans KR",sans-serif;cursor:pointer}
-.kc-game-stage-primary{border:0;background:#f472b6;color:#fff;box-shadow:0 6px 0 #be185d}
-.kc-game-stage-primary:active{transform:translateY(3px);box-shadow:0 3px 0 #be185d}
+.kc-game-stage-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:0;gap:var(--kc-control-gap)}
+.kc-game-stage-primary,.kc-game-stage-secondary{min-height:48px;padding:12px 20px;border-radius:var(--kc-control-radius);font:900 .98rem/1 var(--kc-font);cursor:pointer}
+.kc-game-stage-primary{border:0;background:var(--kc-action);color:white}
+.kc-game-stage-primary:active{background:var(--kc-action-pressed)}
 .kc-game-stage-secondary{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff}
 .kc-game-stage-primary:focus-visible,.kc-game-stage-secondary:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .kc-game-stage-card.is-loading .kc-game-stage-cover-wrap{filter:saturate(.65) brightness(.72)}
@@ -2301,16 +1522,6 @@ body.dark-mode .site-credits {
 .kc-game-stage-spinner{width:20px;height:20px;flex:0 0 20px;border-radius:50%;border:3px solid rgba(255,255,255,.22);border-top-color:#fff;animation:kcGameStageSpin .8s linear infinite}
 @keyframes kcGameStageSpin{to{transform:rotate(360deg)}}
 
-@media(max-width:720px){
-  .kc-game-stage{padding:10px}
-  .kc-game-stage-card{grid-template-columns:1fr;border-radius:20px}
-  .kc-game-stage-cover-wrap{min-height:150px;max-height:28vh}
-  .kc-game-stage-cover{min-height:150px}
-  .kc-game-stage-copy{padding:20px}
-  .kc-game-stage-title{font-size:1.7rem}
-  .kc-game-stage-actions{display:grid;grid-template-columns:1fr}
-  .kc-game-stage-primary,.kc-game-stage-secondary{width:100%}
-}
 
 @supports not (height:100dvh){#game-modal{height:100vh;min-height:100vh}}
 
@@ -2631,29 +1842,12 @@ body.kc-lobby-booting .kc-lobby-boot-screen {
 .kc-game-season-board [data-board-self]{font-weight:900;color:#fbcfe8}
 .kc-game-season-board :focus-visible{outline:2px solid white;outline-offset:2px}
 
-/* Tall expanded leaderboards must remain reachable on short screens. */
-.kc-game-stage{align-items:flex-start}
-.kc-game-stage-card{margin-block:auto;flex-shrink:0}
 .kc-game-season-board [data-board-withdraw]{margin-top:5px}
 
 .kc-game-season-board [data-board-rule],.kc-game-season-board [data-board-lifetime]{color:#cbd5e1;line-height:1.45}
 
 
 /* Game detail / launch: retain the shared runtime and existing game artwork. */
-.kc-game-stage{background:#151b29;align-items:flex-start;overscroll-behavior:contain}
-.kc-game-stage-card{width:min(1080px,100%);grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);border-radius:16px;background:#20293b;border:1px solid #3a465b;backdrop-filter:none;box-shadow:0 12px 32px #0004;align-items:start}
-.kc-game-stage-cover-wrap{min-height:0;aspect-ratio:16/10;align-self:start;margin:20px 0 20px 20px;border-radius:10px;background:#101624;overflow:hidden}
-.kc-game-stage-cover{height:100%;min-height:0;object-fit:contain}
-.kc-game-stage-copy{padding:clamp(16px,3vw,30px);justify-content:flex-start}
-.kc-game-stage-kicker{color:#b6b8ef;letter-spacing:0;text-transform:none;font-size:.8rem}
-.kc-game-stage-title{font-size:clamp(1.55rem,3vw,2.4rem);margin:6px 0 8px;overflow-wrap:anywhere}
-.kc-game-stage-desc{color:#d8e0ee;font-weight:500}
-.kc-game-stage-meta{margin:12px 0;gap:6px}
-.kc-game-stage-chip{border-radius:6px;min-height:28px;padding:4px 8px;background:#2b3547;border:0;color:#e2e8f0;font-size:.78rem}
-.kc-game-stage-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:0;gap:8px}
-.kc-game-stage-primary,.kc-game-stage-secondary{border-radius:8px;min-height:48px;box-shadow:none}
-.kc-game-stage-primary{background:#6353ce;color:white}
-.kc-game-stage-primary:active{transform:none;box-shadow:none;background:#5142b0}
 .kc-game-stage-status[hidden],.kc-game-detail[hidden],.kc-game-detail [hidden]{display:none!important}
 .kc-game-detail{margin-top:18px;min-width:0}
 .kc-game-detail-nav{display:flex;border-bottom:1px solid #465268;gap:4px;margin-bottom:12px}
@@ -2689,7 +1883,7 @@ body.kc-lobby-booting .kc-lobby-boot-screen {
  .kc-game-stage-cover-wrap{margin:10px 10px 0;aspect-ratio:16/9;max-height:24vh}
  .kc-game-stage-copy{padding:14px}
  .kc-game-stage-title{font-size:1.55rem}
- .kc-game-stage-actions{grid-template-columns:minmax(0,1fr) auto}
+ .kc-game-stage-primary{width:100%}
  .kc-game-stage-secondary{width:auto;padding-inline:12px}
 }
 
