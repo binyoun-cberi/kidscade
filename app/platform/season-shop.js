@@ -228,9 +228,13 @@ export async function openShop(host,headers,profile,onChange){
         const label=item.worn?(bg?'사용 중':'벗기'):item.owned?(bg?'적용':'착용'):
           item.used?'기간 만료':item.available?(item.price?item.price+' SP 구매':'보상 받기'):
           item.price?(item.price-data.balance)+' SP 부족':'업적 필요';
-        const buy=button(label,()=>{
+        const buy=button(label,async()=>{
           if(busy||!buy.isConnected)return;
-          if(action==='buy'&&item.price&&!confirm(item.name+' · '+item.term+'\n'+item.price+' SP를 사용할까요?\n구매 후 잔액 '+(data.balance-item.price)+' SP'))return;
+          if(action==='buy'&&item.price){
+            const owner=window.KidscadeAccount?.account?.loginId;
+            const accepted=await window.KidscadeDialog?.confirm(item.name+' · '+item.term+'\n'+item.price+' SP를 사용할까요?\n구매 후 잔액 '+(data.balance-item.price)+' SP','구매하기','시즌 상점');
+            if(!accepted||busy||!buy.isConnected||owner!==window.KidscadeAccount?.account?.loginId)return;
+          }
           void load({item:item.id,season:data.season,action});
         },'ss-buy');
         buy.disabled=!!(bg&&item.worn)||!(item.owned||item.available);
