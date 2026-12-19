@@ -111,3 +111,43 @@ for(const ratio of [1,2])for(const dir of [-1,0,1]){
     }finally{lab.dispose();}
   });
 }
+
+for(const [x,y] of [[11,6],[10.4,3],[12,8]]){
+  test('sand sensor opens and closes the inlet at '+x+','+y,()=>{
+    const lab=createLab(b,undefined,1,x,y);
+    try{
+      lab.setAutomatic(true);
+      for(let i=0;i<900;i++){
+        if(i%5===0&&i<40)lab.pour(x,true);
+        lab.step();
+        if(i===10)assert.equal(lab.sensor().water,0);
+        if(i===199)assert.ok(lab.sensor().open);
+      }
+      const state=lab.sensor();
+      assert.equal(state.detected,0);
+      assert.equal(state.open,false);
+      assert.ok(state.water>0&&state.water<450);
+      assert.equal(lab.count(),24+state.water);
+    }finally{lab.dispose();}
+  });
+}
+test('water does not trigger the sensor, manual shutoff stops inflow',()=>{
+  const lab=createLab(b,undefined,2);
+  try{
+    lab.setAutomatic(true);
+    lab.pour(11,false);
+    for(let i=0;i<150;i++)lab.step();
+    assert.equal(lab.sensor().water,0);
+    lab.pour(11,true);
+    for(let i=0;i<90;i++)lab.step();
+    assert.ok(lab.sensor().water>0);
+    lab.setAutomatic(false);
+    const n=lab.count();
+    for(let i=0;i<90;i++)lab.step();
+    assert.equal(lab.count(),n);
+    assert.equal(lab.sensor().open,false);
+  }finally{lab.dispose();}
+});
+test('reject invalid belt positions',()=>{
+  for(const x of [NaN,13,9])assert.throws(()=>createLab(b,undefined,1,x,6),RangeError);
+});
