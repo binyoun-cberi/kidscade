@@ -37,6 +37,17 @@ export async function paintScene(box,scene){
       document.head.append(style);
     }
   }
+  // Original CSS landscapes outside the 4 × 4 image atlas.
+  if(n===16 || n===17){
+    const dawn=n===16;
+    box.style.background=[
+      'radial-gradient(ellipse 85% 39% at 82% 104%, '+(dawn?'#588c79':'#242859')+' 99%, transparent 100%)',
+      'radial-gradient(ellipse 85% 42% at 12% 95%, '+(dawn?'#91b58e':'#485995')+' 99%, transparent 100%)',
+      'radial-gradient(circle at 74% 24%, #fff5ca 0 9%, transparent 9.6%)',
+      dawn?'linear-gradient(#f79c96,#ffdfb1 58%,#f7b899)':'linear-gradient(#172556,#654d9b 55%,#ffb4bd)'
+    ].join(',');
+    return;
+  }
   if(!Number.isInteger(n)||n<0||n>15){box.style.background='';return}
   const pos=i=>100*(i*104+2)/316+'%';
   box.style.background="url('/app/features/avatar/scenes.png') "+pos(n%4)+' '+pos(Math.floor(n/4))+' / 416% 416% no-repeat';
@@ -110,8 +121,8 @@ const shopCss=`
 .kc-season-shop .ss-art{display:block;image-rendering:pixelated;aspect-ratio:1;width:100%;object-fit:contain;border-radius:6px;background:radial-gradient(white,#e0e6f8)}
 .kc-season-shop .ss-card strong{font-size:14px;padding:0 3px;line-height:1.3}
 .kc-season-shop .ss-cost{padding:0 3px;color:#555f79;font-size:12px;margin-top:auto}
-.kc-season-shop .ss-rank{font-size:11px;font-weight:900;color:var(--tone);padding:0 3px}
-.kc-season-shop .ss-badge{position:absolute;right:7px;top:7px;background:#18294c;color:white;border-radius:6px;font-size:11px;padding:3px 6px}
+.kc-season-shop .ss-rank{font-size:12px;font-weight:900;color:var(--tone);padding:0 3px}
+.kc-season-shop .ss-badge{position:absolute;right:7px;top:7px;background:#18294c;color:white;border-radius:6px;font-size:12px;padding:3px 6px}
 .kc-season-shop [data-worn=true] .ss-badge{background:#ffdb75;color:#402500}
 .kc-season-shop .ss-error,.kc-season-shop .ss-empty{padding:16px;grid-column:1/-1}
 @container(max-width:980px){.kc-season-shop .ss-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -120,12 +131,12 @@ const shopCss=`
 .kc-season-shop .ss-preview{display:grid;grid-template-columns:40% 1fr;align-items:center;gap:9px;padding:7px;margin-bottom:9px}
 .kc-season-shop .ss-detail{padding:0;min-width:0}
 .kc-season-shop .ss-name{font-size:16px}
-.kc-season-shop .ss-info,.kc-season-shop .ss-reset{font-size:11px}
-.kc-season-shop .ss-reset{margin:0;min-height:38px}
+.kc-season-shop .ss-info,.kc-season-shop .ss-reset{font-size:12px}
+.kc-season-shop .ss-reset{margin:0;min-height:44px}
 .kc-season-shop .ss-tabs button{font-size:13px;padding:4px}
 .kc-season-shop .ss-bar{padding:8px 10px}
 .kc-season-shop .ss-season,.kc-season-shop .ss-wallet{font-size:14px}
-.kc-season-shop .ss-date{display:block;margin:0;font-size:11px}
+.kc-season-shop .ss-date{display:block;margin:0;font-size:12px}
 .kc-season-shop .ss-grid{gap:10px;max-height:44dvh}
 }
 @container(max-width:440px){.kc-season-shop .ss-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -251,7 +262,7 @@ export async function openShop(host,headers,profile,onChange){
       toggle.hidden=category==='owned'&&scenes;
       let items=data.items.filter(i=>category==='owned'?i.owned:category==='scene'?i.tile!=null:category==='gear'?i.tile==null:true);
       if(category==='featured'){
-        const order=['scene-10','scene-11','scene-8','orbit','scene-3','scene-6','cape','scene-9'];
+        const order=['scene-16','scene-17','scene-10','scene-11','scene-8','orbit','scene-3','scene-6','cape','scene-9'];
         const pos=i=>order.includes(i.id)?order.indexOf(i.id):order.length;
         items.sort((a,b)=>pos(a)-pos(b));
       }
