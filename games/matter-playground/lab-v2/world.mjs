@@ -1,5 +1,5 @@
 export const limit=1200;
-export function createLab(b,positions=[[4,5.6],[11.7,6.3]]){
+export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0){
   const v=new b.b2Vec2(0,10);
   const world=new b.b2World(v);
   const bd=new b.b2BodyDef();
@@ -38,7 +38,36 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]]){
     b.destroy(v);
   }
   const wheel=machine(...positions[0],1.9,true);
-  const plank=machine(...positions[1],2.7,false);
+  const plank=drive?null:machine(...positions[1],2.7,false);
+  const rollers=[];
+  if(drive){
+    const circle=new b.b2CircleShape();
+    circle.m_radius=.305;
+    {
+      const x=8.28,y=6;
+      bd.position.Set(x,y);
+      bd.angularDamping=.15;
+      const roller=world.CreateBody(bd);
+      roller.CreateFixture(circle,.6).SetSensor(true);
+
+      anchor(roller,x,y,true);
+      const gear=new b.b2GearJointDef();
+      gear.bodyA=wheel;
+      gear.bodyB=roller;
+      gear.joint1=pins.get(wheel);
+      gear.joint2=pins.get(roller);
+      gear.ratio=1/drive;
+      world.CreateJoint(gear);
+      b.destroy(gear);
+      rollers.push(roller);
+    }
+    b.destroy(circle);
+    bd.type=b.b2_staticBody;
+    bd.position.Set(11,6);
+    box(world.CreateBody(bd),3.06,.34,0);
+    bd.position.Set(6.7,6);
+    box(world.CreateBody(bd),.1,3.75,0);
+  }
   const spec=new b.b2ParticleSystemDef();
   spec.radius=.085;
   spec.dampingStrength=.35;
@@ -64,6 +93,7 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]]){
     for(let i=0;i<n;i++)visit(b.HEAPF32[p+i*2],b.HEAPF32[p+i*2+1],!!(tank.GetParticleFlags(i)&b.b2_powderParticle));
   }
   function placementError(body,x,y){
+    if(drive)return "공장에서는 장치 위치가 고정돼요.";
     const rotor=body===wheel;
     if(!rotor&&body!==plank)return '장치를 선택해 주세요.';
     const rx=rotor?2:2.8,ry=rotor?2:1.25;
@@ -91,8 +121,27 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]]){
     anchor(body,x,y,body===wheel);
     return true;
   }
-  return {wheel,plank,placementError,moveMachine,pour,particles,count:()=>tank.GetParticleCount(),
-    step:()=>world.Step(1/60,6,2,2),
+  function step(){
+    if(drive&&tank.GetParticleCount()){
+      // Approximate surface friction, with opposite angular impulse on the drum.
+      const drum=rollers[0], speed=.34*drum.GetAngularVelocity();
+      const pos=b.getPointer(tank.GetPositionBuffer())/4;
+      const vel=b.getPointer(tank.GetVelocityBuffer())/4;
+      const f=b.HEAPF32;
+      let impulse=0;
+      for(let i=0;i<tank.GetParticleCount()*2;i+=2){
+        const x=f[pos+i],y=f[pos+i+1];
+        if(x<7.94||x>14.06||y<5.48||y>5.67)continue;
+        const dv=Math.max(-.11,Math.min(.11,(speed-f[vel+i])*.45));
+        f[vel+i]+=dv;
+        impulse+=dv*(.17*.75)**2;
+      }
+      if(impulse)drum.ApplyAngularImpulse(-.34*impulse,true);
+    }
+    world.Step(1/60,6,2,2);
+  }
+  return {wheel,plank,rollers,placementError,moveMachine,pour,particles,count:()=>tank.GetParticleCount(),
+    step,
     dispose(){b.destroy(drop);b.destroy(world);}
   };
 }
