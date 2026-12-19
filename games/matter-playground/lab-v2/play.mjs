@@ -36,16 +36,38 @@ async function launch(){
   $('horizontal').onchange=$('height').onchange=relocate;
   const lesson=$('lesson').textContent;
   let rate=1;
-  let sand=false,plank=false,paused=false,pointer=null,x=5.3,bursts=[];
+  let material=false,plank=false,paused=false,pointer=null,x=5.3,bursts=[];
   const guide='실험판을 누르거나 손가락으로 움직여 봐요. 바로 위에서 재료가 떨어져요.';
   hint.textContent=guide;
   function choose(value){
-    sand=value;
-    $('water').setAttribute('aria-pressed',String(!sand));
-    $('sand').setAttribute('aria-pressed',String(sand));
+    material=value;
+    for(const id of ['salt','honey'])$(id).setAttribute('aria-pressed',String(value===id));
+    $('water').setAttribute('aria-pressed',String(value===false));
+    $('sand').setAttribute('aria-pressed',String(value===true));
   }
   $('water').onclick=()=>choose(false);
   $('sand').onclick=()=>choose(true);
+  $('salt').onclick=()=>choose('salt');
+  $('honey').onclick=()=>choose('honey');
+  function climate(hot,cold){
+    lab.climate(hot,cold);
+    $('heat').setAttribute('aria-pressed',String(hot));
+    $('cool').setAttribute('aria-pressed',String(cold));
+    draw();
+  }
+  $('heat').onclick=()=>climate(!lab.stats().heater,lab.stats().cooler);
+  $('cool').onclick=()=>climate(lab.stats().heater,!lab.stats().cooler);
+  $('cycle').onclick=()=>{
+    if(lab.count()||lab.blocks.length){
+      hint.textContent='재료를 비운 뒤 물 순환 실험을 시작해 주세요.';
+      return;
+    }
+    choose(false);
+    next=0;
+    bursts=[{...burst(7.7,false),remaining:12}];
+    climate(true,true);
+    hint.textContent='주황색 바닥에서 물이 기화하고 파란 천장에서 다시 물방울이 돼요.';
+  };
   $('target').onclick=()=>{
     plank=!plank;
     if(placing)startPlacement();else draw();
@@ -107,6 +129,8 @@ async function launch(){
     $('mode').textContent=drive?'수력 공장':'자유 실험';
     $('gauge').textContent=drive?'드럼 회전':'시소 기울기';
     $('forces').hidden=!!drive;
+    $('elements').hidden=$('thermal').hidden=!!drive;
+    climate(lab.stats().heater,lab.stats().cooler);
     $('horizontal').value=beltX;
     $('height').value=11-beltY;
     bursts=[];pointer=null;plank=false;next=0;
@@ -133,6 +157,7 @@ async function launch(){
     lab.dispose();
     hint.textContent=guide;
     free=lab=createLab(b,positions);
+    climate(false,false);
     next=0;
     pointer=null;
     bursts=[];
@@ -200,7 +225,7 @@ async function launch(){
   }
   $('light').onclick=()=>block(false);
   $('heavy').onclick=()=>block(true);
-  function side(dir){bursts=[burst(selected().GetPosition().x+dir*(plank?1.7:1.3),sand)];}
+  function side(dir){bursts=[burst(selected().GetPosition().x+dir*(plank?1.7:1.3),material)];}
   $('left').onclick=()=>side(-1);
   $('right').onclick=()=>side(1);
   function move(e){
@@ -221,7 +246,7 @@ async function launch(){
     canvas.setPointerCapture(pointer);
     move(e);
     if(placing)return;
-    pour(x,sand);
+    pour(x,material);
     next=5;
   };
   canvas.onpointermove=move;
@@ -237,7 +262,7 @@ async function launch(){
   function tick(){
     if(--next<=0){
       next=5;
-      if(pointer!==null)pour(x,sand);
+      if(pointer!==null)pour(x,material);
       bursts=bursts.filter(r=>{if(r.delay>0){r.delay--;return true;}pour(r.at,r.grain);return --r.remaining>0;});
     }
     lab.step();
@@ -310,13 +335,16 @@ async function launch(){
     if(!drive&&!placing){
       const pivot=selected().GetPosition();
       const arm=plank?1.7:1.3;
-      c.fillStyle=sand?'#ffce76':'#76d9ff';
+      c.fillStyle=material===true?'#ffce76':material==='salt'?'white':material==='honey'?'#ff952c':'#76d9ff';
       for(const dir of [-1,1]){
         const dx=pivot.x+arm*dir;
         c.beginPath();c.moveTo(dx-.16,.39);c.lineTo(dx+.16,.39);
         c.lineTo(dx,.64);c.fill();
       }
     }
+    const state=lab.stats();
+    if(state.heater){c.fillStyle='#ff733353';c.fillRect(.25,8.55,15.5,1.2);}
+    if(state.cooler){c.fillStyle='#55bbff44';c.fillRect(.25,.25,15.5,1.4);}
     machine(lab.wheel,1.9,true);
     if(drive)conveyor();else machine(lab.plank,2.7,false);
     const p=selected().GetPosition();
@@ -331,7 +359,16 @@ async function launch(){
       if(!plank)c.fillRect(x-.15,y-w,.3,w*2);
       circle(x,y,.23,'white');
     }
-    lab.particles((px,py,s)=>circle(px,py,s?.082:.096,s?'#ffd371':'#52c8ff'));
+    let maxTemp=-Infinity,minTemp=Infinity,vapor=0;
+    const colors={water:'#52c8ff',sand:'#ffd371',salt:'#efe5ff',solute:'#ff83c8',steam:'#ffffffaa',honey:'#ef8b23'};
+    lab.particles((px,py,s,kind,temp)=>{
+      minTemp=Math.min(minTemp,temp);maxTemp=Math.max(maxTemp,temp);
+      if(kind==='steam')vapor++;
+      circle(px,py,kind==='steam'?.115:s?.082:.096,colors[kind]);
+    });
+    const detail=Number.isFinite(maxTemp)?
+      '입자 온도 '+Math.round(minTemp)+'~'+Math.round(maxTemp)+' °C · 수증기 '+vapor+'개 · 응결 '+state.condensed+'회 · 녹은 소금 '+state.dissolved+'개':'';
+    if($('thermal').textContent!==detail)$('thermal').textContent=detail;
     for(const {body,heavy} of lab.blocks){
       const p=body.GetPosition();
       c.save();c.translate(p.x,p.y);c.rotate(body.GetAngle());
